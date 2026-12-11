@@ -1,5 +1,25 @@
 # Infrastructure Provenance
 
+- Transfer date: 2026-12-11 (initial transfer 2026-11-18)
+- State: applied and committed locally; post-application static checks passed. Client loading and execution remain unverified.
+- Source: canonical AI Development Infrastructure source template (`AgentsInfrastructure` repository).
+- Source baseline: `07398ca` (source `master`, working tree clean).
+- Prior installed baseline: `5ab76bf2f5b726998b690b362a15c6e164f4ae85` (2026-11-18).
+
+## Latest Update Delta (2026-12-11, `5ab76bf` -> `07398ca`)
+
+- Installed `.agents/skills/command-digest/`, `.agents/skills/review-checkpoint/`, and their `.claude/skills/` adapters; updated `model-routing` and `session-teacher` canonical skills and Claude adapters.
+- Installed `.agents/agents/` (9 Antigravity presets) and `.gemini/agents/` (10 Gemini CLI presets).
+- Updated `.claude/agents/` (all 10 presets including `haiku-high`, `sonnet-high-lean`, `reviewer`, `verifier`, `scout`, `Explore`) and installed `.claude/hooks/` + `.claude/settings.json` (usage guard + 300k `autoCompactWindow`).
+- Installed `.codex/agents/` (all 10 presets), `.codex/hooks.json`, and updated `.codex/config.toml` to `gpt-6-luna` / `max` executor default with 300k compaction and blocking waits. Note: `.codex/` remains ignored by FocusManager's `.gitignore`, preserving its existing local policy.
+- Updated `docs/engineering/AI_ORCHESTRATION.md`, `docs/engineering/TASK_FORMAT.md`, and installed `docs/engineering/SUBAGENT_DUTIES.md` and `docs/engineering/USAGE_GUARD.md`. Preserved FocusManager's adapted `docs/engineering/DEVELOPMENT_WORKFLOW.md` (`docs/spec/` and `docs/architecture/decisions/`).
+- Merged `templates/AGENTS.md` updates into `AGENTS.md` while preserving `## FocusManager Context` verbatim.
+- Updated `.gitignore` to un-ignore `!/.agents/agents/` and ignore `.agent-local/`, preserving all existing rules and exceptions.
+- Retired upstream `docs/engineering/AI_INFRASTRUCTURE_EVALUATION.md` and `.agents/skills/session-teacher/references/original-gist.md` left untouched as prior-transfer material (not auto-deleted).
+- Verification (2026-12-11): destination checks via source `validate_infrastructure.py` functions (`check_skills`, `check_routing`, `check_context`, `check_skill_scripts`, `check_hooks`, `check_codex_hooks`), TOML/JSON parsing, synthetic `usage_guard.py` calls (Claude and Codex modes), `digest.py list`, and `git check-ignore .agent-local/` passed. Client loading, hook trust, and runtime execution remain not verified.
+
+## Prior Transfer Evidence (2026-11-18, baseline `5ab76bf`)
+
 - Preparation date: 2026-11-18
 - State: applied; post-application static checks passed. Client loading and execution remain unverified.
 - Source: canonical AI Development Infrastructure source template (AgentsInfrastructure).
