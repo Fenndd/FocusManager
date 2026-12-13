@@ -203,3 +203,7 @@ fixed presets, evaluation guidance, optional Codex executor defaults and provena
 revision `5ab76bf2f5b726998b690b362a15c6e164f4ae85`; application/preservation evidence is in the
 [receipt](docs/engineering/INFRASTRUCTURE_PROVENANCE.md). This does not establish T025/T026/T046 acceptance,
 effective client loading/model execution, usage savings or product completion.
+
+## Infrastructure Maintenance — 2026-12-13
+
+[T064](tasks/T064-update-provider-orchestration-infrastructure.md) is `review` for the owner-requested shared infrastructure update to `2b1482e19ec84909b782ef77cc4b952d8084235d`. Static payload, configuration, local links, offline inspection and preservation checks passed; owner acceptance is pending. Existing product follow-up, Linux hold, blocked checks and acceptance gates remain as recorded above. See [provenance](docs/engineering/INFRASTRUCTURE_PROVENANCE.md) for transfer evidence.

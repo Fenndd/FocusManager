@@ -1,5 +1,80 @@
 # Infrastructure Provenance
 
+- Transfer date: 2026-12-13
+- Source: canonical AI Development Infrastructure (`Fenndd/AgentsInfrastructure`).
+- Source baseline: `2b1482e19ec84909b782ef77cc4b952d8084235d` (`master`, clean source tree).
+- Prior installed baseline: `07398caf888fef3583a4528ba70f0395f7335a59`.
+- Destination before update: `214dc6f0deb71efa4c3caba8763aabe7411e7ac3`; 0 pre-existing dirty paths preserved.
+- State: applied and statically verified; included in the local infrastructure commit.
+- Protected local snapshot: ignored `.agent-local/infrastructure-transfer/2026-12-13-2b1482e/` (original files, absent paths, hashes, prior Git state and verification manifest).
+
+## Installed or Merged Paths
+
+Directory rows include every tracked source resource recursively. The local manifest records each file and its source/destination hashes.
+
+| Source path | Destination path | Outcome |
+| --- | --- | --- |
+| `.agents/agents/` | `.agents/agents/` | 9 file(s): updated; verified unchanged |
+| `.claude/agents/` | `.claude/agents/` | 10 file(s): updated; verified unchanged |
+| `.claude/hooks/` | `.claude/hooks/` | 3 file(s): verified unchanged |
+| `.claude/settings.json` | `.claude/settings.json` | 1 file(s): verified unchanged |
+| `.codex/agents/` | `.codex/agents/` | 10 file(s): updated; verified unchanged |
+| `.codex/hooks.json` | `.codex/hooks.json` | 1 file(s): verified unchanged |
+| `.editorconfig` | `.editorconfig` | 1 file(s): verified unchanged |
+| `.gemini/agents/` | `.gemini/agents/` | 10 file(s): updated; verified unchanged |
+| `.gitattributes` | `.gitattributes` | 1 file(s): verified unchanged |
+| `.gitignore` | `.gitignore` | 1 file(s): retained destination adaptation |
+| `CLAUDE.md` | `CLAUDE.md` | 1 file(s): verified unchanged |
+| `GEMINI.md` | `GEMINI.md` | 1 file(s): verified unchanged |
+| `docs/engineering/AI_ORCHESTRATION.md` | `docs/engineering/AI_ORCHESTRATION.md` | 1 file(s): updated |
+| `docs/engineering/DEVELOPMENT_WORKFLOW.md` | `docs/engineering/DEVELOPMENT_WORKFLOW.md` | 1 file(s): retained destination adaptation |
+| `docs/engineering/SUBAGENT_DUTIES.md` | `docs/engineering/SUBAGENT_DUTIES.md` | 1 file(s): updated |
+| `docs/engineering/TASK_FORMAT.md` | `docs/engineering/TASK_FORMAT.md` | 1 file(s): verified unchanged |
+| `docs/engineering/USAGE_GUARD.md` | `docs/engineering/USAGE_GUARD.md` | 1 file(s): verified unchanged |
+| `presets/codex-config.toml` | `.codex/config.toml` | 1 file(s): verified unchanged |
+| `templates/AGENTS.md` | `AGENTS.md` | 1 file(s): three-way merged |
+| `.agents/skills/command-digest/` | `.agents/skills/command-digest/` | 2 file(s): verified unchanged |
+| `.agents/skills/model-routing/` | `.agents/skills/model-routing/` | 1 file(s): updated |
+| `.agents/skills/review-checkpoint/` | `.agents/skills/review-checkpoint/` | 2 file(s): updated; verified unchanged |
+| `.agents/skills/security-best-practices/` | `.agents/skills/security-best-practices/` | 13 file(s): verified unchanged |
+| `.agents/skills/security-threat-model/` | `.agents/skills/security-threat-model/` | 5 file(s): verified unchanged |
+| `.agents/skills/session-teacher/` | `.agents/skills/session-teacher/` | 1 file(s): verified unchanged |
+| `.agents/skills/syndicate/` | `.agents/skills/syndicate/` | 12 file(s): installed |
+| `.claude/skills/command-digest/SKILL.md` | `.claude/skills/command-digest/SKILL.md` | 1 file(s): verified unchanged |
+| `.claude/skills/model-routing/SKILL.md` | `.claude/skills/model-routing/SKILL.md` | 1 file(s): verified unchanged |
+| `.claude/skills/review-checkpoint/SKILL.md` | `.claude/skills/review-checkpoint/SKILL.md` | 1 file(s): verified unchanged |
+| `.claude/skills/security-best-practices/SKILL.md` | `.claude/skills/security-best-practices/SKILL.md` | 1 file(s): verified unchanged |
+| `.claude/skills/security-threat-model/SKILL.md` | `.claude/skills/security-threat-model/SKILL.md` | 1 file(s): verified unchanged |
+| `.claude/skills/session-teacher/SKILL.md` | `.claude/skills/session-teacher/SKILL.md` | 1 file(s): verified unchanged |
+| `.claude/skills/syndicate/SKILL.md` | `.claude/skills/syndicate/SKILL.md` | 1 file(s): installed |
+| Transfer receipt | `docs/engineering/INFRASTRUCTURE_PROVENANCE.md` | Updated; prior receipt evidence retained |
+
+## Deliberate Adaptations and Omissions
+
+- Preserved all project-specific instructions, source pointers, unrelated skills/presets, existing hook settings, configuration, product files and unfinished work.
+- Three-way reconciliation used the prior source, current source and destination for changed paths; unchanged upstream paths retain destination adaptations.
+- Syndicate remains Orca-only and explicitly invoked; this installation does not dispatch providers.
+- Retired material from earlier transfers was retained; this source delta retires no payload paths.
+- Source root instructions, README, templates/presets directories, transfer procedure, comparison/checker scripts and source tests were not copied.
+- Usage-reader setup deferred; no external tools, trust entries, global settings or permissions changed. Client loading and hook trust were not observed.
+- Destination adaptations preserved or merged: `.gitignore`, `docs/engineering/DEVELOPMENT_WORKFLOW.md`, `AGENTS.md`.
+- Existing `.codex/` ignore policy retained: affected Codex presets are updated locally and remain outside Git. Existing optional executor defaults remain unchanged.
+- Preserved FocusManager Context (including the Linux hold) and adapted workflow. Task T064, one M0 row and one status note satisfy the project task-first rule; no product acceptance status changed.
+
+## Verification
+
+- Verified 99 payload files against source/merged/preserved bytes, skills/adapters, routing and presets, context/duty references, skill resources and Claude/Codex hooks; parsed 14 JSON/TOML files and resolved 48 local Markdown links.
+- Installed `doctor.py --root . --offline --json` and `status.py --root . --json` exited 0 without creating a Syndicate ledger. Offline readiness is separate from live provider readiness.
+- Synthetic `PostToolUse` inputs to both usage-guard client modes exited 0 silently; `digest.py list` succeeded and `.agent-local/` is ignored.
+- Preservation audit: 288 unrelated existing files and 0 pre-existing dirty paths retained their original bytes. Payload boundary and scoped Git whitespace checks passed before commit.
+- Product build/runtime tests, provider sessions/live catalogs, effective model execution, client loading and hook trust: not verified; no product implementation was changed.
+
+## Prior Transfer Evidence (receipt before 2026-12-13)
+
+The retained receipt below describes earlier transfers; its checks and limitations are historical.
+
+# Infrastructure Provenance
+
 - Transfer date: 2026-12-11 (initial transfer 2026-11-18)
 - State: applied and committed locally; post-application static checks passed. Client loading and execution remain unverified.
 - Source: canonical AI Development Infrastructure source template (`AgentsInfrastructure` repository).

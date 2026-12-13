@@ -44,17 +44,19 @@ Add project-specific source pointers as they become available. Do not invent req
 
 ## Subagents
 
-For substantial delegation use `model-routing` and `docs/engineering/AI_ORCHESTRATION.md`. Choose model tier from reasoning difficulty and checks, independently of tool requirements; use the minimum verified per-child capability the client supports, and put task rules in briefs and named skills. Prefer Luna (Codex) or Hydrogen (Gemini) for bounded known-contract work; Sol or Neon needs a concrete advantage or independent review. Tools alone never justify tier 2. Claude keeps Haiku for collection and Sonnet as its default. Briefs state contract, constraints, boundaries, proportionate checks, exception reason and output; tell executors to read `docs/engineering/SUBAGENT_DUTIES.md`. Keep work coherent and roleless; add presets only for recurring tasks under the policy's test. Follow `USAGE_GUARD.md` and duty checkpoints on notices or refusals; resume persisted units after reset.
+Delegate when it improves the result. For ordinary substantial delegation use `model-routing`. In explicit Orca `/syndicate` mode its role matrix and workflow govern assignments. Workers follow `docs/engineering/SUBAGENT_DUTIES.md`. On usage notices or refusals follow `docs/engineering/USAGE_GUARD.md` and resume from checkpoints.
 
 ## Command Output and Review State
 
 - Keep command output bounded with the project's native quiet options and a targeted extraction first, preserving the command's true exit status. The opt-in `command-digest` skill keeps full logs locally for a repeated noisy command when that is not enough; a project-local wrapper is never required by default and is adopted only after validation shows an end-to-end benefit in this project. No project command list is shipped.
-- Reviews split across reviewers or modules use the `review-checkpoint` skill so an interruption resumes only missing work and changed sources invalidate old results. Independent verification is never skipped to save usage; the orchestrator checking a finding directly from its cited lines counts as one.
+- Use `review-checkpoint` for multi-module, multi-reviewer or interruption-prone reviews. Someone other than the reporter verifies each finding against sources, normally the orchestrator.
 - Local logs, observations and checkpoints live in `.agent-local/`, which is ignored by Git. Never commit raw command output.
 
 ## Project Skills
 
 Canonical project skills live in `.agents/skills/` (discovered natively by Codex, Gemini CLI and Antigravity). For each one, keep a thin Claude Code entrypoint in `.claude/skills/<name>/SKILL.md` with the same `name` and `description` pointing to the canonical file. Create new project skills the same way.
+
+For explicit `/syndicate` in Orca read `.agents/skills/syndicate/SKILL.md` if the picker is unavailable.
 
 ## Action Boundaries
 

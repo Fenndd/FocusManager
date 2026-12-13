@@ -5,7 +5,7 @@
 For substantial work, use this sequence. Choose useful assignments, not an agent count; there are no policy quotas, target proportions, or artificial concurrency limits. Respect actual tool and session limits.
 
 1. Establish the requested result, confirmed requirements, dependencies, and observable checks. Use bounded investigation to discover facts; ask the user about material product decisions outside existing authorization.
-2. Identify coherent results to delegate: investigation, implementation, diagnosis, documentation, or verification. Apply the client-specific tiers below: Codex uses Luna and Gemini uses Hydrogen for bounded implementation with known contracts and checks; Claude uses Haiku for collection and Sonnet for engineering judgment. Separate collection from judgment when it yields a useful assignment. Before retaining substantial execution in the main session, identify a concrete reason, such as an unavailable tool or inseparable context that makes handoff ineffective. Keep short actions and coordination in the main session; do not create an agent for every command or fragment a result into uncheckable pieces.
+2. Identify coherent results to delegate: investigation, implementation, diagnosis, documentation, or verification. Apply the client-specific tiers below: Codex uses Luna and Gemini uses Hydrogen for bounded implementation with known contracts and checks; Claude uses Haiku for collection and Sonnet for engineering judgment. Separate collection from judgment when it yields a useful assignment. Keep work local when delegation adds more coordination than value. Keep short actions and coordination in the main session; do not create an agent for every command or fragment a result into uncheckable pieces.
 3. Decide scheduling separately. Run independent assignments in parallel where supported; delegate dependent stages sequentially after checking the preceding output. A shared contract or sequential dependency does not require the orchestrator to implement everything itself.
 4. Choose the lowest tier that fits each assignment: Codex and Gemini tier 1 for bounded execution and tier 2 for a justified advantage exception; Claude tier 1 for collection and tier 2 for engineering judgment; tier 3 or 4 only for one narrow question. Choose for each assignment, not for a wave, batch, or parent task.
 5. Give the executor the brief below and explicitly apply the client's model and effort settings where supported. Do not inherit the orchestrator's settings accidentally.
@@ -13,6 +13,10 @@ For substantial work, use this sequence. Choose useful assignments, not an agent
 7. After a stronger agent resolves its question, return ordinary implementation, documentation, and checks to the working default. Integrate results and update the owning task/state documents.
 
 An orchestrator reads the sections it needs and its client's section before delegation. An executor reads only [SUBAGENT_DUTIES.md](SUBAGENT_DUTIES.md); it needs this policy only if it will delegate. Do not reread unchanged policy during every step of the same assignment. This is advisory routing through existing tools, not an enforced router.
+
+## Explicit Orca Syndicate Mode
+
+The [Syndicate skill](../../.agents/skills/syndicate/SKILL.md) governs explicit Orca `/syndicate` requests and their assigned descendants. Its hierarchy, role matrix, effort and review gates replace ordinary tier selection and role defaults for covered assignments. Keep ordinary routing for uncovered work. Safety, data handling, tool limits, usage reporting, evidence and user authority still apply.
 
 ## Orchestrator and Executors
 
@@ -76,7 +80,7 @@ Parallel editors own disjoint implementation areas; two writers never edit the s
 
 ### Subagent Duties
 
-Executors follow [SUBAGENT_DUTIES.md](SUBAGENT_DUTIES.md), which also defines the compact structured result (verdict, `file:line` evidence, checks, coverage, details file). Accept that result instead of requesting logs or transcripts; ask for the details file only for a claim you cannot assess. A multi-reviewer review that may be interrupted or outlive edits can use the `review-checkpoint` skill; independent verification of a finding stays a separate agent.
+Executors follow [SUBAGENT_DUTIES.md](SUBAGENT_DUTIES.md), which also defines the compact structured result (verdict, `file:line` evidence, checks, coverage, details file). Accept that result instead of requesting logs or transcripts; ask for the details file only for a claim you cannot assess. Use `review-checkpoint` for multi-module, multi-reviewer or interruption-prone reviews. The orchestrator normally verifies findings against cited sources. Use another verifier if the orchestrator raised the finding or independent expertise materially helps.
 
 Keep every common mandatory guardrail (safety, restricted data, scope, tests, reporting, commits) in the instructions every executor loads. A rarely used role rule may move into a named skill only as a pilot. The always-loaded instructions then name the skill, state when it applies, and say that it is mandatory in that case. A worker whose task meets that condition and cannot load the skill stops and reports; a missing skill is never optional. Check in the logs that the skill was actually loaded for the tasks that needed it. By default a reviewer gets the brief's criteria and the change itself, in a clean context, and not the author's verdict, summary or reasoning; hand it the author's account only when the review question is about that account.
 
@@ -150,12 +154,9 @@ The [usage guard](USAGE_GUARD.md) also serves Codex through `.codex/hooks.json`,
 
 ### Codex Orchestration
 
-In Codex every main-session request re-reads the whole main context, so orchestration-only requests and the orchestrator's own tool output are the largest avoidable costs. In addition to [Context and Usage](#context-and-usage):
+Apply [Context and Usage](#context-and-usage). Start independent assignments together and use blocking waits when available. Preserve a useful owner for related fixes. Start fresh for independent reviews and unrelated work.
 
-- **Block on waits.** Launch every independent assignment of a step in one turn, then wait with `wait_agent` and a long timeout; it returns at the first update from any agent. Do not poll with `sleep`, spend a request only to list or ping agents, or send status-only messages. The optional preset enforces this: it turns off the `sleep` tool and sets a 5-minute minimum and 30-minute default wait.
-- **One agent per unit.** This replaces the follow-up allowance in *One owner per question*: follow up an existing agent only to correct the unit it delivered. A new unit gets a fresh agent with the accepted results it needs, because a reused agent re-reads its whole history on every request.
-- **Lean main session.** This narrows [Verification and Integration](#verification-and-integration) for the Codex main session. The orchestrator does not run tests, builds, browser checks or full diffs. The executor runs its checks and reports them; a specified check run may go to `luna_max`; independent review or claim verification goes to the Sol medium `reviewer` or `verifier`. The orchestrator keeps short bounded read-only commands (`git status --short`, `git diff --stat`, `git log --oneline -n`, a project's own short status script), commits, and reads only cited lines.
-- **Bounded output everywhere.** Executors also use quiet flags and failure-only reporters and never paste a full diff or log into a request.
+Keep output bounded. Executors check their work. The coordinator can run targeted tests, inspect disputed evidence and perform integration checks directly. Delegate larger checks when useful and avoid replaying a successful investigation.
 
 With the preset's 300k compaction, record durable state in the owning document before a large step. A tier-4 question goes to `astra_high` through the gate; it is not a reason to run the main session on a stronger model.
 

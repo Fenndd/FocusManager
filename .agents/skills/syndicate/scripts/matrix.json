@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "providers": ["codex", "claude", "antigravity"],
+  "roles": {
+    "supervisor": [
+      {"priority": "P1", "provider": "codex", "model": "gpt-6.3-astra", "model_name": "Astra 6.3", "effort": "medium"},
+      {"priority": "P2", "provider": "claude", "model": "claude-opus-5-5", "model_name": "Opus 5.5", "effort": "high"},
+      {"priority": "P3", "provider": "antigravity", "model": "gemini-4-neon", "model_name": "Neon", "effort": "high"}
+    ],
+    "orchestrator": [
+      {"priority": "P1", "provider": "claude", "model": "claude-opus-5-5", "model_name": "Opus 5.5", "effort": "medium"},
+      {"priority": "P2", "provider": "codex", "model": "gpt-6.1-sol", "model_name": "Sol 6.1", "effort": "low"},
+      {"priority": "P3", "provider": "antigravity", "model": "gemini-4-neon", "model_name": "Neon", "effort": "medium"}
+    ],
+    "explorer": [
+      {"priority": "P1", "provider": "claude", "model": "claude-haiku-5-5", "model_name": "Haiku 5.5", "effort": "high"},
+      {"priority": "P2", "provider": "codex", "model": "gpt-6-luna", "model_name": "Luna", "effort": "max"},
+      {"priority": "P3", "provider": "antigravity", "model": "gemini-4-hydrogen", "model_name": "Hydrogen", "effort": "medium"}
+    ],
+    "executor": [
+      {"priority": "P1", "provider": "claude", "model": "claude-haiku-5-5", "model_name": "Haiku 5.5", "effort": "high"},
+      {"priority": "P2", "provider": "codex", "model": "gpt-6-luna", "model_name": "Luna", "effort": "max"},
+      {"priority": "P3", "provider": "antigravity", "model": "gemini-4-hydrogen", "model_name": "Hydrogen", "effort": "medium"}
+    ],
+    "advanced_executor": [
+      {"priority": "P1", "provider": "antigravity", "model": "gemini-4-neon", "model_name": "Neon", "effort": "medium"},
+      {"priority": "P2", "provider": "claude", "model": "claude-sonnet-5-5", "model_name": "Sonnet 5.5", "effort": "high"},
+      {"priority": "P3", "provider": "codex", "model": "gpt-6.1-sol", "model_name": "Sol 6.1", "effort": "medium"}
+    ],
+    "reviewer": [
+      {"priority": "P1", "provider": "antigravity", "model": "gemini-4-neon", "model_name": "Neon", "effort": "medium"},
+      {"priority": "P2", "provider": "codex", "model": "gpt-6.1-sol", "model_name": "Sol 6.1", "effort": "high"},
+      {"priority": "P3", "provider": "claude", "model": "claude-opus-5-5", "model_name": "Opus 5.5", "effort": "high"}
+    ],
+    "external_researcher": [
+      {"priority": "P1", "provider": "antigravity", "model": "gemini-4-neon", "model_name": "Neon", "effort": "high"},
+      {"priority": "P2", "provider": "codex", "model": "gpt-6.1-sol", "model_name": "Sol 6.1", "effort": "high"},
+      {"priority": "P3", "provider": "claude", "model": "claude-opus-5-5", "model_name": "Opus 5.5", "effort": "high"}
+    ],
+    "verifier": [
+      {"priority": "P1", "provider": "claude", "model": "claude-sonnet-5-5", "model_name": "Sonnet 5.5", "effort": "high"},
+      {"priority": "P2", "provider": "codex", "model": "gpt-6.1-sol", "model_name": "Sol 6.1", "effort": "medium"},
+      {"priority": "P3", "provider": "antigravity", "model": "gemini-4-neon", "model_name": "Neon", "effort": "high"}
+    ]
+  },
+  "quota_policy": {
+    "minimum_hard_reserve_percent": {
+      "default": 5,
+      "codex": {"session": 5, "weekly": 5, "monthly": 5},
+      "claude": {"session": 5, "weekly": 5, "monthly": 5},
+      "antigravity": {"session": 5, "weekly": 5, "monthly": 5}
+    },
+    "minimum_soft_reserve_percent": {
+      "default": 10,
+      "codex": {"session": 10, "weekly": 10, "monthly": 10},
+      "claude": {"session": 10, "weekly": 10, "monthly": 10},
+      "antigravity": {"session": 10, "weekly": 10, "monthly": 10}
+    },
+    "reserve_values_are_provisional": true,
+    "reserve_forecast_inputs": [
+      "request.reserve_forecast.<provider>.hours_to_cover",
+      "request.reserve_forecast.<provider>.session_burn_percent_per_hour",
+      "request.reserve_forecast.<provider>.weekly_burn_percent_per_hour",
+      "request.reserve_forecast.<provider>.committed_session_percent",
+      "request.reserve_forecast.<provider>.committed_weekly_percent"
+    ],
+    "assignment_cost_inputs": "request.estimated_quota_cost_percent.<provider> (session and weekly)",
+    "initial_balance_capacity_weights": {"codex": 1.0, "claude": 1.0, "antigravity": 1.0},
+    "initial_balance_weights_are_provisional": true,
+    "balance_basis": "request.balance_basis uses measured common work units when available; otherwise compare normalized session/weekly quota pressure using provisional equal provider capacity weights",
+    "balance_calibrated": false,
+    "session_exclusions_request_field": "request.session_constraints.excluded_providers"
+  }
+}
