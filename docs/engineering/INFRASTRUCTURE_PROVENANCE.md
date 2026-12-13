@@ -58,7 +58,7 @@ Directory rows include every tracked source resource recursively. The local mani
 - Source root instructions, README, templates/presets directories, transfer procedure, comparison/checker scripts and source tests were not copied.
 - Usage-reader setup deferred; no external tools, trust entries, global settings or permissions changed. Client loading and hook trust were not observed.
 - Destination adaptations preserved or merged: `.gitignore`, `docs/engineering/DEVELOPMENT_WORKFLOW.md`, `AGENTS.md`.
-- Existing `.codex/` ignore policy retained: affected Codex presets are updated locally and remain outside Git. Existing optional executor defaults remain unchanged.
+- Owner update on 2026-12-13 (T065): removed the broad `.codex/` ignore and versioned all ten shared agent presets, `hooks.json` and `config.toml`. Their bytes match the source baseline; optional executor defaults remain unchanged.
 - Preserved FocusManager Context (including the Linux hold) and adapted workflow. Task T064, one M0 row and one status note satisfy the project task-first rule; no product acceptance status changed.
 
 ## Verification

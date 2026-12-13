@@ -60,6 +60,7 @@ Exit criteria:
 | [T061](tasks/T061-record-profile-offline-billing-and-default-decisions.md) | Record profile offline billing and default decisions | — | review |
 | [T062](tasks/T062-record-uncommitted-rereview-and-handoff.md) | Record the uncommitted rereview and correction handoff | — | review |
 | [T064](tasks/T064-update-provider-orchestration-infrastructure.md) | Update provider orchestration infrastructure | — | review |
+| [T065](tasks/T065-track-shared-codex-infrastructure.md) | Track shared Codex infrastructure | — | review |
 
 
 ## M1 — PC storage rules and repeatable checks

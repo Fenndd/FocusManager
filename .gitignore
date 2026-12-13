@@ -47,7 +47,6 @@ Desktop.ini
 AGENTS.md
 CLAUDE.md
 .agents/
-.codex/
 
 # Shared AI development infrastructure (exceptions to personal AI ignores above).
 !/AGENTS.md
