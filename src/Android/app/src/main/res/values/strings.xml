@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FocusManager</string>
+    <string name="fgs_special_use_subtype" translatable="false">User-initiated focus session service scaffold (no app blocking in bootstrap).</string>
+
+    <string name="session_screen_title">Focus Session</string>
+    <string name="session_screen_subtitle">Manage your local focus session state. Blocking rules will be added in later milestones.</string>
+    <string name="session_toggle_label">Focus session active</string>
+    <string name="session_toggle_description">Toggle focus session state</string>
+    <string name="session_status_active">Session is active</string>
+    <string name="session_status_inactive">Session is inactive</string>
+    <string name="session_service_active_note">Background foreground service is running and stays active when this screen is closed.</string>
+    <string name="session_service_inactive_note">Background foreground service is stopped.</string>
+    <string name="session_last_updated">Last updated: %1$s</string>
+    <string name="session_never_updated">Not started yet</string>
+
+    <string name="notification_channel_name">Focus session</string>
+    <string name="notification_channel_description">Persistent status notification while a focus session is active.</string>
+    <string name="notification_title">Focus session active</string>
+    <string name="notification_text">FocusManager is running in the background.</string>
+</resources>

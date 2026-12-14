@@ -2,7 +2,7 @@
 id: T011
 title: Find a site-filtering mechanism for Opera
 milestone: M2
-status: ready
+status: review
 depends_on: []
 area: ["docs/architecture/decisions/**", "docs/spec/sites.md", "docs/spec/platforms/*.md", "tasks/**", "ROADMAP.md"]
 ---
@@ -65,6 +65,31 @@ Out of scope: production implementation, extension publication, external account
 None
 
 ## Result
+
+### Windows Opera GX prototype verification — 2026-12-11
+
+Executed the bounded Windows Chrome-style policy prototype requested by the 2026-11-18 clarification (`T057`) against the installed **Opera GX `141.0.6089.72`** (`C:\Users\nikit\AppData\Local\Programs\Opera GX\opera.exe`, Chromium `158.0.8127.37`, V8 `15.8.62.31`), using isolated `--user-data-dir` profiles and `--remote-debugging-port=9229` with full registry snapshot/cleanup verification.
+
+**Key finding (verified):** Opera GX **does** enforce Chromium `URLBlocklist` and `URLAllowlist` policies via **`HKCU\Software\Policies\OperaSoftware\Opera`** (no space in `OperaSoftware`).
+
+- **Why forum reports were misleading:** `opera://policy` is disabled (`net::ERR_INVALID_URL`, rewritten to `chrome://policy/`), and all 5 commonly guessed keys (`Google\Chrome`, `Chromium`, `Opera Software\Opera GX Stable`, `Opera Software\Opera Stable`, `Opera Software`) had no effect on `https://example.com`. Binary UTF-16LE string inspection of `141.0.6089.72\opera_browser.dll` identified the compiled-in key `SOFTWARE\Policies\OperaSoftware\Opera` alongside `URLBlocklist` and `URLAllowlist`.
+- **Verified enforcement matrix (`HKCU\Software\Policies\OperaSoftware\Opera`):**
+  - Blocklist (`URLBlocklist\1 = "example.com"`, `URLAllowlist\1 = "example.org"`): `https://example.com` -> **BLOCKED** (`net::ERR_BLOCKED_BY_ADMINISTRATOR`); `https://example.org` -> **ALLOWED**.
+  - Whitelist + path rule (`URLBlocklist\1 = "*"`, `URLAllowlist\1 = "example.org"`, `URLAllowlist\2 = "example.com/allowed"`): `https://example.com/` -> **BLOCKED** (`net::ERR_BLOCKED_BY_ADMINISTRATOR`); `https://example.org/` -> **ALLOWED**; `https://example.com/allowed` -> **ALLOWED**.
+  - Private / incognito context (`Target.createBrowserContext`): `https://example.com/` -> **BLOCKED** (`net::ERR_BLOCKED_BY_ADMINISTRATOR`); `https://example.org/` -> **ALLOWED**.
+  - Live reload behavior: removing or adding `HKCU\Software\Policies\OperaSoftware\Opera` while Opera GX stayed running did not take effect within 3–6 seconds; policy changes apply on Opera restart.
+  - `--remote-debugging-port=9229`: verified working (answers historical Unverified #6).
+- **Cleanup verified:** `Get-Process -Name opera` returned 0 processes; `Compare-Object` between pre-test and post-test `HKCU\Software\Policies` `.reg` exports showed 0 diff lines; all temporary test keys verified absent via `Test-Path`.
+- **Deliverables produced:**
+  - Proposed [ADR-0011](../docs/architecture/decisions/0011-opera-site-filtering.md) (`Status: Proposed`, awaiting owner acceptance): recommends native Chromium registry policy (`HKCU\Software\Policies\OperaSoftware\Opera`) with startup/restart handling instead of an MV3 extension, proxy/WFP, or UI Automation.
+  - Bounded Windows implementation task [T086](T086-implement-windows-opera-site-policy.md) (`planned`, depends on `T011`, `T013`).
+  - Updated [`docs/spec/sites.md`](../docs/spec/sites.md) (`SITE-005`) and [`docs/spec/platforms/windows.md`](../docs/spec/platforms/windows.md) (`WIN-005`).
+- **Not verified / deferred limitations:**
+  - Opera One (`Opera Stable`) and Opera Developer were not installed on this Windows host; `T086` step 1 verifies Opera One and built-in VPN/DoH interaction before removing Opera from `SITE-006`.
+  - MV3 extension / Native Messaging / UI Automation fallback prototypes were skipped because the simpler Chrome-style policy mechanism succeeded.
+  - Linux Opera policy directory verification remains deferred under owner hold [J1](../docs/spec/decisions.md#j1-linux-development-hold); per-platform acceptance criteria for Linux remain deferred/unverified.
+  - Android Opera website filtering remains owned by [T044](T044-research-android-site-filtering.md) / [T008](T008-research-android-enforcement-and-ui.md).
+  - `ADR-0011` awaits owner acceptance.
 
 ### Current clarification — 2026-11-18 (T057)
 

@@ -2,7 +2,7 @@
 id: T008
 title: Research Android blocking mechanisms
 milestone: M3
-status: ready
+status: review
 depends_on: []
 area: ["docs/architecture/decisions/**", "docs/spec/platforms/android.md", "tasks/**", "ROADMAP.md"]
 ---
@@ -58,6 +58,33 @@ Planning change (T026, 2026-11-17): Split the oversized research matrix into app
 No unanswered owner decision blocks foundational research under decision K2. Concrete essential/default package mappings and any special foreground-application exception remain unresolved in the owning specifications; do not assume their outcome in prototypes. Select and document the device/emulator coverage needed to validate the candidate mechanism; the research matrix below is historical guidance, not an accepted device list.
 
 ## Result
+
+### Emulator prototype verification — 2026-12-11 (API 26, API 29, API 36)
+
+Installed missing Android SDK components into `C:\Users\nikit\AppData\Local\Android\Sdk` (`cmdline-tools/latest`, `platform-tools` `37.0.3`, `emulator` `37.3.10`, `build-tools/36.0.0`, `platforms/android-36`, and `system-images/android-{26,29,36}/google_apis/x86_64`) per owner authorization on 2026-12-11 ("Недостающие зависимости можешь устанавливать сам... Физическое устройство тебе пока не нужно, всё можно делать на эмуляторе").
+
+Built a throwaway prototype APK (`com.focusmanager.proto`, `minSdkVersion=26`, `targetSdkVersion=36`, no `QUERY_ALL_PACKAGES`) outside `src/` using `aapt2` + `javac --release 11` + `d8` + `zipalign` + `apksigner`, and executed Matrices 1–4 sequentially on 3 temporary headless `google_apis` `x86_64` AVDs (API 26 Android 8.0.0, API 29 Android 10, API 36 Android 16). All temporary AVDs were deleted and emulators stopped after testing; the user's `MedicalTests_API36` AVD was untouched.
+
+**Measured results (verified on emulators):**
+- **Matrix 1 (`UsageStatsManager.queryEvents`):** 250 ms polling achieved 2–212 ms (API 26), 149–247 ms steady (API 29), and 183–211 ms (API 36) detection latency; 500 ms polling achieved 79–518 ms steady. Polling continued during screen-off (`KEYCODE_SLEEP`), Deep Doze (`dumpsys deviceidle force-idle`), and App Standby (`am set-inactive true`).
+- **Matrix 2 (Blocking screen & `<queries>` essential exceptions):**
+  - BAL `BlockingActivity` launch from FGS **without** `SYSTEM_ALERT_WINDOW`: **allowed** on API 26, **blocked** on API 29 and API 36 (queuing a deferred intent until a later allowed BAL — confirming the app must check `Settings.canDrawOverlays()` before calling `startActivity()`).
+  - BAL `BlockingActivity` launch from FGS **with** `SYSTEM_ALERT_WINDOW`: **allowed** on API 26, 29, and 36 (~24–51 ms).
+  - `TYPE_APPLICATION_OVERLAY` over `com.android.settings`: visible on API 26/29, **hidden by OS on API 36** (`mForceHideNonSystemOverlayWindow=true`, `mPolicyVisibility=false`) — confirming `BlockingActivity` is preferred over overlay windows.
+  - Essential-app resolution under `<queries>` only (no `QUERY_ALL_PACKAGES`): resolved default HOME launcher, default dialer, emergency dialer (`com.android.phone`, `com.android.server.telecom`), enabled IMEs, `com.android.systemui`, and 20–25 launchable user apps on API 26, 29, and 36.
+- **Matrix 3 (`specialUse` FGS lifecycle):** Active `types=0x40000000` on API 36; survived Deep Doze and App Standby; **cold `adb reboot` `BOOT_COMPLETED` → `startForegroundService(specialUse)` ALLOWED on API 26, 29, and API 36** (`getFgsAllowStart=BOOT_COMPLETED`, `isForeground=true`, running >82s without `ForegroundServiceStartNotAllowedException` — resolves Unverified #10).
+- **Matrix 4 (Optional `AccessibilityService`):** BAL `BlockingActivity` launch **without** `SYSTEM_ALERT_WINDOW` (`canDrawOverlays=false`) **allowed** on API 26, 29, and 36 (resolves Unverified #6); `performGlobalAction(GLOBAL_ACTION_HOME)` succeeded (`result=true`) on all 3 APIs; `am force-stop` permanently terminated both FGS and `AccessibilityService` (`DEAD`, cleared `enabled_accessibility_services`) on all 3 APIs.
+- **Google Play policy re-check (2026-12-11):** Re-verified official Accessibility API restriction against preventing users from disabling/uninstalling apps outside parental/enterprise contexts, and `specialUse` FGS manifest `<property>` + Play Console declaration/video requirements.
+
+**Deliverables produced:**
+- Proposed [ADR-0010](../docs/architecture/decisions/0010-android-app-blocking-mechanisms.md) (`Status: Proposed`, awaiting owner acceptance) registered in [`docs/architecture/decisions/README.md`](../docs/architecture/decisions/README.md).
+- Updated [`docs/spec/platforms/android.md`](../docs/spec/platforms/android.md) mechanism table with verified emulator results and explicit limitations (`PROT-007`/`PROT-008` preserved as `research`, no requirement silently removed).
+- Aligned [`T009`](T009-bootstrap-android-projects.md), [`T030`](T030-research-android-advanced-capabilities.md), [`T031`](T031-plan-android-enforcement.md), and [`T044`](T044-research-android-site-filtering.md) prerequisites and boundaries with `ADR-0010` and `T011`/`ADR-0011`.
+
+**Not verified / remaining acceptance limitations:**
+- **Physical Android device and aggressive OEM power managers** (Samsung, Xiaomi, Oppo/Realme, Huawei, Vivo): deferred per owner instruction on 2026-12-11 ("Физическое устройство тебе пока не нужно, всё можно делать на эмуляторе"); note that [decision K2](../docs/spec/decisions.md#k2-android-protection-and-validation) requires real-device evidence before final owner acceptance of the ADR/mechanism.
+- **Browser/session sideloaded `ACCESS_RESTRICTED_SETTINGS` UI gate** (`adb install` is exempt), **Android 17 (API 37) Advanced Protection Mode**, and **Google Play Console actual review outcome** remain unverified.
+- `ADR-0010` remains `Proposed` awaiting owner acceptance.
 
 ### Owner-decision addendum (2026-11-18, T057)
 

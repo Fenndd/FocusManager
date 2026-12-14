@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FocusManager</string>
+
+    <string name="session_screen_title">Сеанс фокусировки</string>
+    <string name="session_screen_subtitle">Управление локальным состоянием сеанса фокусировки. Правила блокировки появятся в следующих этапах.</string>
+    <string name="session_toggle_label">Сеанс фокусировки активен</string>
+    <string name="session_toggle_description">Переключить состояние сеанса фокусировки</string>
+    <string name="session_status_active">Сеанс активен</string>
+    <string name="session_status_inactive">Сеанс неактивен</string>
+    <string name="session_service_active_note">Фоновая служба работает и остаётся активной после закрытия экрана.</string>
+    <string name="session_service_inactive_note">Фоновая служба остановлена.</string>
+    <string name="session_last_updated">Последнее обновление: %1$s</string>
+    <string name="session_never_updated">Ещё не запускался</string>
+
+    <string name="notification_channel_name">Сеанс фокусировки</string>
+    <string name="notification_channel_description">Постоянное уведомление о состоянии во время активного сеанса фокусировки.</string>
+    <string name="notification_title">Сеанс фокусировки активен</string>
+    <string name="notification_text">FocusManager работает в фоновом режиме.</string>
+</resources>
