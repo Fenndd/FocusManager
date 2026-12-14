@@ -19,6 +19,7 @@ TypeScript desktop UI, Kotlin Android app), equivalent rule behavior is verified
 | `windows-path-compat.json` | `APP-002`, `FLD-002`, `FLD-003` | Windows host-compatibility regressions from T054/T063 (drive-relative, root-relative, UNC, device paths, trailing dots) | `FocusManager.Core.Tests` (`WindowsPathCompatVectorTests`) & `FocusManager.Platform.Windows.Tests` |
 | `core-rules-spec.json` | `APP-002`, `APP-003`, `APP-004`, `SITE-002`, `SITE-004`, `PRF-004` | Minimal T012 alignment regression suite (preserved intact) | `FocusManager.Core.Tests` (`CoreRulesSpecVectorTests`) |
 | `profile-composition.json` | `PRF-004`, `PRF-005`, `SM-004`, `SM-005`, `PROT-004` | Specification-level simultaneous active-profile composition, active edit rejection at every protection level, post-deactivation editing, and session actions (T028, T128; runtime loader belongs to T032) | Planned (T032); validated by `contracts/validate-profile-model.mjs` |
+| `trigger-timers.json` | `TRG-001`, `PROT-010` | Scripted protected-clock steps for timed manual session timers (C1/C2): wall-clock changes, daylight saving, suspend, reboot with and without trusted time, restarts, expiry while down, duration range and the 7-day whole-duration cap, extension/pause/shorten rules, corrupt, newer-version and missing stored state (T088) | `FocusManager.Core.Tests` (`TriggerTimerVectorTests`, in-memory store) & `FocusManager.Persistence.Sqlite.Tests` (`SqliteSessionTimerStoreTests`, SQLite store); Android T093 |
 
 ---
 
@@ -77,6 +78,32 @@ Top-level fields: `version`, `suite`, `provenance`, `description`, `cases`.
 | `assertions` / `beforeAssertions` / `afterAssertions` | Candidate items (with `category` for `evaluate-multi-category`) and `expected` result (`allow` or `deny`), with optional `note`. Active-edit rejection cases must include at least one discriminating item in both `beforeAssertions` and `afterAssertions` whose effective outcome would flip if the rejected edit had been applied. |
 | `action` / `steps` | For `transition` cases, a single `action`; for `transition-sequence` cases, an array of `{ action, afterAssertions }` steps. Session actions (`endSession`, `startSession`, `extendSession` with `extensionMinutes`, `explicitConfirmation: true` for protected sessions including `strict` per C2, `expectedAccepted`, `expectedItemsAfter`) are distinct from profile edits (`editProfile` with `profileId`, `newItems`, `expectedAccepted`, `expectedItemsAfter`, optional `note`). Active profiles reject real (non-no-op) `editProfile` operations across the full 3 × 4 matrix (add blocked item, add allowed item, empty active list × `normal`, `friction`, `password`, `strict`) and leave `expectedItemsAfter` and effective restrictions unchanged; `editProfile` succeeds only after the profile is deactivated. Early-exit authorization challenges are outside this suite's scope. |
 
+## Format for `trigger-timers.json`
+
+Top-level fields: `version`, `suite`, `description`, `cases`. All times are whole seconds. Each case has `id`, `requirements`, `description`, a starting `clock` and ordered `steps`. The behavior rules are in [triggers.md](../docs/spec/triggers.md#timed-session-behavior-c1-c2-t088).
+
+`clock`: `bootId` (string, or `null` when the platform has no boot identifier), `monotonicSeconds` (suspend-inclusive monotonic reading), `wallClockUtc` (RFC 3339), optional `wallClockTrusted` (default `false`).
+
+| Step `op` | Fields | Meaning |
+| --- | --- | --- |
+| `advance`, `suspend` | `seconds` | Real time passes: monotonic and wall clock both move. `suspend` means the device sleeps and no tick runs. |
+| `setWallClock` | `deltaSeconds` | The user moves the wall clock only. |
+| `dstShift` | `deltaSeconds` | The local UTC offset changes; UTC does not. |
+| `monotonicJump` | `deltaSeconds` | The monotonic reading jumps within the same boot (a fault or manipulation). |
+| `setWallClockTrusted` | `trusted` | Whether later readings carry a trusted wall clock. |
+| `reboot` | `downtimeSeconds`, `monotonicAfterSeconds` | The process stops and the device reboots: new boot identifier, monotonic restarts at `monotonicAfterSeconds`, wall clock moves by `downtimeSeconds` (may be negative). The process starts again. |
+| `stop`, `restart` | — | Process stop; process start (a new engine over the same stored state, same boot). |
+| `start` | `timer`, `durationSeconds`, `protection`, `expect` | Start a timer at `normal`, `friction`, `password` or `strict`. |
+| `extend` | `timer`, `seconds`, `confirmed`, `expect` | Extend; `confirmed` is the explicit user confirmation. |
+| `shorten` | `timer`, `seconds`, `earlyExitCheckPassed`, `expect` | Shorten after the level's early-exit check. |
+| `pause` / `resume` / `remove` | `timer`, `earlyExitCheckPassed` (pause), `expect` | Pause, resume, or remove after the session ended. |
+| `tick` | `reported` | Recovery or periodic evaluation; `reported` lists exactly the timers whose expiry this tick reports, in identifier order. |
+| `check` | `timer`, `expect` | `expect.status` (`running`, `paused`, `expired`, `unavailable`, `notFound`) with optional `remainingSeconds`, `elapsedUnverified` and `expiryReported`. |
+| `reportCount` | `timer`, `expect` | Total expiry reports for the timer in the case. |
+| `storeCorrupt` / `storeNewerVersion` / `storeDelete` | `timer` | Damage the stored row, mark it as written by a newer row format, or delete it outside the engine. |
+
+Command `expect` values: `started`, `extended`, `paused`, `resumed`, `shortened`, `removed`, `invalidDuration`, `confirmationRequired`, `earlyExitCheckRequired`, `notAllowedAtStrict`, `alreadyExists`, `notFound`, `notRunning`, `notPaused`, `expired`, `unavailable`.
+
 ---
 
 ## How Platform Consumers Run These Vectors
@@ -85,6 +112,7 @@ Top-level fields: `version`, `suite`, `provenance`, `description`, `cases`.
 - `tests/Shared/FocusManager.Core.Tests/FocusManager.Core.Tests.csproj` copies `test-vectors/**/*.json` into the test output directory (`test-vectors/`).
 - `SharedRuleVectorsTests` loads `site-matching.json`, `site-normalization.json`, `app-matching.json`, `folder-matching.json`, and `empty-lists.json`, evaluating matching cases through `RuleEvaluator` with `PathRules.Windows` and `PathRules.Unix`. `site-normalization.json` is checked against a test-only reference oracle; it does not test the current Windows UI input component.
 - `CoreRulesSpecVectorTests` runs `core-rules-spec.json`; `WindowsPathCompatVectorTests` runs the pure-string cases in `windows-path-compat.json`, and `FocusManager.Platform.Windows.Tests` runs all `windows-path-compat.json` cases including `hostContext`.
+- `TriggerTimerVectorTests` runs `trigger-timers.json` against `SessionTimerEngine` with an in-memory store and `FakeProtectedClock`; `SqliteSessionTimerStoreTests` runs the same file through `SqliteSessionTimerStore`, with a new store for every simulated process.
 - Command: `dotnet test FocusManager.Shared.slnf` (and `dotnet test FocusManager.Windows.slnf` on Windows).
 
 ### TypeScript (Tauri 2 Desktop UI — T018)
@@ -95,3 +123,4 @@ Top-level fields: `version`, `suite`, `provenance`, `description`, `cases`.
 - Load `test-vectors/site-matching.json`, `test-vectors/site-normalization.json`, and the website/app empty-list cases in `test-vectors/empty-lists.json` from JUnit unit tests (Gradle `testDebugUnitTest`).
 - Desktop folder suites (`folder-matching.json`, `windows-path-compat.json`) and desktop file-path `app-matching.json` cases are desktop-specific (`FLD-*` is `n/a` on Android; Android apps are matched by package name).
 - When multi-profile composition is implemented on Android, consume `profile-composition.json` as well.
+- The Android trigger runtime (T093) runs `trigger-timers.json` with its own fake clock and Room store.

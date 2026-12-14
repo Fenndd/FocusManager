@@ -12,6 +12,18 @@ Platforms: Android — planned · Windows — partial (on/off without a timer) �
 C1. Sleep and shutdown count toward duration. Use monotonic elapsed time while running, reconcile trustworthy evidence across boot, optionally check online. A suspicious jump must not shorten protection. If elapsed time is unverifiable retain the remaining duration and explain. Waiting screens follow B3.
 C2. Timer range 1 minute to 7 days. Allow extensions, with explicit confirmation for protected sessions including strict. Shortening or pausing requires the applicable early-exit check. No strict pause or ordinary early end. Offer +5, +15 and +30 minutes.
 
+#### Timed session behavior (C1, C2; T088)
+
+This is how the shared timer engine and `test-vectors/trigger-timers.json` apply C1 and C2:
+
+- Within one boot, elapsed time comes only from a monotonic clock that includes sleep. Wall-clock changes, including daylight-saving shifts, never change remaining time or expiry. Remaining time is never computed from `plannedEndAtUtc` or any other wall-clock timestamp.
+- Downtime after a reboot counts only when the platform reports a trusted wall clock both at the last saved checkpoint and now. A negative difference counts as zero. The same applies whenever continuity with the last checkpoint cannot be shown. Otherwise the remaining duration is kept and the timer reports unverified elapsed time so the UI can explain.
+- A timer that expired while FocusManager was not running is reported once on recovery. Only a crash between reporting and saving can repeat the report, so consumers end sessions idempotently.
+- Durations range from 1 minute to 7 days inclusive. Owner clarification of C2 (2026-12-14, [OC](decisions.md#oc-triggers)): the whole manual timer duration, including all extensions, cannot exceed 7 days, and elapsed time does not free capacity. For example, after 1 day of a 7-day timer, a 1-day extension is rejected. Extensions are positive. Friction, password and strict sessions need explicit confirmation to extend.
+- Pausing and shortening need the applicable early-exit check: none at normal, the friction or password check at those levels. Both are refused at strict. Shortening cannot leave less than 1 minute; ending early is a separate session action.
+- Resuming needs no check. A paused timer consumes no time, including across a reboot.
+- Timer state is device-local and never synchronized (PROT-010). A stored timer that is unreadable or written by a newer format is kept unchanged and reported as unavailable. It is never reset or expired.
+
 ### TRG-002 Scheduled
 A session starts and ends automatically according to a schedule: days of the week and time intervals
 (for example, weekdays 9:00–13:00).

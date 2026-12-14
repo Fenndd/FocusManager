@@ -12,6 +12,15 @@ namespace FocusManager.Persistence.Sqlite.Tests;
 /// </summary>
 public sealed class SqliteProfileStoreTests
 {
+    // The shipped schema version; synthetic later steps start after it (T088 added version 2).
+    private static readonly int Latest = SqliteProfileStoreMigrations.All.Count;
+
+    private static List<string> TableNames(TempDatabase database) =>
+        database.Snapshot()
+            .Where(line => line.StartsWith("table ", StringComparison.Ordinal))
+            .Select(line => line["table ".Length..line.IndexOf(':')])
+            .ToList();
+
     [Fact]
     public async Task FreshDatabase_HasNoProfiles_AcrossReopens()
     {
@@ -28,11 +37,11 @@ public sealed class SqliteProfileStoreTests
             Assert.Null(await store.GetProfileAsync("study"));
         }
 
-        Assert.Equal(1, database.UserVersion());
+        Assert.Equal(Latest, database.UserVersion());
 
         // Only the profile schema exists: no seeded profile and no legacy whitelist tables.
         Assert.Equal(0, database.QueryLong("SELECT COUNT(*) FROM profiles;"));
-        Assert.Equal(1, database.QueryLong("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table';"));
+        Assert.Equal(["profiles", "session_timers"], TableNames(database));
     }
 
     [Theory]
@@ -59,7 +68,7 @@ public sealed class SqliteProfileStoreTests
         }
 
         var after = database.Snapshot();
-        Assert.Equal(1, database.UserVersion());
+        Assert.Equal(Latest, database.UserVersion());
         Assert.Equal(0, database.QueryLong("SELECT COUNT(*) FROM profiles;"));
 
         // The legacy tables, rows and study mode flag are exactly as before; only the empty profiles
@@ -68,6 +77,8 @@ public sealed class SqliteProfileStoreTests
             .Where(line => !line.StartsWith("user_version=", StringComparison.Ordinal))
             .Where(line => !line.StartsWith("table profiles:", StringComparison.Ordinal))
             .Where(line => !line.StartsWith("index sqlite_autoindex_profiles_", StringComparison.Ordinal))
+            .Where(line => !line.StartsWith("table session_timers:", StringComparison.Ordinal))
+            .Where(line => !line.StartsWith("index sqlite_autoindex_session_timers_", StringComparison.Ordinal))
             .ToList();
         Assert.Equal(legacyBefore.Skip(1), legacyAfter);
         Assert.Equal("user_version=0", legacyBefore[0]);
@@ -150,7 +161,7 @@ public sealed class SqliteProfileStoreTests
             stores.ForEach(store => store.Dispose());
         }
 
-        Assert.Equal(1, database.UserVersion());
+        Assert.Equal(Latest, database.UserVersion());
         Assert.Equal(1, database.QueryLong("SELECT COUNT(*) FROM sqlite_master WHERE name = 'profiles';"));
     }
 
@@ -180,7 +191,7 @@ public sealed class SqliteProfileStoreTests
             Assert.Empty(await store.ListProfilesAsync());
         }
 
-        Assert.Equal(1, database.UserVersion());
+        Assert.Equal(Latest, database.UserVersion());
     }
 
     [Fact]
@@ -196,7 +207,7 @@ public sealed class SqliteProfileStoreTests
         var before = database.Snapshot();
 
         var failing = ProfileFixtures.Step(
-            2,
+            Latest + 1,
             "ALTER TABLE profiles ADD COLUMN last_used_at_utc TEXT; DELETE FROM profiles;",
             new InvalidOperationException("Simulated failure"));
         using (var store = database.CreateProfileStore(ProfileFixtures.WithLaterSteps(failing)))
@@ -224,7 +235,7 @@ public sealed class SqliteProfileStoreTests
 
         var before = database.Snapshot();
         using var cancellation = new CancellationTokenSource();
-        var interrupted = new SqliteProfileStoreMigration(2, "Interrupted step", async (connection, transaction, cancellationToken) =>
+        var interrupted = new SqliteProfileStoreMigration(Latest + 1, "Interrupted step", async (connection, transaction, cancellationToken) =>
         {
             await using var command = connection.CreateCommand();
             command.Transaction = transaction;
@@ -249,23 +260,23 @@ public sealed class SqliteProfileStoreTests
         using var database = new TempDatabase();
         database.Execute(LegacySchemas.WithAllowSubfolders);
 
-        var step2 = ProfileFixtures.Step(2, "CREATE TABLE profile_usage (profile_id TEXT NOT NULL);");
-        var failingStep3 = ProfileFixtures.Step(3, "CREATE TABLE profile_notes (note TEXT);", new IOException("Simulated failure"));
+        var step2 = ProfileFixtures.Step(Latest + 1, "CREATE TABLE profile_usage (profile_id TEXT NOT NULL);");
+        var failingStep3 = ProfileFixtures.Step(Latest + 2, "CREATE TABLE profile_notes (note TEXT);", new IOException("Simulated failure"));
         using (var store = database.CreateProfileStore(ProfileFixtures.WithLaterSteps(step2, failingStep3)))
         {
             await Assert.ThrowsAsync<IOException>(() => store.InitializeAsync());
         }
 
-        Assert.Equal(2, database.UserVersion());
+        Assert.Equal(Latest + 1, database.UserVersion());
         Assert.Equal(0, database.QueryLong("SELECT COUNT(*) FROM sqlite_master WHERE name = 'profile_notes';"));
 
-        var step3 = ProfileFixtures.Step(3, "CREATE TABLE profile_notes (note TEXT);");
+        var step3 = ProfileFixtures.Step(Latest + 2, "CREATE TABLE profile_notes (note TEXT);");
         using (var store = database.CreateProfileStore(ProfileFixtures.WithLaterSteps(step2, step3)))
         {
             Assert.Empty(await store.ListProfilesAsync());
         }
 
-        Assert.Equal(3, database.UserVersion());
+        Assert.Equal(Latest + 2, database.UserVersion());
     }
 
     [Fact]
@@ -282,13 +293,13 @@ public sealed class SqliteProfileStoreTests
 
         var rowsBefore = database.Snapshot().Where(line => line.StartsWith("profiles row:", StringComparison.Ordinal)).ToList();
 
-        var upgrade = ProfileFixtures.Step(2, "ALTER TABLE profiles ADD COLUMN last_used_at_utc TEXT;");
+        var upgrade = ProfileFixtures.Step(Latest + 1, "ALTER TABLE profiles ADD COLUMN last_used_at_utc TEXT;");
         using (var store = database.CreateProfileStore(ProfileFixtures.WithLaterSteps(upgrade)))
         {
             Assert.Equal([study, sleep], await store.ListProfilesAsync());
         }
 
-        Assert.Equal(2, database.UserVersion());
+        Assert.Equal(Latest + 1, database.UserVersion());
         var rowsAfter = database.Snapshot()
             .Where(line => line.StartsWith("profiles row:", StringComparison.Ordinal))
             .Select(line => line[..line.LastIndexOf(" | ", StringComparison.Ordinal)])
@@ -309,7 +320,7 @@ public sealed class SqliteProfileStoreTests
     }
 
     [Theory]
-    [InlineData(2)]
+    [InlineData(3)]
     [InlineData(99)]
     public async Task NewerSchemaVersion_IsRefused_WithoutChanges(int version)
     {
@@ -326,7 +337,7 @@ public sealed class SqliteProfileStoreTests
         {
             var error = await Assert.ThrowsAsync<ProfileStoreVersionException>(() => store.ListProfilesAsync());
             Assert.Equal(version, error.DatabaseVersion);
-            Assert.Equal(1, error.SupportedVersion);
+            Assert.Equal(Latest, error.SupportedVersion);
             await Assert.ThrowsAsync<ProfileStoreVersionException>(
                 () => store.SaveProfileAsync(ProfileFixtures.Create("sleep", "Sleep")));
         }
@@ -372,22 +383,22 @@ public sealed class SqliteProfileStoreTests
         await older.SaveProfileAsync(study);
         Assert.Equal([study], await older.ListProfilesAsync());
 
-        var upgrade = ProfileFixtures.Step(2, "ALTER TABLE profiles ADD COLUMN last_used_at_utc TEXT;");
+        var upgrade = ProfileFixtures.Step(Latest + 1, "ALTER TABLE profiles ADD COLUMN last_used_at_utc TEXT;");
         var newerStudy = ProfileFixtures.Create("study", "Study", revision: 2);
         await using (var newer = database.CreateProfileStore(ProfileFixtures.WithLaterSteps(upgrade)))
         {
             await newer.SaveProfileAsync(newerStudy);
         }
 
-        Assert.Equal(2, database.UserVersion());
+        Assert.Equal(Latest + 1, database.UserVersion());
 
         // The older store keeps its pooled connection open, so compare contents rather than file bytes.
         var before = database.Snapshot();
 
         var stale = ProfileFixtures.Create("study", "Study Overwritten", revision: 9);
         var error = await Assert.ThrowsAsync<ProfileStoreVersionException>(() => older.SaveProfileAsync(stale));
-        Assert.Equal(2, error.DatabaseVersion);
-        Assert.Equal(1, error.SupportedVersion);
+        Assert.Equal(Latest + 1, error.DatabaseVersion);
+        Assert.Equal(Latest, error.SupportedVersion);
         await Assert.ThrowsAsync<ProfileStoreVersionException>(
             () => older.SaveProfileAsync(ProfileFixtures.Create("sleep", "Sleep")));
         await Assert.ThrowsAsync<ProfileStoreVersionException>(() => older.ListProfilesAsync());
@@ -424,7 +435,7 @@ public sealed class SqliteProfileStoreTests
         Assert.Equal(before, database.Snapshot());
 
         // Once the version is supported again the same instance works without a restart.
-        database.Execute("PRAGMA user_version = 1;");
+        database.Execute($"PRAGMA user_version = {Latest};");
         Assert.Single(await store.ListProfilesAsync());
     }
 
@@ -495,6 +506,6 @@ public sealed class SqliteProfileStoreTests
         using var database = new TempDatabase();
 
         Assert.Throws<ArgumentException>(() => database.CreateProfileStore(
-            ProfileFixtures.WithLaterSteps(ProfileFixtures.Step(3, "SELECT 1;"))));
+            ProfileFixtures.WithLaterSteps(ProfileFixtures.Step(Latest + 2, "SELECT 1;"))));
     }
 }

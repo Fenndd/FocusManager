@@ -2,9 +2,9 @@
 id: T088
 title: Implement the shared protected clock and timed session timers
 milestone: M6
-status: planned
+status: in_progress
 depends_on: ["T003", "T021", "T022", "T029"]
-area: ["src/Shared/FocusManager.Core/Time/**", "src/Shared/FocusManager.Core/Triggers/Timers/**", "src/Shared/FocusManager.Persistence.Sqlite/Triggers/Timers/**", "tests/Shared/FocusManager.Core.Tests/Time/**", "tests/Shared/FocusManager.Core.Tests/Triggers/Timers/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/Triggers/Timers/**", "test-vectors/trigger-timers.json", "test-vectors/README.md", "docs/spec/triggers.md", "tasks/T088-*"]
+area: ["src/Shared/FocusManager.Persistence.Sqlite/SqliteProfileStoreMigrations.cs", "src/Shared/FocusManager.Core/Time/**", "src/Shared/FocusManager.Core/Triggers/Timers/**", "src/Shared/FocusManager.Persistence.Sqlite/Triggers/Timers/**", "tests/Shared/FocusManager.Core.Tests/Time/**", "tests/Shared/FocusManager.Core.Tests/Triggers/Timers/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/Triggers/Timers/**", "test-vectors/trigger-timers.json", "test-vectors/README.md", "docs/spec/triggers.md", "tasks/T088-*"]
 ---
 
 # T088 — Implement the shared protected clock and timed session timers
@@ -22,6 +22,8 @@ Provide the shared C# protected-time port, a timed-session timer whose expiry ca
 - [T003](T003-extract-study-mode-orchestration-to-shared.md) (shared session controller), [T029](T029-migrate-whitelists-to-profiles.md) (SQLite migration mechanism), [T021](T021-define-profile-data-model.md), [T022](T022-add-shared-test-vectors.md) (vector loader pattern), [ADR-0005](../docs/architecture/decisions/0005-native-stack-per-platform.md)
 
 ## Scope
+
+On 2026-12-14 the owner authorized continuation on verified review dependencies including T029 (292dd9e). The migration list is now in scope. Partial T003 and T022 supply the controller boundary and vector pattern only. Their isolated Windows lifecycle and deferred Linux checks are not needed for fake-clock tests.
 
 In scope:
 1. Define in `FocusManager.Core` (BCL only, no OS APIs) a protected-time port: a monotonic reading, a boot/epoch identifier that changes on reboot, a wall-clock UTC reading, and an indication of which sources are available. Platform implementations belong to T091 and T093.
@@ -54,4 +56,39 @@ Use [OC](../docs/spec/decisions.md#oc-triggers) and [OB](../docs/spec/decisions.
 
 ## Result
 
-Not started. Created by T033 as a planned child; no implementation or checks have been completed.
+Owner stop on 2026-12-14. Implementation and test evidence saved. Independent review was interrupted.
+
+Implementation recorded on 2026-12-14; awaiting independent review and integration. Not accepted.
+
+- Spec first: `docs/spec/triggers.md` now has "Timed session behavior (C1, C2; T088)" under `TRG-001`, with the owner's C1/C2 answers (`TRG-Q1`/`TRG-Q2`). It includes the 2026-12-14 OC clarification: the whole timer including extensions is at most 7 days, elapsed time frees no capacity, and shortening leaves at least 1 minute. The interim question was removed. The `TRG-001` platform statuses are unchanged.
+- `FocusManager.Core/Time/IProtectedClock.cs`: the protected-time port, BCL only. Each reading reports which sources it has (suspend-inclusive monotonic, boot identifier, wall clock, trusted wall clock) along with their values.
+- `FocusManager.Core/Triggers/Timers/`: `SessionTimerEngine`, its models and ports (`ISessionTimerStore`, `ISessionTimerExpiryListener`).
+  - Remaining time is duration minus consumed protected time. Within a boot, time is counted only from continuous monotonic readings: the same boot ID, or a checkpoint this instance wrote.
+  - Across a reboot or without continuity, downtime counts only between two trusted wall-clock readings (negative counts as zero). Otherwise the remaining duration is kept and `ElapsedUnverified` is set. A monotonic reading that goes backward is counted as zero and marked unverified.
+  - The engine never reads `plannedEndAtUtc`. Expiry is saved, reported, then marked reported, so a report repeats only after a crash between the two saves.
+  - C2 rules: range 1 minute to 7 days; extensions need confirmation above normal; whole-duration cap with overflow-safe comparisons; pause and shorten need the early-exit check and are refused at strict; resume needs no check.
+  - The engine does not change `Session/**` and does not end sessions.
+- `FocusManager.Persistence.Sqlite`: migration 2 in `SqliteProfileStoreMigrations` creates `session_timers`. `Triggers/Timers/SqliteSessionTimerStore` stores ticks and a per-row `state_version`.
+  - Each operation checks the database version in its own transaction. An older database is upgraded through the shared runner. A newer or negative one throws `ProfileStoreVersionException` unchanged.
+  - Rows with a newer version or invalid values are returned as `UnsupportedVersion`/`Corrupt` and never overwritten. The engine reports them as `Unavailable` until removal.
+- Tests:
+  - `test-vectors/trigger-timers.json` has 21 cases and a README format section. It runs in `TriggerTimerVectorTests` (in-memory store) and `SqliteSessionTimerStoreTests` (SQLite, a new store per simulated process).
+  - `FakeProtectedClock` covers advance, suspend, wall-clock set, DST shift, monotonic jump and reboot. It is linked into the Persistence tests together with the vector runner.
+  - Further tests cover the engine, locality and the BCL-only rule, SQLite round trip, 15 corrupt-row variants, newer rows, upgrades from v1 and legacy v0 that preserve profiles, unsupported database versions, and a stale open store.
+- T029 integrity: `SqliteProfileStoreTests` now derives the shipped version from the migration list instead of assuming 1. It expects the `profiles` and `session_timers` tables and puts synthetic later steps after the shipped ones. Its scenarios are unchanged. This test file is outside the T088 area list and was changed only because of the version increment.
+
+### Checks Performed
+
+- `dotnet test FocusManager.Shared.slnf`: **verified**, exit 0 (Core 534, Persistence 104 passed).
+- `dotnet test FocusManager.Windows.slnf` on the Windows host (synthetic temp databases and fake clock only): **verified**, exit 0 (Core 534, Persistence 104, Platform.Windows 156, Agent 73). The run included other owners' uncommitted edits.
+- `dotnet build FocusManager.Shared.slnf --no-incremental`: 0 warnings, 0 errors.
+- `node -e "JSON.parse(...trigger-timers.json...)"`: **verified** (parse ok).
+- Mutation check: changing one expected value in the built vector copy made exactly that vector case fail. The copy was then restored.
+- Inspection: `FocusManager.Core.csproj` is unchanged with no package reference, and `CoreAssembly_ReferencesOnlyTheBaseClassLibrary` passes. `src/Shared` has no `plannedEndAtUtc` use. `triggers.md` and the README match the implemented behavior.
+- Not verified here: real platform clocks, reboot behavior, the trusted-time source (T091/T093) and Linux (J1).
+
+### Limitations
+
+- Which platform signal counts as a trusted wall clock (for example an online check) is left to T091/T093. Without one, reboot downtime is never counted and the UI must explain unverified time.
+- Without a boot identifier, a process restart cannot prove continuity, so downtime during the restart is counted only with trusted time.
+- No runtime consumer, IPC or UI uses the engine yet.

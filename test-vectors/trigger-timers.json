@@ -1,0 +1,392 @@
+{
+  "version": 1,
+  "suite": "trigger-timers",
+  "description": "Scripted protected-clock steps for timed manual session timers (TRG-001 C1/C2, PROT-010). Times are whole seconds. See test-vectors/README.md for the step format.",
+  "cases": [
+    {
+      "id": "wall-clock-backward-minutes-hours-days",
+      "requirements": ["PROT-010", "TRG-001"],
+      "description": "Setting the wall clock backward by minutes, hours and days changes neither remaining time nor expiry.",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 1000, "wallClockUtc": "2026-12-14T08:00:00Z" },
+      "steps": [
+        { "op": "start", "timer": "t1", "durationSeconds": 3600, "protection": "strict", "expect": "started" },
+        { "op": "advance", "seconds": 600 },
+        { "op": "setWallClock", "deltaSeconds": -300 },
+        { "op": "check", "timer": "t1", "expect": { "status": "running", "remainingSeconds": 3000, "elapsedUnverified": false } },
+        { "op": "setWallClock", "deltaSeconds": -7200 },
+        { "op": "tick", "reported": [] },
+        { "op": "setWallClock", "deltaSeconds": -259200 },
+        { "op": "tick", "reported": [] },
+        { "op": "check", "timer": "t1", "expect": { "status": "running", "remainingSeconds": 3000, "elapsedUnverified": false } },
+        { "op": "advance", "seconds": 3000 },
+        { "op": "tick", "reported": ["t1"] },
+        { "op": "check", "timer": "t1", "expect": { "status": "expired", "remainingSeconds": 0, "expiryReported": true } }
+      ]
+    },
+    {
+      "id": "wall-clock-forward-minutes-hours-days",
+      "requirements": ["PROT-010", "TRG-001"],
+      "description": "Setting the wall clock forward by minutes, hours and days neither shortens the timer nor expires it.",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 1000, "wallClockUtc": "2026-12-14T08:00:00Z", "wallClockTrusted": true },
+      "steps": [
+        { "op": "start", "timer": "t1", "durationSeconds": 3600, "protection": "normal", "expect": "started" },
+        { "op": "advance", "seconds": 600 },
+        { "op": "setWallClock", "deltaSeconds": 300 },
+        { "op": "tick", "reported": [] },
+        { "op": "setWallClock", "deltaSeconds": 7200 },
+        { "op": "tick", "reported": [] },
+        { "op": "setWallClock", "deltaSeconds": 864000 },
+        { "op": "tick", "reported": [] },
+        { "op": "check", "timer": "t1", "expect": { "status": "running", "remainingSeconds": 3000, "elapsedUnverified": false } },
+        { "op": "restart" },
+        { "op": "tick", "reported": [] },
+        { "op": "check", "timer": "t1", "expect": { "status": "running", "remainingSeconds": 3000 } }
+      ]
+    },
+    {
+      "id": "daylight-saving-shift",
+      "requirements": ["PROT-010", "TRG-001"],
+      "description": "A daylight-saving shift changes the local offset only; remaining time is unchanged in both directions.",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 50, "wallClockUtc": "2026-03-29T00:30:00Z" },
+      "steps": [
+        { "op": "start", "timer": "t1", "durationSeconds": 7200, "protection": "password", "expect": "started" },
+        { "op": "advance", "seconds": 1800 },
+        { "op": "dstShift", "deltaSeconds": 3600 },
+        { "op": "tick", "reported": [] },
+        { "op": "check", "timer": "t1", "expect": { "status": "running", "remainingSeconds": 5400 } },
+        { "op": "dstShift", "deltaSeconds": -3600 },
+        { "op": "advance", "seconds": 1800 },
+        { "op": "tick", "reported": [] },
+        { "op": "check", "timer": "t1", "expect": { "status": "running", "remainingSeconds": 3600 } }
+      ]
+    },
+    {
+      "id": "suspend-counts-toward-duration",
+      "requirements": ["TRG-001"],
+      "description": "Sleep counts (C1): suspend-inclusive monotonic time passes while no tick runs.",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 100, "wallClockUtc": "2026-12-14T08:00:00Z" },
+      "steps": [
+        { "op": "start", "timer": "t1", "durationSeconds": 3600, "protection": "strict", "expect": "started" },
+        { "op": "suspend", "seconds": 1800 },
+        { "op": "tick", "reported": [] },
+        { "op": "check", "timer": "t1", "expect": { "status": "running", "remainingSeconds": 1800, "elapsedUnverified": false } },
+        { "op": "suspend", "seconds": 7200 },
+        { "op": "tick", "reported": ["t1"] },
+        { "op": "tick", "reported": [] },
+        { "op": "check", "timer": "t1", "expect": { "status": "expired", "remainingSeconds": 0, "expiryReported": true } }
+      ]
+    },
+    {
+      "id": "reboot-without-trusted-time-retains-remaining",
+      "requirements": ["PROT-010", "TRG-001"],
+      "description": "A reboot with a new boot identifier and no trusted wall clock: downtime is not counted, remaining time is kept and reported as unverified (C1).",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 5000, "wallClockUtc": "2026-12-14T08:00:00Z" },
+      "steps": [
+        { "op": "start", "timer": "t1", "durationSeconds": 3600, "protection": "strict", "expect": "started" },
+        { "op": "advance", "seconds": 600 },
+        { "op": "tick", "reported": [] },
+        { "op": "reboot", "downtimeSeconds": 1200, "monotonicAfterSeconds": 30 },
+        { "op": "tick", "reported": [] },
+        { "op": "check", "timer": "t1", "expect": { "status": "running", "remainingSeconds": 3000, "elapsedUnverified": true } },
+        { "op": "advance", "seconds": 100 },
+        { "op": "check", "timer": "t1", "expect": { "status": "running", "remainingSeconds": 2900, "elapsedUnverified": true } }
+      ]
+    },
+    {
+      "id": "reboot-with-trusted-time-counts-downtime",
+      "requirements": ["TRG-001"],
+      "description": "Shutdown counts (C1) when the wall clock is trusted before and after the reboot.",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 5000, "wallClockUtc": "2026-12-14T08:00:00Z", "wallClockTrusted": true },
+      "steps": [
+        { "op": "start", "timer": "t1", "durationSeconds": 3600, "protection": "strict", "expect": "started" },
+        { "op": "advance", "seconds": 600 },
+        { "op": "tick", "reported": [] },
+        { "op": "reboot", "downtimeSeconds": 1200, "monotonicAfterSeconds": 30 },
+        { "op": "tick", "reported": [] },
+        { "op": "check", "timer": "t1", "expect": { "status": "running", "remainingSeconds": 1800, "elapsedUnverified": false } },
+        { "op": "reboot", "downtimeSeconds": 5000, "monotonicAfterSeconds": 20 },
+        { "op": "tick", "reported": ["t1"] },
+        { "op": "check", "timer": "t1", "expect": { "status": "expired", "remainingSeconds": 0, "expiryReported": true } }
+      ]
+    },
+    {
+      "id": "reboot-with-trusted-time-moved-backward",
+      "requirements": ["PROT-010"],
+      "description": "A trusted wall clock that reads earlier after a reboot counts as zero downtime; protection is never extended negatively or shortened.",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 5000, "wallClockUtc": "2026-12-14T08:00:00Z", "wallClockTrusted": true },
+      "steps": [
+        { "op": "start", "timer": "t1", "durationSeconds": 3600, "protection": "strict", "expect": "started" },
+        { "op": "reboot", "downtimeSeconds": -86400, "monotonicAfterSeconds": 30 },
+        { "op": "tick", "reported": [] },
+        { "op": "check", "timer": "t1", "expect": { "status": "running", "remainingSeconds": 3600 } }
+      ]
+    },
+    {
+      "id": "untrusted-wall-clock-after-reboot-ignored",
+      "requirements": ["PROT-010"],
+      "description": "A wall clock trusted before but not after a reboot gives no evidence, even if it was moved a day forward.",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 5000, "wallClockUtc": "2026-12-14T08:00:00Z", "wallClockTrusted": true },
+      "steps": [
+        { "op": "start", "timer": "t1", "durationSeconds": 3600, "protection": "friction", "expect": "started" },
+        { "op": "setWallClockTrusted", "trusted": false },
+        { "op": "reboot", "downtimeSeconds": 86400, "monotonicAfterSeconds": 30 },
+        { "op": "tick", "reported": [] },
+        { "op": "check", "timer": "t1", "expect": { "status": "running", "remainingSeconds": 3600, "elapsedUnverified": true } }
+      ]
+    },
+    {
+      "id": "monotonic-backward-within-boot",
+      "requirements": ["PROT-010"],
+      "description": "A monotonic reading that goes backward under the same boot identifier is suspicious: nothing is counted and the timer is marked unverified.",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 5000, "wallClockUtc": "2026-12-14T08:00:00Z" },
+      "steps": [
+        { "op": "start", "timer": "t1", "durationSeconds": 3600, "protection": "strict", "expect": "started" },
+        { "op": "advance", "seconds": 600 },
+        { "op": "tick", "reported": [] },
+        { "op": "monotonicJump", "deltaSeconds": -500 },
+        { "op": "tick", "reported": [] },
+        { "op": "check", "timer": "t1", "expect": { "status": "running", "remainingSeconds": 3000, "elapsedUnverified": true } },
+        { "op": "advance", "seconds": 60 },
+        { "op": "check", "timer": "t1", "expect": { "status": "running", "remainingSeconds": 2940 } }
+      ]
+    },
+    {
+      "id": "repeated-restarts-same-boot",
+      "requirements": ["TRG-001"],
+      "description": "Process restarts within one boot keep counting monotonic time, including time while the process was down.",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 1000, "wallClockUtc": "2026-12-14T08:00:00Z" },
+      "steps": [
+        { "op": "start", "timer": "t1", "durationSeconds": 3600, "protection": "strict", "expect": "started" },
+        { "op": "advance", "seconds": 100 },
+        { "op": "restart" },
+        { "op": "check", "timer": "t1", "expect": { "status": "running", "remainingSeconds": 3500, "elapsedUnverified": false } },
+        { "op": "restart" },
+        { "op": "tick", "reported": [] },
+        { "op": "advance", "seconds": 50 },
+        { "op": "restart" },
+        { "op": "restart" },
+        { "op": "advance", "seconds": 50 },
+        { "op": "tick", "reported": [] },
+        { "op": "check", "timer": "t1", "expect": { "status": "running", "remainingSeconds": 3400, "elapsedUnverified": false } }
+      ]
+    },
+    {
+      "id": "restart-without-boot-identifier",
+      "requirements": ["PROT-010"],
+      "description": "Without a boot identifier a restarted process cannot prove continuity: downtime is not counted unless the wall clock is trusted. Ticks within one process still count.",
+      "clock": { "bootId": null, "monotonicSeconds": 1000, "wallClockUtc": "2026-12-14T08:00:00Z" },
+      "steps": [
+        { "op": "start", "timer": "t1", "durationSeconds": 3600, "protection": "strict", "expect": "started" },
+        { "op": "advance", "seconds": 100 },
+        { "op": "tick", "reported": [] },
+        { "op": "advance", "seconds": 100 },
+        { "op": "tick", "reported": [] },
+        { "op": "check", "timer": "t1", "expect": { "status": "running", "remainingSeconds": 3400, "elapsedUnverified": false } },
+        { "op": "advance", "seconds": 100 },
+        { "op": "restart" },
+        { "op": "tick", "reported": [] },
+        { "op": "check", "timer": "t1", "expect": { "status": "running", "remainingSeconds": 3400, "elapsedUnverified": true } }
+      ]
+    },
+    {
+      "id": "expired-while-process-down",
+      "requirements": ["TRG-001"],
+      "description": "A timer that expires while the process is down is reported exactly once on recovery, also across later restarts.",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 1000, "wallClockUtc": "2026-12-14T08:00:00Z" },
+      "steps": [
+        { "op": "start", "timer": "t1", "durationSeconds": 600, "protection": "strict", "expect": "started" },
+        { "op": "start", "timer": "t2", "durationSeconds": 3600, "protection": "normal", "expect": "started" },
+        { "op": "advance", "seconds": 100 },
+        { "op": "tick", "reported": [] },
+        { "op": "stop" },
+        { "op": "advance", "seconds": 1000 },
+        { "op": "restart" },
+        { "op": "tick", "reported": ["t1"] },
+        { "op": "tick", "reported": [] },
+        { "op": "restart" },
+        { "op": "tick", "reported": [] },
+        { "op": "check", "timer": "t1", "expect": { "status": "expired", "remainingSeconds": 0, "expiryReported": true } },
+        { "op": "check", "timer": "t2", "expect": { "status": "running", "remainingSeconds": 2500 } },
+        { "op": "reportCount", "timer": "t1", "expect": 1 }
+      ]
+    },
+    {
+      "id": "expired-across-trusted-reboot",
+      "requirements": ["TRG-001"],
+      "description": "Expiry during a shutdown with trusted time is reported once after the reboot.",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 1000, "wallClockUtc": "2026-12-14T08:00:00Z", "wallClockTrusted": true },
+      "steps": [
+        { "op": "start", "timer": "t1", "durationSeconds": 1800, "protection": "strict", "expect": "started" },
+        { "op": "reboot", "downtimeSeconds": 3600, "monotonicAfterSeconds": 40 },
+        { "op": "tick", "reported": ["t1"] },
+        { "op": "restart" },
+        { "op": "tick", "reported": [] },
+        { "op": "reportCount", "timer": "t1", "expect": 1 }
+      ]
+    },
+    {
+      "id": "duration-range",
+      "requirements": ["TRG-001"],
+      "description": "Durations from 1 minute to 7 days inclusive (C2); zero, negative, too short and over-maximum durations are rejected and store nothing.",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 1000, "wallClockUtc": "2026-12-14T08:00:00Z" },
+      "steps": [
+        { "op": "start", "timer": "zero", "durationSeconds": 0, "protection": "normal", "expect": "invalidDuration" },
+        { "op": "start", "timer": "negative", "durationSeconds": -60, "protection": "normal", "expect": "invalidDuration" },
+        { "op": "start", "timer": "short", "durationSeconds": 59, "protection": "normal", "expect": "invalidDuration" },
+        { "op": "start", "timer": "over", "durationSeconds": 604801, "protection": "strict", "expect": "invalidDuration" },
+        { "op": "check", "timer": "zero", "expect": { "status": "notFound" } },
+        { "op": "check", "timer": "over", "expect": { "status": "notFound" } },
+        { "op": "start", "timer": "minimum", "durationSeconds": 60, "protection": "normal", "expect": "started" },
+        { "op": "start", "timer": "maximum", "durationSeconds": 604800, "protection": "strict", "expect": "started" },
+        { "op": "start", "timer": "maximum", "durationSeconds": 600, "protection": "strict", "expect": "alreadyExists" },
+        { "op": "check", "timer": "maximum", "expect": { "status": "running", "remainingSeconds": 604800 } }
+      ]
+    },
+    {
+      "id": "extension-whole-duration-cap",
+      "requirements": ["TRG-001"],
+      "description": "The whole duration including extensions cannot exceed 7 days and elapsed time frees no capacity (C2 clarification, 2026-12-14).",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 1000, "wallClockUtc": "2026-12-14T08:00:00Z" },
+      "steps": [
+        { "op": "start", "timer": "week", "durationSeconds": 604800, "protection": "strict", "expect": "started" },
+        { "op": "advance", "seconds": 86400 },
+        { "op": "extend", "timer": "week", "seconds": 86400, "confirmed": true, "expect": "invalidDuration" },
+        { "op": "extend", "timer": "week", "seconds": 60, "confirmed": true, "expect": "invalidDuration" },
+        { "op": "check", "timer": "week", "expect": { "status": "running", "remainingSeconds": 518400 } },
+        { "op": "start", "timer": "six-days", "durationSeconds": 518400, "protection": "normal", "expect": "started" },
+        { "op": "extend", "timer": "six-days", "seconds": 86400, "confirmed": false, "expect": "extended" },
+        { "op": "extend", "timer": "six-days", "seconds": 60, "confirmed": false, "expect": "invalidDuration" },
+        { "op": "check", "timer": "six-days", "expect": { "status": "running", "remainingSeconds": 604800 } },
+        { "op": "shorten", "timer": "six-days", "seconds": 1800, "earlyExitCheckPassed": false, "expect": "shortened" },
+        { "op": "extend", "timer": "six-days", "seconds": 1800, "confirmed": false, "expect": "extended" },
+        { "op": "check", "timer": "six-days", "expect": { "status": "running", "remainingSeconds": 604800 } }
+      ]
+    },
+    {
+      "id": "extension-confirmation-and-values",
+      "requirements": ["TRG-001"],
+      "description": "Protected sessions, including strict, need explicit confirmation to extend; zero and negative extensions are rejected; the +5, +15 and +30 minute offers work.",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 1000, "wallClockUtc": "2026-12-14T08:00:00Z" },
+      "steps": [
+        { "op": "start", "timer": "s", "durationSeconds": 3600, "protection": "strict", "expect": "started" },
+        { "op": "extend", "timer": "s", "seconds": 300, "confirmed": false, "expect": "confirmationRequired" },
+        { "op": "extend", "timer": "s", "seconds": 300, "confirmed": true, "expect": "extended" },
+        { "op": "extend", "timer": "s", "seconds": 900, "confirmed": true, "expect": "extended" },
+        { "op": "extend", "timer": "s", "seconds": 1800, "confirmed": true, "expect": "extended" },
+        { "op": "extend", "timer": "s", "seconds": 0, "confirmed": true, "expect": "invalidDuration" },
+        { "op": "extend", "timer": "s", "seconds": -300, "confirmed": true, "expect": "invalidDuration" },
+        { "op": "check", "timer": "s", "expect": { "status": "running", "remainingSeconds": 6600 } },
+        { "op": "start", "timer": "f", "durationSeconds": 600, "protection": "friction", "expect": "started" },
+        { "op": "extend", "timer": "f", "seconds": 300, "confirmed": false, "expect": "confirmationRequired" },
+        { "op": "start", "timer": "p", "durationSeconds": 600, "protection": "password", "expect": "started" },
+        { "op": "extend", "timer": "p", "seconds": 300, "confirmed": false, "expect": "confirmationRequired" },
+        { "op": "extend", "timer": "missing", "seconds": 300, "confirmed": true, "expect": "notFound" }
+      ]
+    },
+    {
+      "id": "pause-and-shorten-rules",
+      "requirements": ["TRG-001"],
+      "description": "Pausing and shortening need the applicable early-exit check and are refused at strict; a paused timer consumes nothing, also across a reboot; shortening keeps at least 1 minute.",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 1000, "wallClockUtc": "2026-12-14T08:00:00Z", "wallClockTrusted": true },
+      "steps": [
+        { "op": "start", "timer": "strict", "durationSeconds": 3600, "protection": "strict", "expect": "started" },
+        { "op": "pause", "timer": "strict", "earlyExitCheckPassed": true, "expect": "notAllowedAtStrict" },
+        { "op": "shorten", "timer": "strict", "seconds": 600, "earlyExitCheckPassed": true, "expect": "notAllowedAtStrict" },
+        { "op": "start", "timer": "f", "durationSeconds": 3600, "protection": "friction", "expect": "started" },
+        { "op": "pause", "timer": "f", "earlyExitCheckPassed": false, "expect": "earlyExitCheckRequired" },
+        { "op": "shorten", "timer": "f", "seconds": 600, "earlyExitCheckPassed": false, "expect": "earlyExitCheckRequired" },
+        { "op": "advance", "seconds": 600 },
+        { "op": "pause", "timer": "f", "earlyExitCheckPassed": true, "expect": "paused" },
+        { "op": "pause", "timer": "f", "earlyExitCheckPassed": true, "expect": "notRunning" },
+        { "op": "advance", "seconds": 5000 },
+        { "op": "reboot", "downtimeSeconds": 5000, "monotonicAfterSeconds": 30 },
+        { "op": "tick", "reported": ["strict"] },
+        { "op": "check", "timer": "f", "expect": { "status": "paused", "remainingSeconds": 3000, "elapsedUnverified": false } },
+        { "op": "resume", "timer": "f", "expect": "resumed" },
+        { "op": "resume", "timer": "f", "expect": "notPaused" },
+        { "op": "advance", "seconds": 1000 },
+        { "op": "check", "timer": "f", "expect": { "status": "running", "remainingSeconds": 2000 } },
+        { "op": "shorten", "timer": "f", "seconds": 1941, "earlyExitCheckPassed": true, "expect": "invalidDuration" },
+        { "op": "shorten", "timer": "f", "seconds": 1940, "earlyExitCheckPassed": true, "expect": "shortened" },
+        { "op": "check", "timer": "f", "expect": { "status": "running", "remainingSeconds": 60 } },
+        { "op": "start", "timer": "n", "durationSeconds": 600, "protection": "normal", "expect": "started" },
+        { "op": "shorten", "timer": "n", "seconds": 0, "earlyExitCheckPassed": false, "expect": "invalidDuration" },
+        { "op": "shorten", "timer": "n", "seconds": 300, "earlyExitCheckPassed": false, "expect": "shortened" },
+        { "op": "pause", "timer": "n", "earlyExitCheckPassed": false, "expect": "paused" },
+        { "op": "check", "timer": "n", "expect": { "status": "paused", "remainingSeconds": 300 } }
+      ]
+    },
+    {
+      "id": "expired-timer-commands",
+      "requirements": ["TRG-001"],
+      "description": "An expired timer cannot be extended, shortened, paused or resumed; it is removed when its session ends.",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 1000, "wallClockUtc": "2026-12-14T08:00:00Z" },
+      "steps": [
+        { "op": "start", "timer": "t1", "durationSeconds": 60, "protection": "normal", "expect": "started" },
+        { "op": "advance", "seconds": 61 },
+        { "op": "extend", "timer": "t1", "seconds": 300, "confirmed": true, "expect": "expired" },
+        { "op": "pause", "timer": "t1", "earlyExitCheckPassed": true, "expect": "expired" },
+        { "op": "tick", "reported": ["t1"] },
+        { "op": "resume", "timer": "t1", "expect": "expired" },
+        { "op": "shorten", "timer": "t1", "seconds": 10, "earlyExitCheckPassed": true, "expect": "expired" },
+        { "op": "remove", "timer": "t1", "expect": "removed" },
+        { "op": "remove", "timer": "t1", "expect": "notFound" },
+        { "op": "check", "timer": "t1", "expect": { "status": "notFound" } }
+      ]
+    },
+    {
+      "id": "stored-state-corrupt",
+      "requirements": ["PROT-010"],
+      "description": "A corrupt stored row is reported as unavailable, never expired, reset or overwritten; only removal clears it.",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 1000, "wallClockUtc": "2026-12-14T08:00:00Z" },
+      "steps": [
+        { "op": "start", "timer": "t1", "durationSeconds": 600, "protection": "strict", "expect": "started" },
+        { "op": "start", "timer": "t2", "durationSeconds": 600, "protection": "strict", "expect": "started" },
+        { "op": "storeCorrupt", "timer": "t1" },
+        { "op": "restart" },
+        { "op": "check", "timer": "t1", "expect": { "status": "unavailable" } },
+        { "op": "advance", "seconds": 1000 },
+        { "op": "tick", "reported": ["t2"] },
+        { "op": "check", "timer": "t1", "expect": { "status": "unavailable" } },
+        { "op": "extend", "timer": "t1", "seconds": 300, "confirmed": true, "expect": "unavailable" },
+        { "op": "pause", "timer": "t1", "earlyExitCheckPassed": true, "expect": "unavailable" },
+        { "op": "start", "timer": "t1", "durationSeconds": 600, "protection": "strict", "expect": "alreadyExists" },
+        { "op": "remove", "timer": "t1", "expect": "removed" },
+        { "op": "check", "timer": "t1", "expect": { "status": "notFound" } }
+      ]
+    },
+    {
+      "id": "stored-state-newer-version",
+      "requirements": ["PROT-010"],
+      "description": "A row written by a newer format is kept unchanged and reported as unavailable.",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 1000, "wallClockUtc": "2026-12-14T08:00:00Z" },
+      "steps": [
+        { "op": "start", "timer": "t1", "durationSeconds": 600, "protection": "normal", "expect": "started" },
+        { "op": "storeNewerVersion", "timer": "t1" },
+        { "op": "restart" },
+        { "op": "advance", "seconds": 1000 },
+        { "op": "tick", "reported": [] },
+        { "op": "check", "timer": "t1", "expect": { "status": "unavailable" } },
+        { "op": "resume", "timer": "t1", "expect": "unavailable" },
+        { "op": "shorten", "timer": "t1", "seconds": 60, "earlyExitCheckPassed": true, "expect": "unavailable" },
+        { "op": "start", "timer": "t1", "durationSeconds": 600, "protection": "normal", "expect": "alreadyExists" }
+      ]
+    },
+    {
+      "id": "stored-state-missing",
+      "requirements": ["TRG-001"],
+      "description": "A missing row is not found; commands report notFound and a new timer can start under the same identifier.",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 1000, "wallClockUtc": "2026-12-14T08:00:00Z" },
+      "steps": [
+        { "op": "start", "timer": "t1", "durationSeconds": 600, "protection": "normal", "expect": "started" },
+        { "op": "storeDelete", "timer": "t1" },
+        { "op": "restart" },
+        { "op": "tick", "reported": [] },
+        { "op": "check", "timer": "t1", "expect": { "status": "notFound" } },
+        { "op": "pause", "timer": "t1", "earlyExitCheckPassed": true, "expect": "notFound" },
+        { "op": "start", "timer": "t1", "durationSeconds": 900, "protection": "normal", "expect": "started" },
+        { "op": "check", "timer": "t1", "expect": { "status": "running", "remainingSeconds": 900 } }
+      ]
+    }
+  ]
+}

@@ -20,7 +20,7 @@ internal sealed record SqliteProfileStoreMigration(
 /// Add later schema versions (for example for T090, T098 or T104) by appending a step with the next
 /// version. Never edit a released step: databases already at its version do not run it again. Steps
 /// must keep existing profile rows; version 1 deliberately leaves the legacy whitelist tables and the
-/// legacy study mode flag untouched and unread (N3).
+/// legacy study mode flag untouched and unread (N3). Version 2 adds device-local timer state (T088).
 /// </remarks>
 internal static class SqliteProfileStoreMigrations
 {
@@ -36,14 +36,42 @@ CREATE TABLE profiles (
     document_json TEXT NOT NULL
 );";
 
+    // Device-local timed session timers (T088, PROT-010); never synchronized. Columns are validated on
+    // read by SqliteSessionTimerStore, so a damaged row is reported instead of failing the whole table.
+    private const string CreateSessionTimersTableSql = @"
+CREATE TABLE session_timers (
+    timer_id TEXT PRIMARY KEY NOT NULL,
+    state_version INTEGER NOT NULL,
+    protection TEXT NOT NULL,
+    phase TEXT NOT NULL,
+    duration_ticks INTEGER NOT NULL,
+    consumed_ticks INTEGER NOT NULL,
+    checkpoint_boot_id TEXT NULL,
+    checkpoint_has_monotonic INTEGER NOT NULL,
+    checkpoint_monotonic_ticks INTEGER NOT NULL,
+    checkpoint_wall_utc_ticks INTEGER NOT NULL,
+    checkpoint_wall_trusted INTEGER NOT NULL,
+    elapsed_unverified INTEGER NOT NULL,
+    expiry_reported INTEGER NOT NULL
+);";
+
     public static IReadOnlyList<SqliteProfileStoreMigration> All { get; } =
     [
-        new(1, "Create the profiles table", async (connection, transaction, cancellationToken) =>
-        {
-            await using var command = connection.CreateCommand();
-            command.Transaction = transaction;
-            command.CommandText = CreateProfilesTableSql;
-            await command.ExecuteNonQueryAsync(cancellationToken);
-        })
+        new(1, "Create the profiles table", (connection, transaction, cancellationToken) =>
+            ExecuteAsync(connection, transaction, CreateProfilesTableSql, cancellationToken)),
+        new(2, "Create the session timers table", (connection, transaction, cancellationToken) =>
+            ExecuteAsync(connection, transaction, CreateSessionTimersTableSql, cancellationToken))
     ];
+
+    private static async Task ExecuteAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        string sql,
+        CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = sql;
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
 }
