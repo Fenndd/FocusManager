@@ -2,7 +2,7 @@
 id: T006
 title: Add GitHub Actions CI
 milestone: M1
-status: planned
+status: partial
 depends_on: ["T001", "T002", "T007"]
 area: [".github/workflows/ci.yml", "tests/Windows/**", "AGENTS.md"]
 ---
@@ -21,9 +21,11 @@ Legacy ADR associations: ADR-0003, ADR-0007.
 
 [ADR-0003](../docs/architecture/decisions/0003-source-tree-by-platform.md) and [ADR-0007](../docs/architecture/decisions/0007-desktop-agent-and-tauri-ui.md).
 
-There is currently no CI. Agents frequently work in Linux containers and cannot verify Windows-specific code locally.
+The repository had no CI before this task.
 
 ## Scope
+
+Windows CI uses the verified Windows outputs of partial T001, T002 and T007. It does not depend on deferred Linux checks or live launcher, restart and enforcement evidence. T029 owns shared storage tests. T006 owns only Windows registry test traits, the workflow and contributor guidance.
 
 In scope:
 1. Create `.github/workflows/ci.yml`: job `shared` on `ubuntu-latest` runs `dotnet test FocusManager.Shared.slnf`; job `windows` on `windows-latest` builds and tests `FocusManager.Windows.slnf`. Use `microsoft/setup-msbuild` for WinUI if needed until WinUI is removed.
@@ -57,4 +59,11 @@ None
 
 ## Result
 
-Not started. No implementation or checks have been completed for this task.
+Windows implementation complete. AC1 remains open. The Windows job has not run on GitHub because no push was authorized. The shared job and its verification remain deferred under J1. Recheck both on main after the relevant authorization.
+
+AC2 verified locally. The workflow reads `global.json`, builds the Windows solution including WinUI and runs all tests with no filter. Four Windows test files mark the synthetic registry cases as Integration. AGENTS.md explains the CI evidence boundary.
+
+- actionlint 1.7.12 passed. Checked pinned action revisions against release tags, Windows runner selection, SDK input and test discovery.
+- On a source archive of 950d842 with these trait changes, Visual Studio 18 Community MSBuild x64 restored and built the solution. A separate Build Tools installation failed SDK resolution (MSB4236). The hosted runner remains unverified.
+- `dotnet test FocusManager.Windows.slnf --configuration Debug --no-build --nologo` passed 730 tests. `dotnet test FocusManager.Shared.slnf --nologo` passed 501. No tests skipped.
+- Independent review found no blocking workflow issues. Requested Claude Opus 5.5 high for review, runtime settings unverified. Local results do not establish hosted CI success.

@@ -147,6 +147,11 @@ ADR numbers remain unchanged. ADR-0008 records the adoption of this workflow.
 
 ### Build and Tests
 
+The [Windows CI job](.github/workflows/ci.yml) is configured for final automated Windows build and test
+validation on pull requests and pushes to main. Check the run for the relevant commit before
+claiming CI success. Registry integration tests use synthetic keys and remain enabled. Live verification
+still requires the isolated environment below.
+
 Use an isolated Windows environment for Windows verification. AI agents should perform all checks
 they can, including interactive checks, without owner involvement. For live launcher, browser,
 registry and service tests use synthetic data in a disposable Windows VM or dedicated isolated

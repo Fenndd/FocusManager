@@ -56,6 +56,7 @@ public sealed class IpcContractSchemaTests
         }
     }
 
+    [Trait("Category", "Integration")]
     [Fact]
     public async Task AgentHostedService_SerializedResponses_ForAllCommands_ValidateAgainstSchema()
     {
@@ -120,6 +121,7 @@ public sealed class IpcContractSchemaTests
         Assert.Equal(populatedDto.AllowedSites, populatedWhitelistResp.Whitelist.Config.AllowedSites);
     }
 
+    [Trait("Category", "Integration")]
     [Theory]
     [InlineData(null)]
     [InlineData("")]

@@ -7,6 +7,7 @@ using Xunit;
 
 namespace FocusManager.Agent.Tests;
 
+[Trait("Category", "Integration")]
 public sealed class SitePolicyIntegrationTests
 {
     [Fact]

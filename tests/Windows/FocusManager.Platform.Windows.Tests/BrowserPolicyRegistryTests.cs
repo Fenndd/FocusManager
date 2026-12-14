@@ -68,6 +68,7 @@ public sealed class BrowserPolicyRegistryTests
         Assert.Equal(expectedUnsupported, BrowserPolicyCatalog.IsUnsupportedBrowserExecutable(executablePath));
     }
 
+    [Trait("Category", "Integration")]
     [Fact]
     public async Task FirefoxPolicyRegistry_ApplyWhitelistAsync_WritesWebsiteFilterBlockAndExceptions()
     {
@@ -113,6 +114,7 @@ public sealed class BrowserPolicyRegistryTests
         Assert.DoesNotContain(values, v => v.Contains("chrome://", StringComparison.OrdinalIgnoreCase));
     }
 
+    [Trait("Category", "Integration")]
     [Fact]
     public async Task FirefoxPolicyRegistry_ApplyWhitelistAsync_WithWildcardStar_WritesAllUrlsException()
     {
@@ -126,6 +128,7 @@ public sealed class BrowserPolicyRegistryTests
         Assert.Equal("<all_urls>", exceptionsKey!.GetValue("1")?.ToString());
     }
 
+    [Trait("Category", "Integration")]
     [Fact]
     public async Task FirefoxPolicyRegistry_ClearWhitelistAsync_RemovesWebsiteFilterSubkey()
     {
@@ -140,6 +143,7 @@ public sealed class BrowserPolicyRegistryTests
         Assert.Null(policyKey!.OpenSubKey("WebsiteFilter"));
     }
 
+    [Trait("Category", "Integration")]
     [Fact]
     public async Task FirefoxPolicyRegistry_ApplyAndClear_Throw_WhenCancellationAlreadyRequested()
     {
@@ -152,6 +156,7 @@ public sealed class BrowserPolicyRegistryTests
         await Assert.ThrowsAsync<OperationCanceledException>(() => sut.ClearWhitelistAsync(cts.Token));
     }
 
+    [Trait("Category", "Integration")]
     [Fact]
     public async Task WindowsBrowserPolicyRegistry_AppliesAndClearsAllSixSupportedBrowsers()
     {
@@ -208,6 +213,7 @@ public sealed class BrowserPolicyRegistryTests
         }
     }
 
+    [Trait("Category", "Integration")]
     [Fact]
     public async Task WindowsBrowserPolicyRegistry_ClearWhitelistWithoutPriorApply_PreservesPreexistingPolicies()
     {
@@ -244,6 +250,7 @@ public sealed class BrowserPolicyRegistryTests
         Assert.Equal(6, surviving);
     }
 
+    [Trait("Category", "Integration")]
     [Fact]
     public async Task FirefoxPolicyRegistry_PreservesWebsiteFilterAndPolicySiblings_AndRestoresPartialOriginalState()
     {
@@ -295,6 +302,7 @@ public sealed class BrowserPolicyRegistryTests
         Assert.Equal("*://*.blocked.example/*", Registry.CurrentUser.OpenSubKey($@"{scope.FirefoxPolicyPath}\WebsiteFilter\Block")?.GetValue("1"));
     }
 
+    [Trait("Category", "Integration")]
     [Fact]
     public async Task FirefoxPolicyRegistry_UncommittedBackup_DoesNotDeleteLiveWebsiteFilterOnClear()
     {
@@ -316,6 +324,7 @@ public sealed class BrowserPolicyRegistryTests
         Assert.Equal("*://*.keep.example/*", Registry.CurrentUser.OpenSubKey($@"{scope.FirefoxPolicyPath}\WebsiteFilter\Block")?.GetValue("1"));
     }
 
+    [Trait("Category", "Integration")]
     [Fact]
     public async Task WindowsBrowserPolicyRegistry_RepeatedApplyWithRecreatedInstances_RestoresPreexistingPoliciesAcrossAllSixBrowsers()
     {
@@ -373,6 +382,7 @@ public sealed class BrowserPolicyRegistryTests
         }
     }
 
+    [Trait("Category", "Integration")]
     [Fact]
     public async Task WindowsBrowserPolicyRegistry_ApplyPartialFailure_RollsBackOnlyNewlyAppliedWriters()
     {
@@ -425,6 +435,7 @@ public sealed class BrowserPolicyRegistryTests
         Assert.Equal("preexisting-chrome.example", Registry.CurrentUser.OpenSubKey($@"{chromePath}\URLBlocklist")?.GetValue("1"));
     }
 
+    [Trait("Category", "Integration")]
     [Fact]
     public async Task WindowsBrowserPolicyRegistry_ClearPartialFailure_StillClearsRemainingWritersAndSurfacesFailure()
     {
@@ -475,6 +486,7 @@ public sealed class BrowserPolicyRegistryTests
         Assert.Equal(2, agg.InnerExceptions.Count);
     }
 
+    [Trait("Category", "Integration")]
     [Fact]
     public async Task WindowsBrowserPolicyRegistry_ApplyMidFlightCancellation_RollsBackNewlyAppliedWriters()
     {
@@ -515,6 +527,7 @@ public sealed class BrowserPolicyRegistryTests
         Assert.Null(Registry.CurrentUser.OpenSubKey(chromeWriter.BackupKeyPath));
     }
 
+    [Trait("Category", "Integration")]
     [Theory]
     [InlineData("missing-tracked-parents-key")]
     [InlineData("missing-websitefilter-flag")]
@@ -562,6 +575,7 @@ public sealed class BrowserPolicyRegistryTests
         Assert.NotNull(Registry.CurrentUser.OpenSubKey(sut.BackupKeyPath));
     }
 
+    [Trait("Category", "Integration")]
     [Fact]
     public async Task FirefoxPolicyRegistry_ClearWithExistedZeroAndPresentSnapshot_ThrowsAndRetainsLiveKeysAndSnapshot()
     {
@@ -586,6 +600,7 @@ public sealed class BrowserPolicyRegistryTests
         Assert.NotNull(Registry.CurrentUser.OpenSubKey($@"{sut.BackupKeyPath}\ManagedSubKeys\0\Snapshot"));
     }
 
+    [Trait("Category", "Integration")]
     [Theory]
     [InlineData("delete-schema-version")]
     [InlineData("tamper-relative-path")]

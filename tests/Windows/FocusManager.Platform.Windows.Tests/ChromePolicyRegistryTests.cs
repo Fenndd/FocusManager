@@ -6,6 +6,7 @@ namespace FocusManager.Platform.Windows.Tests;
 
 public sealed class ChromePolicyRegistryTests
 {
+    [Trait("Category", "Integration")]
     [Fact]
     public async Task ApplyWhitelistAsync_WritesBlockListAndNormalizedAllowList()
     {
@@ -45,6 +46,7 @@ public sealed class ChromePolicyRegistryTests
         Assert.Contains("chrome://settings", values);
     }
 
+    [Trait("Category", "Integration")]
     [Fact]
     public async Task ClearWhitelistAsync_RemovesAllowAndBlockSubkeys()
     {
@@ -60,6 +62,7 @@ public sealed class ChromePolicyRegistryTests
         Assert.Null(policyKey.OpenSubKey("URLBlocklist"));
     }
 
+    [Trait("Category", "Integration")]
     [Fact]
     public async Task ApplyAndClear_Throw_WhenCancellationAlreadyRequested()
     {
@@ -72,6 +75,7 @@ public sealed class ChromePolicyRegistryTests
         await Assert.ThrowsAsync<OperationCanceledException>(() => sut.ClearWhitelistAsync(cts.Token));
     }
 
+    [Trait("Category", "Integration")]
     [Fact]
     public async Task ApplyAndClear_RestorePreexistingPoliciesWithAllValueKindsAndNestedKeys_WhilePreservingSiblings()
     {
@@ -143,6 +147,7 @@ public sealed class ChromePolicyRegistryTests
         Assert.Null(Registry.CurrentUser.OpenSubKey(sut.BackupKeyPath));
     }
 
+    [Trait("Category", "Integration")]
     [Fact]
     public async Task RepeatedApplyAndInstanceRecreation_PreserveOriginalBackupAndRestoreOnClear()
     {
@@ -178,6 +183,7 @@ public sealed class ChromePolicyRegistryTests
         Assert.Equal("original.example", stillRestored.GetValue("1"));
     }
 
+    [Trait("Category", "Integration")]
     [Fact]
     public async Task UncommittedBackup_DoesNotCauseDestructiveClear_AndIsReplacedOnNextApply()
     {
@@ -233,6 +239,7 @@ public sealed class ChromePolicyRegistryTests
         Assert.Equal(@"Software\FocusManager.Tests\abc\FocusManagerPolicyBackups", prefixedTestBackupRoot);
     }
 
+    [Trait("Category", "Integration")]
     [Fact]
     public async Task ApplyWhitelistAsync_WhenBackupCreationFails_LeavesLivePoliciesUntouched()
     {
@@ -253,6 +260,7 @@ public sealed class ChromePolicyRegistryTests
         Assert.Null(Registry.CurrentUser.OpenSubKey($@"{scope.PolicyPath}\URLAllowlist"));
     }
 
+    [Trait("Category", "Integration")]
     [Theory]
     [InlineData("missing-existed")]
     [InlineData("invalid-existed-value")]
@@ -345,6 +353,7 @@ public sealed class ChromePolicyRegistryTests
         Assert.NotNull(Registry.CurrentUser.OpenSubKey(sut.BackupKeyPath));
     }
 
+    [Trait("Category", "Integration")]
     [Fact]
     public async Task ClearWhitelistAsync_WhenExistedIsZeroWithPresentSnapshot_ThrowsAndRetainsLiveKeysAndSnapshot()
     {
@@ -369,6 +378,7 @@ public sealed class ChromePolicyRegistryTests
         Assert.NotNull(Registry.CurrentUser.OpenSubKey($@"{sut.BackupKeyPath}\ManagedSubKeys\0\Snapshot"));
     }
 
+    [Trait("Category", "Integration")]
     [Theory]
     [InlineData("delete-schema-version")]
     [InlineData("tamper-relative-path")]

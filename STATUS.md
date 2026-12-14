@@ -4,6 +4,8 @@ Updated: 2026-12-14.
 
 ## Current Focus
 
+[T006](tasks/T006-add-ci-workflow.md) is `partial`. Windows CI is configured and passed local checks. A hosted run needs an authorized push. The shared job is deferred under J1.
+
 [T128](tasks/T128-align-active-profile-edit-vectors.md) is in `review` after independent review and corrections. Shared examples verify rejection of three edit operations at all four protection levels, editing after deactivation and confirmed session extension. Platform enforcement remains separate.
 
 [T127](tasks/T127-finalize-data-decisions-and-handoff.md) is in review. [P5](docs/spec/decisions.md#p5-final-clarifications-and-session-boundary) closes the data follow-up. Only gaps from this session may be added to their owning milestones. Further product decisions remain paused.
