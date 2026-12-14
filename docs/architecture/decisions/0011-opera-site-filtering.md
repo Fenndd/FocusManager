@@ -1,5 +1,7 @@
 # ADR-0011: Windows Opera and Opera GX Site-Filtering Mechanism
 
+> **Owner update, 2026-12-14 (T121).** E1 makes Opera including GX one primary family. No separate standard Opera proof. Prefer automatic restart where feasible under N1. See [owner decisions O](../../spec/decisions.md#o-owner-answers-a-through-f--2026-12-14). Conflicting proposal text below is historical. ADR remains proposed.
+
 - Status: Proposed
 - Date: 2026-12-11
 

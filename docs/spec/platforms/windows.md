@@ -40,6 +40,7 @@ session of the same account must not be restricted implicitly (K1 Q3/Q15). Data 
 user; runtime enforcement scope also identifies the associated session. Switching accounts is currently an
 accepted protection boundary; optional switching restriction is PROT-012.
 
+A3. Keep enforcement local to the installed, active device. No handling of consequences on another device sharing a session. Keep the solution simple. This does not grant permission to affect another local user. Separate simultaneous local sessions under one Windows identity remain a technical isolation constraint under K1 Q15.
 System/essential process exceptions remain necessary. The current implementation ignores the Windows
 directory, `Program Files\WindowsApps`, unresolved paths and known system names; these are implementation
 facts, not authority to terminate a process whose owner has not been established. FocusManager's own
@@ -52,24 +53,19 @@ T061 selects File Explorer, Clock and Calculator as removable ordinary defaults 
 directory exemptions are broader than this desired set; future enforcement tasks must reconcile them so
 removing an ordinary utility really removes its default permission. Do not claim that changing a settings
 list alone changes current enforcement, or terminate Explorer's desktop-shell role as a side effect.
-> ❓ Question (T058): what safe bounded retry/reporting behavior applies when process ownership is not yet known? Proposed in [ADR-0009 D5/D8.1](../../architecture/decisions/0009-windows-service-and-user-session-boundary.md#d81-active-rule-recovery-sweep-versus-initial-session-start-k1-q5-sm-002-sm-003): bounded retry with rate-limited logging, no speculative termination, and `unavailable` reported for application enforcement (Proposed; pending ADR-0009 acceptance and T048 verification).
+Use bounded ownership retries and report unavailable on exhaustion. Never guess.
 
 ### WIN-004 Application blocking method
 A forbidden process is terminated together with its child process tree, subject to verified scope and
-system/essential exceptions. When the service starts or recovers with active rules it also checks
-already-running forbidden applications and terminates them; recovery creates no blanket new snapshot
-exemption (K1 Q5; SM-002/SM-003).
+system/essential exceptions. Check already-running forbidden applications immediately on every activation and recovery.
 
 Platforms: Windows — partial (new-launch termination exists; startup/recovery sweep is planned)
 
 ### WIN-005 Website blocking method
 Supported-browser restrictions must apply only in the associated Windows OS session (K1 Q15). Machine-wide
 HKLM policies are not acceptable if they restrict other sessions; this supersedes the conflicting part of
-historical I5. The previous implementation approach uses each browser's managed policies, currently only
-Chrome via HKCU. Per-SID HKCU/HKEY_USERS targeting alone does not establish isolation between simultaneous
-sessions of one Windows account. [ADR-0009 D7.1](../../architecture/decisions/0009-windows-service-and-user-session-boundary.md#d71-windows-os-session-isolation-and-same-user-multi-session-browser-policy-gate-k1-q15-g-iso-1)
-documents this as explicit unresolved design gate `G-ISO-1` (Option A: per-SID hive + multi-session detection/disclosure vs Option C: per-session proxy/WFP) pending M19 verification and owner confirmation before implementation.
-For Opera GX (`141.0.6089.72`), [T011](../../../tasks/T011-research-opera-site-filtering.md) verified that `HKCU\Software\Policies\OperaSoftware\Opera` enforces `URLBlocklist`/`URLAllowlist` at browser startup without hot-reload (proposed [ADR-0011](../../architecture/decisions/0011-opera-site-filtering.md)); Opera remains blocked as unsupported (`SITE-006`) until [T086](../../../tasks/T086-implement-windows-opera-site-policy.md) implements and verifies Opera GX and Opera One enforcement.
+historical I5. Keep browser enforcement device-local under OA A3. Preserve local isolation.
+E1. Opera and Opera GX are one primary Windows browser family with Chrome, Edge, Firefox and Brave. Use native policies with N1. No separate standard Opera verification. GX observations remain GX observations. Where feasible automatically restart an already open affected browser when blocking starts. Warn about unsaved work and report actual enforcement until applied. GX supplied the existing prototype evidence in T011.
 
 Restrictions are removed at session end, allowed service stop and service failure under WIN-010/SM-004;
 only policies owned by FocusManager may be restored/removed.
@@ -125,4 +121,7 @@ This requirement applies regardless of strict level; controlled-stop authorizati
 Recovery of an active session then reapplies its rules and checks running applications under SM-002.
 
 Platforms: Windows — planned
-> ❓ Question (T058): define and verify the independent cleanup mechanism, detection/cleanup latency, failure reporting, and ordering against service recovery. Proposed in [ADR-0009 D8.2](../../architecture/decisions/0009-windows-service-and-user-session-boundary.md#d82-controlled-stop-ui-close-and-crashforced-termination-independent-cleanup-protocol-k1-q4-k1-q16) (separate lightweight watchdog + incarnation-tagged ledger and active-service lease, gate `G-STOP-1`, unverified assumptions A31/A32). Stale cleanup must not remove newly recovered rules or another session's rules. No implementation proof or zero-delay guarantee exists yet.
+A4. Use a separate lightweight cleanup service for crashes and forced termination. Restore prior policies and avoid races with recovery or other users. Verify independently in isolated Windows.
+A5. Reject normal machine-wide service stop while any strict session is active, including an administrator request. This narrow shared impact is approved. Once clear, normal authorized stop and cleanup apply. Administrative OS powers remain outside the guarantee.
+A1/A1.1. Refuse unsafe storage. Show an error and offer explicit administrator-assisted repair, preserving displaced data where possible. Continue valid in-memory restrictions during temporary outage and reject changes that cannot be persisted. After restart without recoverable rules, report unavailable and offer repair. Confirmed loss releases blocking (B7).
+A2. Allow LocalSystem and Windows administrators file access for maintenance. No cross-user administration in FocusManager. Ordinary users remain isolated.

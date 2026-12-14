@@ -1,5 +1,7 @@
 # Profiles and modes (PRF)
 
+Current owner decisions: [2026-12-14](decisions.md#ob-protection).
+
 A profile is a named set of rules. Every session runs under a profile (decision E3).
 
 ### PRF-001 Multiple profiles
@@ -54,9 +56,9 @@ For each category independently:
 - when allowlist and blocklist profiles are active together, an item is allowed only if it is allowed by every active nonempty allowlist **and** not blocked by any active blocklist (a block from any profile takes precedence).
 
 Ending one active session removes only that session's contribution and recomputes effective restrictions from the remaining active profiles ([SM-004](study-mode.md#sm-004-ending-a-session-removes-its-restrictions)).
-Permitted live edits to an active profile immediately recompute the combined restrictions ([SM-005](study-mode.md#sm-005-editing-a-profile-during-a-session)), subject to protection-level constraints ([PROT-004](protection.md#prot-004-strict-level), [PROT-006](protection.md#prot-006-weakening-protection)).
+Active profiles cannot be edited or deleted under any protection level. See [SM-005](study-mode.md#sm-005-editing-a-profile-during-a-session).
 
-Approved shared examples: [profile-composition.json](../../test-vectors/profile-composition.json) (recorded in [T028](../../tasks/T028-resolve-profile-composition.md); consumed by [T021](../../tasks/T021-define-profile-data-model.md) and future runtime/loader tasks). Recording this rule and its shared examples does not implement multiple profiles.
+[Shared examples](../../test-vectors/profile-composition.json) retain historical live-edit cases. T032 must replace these expectations with rejected edits and subsequent inactive editing before runtime adoption. The composition rules above still apply.
 
 ### PRF-006 Profiles are synchronized
 A user's profiles are identical across all their devices when synchronization is enabled (`sync.md`).

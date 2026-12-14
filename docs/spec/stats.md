@@ -13,7 +13,7 @@ Platforms: Android — planned · Windows — planned · Linux — planned · iO
 > ❓ Question (T036 S2): what counts as time "in" an application: foreground time only? Is idle time, a locked screen, a
 > switched-off display or a sleeping device excluded, and after what idle threshold? Gates the collection tasks T105 and T107.
 > ❓ Question (T036 S3): how is time on websites observed and at what granularity? The Windows agent currently applies browser
-> policies and does not read page addresses; Android address-bar reading and VPN/DNS filtering are still under research
+> policies and does not read page addresses; Android address-bar measurement remains unverified
 > ([T044](../../tasks/T044-research-android-site-filtering.md)). Should website time be (a) required on every primary platform,
 > (b) provided only where an accepted, privacy-reviewed mechanism exists, or (c) limited to host names rather than full
 > addresses? Until answered, website usage time has no collection task and applications are the only STAT-001 usage target.

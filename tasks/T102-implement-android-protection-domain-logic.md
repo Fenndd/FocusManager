@@ -23,6 +23,8 @@ Port the shared protection decisions, exit challenges and emergency-exit allowan
 
 ## Scope
 
+T121 clarification. [OB](../docs/spec/decisions.md#ob-protection) and [OC](../docs/spec/decisions.md#oc-triggers) govern earlier P1–P9 references. Reject all active profile edits. Keep elapsed waits separate from calendar quotas. Resolve only the outstanding B4 parameters for code-dependent work. Preserve platform and evidence prerequisites.
+
 In scope:
 1. A pure Kotlin package `protection/domain` with no Android framework dependency: the level and weakening decision function, the friction challenge with visible-time crediting, PBKDF2-SHA256 code verification compatible with the C# stored-hash format, and the emergency-exit state machine.
 2. Gradle test wiring (reusing the T093 wiring if it already exists) that loads the two shared vector files from the repository `test-vectors/` directory (read-only, not copied by hand) and runs every case.

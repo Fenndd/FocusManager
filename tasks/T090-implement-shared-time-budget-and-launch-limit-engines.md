@@ -23,7 +23,7 @@ Provide two independent shared C# engines — a daily time budget (`TRG-003`) an
 ## Scope
 
 In scope:
-1. A daily-period helper that maps protected-clock readings and the device zone to a day key under the answered `TRG-Q3` (reset instant, zone change, 23/25-hour days, clock-change resistance).
+1. Key daily consumption by device calendar date. At device midnight use that date’s ledger. On rollback restore prior consumption for the restored date. Keep elapsed usage independent of clock edits.
 2. Time-budget engine: accumulates usage durations from a usage-event port (target id plus interval, measured with protected-clock durations, overlap and suspend handling per the answered `TRG-Q9`), reports exhaustion and reset, and supports the supported target kinds (`app`, and `website`/`group` only as decided in `TRG-Q9`; unsupported kinds are reported as unsupported).
 3. Launch-limit engine: counts launches from a launch-event port following the answered `TRG-Q10` (definition of a launch, treatment of the blocked attempt, Nth versus (N+1)th), reports exhaustion and reset.
 4. Effect of exhaustion and of editing, disabling or deleting limits follow the answered `TRG-Q8`/`TRG-Q11`; both engines implement the T089 activation-source contract and feed the combiner without changing it unless T089's tests are updated in the same change.
@@ -49,7 +49,9 @@ Out of scope: platform usage/launch measurement (T091, T094), statistics aggrega
 
 ## Open Questions
 
-`TRG-Q3`, `TRG-Q8`, `TRG-Q9`, `TRG-Q10` and `TRG-Q11` in [triggers.md](../docs/spec/triggers.md) must be answered by the owner and recorded before this task is `ready`. Coordinate the day definition with T034's emergency-exit reset decision so one rule is not specified twice differently.
+Use [OC](../docs/spec/decisions.md#oc-triggers) and [OB](../docs/spec/decisions.md#ob-protection). TRG-Q1/Q2 map to C1/C2, Q3 to C9, Q4–Q7 to C3–C6, Q8–Q10 to C7/C8, Q11 to B1/C10 and Q12–Q14 to C11/C12.
+
+Use the same calendar convention as T097.
 
 ## Result
 

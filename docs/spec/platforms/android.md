@@ -10,7 +10,7 @@ Mechanism details will be clarified by a prototype (task T008) wherever the stat
 - Use the Google Play compliant distribution model. Android protection levels must describe their actual limits; strict mode must not promise prevention of disabling or uninstalling without validated, policy-compliant evidence.
 - Evaluate Accessibility for each concrete feature purpose, with the required policy review, disclosure, consent and approval. This is not blanket authorization to prevent disabling or uninstalling FocusManager.
 - A persistent foreground-service notification is acceptable.
-- Do not carry the desktop snapshot of running applications into Android automatically. Android uses explicitly allowed applications and essential exceptions; any special foreground-application exception needs a separate decision and prototype evidence.
+- D1/D2. Pursue a foreground service with notification, usage events, blocking screen and optional purpose-specific Accessibility where justified. Immediately block access on activation. K2 device evidence remains required.
 - Essential exceptions must preserve functional phone operation and emergency access. Settings, Google Play Store and package installers do not receive an automatic blanket exemption. This does not authorize blocking those screens through a prohibited mechanism.
 - Require evidence from both a real device and emulators before accepting an enforcement mechanism. These decisions do not accept an implementation, default package list or mechanisms ADR.
 
@@ -22,7 +22,7 @@ The mechanisms below remain candidates for research and validation; owner accept
 |---------|------------------|-------------|
 | Detecting application launches | Proposed baseline ([ADR-0010](../../architecture/decisions/0010-android-app-blocking-mechanisms.md)): `specialUse` foreground service + `UsageStatsManager.queryEvents` polling (~250 ms); optional `AccessibilityService` (`TYPE_WINDOW_STATE_CHANGED`) for justified features | Emulator-verified on API 26/29/36 (`T008`); real-device/OEM survival and Play Console approval unverified. Accessibility is enabled manually and requires Play declaration, disclosure, consent, and approval; graceful fallback to UsageStats required |
 | Blocking applications | Full-screen `BlockingActivity` (with `GLOBAL_ACTION_HOME` helper when Accessibility is active) | Other applications' processes cannot be killed. On API 29+, launching `BlockingActivity` from FGS without Accessibility requires `SYSTEM_ALERT_WINDOW`; `TYPE_APPLICATION_OVERLAY` is hidden by Android 16 over `com.android.settings` |
-| Blocking websites | Both methods (decision E4; proposed [ADR-0012](../../architecture/decisions/0012-android-website-filtering.md)): reading browser address bars through `AccessibilityService` (`com.android.chrome:id/url_bar` verified on Chrome `133.0.6943.137`) **and** a local DNS-only `VpnService` returning `NXDOMAIN` | One VPN slot per device (`onRevoke` verified on second VPN start); DNS-only VPN is bypassed by browser DoH and IP literals; address-bar IDs for Samsung Internet, Opera, and Firefox unverified on stock emulator (`T044` / `T031`) |
+| Blocking websites | Browser address-bar Accessibility with disclosure and consent, subject to K2 and revised ADR-0012. |
 | Keywords, application sections | Proposed ([T030](../../../tasks/T030-research-android-advanced-capabilities.md) / [ADR-0014](../../architecture/decisions/0014-android-advanced-capabilities.md)): extend the single optional `AccessibilityService` (`isAccessibilityTool` omitted) strictly to verified browser address bars, scoped search inputs, and deterministic app-section nodes (`L4` general visible-text scanning excluded), paired with bundled + offline-cached local rules (`L2`) | DNS-only `VpnService` cannot see paths/queries; Play Accessibility declaration & video required; breaks when app UIs update; API 33+ `ACCESS_RESTRICTED_SETTINGS` (sideloaded), API 34+ `accessibilityDataSensitive`, and Android 17 `AdvancedProtectionManager` limit coverage; emulator/device runtime unverified (`T069`/`T114`) |
 | Other applications' notifications | Proposed ([T030](../../../tasks/T030-research-android-advanced-capabilities.md) / [ADR-0014](../../architecture/decisions/0014-android-advanced-capabilities.md)): `NotificationListenerService` + `cancelNotification(key)` + local offline Room inbox (`L5`), excluding FocusManager itself, calls, alarms, and critical ongoing alerts, without storing/invoking third-party `contentIntent` | Separate notification-access permission + Play sensitive-permission disclosure; API 35+ `RECEIVE_SENSITIVE_NOTIFICATIONS` is `signature\|role`-restricted so OS redacts OTP/sensitive notification content; brief heads-up flash & OEM rebind survival unverified on device (`T070`) |
 | Time and launch limits, statistics | Proposed ([T030](../../../tasks/T030-research-android-advanced-capabilities.md) / [ADR-0014](../../architecture/decisions/0014-android-advanced-capabilities.md)): incremental `UsageStatsManager.queryEvents()` ingestion into Room counters + `SystemClock.elapsedRealtime()`/`Settings.Global.BOOT_COUNT` protected clock + `SCHEDULE_EXACT_ALARM` (inexact fallback when denied) | "Usage access" permission; `OBSERVE_APP_USAGE` and `USE_EXACT_ALARM` unavailable for consumer focus apps; `UsageStatsManager` measures package-level foreground time only (not per-website time, `TRG-Q9`); multi-window/OEM survival unverified on device (`T093`/`T094`) |
@@ -63,17 +63,16 @@ functional device-specific handling, including the preloaded emergency dialer wh
 
 ### AND-004 Permissions
 On first launch, the application guides the user through granting the required permissions (accessibility,
-usage history, notifications, VPN, location — as needed
+usage history, notifications and location as needed
 for enabled features), and shows which are missing and which features do not work as a result.
 
 Platforms: Android — planned
 
 ### AND-005 Choosing the website filtering method
-The user can choose a website filtering method: accessibility services, local VPN,
-or both (decision E4). If the user has their own VPN, the method without a VPN is suggested.
+D3 supersedes E4 and the dual-method ADR-0012 proposal. No FocusManager VPN, DNS tunnel, VPN permission, detection or method selector. Prefer the simplest effective supported-browser address-bar method with consent. Validate per browser.
+D4. Apply the accepted limitation handling to actual filtering gaps. Warn and guide in ordinary mode. In strict mode require working protection before activation or block unsupported browsers under SITE-006. No VPN-only path.
 
-Research in [T044](../../../tasks/T044-research-android-site-filtering.md) / proposed [ADR-0012](../../architecture/decisions/0012-android-website-filtering.md) verified both mechanisms on an Android 16 (API 36) emulator (Chrome `133.0.6943.137` `url_bar` Accessibility including Incognito and trailing-dot normalization, plus DNS-only `VpnService` returning `NXDOMAIN` on `tun0` IPv4+IPv6), while documenting Chrome DoH bypass, IP-literal bypass, scroll-hidden toolbar behavior, single-VPN-slot preemption (`onRevoke()`), and unverified node IDs for Samsung Internet, Android Opera, and Firefox. Implementation tasks are decomposed in [T031](../../../tasks/T031-plan-android-enforcement.md) pending owner acceptance of `ADR-0012`.
-> ❓ Question (T031 / T112): Before the user explicitly selects a method in `AND-005`, what should the initial default be when website rules are active — Accessibility (if enabled), Local DNS-only VPN, Both, or prompting the user before activating site filtering?
+T044 retains historical prototype evidence. Only the non-VPN path remains in scope under [OD](../decisions.md#od-android).
 
 Platforms: Android — research (prototype evidence recorded in `T044`; implementation gated on `ADR-0012` acceptance)
 

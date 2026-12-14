@@ -19,6 +19,8 @@ Define a reviewable service/user-session design before moving privileged enforce
 
 ## Scope
 
+T121 planning update. OA settles the product choices, including the A5 stop exception and immediate application blocking. Reconcile the remaining local isolation design and verification plan before ADR acceptance.
+
 In scope: inspect current AppEnforcer session filtering, ExplorerInterop COM, IpcPipeFactory ACLs and tray ownership; compare helper placement, identity/authentication, disconnect/reconnect, logoff and policy cleanup. Record a proposed ADR and split T016 further if the selected implementation exceeds one session. Define required contract additions with compatibility checks.
 Out of scope: service implementation, choosing new protection behavior, installing a service.
 

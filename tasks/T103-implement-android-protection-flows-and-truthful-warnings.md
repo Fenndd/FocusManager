@@ -22,6 +22,8 @@ Connect the Android protection domain to the app: persist protection state in Ro
 
 ## Scope
 
+T121 clarification. [OB](../docs/spec/decisions.md#ob-protection) and [OC](../docs/spec/decisions.md#oc-triggers) govern earlier P1–P9 references. Reject all active profile edits. Keep elapsed waits separate from calendar quotas. Resolve only the outstanding B4 parameters for code-dependent work. Preserve platform and evidence prerequisites.
+
 In scope:
 1. Room entities, DAO and migration for protection state: the allowance ledger, the started-with protection (as P1(c) requires) and any resumable wait (P4(b)), with the P9 outcome for missing or corrupt records; state survives process death and `BOOT_COMPLETED` recovery.
 2. Android adapters for the T102 ports (the protected clock itself comes from T093): visibility signals from the Compose lifecycle, display-off and device-lock broadcasts, and picture-in-picture or split-screen state as P4 defines.
@@ -35,7 +37,7 @@ Out of scope: the domain logic (T102); implementing uninstall protection or sett
 
 1. Instrumented or Robolectric tests show protection state and the allowance ledger survive process recreation and a simulated boot, and that the Room migration from the previous schema version preserves existing session state.
 2. A friction, password and strict session each present the correct exit path in the UI; the waiting screen progresses only while resumed and the display is on and the device is unlocked, and resumes from the accumulated amount.
-3. The system clock changed by the test harness does not shorten a strict session or an exit wait, and does not give an extra emergency exit.
+3. Device date changes select the correct quota ledger and rollback restores prior usage. Clock edits never shorten elapsed timers or exit waits.
 4. The capability status and warnings match the T030 evidence: no text claims uninstall or disable resistance, or blocks an entire Settings, Play Store or installer, that T030 has not verified and accepted.
 5. All strings exist in `values` and `values-ru`; `.\gradlew.bat build testDebugUnitTest --no-daemon` passes from `src/Android`.
 6. Emulator and physical-device checks are recorded as run or explicitly not verified (K2).

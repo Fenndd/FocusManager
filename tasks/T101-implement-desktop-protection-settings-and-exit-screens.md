@@ -22,6 +22,8 @@ Provide the Tauri desktop UI for protection: choose and configure the protection
 
 ## Scope
 
+T121 clarification. [OB](../docs/spec/decisions.md#ob-protection) and [OC](../docs/spec/decisions.md#oc-triggers) govern earlier P1–P9 references. Reject all active profile edits. Keep elapsed waits separate from calendar quotas. Resolve only the outstanding B4 parameters for code-dependent work. Preserve platform and evidence prerequisites.
+
 In scope:
 1. A protection section component for the profile editor: level selector, friction pause and phrase, code entry with confirmation (the code is sent to the agent for hashing and is never stored by the UI), strict options (emergency-exit enabled with its allowance and wait, uninstall-protection consent, settings-screen blocking) shown only where the capability report says they can work. It is mounted in the existing profile screen; the profile editors themselves are planned in T032 and are not rebuilt here.
 2. Exit screens: the friction waiting screen with progress, phrase input and a visible-state heartbeat to the agent (visible, hidden, minimized, closed); the code prompt; the strict state that disables Stop and offers emergency exit with remaining allowance and wait; clear messages when an edit is blocked because the active session is protected.
@@ -35,7 +37,7 @@ Out of scope: agent logic and persistence (T100); the account-switch setting (PR
 
 1. With the fake agent, each level shows the correct exit path: no extra step (normal), pause and/or phrase (friction), code prompt (password), disabled Stop with emergency exit (strict).
 2. The waiting screen reports visible, hidden and minimized transitions to the agent, and the displayed progress comes from the agent's credited time, not from a local timer; after hiding and restoring it shows the accumulated amount.
-3. Editing a protected active profile at the strict level is blocked with an explanation, and at the friction and password levels asks for the current level's check, as the P1 answer defines.
+3. The UI explains why edits to any active profile are blocked, regardless of level. Verify editing after deactivation.
 4. Warnings appear only for capabilities the report marks partial or unsupported or unverified, and match the T099 wording; no text promises protection that the report does not mark supported.
 5. All visible strings exist in `en` and `ru` translation files; the UI test suite and build commands established by T017 pass.
 

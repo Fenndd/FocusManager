@@ -26,7 +26,7 @@ In scope:
    - Confirm zero live cloud calls are required for blocking, and network outages do not degrade local enforcement.
 3. Verify platform-specific core invariants:
    - Windows (`WIN-001`–`WIN-007`): per-user IPC isolation, OS-session enforcement boundary (`K1 Q2/Q3/Q8/Q15`), startup/recovery sweep (`K1 Q5`), SQLite persistence, and tray/close-UI behavior (`K1 Q4/Q7`).
-   - Android (`AND-001`–`AND-007`): single-app foreground service, package-name picker, essential/protected system apps (`L6`), permission checks, website filtering method choice (Accessibility / local VPN / both), API 26+ compatibility, and battery-optimization guidance on emulator and physical device (`K2`).
+   - Android (`AND-001`–`AND-007`): single-app foreground service, package-name picker, essential/protected system apps (`L6`), permission checks, consented browser address-bar filtering and missing-permission behavior, API 26+ compatibility, and battery-optimization guidance on emulator and physical device (`K2`).
    - Account sync (`L2`): independent local blocking sessions across devices (confirming `SYNC-004` remote session control is NOT present) while profiles/settings/history synchronize when online.
    - Free, ad-free product (`M1`, `PAY-004`): confirm no advertising, paywalls, or subscription gates appear on any screen.
 4. Record complete matrix results, platform caveats, and any discovered gaps (as separate follow-up tasks) in `docs/release/platform-parity-acceptance.md`.

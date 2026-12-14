@@ -23,6 +23,8 @@ Implement Android address/search-query keyword matching (passing shared `test-ve
 
 ## Scope
 
+T121 planning update. Use E5–E7 for first sections, signed offline rule updates and broken-selector handling. Keep L4 and K2.
+
 In scope:
 1. Implement Kotlin keyword and website-section matching in `src/Android/` that passes all shared `test-vectors/` created in `T066`, limited strictly to browser address bars and search queries (`L4`).
 2. Implement Android accessibility-based application and website section detection (e.g., YouTube Shorts, Instagram Reels, recommendation feeds) using the policy-compliant mechanism and explicit user consent/disclosure flow validated by `T030` (`K2`).

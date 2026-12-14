@@ -50,7 +50,7 @@ Out of scope:
 
 ## Open Questions
 
-1. Owner decision required in [content.md](../docs/spec/content.md) (`CNT-003`): define retention period, user clearing behavior, and sensitive-content display behavior before implementing storage.
+1. Apply [F1–F4](../docs/spec/decisions.md#of-notifications) and test each retention option, manual deletion, OS redaction and local-only access.
 2. Requires accepted `T030` feasibility/permission evidence before implementation begins.
 
 ## Result

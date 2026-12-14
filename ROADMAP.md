@@ -55,6 +55,7 @@ Exit criteria:
 | [T065](tasks/T065-track-shared-codex-infrastructure.md) | Track shared Codex infrastructure | — | done |
 | [T118](tasks/T118-reconcile-owner-gates.md) | Reconcile owner decisions and implementation gates | — | done |
 | [T120](tasks/T120-record-delegated-acceptance.md) | Record delegated acceptance and outstanding decisions | — | done |
+| [T121](tasks/T121-record-owner-decisions-a-f.md) | Record owner decisions A through F | — | review |
 
 ## M1 — PC storage rules and repeatable checks
 
@@ -111,6 +112,7 @@ Exit criteria:
 | [T052](tasks/T052-host-windows-agent-as-service.md) | Host the Windows agent as a LocalSystem service with session supervision | T049, T050, T051, T027 | planned |
 | [T018](tasks/T018-migrate-screens-and-remove-winui.md) | Migrate screens to Tauri and remove the WinUI application | T017, T016, T012, T022 | planned |
 | [T013](tasks/T013-support-major-browsers-on-windows.md) | Support major Windows browsers and block unsupported browsers | T012 | partial |
+| [T122](tasks/T122-assess-windows-browser-restart.md) | Assess automatic Windows browser restart and navigation denial | T013 | planned |
 | [T011](tasks/T011-research-opera-site-filtering.md) | Find a site-filtering mechanism for Opera | — | partial |
 | [T086](tasks/T086-implement-windows-opera-site-policy.md) | Implement Windows Opera and Opera GX site-policy enforcement | T011, T013 | planned |
 | [T014](tasks/T014-enable-block-notifications-with-setting.md) | Enable configurable blocking notifications | T016, T017 | planned |
@@ -133,10 +135,10 @@ Exit criteria:
 | [T031](tasks/T031-plan-android-enforcement.md) | Plan Android application and website enforcement | T008, T009, T044 | done |
 | [T110](tasks/T110-implement-android-installed-app-picker-and-exceptions.md) | Implement Android installed-app picker and essential exceptions | T008, T009 | planned |
 | [T111](tasks/T111-implement-android-baseline-app-enforcement-and-recovery.md) | Implement Android baseline app enforcement and session recovery | T008, T009, T110 | planned |
-| [T112](tasks/T112-implement-android-site-vectors-and-method-selector.md) | Implement Android site matching vectors and method selector | T009, T044 | planned |
-| [T113](tasks/T113-implement-android-local-dns-vpn-site-filtering.md) | Implement Android local DNS VpnService website filtering | T009, T044, T111, T112 | planned |
+| [T112](tasks/T112-implement-android-site-vectors-and-method-selector.md) | Implement Android site matching vectors and website editor | T009, T044 | planned |
+| [T113](tasks/T113-implement-android-local-dns-vpn-site-filtering.md) | Implement Android local DNS VpnService website filtering | T009, T044, T111, T112 | cancelled |
 | [T114](tasks/T114-implement-android-browser-accessibility-site-filtering.md) | Implement Android browser Accessibility site filtering and SITE-006 | T009, T044, T111, T112 | planned |
-| [T115](tasks/T115-implement-android-permission-onboarding-and-battery-guide.md) | Implement Android permission onboarding and battery guidance | T008, T009, T111, T113, T114 | planned |
+| [T115](tasks/T115-implement-android-permission-onboarding-and-battery-guide.md) | Implement Android permission onboarding and battery guidance | T008, T009, T111, T114 | planned |
 | [T030](tasks/T030-research-android-advanced-capabilities.md) | Research Android content triggers and protection | T008 | partial |
 
 ## M4 — Linux service and enforcement foundation
@@ -168,7 +170,7 @@ Exit criteria:
 
 1. Owner-approved composition semantics, versioned schemas, an empty start under N3 and preservation of subsequent profile data are verified.
 2. T032 child tasks deliver profile editors, multi-profile runtime, essential-app behavior, list validation and platform integrations; all are accepted.
-3. Shared examples and platform checks cover empty lists, simultaneous profiles, live edits, session cleanup and relevant folder behavior.
+3. Shared examples and platform checks cover empty lists, simultaneous profiles, active edit rejection, session cleanup and relevant folder behavior.
 
 | Task | Title | Depends on | Status |
 | --- | --- | --- | --- |

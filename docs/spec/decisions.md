@@ -691,3 +691,65 @@ version must not carry over to the profile version. Start with zero profiles and
 legacy rules. Do not seed Study or offer to import the test lists. This resolves the development
 case in [K1 Q11](#k1-windows-service-and-session-behavior). Future updates must still preserve
 real user data. This decision does not require deleting any database during planning.
+
+## O. Owner answers A through F — 2026-12-14
+
+The owner used “+” for the preceding recommendation without changes. The identifiers below refer to that discussion, not earlier A–F sections. Explicit corrections take precedence. These are product decisions. No implementation, publication, permission change, device evidence or blanket ADR acceptance follows. G–I remain unanswered.
+
+### OA Windows
+
+- A1/A1.1. Refuse unsafe storage. Show an error and offer explicit administrator-assisted repair, preserving displaced data where possible. Continue valid in-memory restrictions during temporary outage and reject changes that cannot be persisted. After restart without recoverable rules, report unavailable and offer repair. Confirmed loss releases blocking (B7).
+- A2. Allow LocalSystem and Windows administrators file access for maintenance. No cross-user administration in FocusManager. Ordinary users remain isolated.
+- A3. Keep enforcement local to the installed, active device. No handling of consequences on another device sharing a session. Keep the solution simple. This does not grant permission to affect another local user. Separate simultaneous local sessions under one Windows identity remain a technical isolation constraint under K1 Q15.
+- A4. Use a separate lightweight cleanup service for crashes and forced termination. Restore prior policies and avoid races with recovery or other users. Verify independently in isolated Windows.
+- A5. Reject normal machine-wide service stop while any strict session is active, including an administrator request. This narrow shared impact is approved. Once clear, normal authorized stop and cleanup apply. Administrative OS powers remain outside the guarantee.
+- A6 and D2 supersede initial application exemptions in SM-003. Immediately close forbidden Windows applications and block further access on every start and recovery. Immediately deny Android access, including the foreground app. Retain essential exceptions. Retry uncertain Windows ownership within a bound, report unavailable and never guess.
+- A7. Protect the service from ordinary users and check active protection in the website uninstaller. Task Manager or individual settings restrictions require opt-in and proven isolation. No machine-wide restrictive policies. Account switching remains a separate optional T059 study. Disclose real capabilities at initial strict setup and after material changes.
+
+### OB Protection
+
+- B1 supersedes live edits in SM-005 and PRF-005. Every active profile is read-only at every level, including strengthening, changing triggers, deletion and remote replacement. End its session first. Pending sync cannot change active enforcement. C2 session actions do not edit the profile.
+- B2. Users choose wait, phrase or both. Default wait 30 seconds, range 5 seconds to 30 minutes. When combined, type after waiting. Maximum 200 characters, case-insensitive, ignore surrounding spaces and disallow paste in the normal phrase challenge.
+- B3. Count only focused visible waiting time, including focused split-screen. Pause on loss of focus, hide, close, minimize, lock or display off. Persist accrued time through restarts until explicit cancellation or session end. Applies to emergency waits too.
+- B4. No wrong-entry throttling, lockout or penalty. Always retain a deliberate recovery route with reflection time and phrase entry. Exact recovery parameters and credential details remain open. No automatic application of the earlier proposed credential limits.
+- B5. Strict sessions require a finite deadline even for network/location triggers or when emergency exit is disabled.
+- B6. One shared emergency allowance per OS user per device across profiles. Default one per day after five visible minutes. Configure 1–10 uses per day or week, wait 1–60 minutes or disable in advance. Weekly reset Monday. Charge only on successful exit, never cancellation. End only the selected session. C9 controls the device calendar.
+- B7. Recover from a protected local backup where possible. If data is lost, lift affected restrictions and report loss. Do not invent a session, require a server or silently drop unrelated restrictions.
+
+### OC Triggers
+
+- C1. Sleep and shutdown count toward duration. Use monotonic elapsed time while running, reconcile trustworthy evidence across boot, optionally check online. A suspicious jump must not shorten protection. If elapsed time is unverifiable retain the remaining duration and explain. Waiting screens follow B3.
+- C2. Timer range 1 minute to 7 days. Allow extensions, with explicit confirmation for protected sessions including strict. Shortening or pausing requires the applicable early-exit check. No strict pause or ordinary early end. Offer +5, +15 and +30 minutes.
+- C3. Schedules use the device clock and time zone. No fixed profile time-zone selector. Do not impose extra clock defenses on calendar selection. C1 applies to elapsed timers.
+- C4. On missed start, run only the remaining open window. Skip an expired window. C5. After authorized manual end suppress the current occurrence until the next window, genuine reconnection or re-entry.
+- C6. One profile, concurrent activation reasons. Continue while any remains. Show remaining reasons. Losing Wi-Fi leaves an unexpired timer active and timer expiry leaves connected Wi-Fi active. A manual end covers the current occurrences. B5 still bounds strict sessions.
+- C7. Immediately block only the exhausted target or group, including an already open target. Pool group usage. Measure per device, foreground only, excluding minimized, background audio and locked time. Count reliably observed picture-in-picture and avoid treating video as idle solely because there is no mouse input. Website budgets require reliable active-tab measurement.
+- C8. Count deliberate main-window opens or Android foreground entries. Coalesce rapid repeats over 10 seconds. Ignore helpers and technical restarts. Allow launch N, block N+1 and record denied attempts separately.
+- C9 overrides the earlier anti-reset proposal. Use midnight on the device (phone clock on Android). Reconcile counters by device date, including on clock rollback. Moving from an exhausted Monday to Tuesday and back restores Monday’s consumed allowance. No cross-device live control or requirement for a phone connection.
+- C10. Keep consumption across edits. A change from 30 to 60 minutes after using 30 leaves 30. B1 requires deactivation before changing an active profile.
+- C11. Exact Wi-Fi name by default, optional access-point binding, continuous roaming within the selected network, 60-second disconnect grace. Report unavailable on permission or observation loss. Keep strict protection until confirmed departure or deadline. Store network identifiers locally by default.
+- C12. Use current device location without spoof detection. Default radius 200 m, minimum 100 m, enter after one minute and exit after two. Keep coordinates local. Report unavailable if permissions or capabilities are missing. Validate on devices.
+
+### OD Android
+
+- D1/D2. Pursue a foreground service with notification, usage events, blocking screen and optional purpose-specific Accessibility where justified. Immediately block access on activation. K2 device evidence remains required.
+- D3 supersedes E4 and the dual-method ADR-0012 proposal. No FocusManager VPN, DNS tunnel, VPN permission, detection or method selector. Prefer the simplest effective supported-browser address-bar method with consent. Validate per browser.
+- D4. Apply the accepted limitation handling to actual filtering gaps. Warn and guide in ordinary mode. In strict mode require working protection before activation or block unsupported browsers under SITE-006. No VPN-only path.
+- D5. Enforce in-app protection, monitor permissions, recover where supported and disclose limitations. Consumer builds must not promise uninstall prevention or control of system settings where unsupported.
+
+### OE Browsers and content
+
+- E1. Opera and Opera GX are one primary Windows browser family with Chrome, Edge, Firefox and Brave. Use native policies with N1. No separate standard Opera verification. GX observations remain GX observations. Where feasible automatically restart an already open affected browser when blocking starts. Warn about unsaved work and report actual enforcement until applied.
+- E2. Approve a companion extension for features requiring it. Local URL and query processing, including in-page navigation, no page-wide keyword scanning or history upload. Store publication remains separate.
+- E3. Ask the user to enable private browsing access. Temporarily disabling private browsing is an additional user-selected option only, with restoration under N1.
+- E4. On required extension loss, report unavailable in ordinary mode. In strict mode immediately restart the affected browser, deny all page navigation and display an enable-extension warning until the extension works again. Do not assume disabling the extension can be prevented. Prove feasibility before claiming protection.
+- E5. Match separate words and phrases in decoded addresses and search queries, case-insensitive with Cyrillic support. Optional substring matching. No automatic stemming or visible-page scanning.
+- E6. First targets are YouTube Shorts, Instagram Reels and YouTube recommendations. Later candidates include Instagram Explore, Facebook Reels, VK Clips and Reddit home. Verify web and native support separately.
+- E7. Signed data-only catalog updates with offline caching. Warn on broken section rules and offer whole-app blocking. No silent escalation without a prior user choice.
+
+### OF Notifications
+
+- F1. Aim to prevent visible notifications while retaining them in the offline inbox, as described by the owner for Android. Brief Windows appearance is acceptable if unavoidable. Verify sound and banner behavior and disclose limits. No automatic global Do Not Disturb.
+- F2. Leave unidentified notifications visible, including in allowlist mode.
+- F3. Default retention seven days. Alternatives are session end, one day or 30 days. Automatic expiry, individual deletion and clear-all. Hide sensitive content by default, respect OS redaction, keep content local and enforce active rules on links and app opens.
+- F4. Target both website and Store packages. Report unsupported notification functionality on older systems where necessary. Choose packaging and minimum versions after evidence.

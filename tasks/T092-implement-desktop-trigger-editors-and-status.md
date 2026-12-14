@@ -45,7 +45,9 @@ Out of scope: runtime logic (T088–T091), protection check dialogs themselves (
 
 ## Open Questions
 
-`TRG-Q2` and `TRG-Q11` (and `TRG-Q4` for time display) in [triggers.md](../docs/spec/triggers.md) must be answered by the owner and recorded. The exact UI file layout and the area under `src/Desktop` are confirmed against T017 and T032's profile-editor tasks before the task becomes `ready`.
+Use [OC](../docs/spec/decisions.md#oc-triggers) and [OB](../docs/spec/decisions.md#ob-protection). TRG-Q1/Q2 map to C1/C2, Q3 to C9, Q4–Q7 to C3–C6, Q8–Q10 to C7/C8, Q11 to B1/C10 and Q12–Q14 to C11/C12. Resolve remaining device-local schedule edge cases in TRG-002 before implementing those cases.
+
+Confirm the desktop UI file layout and area against T017 and T032 editor tasks before readiness.
 
 ## Result
 

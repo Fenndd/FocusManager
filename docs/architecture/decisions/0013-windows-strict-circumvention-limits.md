@@ -1,5 +1,7 @@
 # ADR-0013: Windows Strict-Level Circumvention Boundaries and Protection Mechanisms
 
+> **Owner update, 2026-12-14 (T121).** A5/A7 set the shared stop exception and opt-in isolation limits. B1 protects all active profiles. See [owner decisions O](../../spec/decisions.md#o-owner-answers-a-through-f--2026-12-14). Conflicting proposal text below is historical. ADR remains proposed.
+
 - Status: Proposed
 - Date: 2026-12-12
 - Related: [T099 research note](../../research/windows-strict-protection.md), proposed [ADR-0009](0009-windows-service-and-user-session-boundary.md) (`Status: Proposed`; not modified by this record), [protection.md](../../spec/protection.md) (`PROT-001`, `PROT-004`, `PROT-007`, `PROT-008`, `PROT-009`, `P8`), [decisions.md](../../spec/decisions.md) (`K1 Q8/Q10/Q12/Q13/Q15/Q16`, `I5` superseded)

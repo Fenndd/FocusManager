@@ -23,6 +23,8 @@ Make the Windows agent enforce the four protection levels with the shared runtim
 
 ## Scope
 
+T121 clarification. [OB](../docs/spec/decisions.md#ob-protection) and [OC](../docs/spec/decisions.md#oc-triggers) govern earlier P1–P9 references. Reject all active profile edits. Keep elapsed waits separate from calendar quotas. Resolve only the outstanding B4 parameters for code-dependent work. Preserve platform and evidence prerequisites.
+
 In scope:
 1. IPC contract additions in `contracts/ui-agent-ipc.schema.json` (regenerated artifacts): query protection state for the caller's sessions; start and cancel an exit challenge; report waiting-screen visibility; submit phrase or code; request emergency exit and read its wait and allowance; protection-capability status. Contract versioning follows T047.
 2. A `Protection` component in the agent that hosts the shared engines per OS-user partition and stores state through the T098 store in the user's service-owned partition (T050). Every request is authorized against the caller's own Windows user and session; a caller cannot read or advance another user's challenge (WIN-002, K1 Q8).
@@ -36,7 +38,7 @@ Out of scope: any Tauri UI (T101); Android (T102, T103); uninstall, Task Manager
 ## Acceptance Criteria
 
 1. `node contracts/generate.mjs --check` passes and the new messages appear in the generated C# and TypeScript types.
-2. Agent tests with fake clocks and fake stores show: friction, password and strict sessions refuse an unauthorized end; a correct challenge ends only the requesting session; the strict level refuses rule and protection changes; emergency exit grants once per the configured allowance and ends only that session; a wrong caller (another user or session) is refused.
+2. Agent tests with fake clocks and fake stores show: friction, password and strict sessions refuse an unauthorized end; a correct challenge ends only the requesting session; all levels refuse active rule and protection changes; emergency exit grants once per the configured allowance and ends only that session; a wrong caller (another user or session) is refused.
 3. Tests show a wall-clock change during an active strict session or exit wait does not shorten it, and that the allowance, started-with protection and any resumable wait are restored from SQLite after restarting the agent.
 4. A test shows the controlled service stop path requests the allowed-exit decision before stopping and is refused at the strict level (the stop handler comes from T052).
 5. The capability report returns the T099 states, and every state not proved by T099 is `unverified`; no operation claims uninstall or process protection.

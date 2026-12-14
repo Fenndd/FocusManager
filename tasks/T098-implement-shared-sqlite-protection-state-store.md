@@ -16,11 +16,13 @@ Persist, locally and offline, the protection state that must survive restarts: t
 ## Sources
 
 - [PROT-005](../docs/spec/protection.md#prot-005-emergency-exit), [PROT-006](../docs/spec/protection.md#prot-006-weakening-protection), [PROT-010](../docs/spec/protection.md#prot-010-time-that-cannot-be-adjusted), [SM-002](../docs/spec/study-mode.md#sm-002-persisting-state).
-- [L1](../docs/spec/decisions.md#l1-profiles-default-exceptions-and-protection) (changing the system clock must not provide an extra exit), [L2](../docs/spec/decisions.md#l2-account-synchronization-offline-operation-and-cloud-cost) (local functions work offline; active sessions are device-local and never synchronized), [WIN-006](../docs/spec/platforms/windows.md) (SQLite storage, user data survives updates).
+- [L1](../docs/spec/decisions.md#l1-profiles-default-exceptions-and-protection) (C9 supersedes the earlier reset rule, preserve per-period consumption on clock rollback), [L2](../docs/spec/decisions.md#l2-account-synchronization-offline-operation-and-cloud-cost) (local functions work offline; active sessions are device-local and never synchronized), [WIN-006](../docs/spec/platforms/windows.md) (SQLite storage, user data survives updates).
 - [ADR-0006](../docs/architecture/decisions/0006-local-storage-and-firebase.md), [T029](T029-migrate-whitelists-to-profiles.md) (migration mechanism), [T088](T088-implement-shared-protected-clock-and-session-timers.md) (timer state store pattern in `Persistence.Sqlite/Triggers/Timers`), [T096](T096-implement-shared-protection-levels-and-exit-challenges.md) and [T097](T097-implement-shared-emergency-exit-allowance.md) (state shapes to persist).
 - Owner questions [P1(c)](../docs/spec/protection.md#prot-006-weakening-protection) (started-with protection), [P4(b)](../docs/spec/protection.md#prot-002-friction) (resumable wait), [P9](../docs/spec/protection.md#prot-005-emergency-exit) (missing or tampered local records).
 
 ## Scope
+
+T121 clarification. [OB](../docs/spec/decisions.md#ob-protection) and [OC](../docs/spec/decisions.md#oc-triggers) govern earlier P1–P9 references. Reject all active profile edits. Keep elapsed waits separate from calendar quotas. Resolve only the outstanding B4 parameters for code-dependent work. Preserve platform and evidence prerequisites.
 
 In scope:
 1. SQLite tables and a store under `FocusManager.Persistence.Sqlite/Protection` for the allowance ledger, the per-session started-with protection snapshot and a resumable wait record, registered through the T029 migration mechanism with a schema version.

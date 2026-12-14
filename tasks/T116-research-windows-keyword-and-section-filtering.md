@@ -23,6 +23,8 @@ Validate feasible Windows browser mechanisms for address/search-query keyword ma
 
 ## Scope
 
+T121 planning update. Test OE E2–E7, including explicit private-mode choice, ordinary loss diagnostics and strict immediate restart with all navigation denied until recovery. Report feasibility and unsaved-work risk.
+
 In scope:
 1. Evaluate Windows mechanisms for `CNT-001` (keywords in URLs and search queries only) and `CNT-002` (website sections identified by address, such as `youtube.com/shorts`) across the supported Windows browser matrix established by `T013` and `T011` (Chromium-based browsers, Firefox, and Opera).
 2. Compare browser enterprise/URL-pattern policies (`URLBlocklist` / Firefox `WebsiteFilter`) against browser-extension or local-filtering alternatives for: query-parameter matching, path/section matching, quick rule updates without full app releases, incognito/private-mode coverage, and K1 per-user session isolation.

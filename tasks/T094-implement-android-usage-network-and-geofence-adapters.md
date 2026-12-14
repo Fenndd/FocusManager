@@ -46,7 +46,7 @@ Out of scope: runtime and engines (T093), editors and permission-screen layout (
 
 ## Open Questions
 
-`TRG-Q9`, `TRG-Q10`, `TRG-Q12`, `TRG-Q13` and `TRG-Q14` in [triggers.md](../docs/spec/triggers.md) must be answered by the owner and recorded, and T030 must have accepted a mechanism per capability. Size guard: if the three adapter families do not fit one session, report the split (usage/launch, Wi-Fi, geofence) to the orchestrator for new IDs rather than weakening the device checks.
+Use [OC](../docs/spec/decisions.md#oc-triggers) and [OB](../docs/spec/decisions.md#ob-protection). TRG-Q1/Q2 map to C1/C2, Q3 to C9, Q4–Q7 to C3–C6, Q8–Q10 to C7/C8, Q11 to B1/C10 and Q12–Q14 to C11/C12. Size guard: if the three adapter families do not fit one session, report the split (usage/launch, Wi-Fi, geofence) to the orchestrator for new IDs rather than weakening the device checks. T030 mechanism evidence remains required.
 
 ## Result
 

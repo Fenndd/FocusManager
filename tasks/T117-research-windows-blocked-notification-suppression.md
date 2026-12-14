@@ -23,6 +23,8 @@ Validate whether Windows supports selective hiding and local offline capture of 
 
 ## Scope
 
+T121 planning update. Test OF F1–F4 on both distribution paths. Measure banner and sound exposure, preservation of unknown senders, redaction and local capture.
+
 In scope:
 1. Investigate Windows notification APIs (such as `UserNotificationListener` / Action Center APIs, packaged vs unpackaged identity requirements, and user-session helper execution) for selectively intercepting, dismissing/hiding, and locally capturing notifications from blocked applications during an active session.
 2. Verify what notification metadata is actually exposed on Windows (app identity/AUMID, title, body text, timestamp), whether toast banners can be suppressed selectively per app without enabling global Focus Assist / Do Not Disturb, and what user permissions or Windows settings are required.

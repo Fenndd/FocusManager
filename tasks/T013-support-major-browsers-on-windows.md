@@ -27,6 +27,8 @@ Before T013, site restrictions affected only Chrome through `src/Windows/FocusMa
 
 ## Scope
 
+T121 planning update. For live verification record whether each browser applies policies while open. E1 automatic restart feasibility is tracked separately in T122. Opera family integration stays in T086.
+
 T013 continues under the previously authorized Wave 7 scope with T012 in review. N1 resolves the data-loss question on 2026-12-14. Verify backup before temporary replacement, restoration on release, repeated apply and harmless empty clears across all six browsers. Service ledger work stays in T048/T050.
 
 

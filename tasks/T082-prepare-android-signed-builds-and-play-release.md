@@ -24,7 +24,7 @@ In scope:
 2. Reverify current official Google Play policies at execution time and record findings in `docs/release/android-play-release.md`:
    - Closed testing requirement for a new personal Google Play developer account (e.g., 12 testers opted in for 14 continuous days, per `H1`/`GEN-006` — verify current official Play Console rules at execution).
    - `AccessibilityService` policy compliance, prominent in-app disclosure, consent flow, and Play Console declaration per `K2` (no prohibited anti-disable/anti-uninstall claims or deceptive accessibility-tool classification).
-   - `VpnService`, `UsageStatsManager`, `NotificationListenerService`, and background-location/foreground-service policy declarations matching the actually shipped features from `T031`.
+   - `UsageStatsManager`, `NotificationListenerService`, and background-location/foreground-service policy declarations matching the actually shipped features from `T031`.
    - Data Safety form inputs aligned with `T039` telemetry/sync flows and the published `T015` privacy-policy URL (`TEL-005`).
    - Region availability set to worldwide except China (`GEN-003`, `A6`), and Play listing declared completely free with no ads (`M1`, `PAY-004`; no Google Play Billing integration).
 3. Verify the signed release `.aab` builds and installs cleanly on both an Android emulator and at least one physical Android device (`K2`), covering `AND-001`–`AND-007` runtime smoke checks.
@@ -34,7 +34,7 @@ Out of scope: creating a Google Play developer account, paying registration fees
 ## Acceptance Criteria
 
 1. Release `.aab` build succeeds with externalized signing configuration and R8/ProGuard enabled; no keystore, password, or credential is tracked in Git.
-2. `docs/release/android-play-release.md` documents current execution-time verified Google Play rules (closed testing, Accessibility/VPN/foreground-service declarations, Data Safety, regions excluding China, free/ad-free listing) and links to the live `T015` privacy policy URL.
+2. `docs/release/android-play-release.md` documents current execution-time verified Google Play rules (closed testing, Accessibility/foreground-service declarations, Data Safety, regions excluding China, free/ad-free listing) and links to the live `T015` privacy policy URL.
 3. Release build smoke verification passes on both an Android emulator (including API 26 baseline or closest supported image) and a physical Android device (`K2`), confirming single-app foreground service, permissions guidance, and battery-optimization guidance (`AND-001`, `AND-004`, `AND-006`, `AND-007`).
 
 ## Checks

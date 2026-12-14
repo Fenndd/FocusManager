@@ -26,7 +26,7 @@ In scope:
 2. Application filter: use the process-start event's `SessionID`, `Sid` and `ParentProcessID`; evaluate with the session owner's rules; replace the comparison with the agent's own cached session (H1). In console mode the single user's behavior is unchanged.
 3. Retry with backoff and reported state when process monitoring cannot start (H9).
 4. Browser-policy target: the owner's hive through `RegOpenCurrentUser` while impersonating, or `HKEY_USERS\<SID>`, depending on the results for assumptions A5 and A6; never `Registry.CurrentUser` from the service and never machine-wide `HKLM` policies that affect other sessions (`K1 Q15`). Include multi-session detection for simultaneous same-user sessions per D7.1 Option A (`G-ISO-1`) and bounded verification probe M19 (recording assumption A33). The policy ledger port records `(UserSid, SessionId, LogonId, IncarnationId, BrowserKey, Values, State)` with apply-and-clear ordering and reconciliation (D7, D8.2). The durable SQLite implementation belongs to T050; this task tests against a fake durable store.
-5. Active-rule recovery sweep (D8.1, `K1 Q5`): on service start/recovery with active rules, enumerate and terminate already-running forbidden applications in the active session (no blanket recovery snapshot exemption; start monitoring before or overlapping the sweep), while preserving verified FocusManager own components (`K1 Q12`), Protected System Components (`L6`, `APP-005`), and non-removed Default Exceptions (`L6`, `APP-007`). Unresolved process owners retry boundedly and never terminate speculatively (`unavailable` reported).
+5. Active-rule recovery sweep (D8.1, `K1 Q5`): on every session activation and service start/recovery with active rules, enumerate and terminate already-running forbidden applications in the active session (no blanket recovery snapshot exemption; start monitoring before or overlapping the sweep), while preserving verified FocusManager own components (`K1 Q12`), Protected System Components (`L6`, `APP-005`), and non-removed Default Exceptions (`L6`, `APP-007`). Unresolved process owners retry boundedly and never terminate speculatively (`unavailable` reported).
 6. Self-exemption of FocusManager's own installed components (agent, helper, UI, watchdog, WebView2 runtime) by verified full install path (`K1 Q12`), replacing bare-filename exemption, and WIN-003 wording update in `docs/spec/platforms/windows.md` before the behavior changes.
 
 Out of scope: partitions and durable storage (T050), IPC authorization (T051), the helper (T049), the service host and independent crash-cleanup watchdog (T052), machine-wide `HKLM` policies (excluded by `K1 Q15`), the browser list itself (T013).
@@ -35,7 +35,7 @@ Out of scope: partitions and durable storage (T050), IPC authorization (T051), t
 
 1. With a fake owner resolver, application filtering selects rules by the event's `SessionID`; session 0 and a session without a user are not enforced (V4).
 2. A synthetic process event for an uncached session ID, delivered before any logon notification, is resolved on demand and evaluated with the owner's rules; a resolver failure is retried boundedly, does not terminate the process speculatively (`K1 Q5`), and reports `unavailable` (V12).
-3. Active-rule recovery sweep tests pass (V16): already-running forbidden apps are terminated on recovery (no blanket recovery snapshot), verified install-path own components (`K1 Q12`) and Protected System Components (`L6`) are exempt, renamed executables matching a FocusManager filename outside the install path are not exempt, and unresolved owners do not trigger speculative termination.
+3. Active-rule recovery sweep tests pass (V16): already-running forbidden apps are terminated at initial activation and recovery (no blanket recovery snapshot), verified install-path own components (`K1 Q12`) and Protected System Components (`L6`) are exempt, renamed executables matching a FocusManager filename outside the install path are not exempt, and unresolved owners do not trigger speculative termination.
 4. Against an injected registry root, apply and clear follow the incarnation-tagged ledger order, and reconciliation after a simulated crash at each step converges to the intended state (V5).
 5. A failing monitor start is retried and reported, not silently skipped (V6).
 6. The Result records the outcomes for assumptions A5, A6, A7, A20, A33 and A34 (each verified, not verified or failed), including the M19 same-user multi-session probe on the test Windows edition.
@@ -51,7 +51,7 @@ Out of scope: partitions and durable storage (T050), IPC authorization (T051), t
 
 ## Open Questions
 
-ADR-0009 must be accepted (T027). Owner decisions `K1 Q5`, `K1 Q12`, and `K1 Q15` are confirmed and reconciled by [T058](T058-reconcile-service-design-with-owner-decisions.md). Remaining open gates before implementation: `G-ISO-1` (owner confirmation of D7.1 Option A vs Option C for simultaneous same-user sessions) and residual `SM-003` vs `K1 Q5` confirmation for fresh initial starts.
+ADR-0009 requires revision and acceptance. A3 limits scope to the local device, preserving isolation. A6 removes the initial exemption.
 
 ## Result
 

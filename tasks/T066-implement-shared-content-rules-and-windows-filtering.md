@@ -23,6 +23,8 @@ Implement shared address/search-query keyword and URL-section matching rules wit
 
 ## Scope
 
+T121 planning update. OE E2–E7 govern keyword and section matching, private access, and extension failure. Prove a strict restart denies navigation with an independent warning, including when the extension cannot display it. Publication is separate.
+
 In scope:
 1. Add shared domain models and matching logic in `src/Shared/FocusManager.Core` for profile keyword rules (URL path/host and search-query text only) and website section rules (address/path patterns such as `youtube.com/shorts`), with deterministic JSON examples in `test-vectors/` covering normalization, URL encoding, query extraction, and simultaneous-profile combination.
 2. Extend UI-agent IPC contracts in `contracts/` and regenerate C#/TypeScript types (`node contracts/generate.mjs`) for keyword and section rule configuration and quick section-rule updates.

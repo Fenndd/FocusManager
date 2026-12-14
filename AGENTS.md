@@ -95,6 +95,9 @@ preserve unfinished work and the J1 Linux hold.
 L1–L6 remove seeded profiles and shared cross-device blocking sessions, set daily emergency defaults
 and the cloud budget, and defer visible-text analysis. M1 supersedes subscription and payment plans.
 The product is completely free. Data monetization requires separate owner planning.
+[Owner answers O](docs/spec/decisions.md#o-owner-answers-a-through-f--2026-12-14) supersede earlier
+application start exemptions, live profile editing and Android VPN plans. Apply them before older
+task text and proposed ADRs. See STATUS.md for current verification and implementation holds.
 Implement only in separately eligible tasks; do not restore superseded behavior or interpret account sync as remote session control.
 If the specification is silent, ask the owner or record `> ❓ Question:` in the relevant specification.
 Do not make product decisions on the owner's behalf.

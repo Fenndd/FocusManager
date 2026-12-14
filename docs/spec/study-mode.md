@@ -1,5 +1,7 @@
 # Sessions (SM)
 
+Current owner decisions: [2026-12-14](decisions.md#oa-windows).
+
 A session is a period when a profile's rules apply (`profiles.md`). Historically, on Windows this
 was called “study mode”, with a single rule set.
 
@@ -20,25 +22,16 @@ started at logon are subject to the active rules. The separate default-off setti
 session on application launch does not disable restoration of an already-active session.
 
 Platforms: Android — planned · Windows — partial (session flag persists; required service-recovery sweep is planned) · Linux — planned · iOS — deferred
-> ❓ Question (T058): define safe bounded behavior when process ownership is temporarily unavailable; the service must not guess another user's rules. Proposed in [ADR-0009 D5/D8.1](../architecture/decisions/0009-windows-service-and-user-session-boundary.md#d81-active-rule-recovery-sweep-versus-initial-session-start-k1-q5-sm-002-sm-003) (bounded retry, no speculative termination, `unavailable` reported); the startup/recovery protocol remains Proposed and unimplemented.
+Retry uncertain process ownership within a bound. Report unavailable if unresolved. Never terminate speculatively.
 
-### SM-003 Already open items are not blocked
-A snapshot is taken when a session starts. Applications launched before the start continue running.
-Only **new** actions are blocked (launching, opening a folder, navigating to a website).
+### SM-003 Immediate application blocking
+A6 and D2 supersede initial application exemptions in SM-003. Immediately close forbidden Windows applications and block further access on every start and recovery. Immediately deny Android access, including the foreground app. Retain essential exceptions. Retry uncertain Windows ownership within a bound, report unavailable and never guess.
+This applies to manual, scheduled and other automatic starts. Folder opening and website navigation remain subject to their own rules.
 
-Platforms: Android — planned · Windows — done · Linux — planned · iOS — deferred
-Android clarification ([K2](decisions.md#k2-android-protection-and-validation), owner 2026-11-18): desktop
-snapshot exemptions do not automatically apply to background Android applications. Use explicit allowed/essential
-applications; a special foreground-at-start exception remains an open prototype-backed choice.
-> ❓ Question (T031 / T111): Per [K2](decisions.md#k2-android-protection-and-validation), background Android applications do not receive a desktop-style startup snapshot. When an Android session starts while a forbidden application is already in the foreground, should FocusManager (a) block it immediately upon session start, or (b) grant a one-time foreground-only exemption until the user leaves that application?
-
-Windows clarification (K1 Q5): the existing initial-session behavior above does not authorize recovery to
-exempt forbidden applications. Service startup/recovery must check them under SM-002, rather than recapture
-an exemption snapshot. [ADR-0009 D8.1](../architecture/decisions/0009-windows-service-and-user-session-boundary.md#d81-active-rule-recovery-sweep-versus-initial-session-start-k1-q5-sm-002-sm-003)
-maps the fresh initial-session (`SM-003`) and service startup/recovery (`SM-002`/`K1 Q5`) paths explicitly (Proposed; pending owner confirmation and ADR-0009 acceptance).
+Platforms: Windows — earlier snapshot behavior requires replacement · Android — planned · Linux — deferred under J1 · iOS — deferred
 
 ### SM-004 Ending a session removes its restrictions
-When a session ends, all its restrictions are removed (including browser policies), and the snapshot is cleared.
+When a session ends, remove its contribution and restore prior policies subject to remaining sessions.
 Restrictions from other active profiles remain in effect and are recomputed without the ended session's contribution ([PRF-005](profiles.md#prf-005-multiple-active-profiles), [shared examples](../../test-vectors/profile-composition.json)).
 
 Windows service clarification (K1 Q16): controlled stop after the allowed-exit checks removes all ongoing
@@ -49,13 +42,10 @@ active session follows SM-002. Cleanup must not remove other sessions' or newly 
 Platforms: Android — planned · Windows — partial (session-end cleanup exists; independent crash cleanup is planned) · Linux — planned · iOS — deferred
 
 ### SM-005 Editing a profile during a session
-Profile rules can be changed during a session; changes apply without restarting the session.
-When multiple profiles are active, permitted live edits immediately recompute the combined restrictions ([PRF-005](profiles.md#prf-005-multiple-active-profiles), [shared examples](../../test-vectors/profile-composition.json)).
+B1 supersedes live edits in SM-005 and PRF-005. Every active profile is read-only at every level, including strengthening, changing triggers, deletion and remote replacement. End its session first. Pending sync cannot change active enforcement. C2 session actions do not edit the profile.
+Allow edits once the profile is inactive. Reject mutations at the enforcement boundary as well as in the editor.
 
-Platforms: Android — planned · Windows — done · Linux — planned · iOS — deferred
-Restrictions: rules cannot be changed at the strict level (PROT-004); weakening protection follows PROT-006.
-Note: on Windows, new application and folder rules apply to the next event;
-website policies are reapplied immediately on saving.
+Platforms: Windows — previous live editing requires replacement · Android — planned · Linux and iOS — deferred
 
 ### SM-006 Warning about empty categories
 The UI shows which profile categories are populated and warns that empty categories

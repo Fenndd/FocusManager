@@ -1,5 +1,7 @@
 # ADR-0016: Windows Blocked-Application Notification Suppression and Local Capture
 
+> **Owner update, 2026-12-14 (T121).** F1–F4 require best-effort suppression, accept brief Windows appearance if unavoidable and specify both channels, unknown senders and inbox retention. See [owner decisions O](../../spec/decisions.md#o-owner-answers-a-through-f--2026-12-14). Conflicting proposal text below is historical. ADR remains proposed.
+
 - Status: Proposed
 - Date: 2026-12-12
 - Related: [T117 research note](../../research/windows-notification-suppression.md), proposed [ADR-0009](0009-windows-service-and-user-session-boundary.md) (`Status: Proposed`), [content.md](../../spec/content.md) (`CNT-003`), [notifications.md](../../spec/notifications.md) (`NTF-001`, `NTF-002`), [apps.md](../../spec/apps.md) (`APP-002`, `APP-005`), [platforms/windows.md](../../spec/platforms/windows.md) (`WIN-001`, `WIN-003`, `WIN-009`, `WIN-010`), [decisions.md](../../spec/decisions.md) (`K1 Q4/Q6/Q14/Q15`, `L5`, `H2` ([Release and distribution](../../spec/decisions.md#h-release-and-distribution)))

@@ -1,5 +1,7 @@
 # ADR-0009: Windows Service and User-Session Boundary
 
+> **Owner update, 2026-12-14 (T121).** OA supersedes the older D8.1 start exemption and the original owner questionnaire. Use immediate enforcement at activation and recovery, administrator repair and file access, separate cleanup service and strict stop refusal. Limit A3 to the local device and demonstrate local session isolation. See [owner decisions O](../../spec/decisions.md#o-owner-answers-a-through-f--2026-12-14). Conflicting proposal text below is historical. ADR remains proposed.
+
 - Status: Proposed
 - Date: 2026-11-17 (revised 2026-11-18 after independent review; D6 and D10 clarified by T056 on 2026-11-18 and 2026-11-19; reconciled with owner decisions K1 and L1–L6 by T058 on 2026-12-11)
 - Extends: ADR-0007 (desktop architecture)
