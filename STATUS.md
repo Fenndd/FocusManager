@@ -4,6 +4,8 @@ Updated: 2026-12-14.
 
 ## Current Focus
 
+[T029](tasks/T029-migrate-whitelists-to-profiles.md) is `review`. The versioned SQLite profile store starts empty under N3 and preserves new profile documents on upgrade. The current agent still uses the legacy store. Owner acceptance is pending.
+
 [T006](tasks/T006-add-ci-workflow.md) is `partial`. Windows CI is configured and passed local checks. A hosted run needs an authorized push. The shared job is deferred under J1.
 
 [T128](tasks/T128-align-active-profile-edit-vectors.md) is in `review` after independent review and corrections. Shared examples verify rejection of three edit operations at all four protection levels, editing after deactivation and confirmed session extension. Platform enforcement remains separate.

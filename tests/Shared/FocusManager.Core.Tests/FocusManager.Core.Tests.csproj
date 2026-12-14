@@ -10,5 +10,7 @@
   <ItemGroup>
     <!-- Shared rule test vectors (JSON), copied next to the test assembly. -->
     <None Include="..\..\..\test-vectors\**\*.json" Link="test-vectors\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- T021 profile contract examples, for the storage mapping tests (T029). -->
+    <None Include="..\..\..\contracts\examples\profile-model\**\*.json" Link="profile-model\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

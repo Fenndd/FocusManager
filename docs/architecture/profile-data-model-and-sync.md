@@ -2,7 +2,7 @@
 
 This document defines the cross-platform profile, preferences, and statistics document format and the proposed Firestore layout for FocusManager (`T021`). It implements the format requirements from [profiles.md](../spec/profiles.md), [triggers.md](../spec/triggers.md), [protection.md](../spec/protection.md), [content.md](../spec/content.md), [sync.md](../spec/sync.md), [stats.md](../spec/stats.md), [ADR-0005](decisions/0005-native-stack-per-platform.md), [ADR-0006](decisions/0006-local-storage-and-firebase.md), and the owner decisions in [decisions.md](../spec/decisions.md) (`J1`, `K1`–`K3`, `L1`–`L6`, `M1`).
 
-> **Scope boundary:** This document defines the **document schema and proposed cloud layout** only. Local SQLite/Room storage migration belongs to `T029`; exact synchronization conflict tie-breaking, tombstone lifecycle, offline queue limits, and account/security-rule contracts belong to `T037`.
+> **Scope boundary:** This document defines the **document schema and proposed cloud layout** only. Desktop SQLite profile storage is implemented in [T029](../../tasks/T029-migrate-whitelists-to-profiles.md); exact synchronization conflict tie-breaking, tombstone lifecycle, offline queue limits, and account/security-rule contracts belong to `T037`.
 >
 > **Linux hold (`J1`):** `linux` is retained in the cross-platform schema (`PlatformId` and `platformRules.linux`) to preserve architectural continuity. Linux-only implementation, prototypes, environment setup, and Linux-host validation remain on explicit owner hold under [J1](../spec/decisions.md#j1-linux-development-hold).
 
@@ -121,5 +121,6 @@ The following decisions are intentionally **not** made in `T021`:
 5. **Auth token lifecycle, account deletion, and Security Rules (`T037`):** Google/email account linking, full user data deletion cascade, Firestore Security Rules definitions, and emulator test cases.
 6. **Cloud cost controls (`T060` / `T037`):** Read/write volume budgeting within the `L2` EUR 0/month target and EUR 5/month operating-budget ceiling (Blaze acceptable if needed).
 7. **Emergency exit daily reset and quota sharing (`PROT-005` / `T034`):** Daily reset time zone and whether the `1/day` allowance is per-profile, per-device, or per-account remains an open question in [protection.md](../spec/protection.md#prot-005-emergency-exit).
-8. **Local storage schema and migration (`T029`):** Mapping these contracts to SQLite (`FocusManager.Persistence.Sqlite`) and migrating existing development data.
+
+Under N3, T029 starts with zero profiles and leaves development lists untouched. Later SQLite changes append steps to [SqliteProfileStoreMigrations](../../src/Shared/FocusManager.Persistence.Sqlite/SqliteProfileStoreMigrations.cs). The database version is separate from the document schema version.
 9. **Data-monetization design (`M1`):** Completely deferred to a separate owner planning session; no telemetry or data-sale schema fields are defined here.

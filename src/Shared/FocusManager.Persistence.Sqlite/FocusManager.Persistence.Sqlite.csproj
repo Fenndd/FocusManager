@@ -9,6 +9,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Tests inject synthetic migration steps (T029). -->
+    <InternalsVisibleTo Include="FocusManager.Persistence.Sqlite.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\FocusManager.Core\FocusManager.Core.csproj" />
   </ItemGroup>
 </Project>
