@@ -28,20 +28,20 @@ FocusManager.sln                 ← C# projects (solution folders: src/Shared, 
 FocusManager.Shared.slnf         ← shared C# code + tests (builds on any OS)
 FocusManager.Windows.slnf        ← Shared + Windows (builds on Windows)
 Directory.Build.props           ← shared C# project settings
-contracts/                   ⏳ JSON Schema: UI ↔ agent messages, sync documents
-test-vectors/                ⏳ shared rule test vectors (JSON) for all platforms
+contracts/                      JSON Schema: UI ↔ agent IPC (T005) + profile/sync data model (T021) + validators/codegen
+test-vectors/                   shared rule and profile-composition test vectors (JSON) for all platforms
 src/
-├── Shared/                     ← C#, shared desktop-agent code (Windows + Linux), net8.0, no OS APIs
+├── Shared/                     ← C#, shared desktop-agent code (Windows + Linux), net10.0, no OS APIs
 │   ├── FocusManager.Core/                  models, rules, abstractions (ports)
 │   └── FocusManager.Persistence.Sqlite/    local SQLite storage; path and default folders come from the platform host (ADR-0006)
 ├── Windows/                    ← C#, Windows only
 │   ├── FocusManager.Platform.Windows/      WMI, File Explorer COM, browser-policy registry
-│   ├── FocusManager.Contracts/             IPC messages (to be generated from contracts/, task T005)
+│   ├── FocusManager.Contracts/             generated IPC messages from contracts/ + shared mapping (T005, in review)
 │   ├── FocusManager.Agent/                 agent (to become a service without UI, task T016)
 │   └── FocusManager.App/                   WinUI 3 — removed after the Tauri migration (task T018)
 ├── Linux/                   ⏳ C#: Platform.Linux, agent host (task T020)
 ├── Desktop/                 ⏳ Tauri 2 + TypeScript + React — desktop UI (task T017)
-├── Android/                 ⏳ Kotlin + Compose, Gradle (task T009)
+├── Android/                    Kotlin + Jetpack Compose + Room + specialUse FGS scaffold, Gradle 8.12 (T009, in review)
 └── iOS/                        later
 tests/
 ├── Directory.Build.props       ← shared C# test packages (xUnit)
@@ -62,7 +62,7 @@ Work is tracked in the root [ROADMAP.md](../../ROADMAP.md), [STATUS.md](../../ST
 ```
 Shared:   Persistence.*         ──► Core
 Windows:  Platform.Windows      ──► Core
-          Contracts             (no dependencies; later generated from contracts/)
+          Contracts             ──► Core (generated DTOs from contracts/ + shared WhitelistContractMapper)
           Agent                 ──► Core, Persistence.*, Platform.Windows, Contracts
           App (temporary WinUI) ──► Core, Contracts
 Linux:    Platform.Linux        ──► Core                                      (planned)
@@ -71,7 +71,7 @@ Linux:    Platform.Linux        ──► Core                                  
 
 Rules (checked in review):
 
-1. `src/Shared/*` references only `src/Shared/*` and targets `net8.0` (without `-windows`). No OS APIs
+1. `src/Shared/*` references only `src/Shared/*` and targets `net10.0` (without `-windows`). No OS APIs
    (registry, WMI, COM, P/Invoke, `System.Windows.*`, `/proc`, D-Bus). When an OS capability is needed,
    define an interface in `Core.Abstractions` and an implementation in `Platform.<OS>`.
 2. `FocusManager.Core` depends only on the BCL.

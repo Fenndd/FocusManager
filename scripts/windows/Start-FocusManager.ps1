@@ -79,15 +79,15 @@ if ($LASTEXITCODE -ne 0) {
 $agentExe = Get-FirstExistingFile `
     -Description "FocusManager.Agent.exe" `
     -Paths @(
-        (Join-Path $repoRoot "src\Windows\FocusManager.Agent\bin\$Configuration\net8.0-windows\FocusManager.Agent.exe"),
-        (Join-Path $repoRoot "src\Windows\FocusManager.Agent\bin\$Configuration\net8.0-windows\win-x64\FocusManager.Agent.exe")
+        (Join-Path $repoRoot "src\Windows\FocusManager.Agent\bin\$Configuration\net10.0-windows\FocusManager.Agent.exe"),
+        (Join-Path $repoRoot "src\Windows\FocusManager.Agent\bin\$Configuration\net10.0-windows\win-x64\FocusManager.Agent.exe")
     )
 
 $appExe = Get-FirstExistingFile `
     -Description "FocusManager.App.exe" `
     -Paths @(
-        (Join-Path $repoRoot "src\Windows\FocusManager.App\bin\$Configuration\net8.0-windows10.0.19041.0\win-x64\FocusManager.App.exe"),
-        (Join-Path $repoRoot "src\Windows\FocusManager.App\bin\$Configuration\net8.0-windows10.0.19041.0\FocusManager.App.exe")
+        (Join-Path $repoRoot "src\Windows\FocusManager.App\bin\$Configuration\net10.0-windows10.0.19041.0\win-x64\FocusManager.App.exe"),
+        (Join-Path $repoRoot "src\Windows\FocusManager.App\bin\$Configuration\net10.0-windows10.0.19041.0\FocusManager.App.exe")
     )
 
 $elevatedAgentLauncher = Join-Path $scriptDirectory "Start-FocusManager.AgentElevated.ps1"
