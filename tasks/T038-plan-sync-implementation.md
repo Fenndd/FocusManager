@@ -31,6 +31,10 @@ Planning change (T026, owner milestone request on 2026-11-17): moved from M6 to 
 
 ## Acceptance Criteria
 
+[P5](../docs/spec/decisions.md#p5-final-clarifications-and-session-boundary). Carry T037 sensitive-category defaults, queued upload cancellation and deletion across offline replicas into the existing sync verification scope.
+
+Apply [H1–H8](../docs/spec/decisions.md#p3-accounts-and-synchronization). Cover first-sign-in merge preview, same names, offline deletion then reconnect, stale clocks, independent changes, conflict copies, active-profile deferral, account isolation, unlinking, sensitive category controls and H7 budget behavior. T037 specifies the contract. T038 assigns verification to its children.
+
 1. Every capability in scope is assigned to a one-session implementation or research/decision task, with sources, dependencies, precise areas and observable acceptance checks.
 2. Open owner questions stay in the owning specification and gate affected implementation tasks; new tasks follow TASK_FORMAT.md.
 3. Roadmap and coverage links include all resulting tasks; completing this planning task does not complete the feature or milestone.

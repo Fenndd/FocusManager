@@ -10,7 +10,12 @@ Follow [TASK_FORMAT.md](docs/engineering/TASK_FORMAT.md) and
 ## How to Execute This Roadmap
 
 Milestones are acceptance checkpoints, not claims of implemented functionality or release dates.
-Their numeric order is the default development sequence; actual task dependencies govern what may start.
+Follow milestone order by default. Within a milestone, check task dependencies, readiness and owner holds.
+Assign additions to the milestone that delivers their outcome. A recent task ID or a row near the top
+does not confer priority. M0 decision records document prior work and do not form an implementation queue.
+
+Under [P5](docs/spec/decisions.md#p5-final-clarifications-and-session-boundary), the next session is limited
+to existing prepared implementation work. The owner allowed task additions arising from this session. Broader planning, product decisions and commercial research are paused.
 Windows/shared and Android work follow the task and orchestration gates. Linux development, research,
 setup and Linux-host validation are on owner hold from 2026-11-18 until explicit owner resumption;
 preserve existing materials and defer Linux-only portions of mixed tasks. See
@@ -20,7 +25,7 @@ T001–T025 retain their legacy numeric identities. T026 audits planning; T027�
 and add missing decision/research/decomposition gates. T047–T052 were added on 2026-11-18 by T027 as proposed children of T016 (blocked on acceptance of ADR-0009). Milestones were refined at the owner's request
 on 2026-11-17; task IDs and requirement meanings are unchanged.
 
-Near-term M1/M2 tasks describe implementation. Later planning tasks explicitly create bounded child
+When planning resumes, use the existing planning tasks to create bounded child
 implementation tasks from approved decisions/research. Add those children to the appropriate milestone
 and coverage map before coding. Completing a planning/research gate never completes the feature or
 milestone: all resulting implementation children and the observable exit criteria must be accepted.
@@ -56,6 +61,8 @@ Exit criteria:
 | [T118](tasks/T118-reconcile-owner-gates.md) | Reconcile owner decisions and implementation gates | — | done |
 | [T120](tasks/T120-record-delegated-acceptance.md) | Record delegated acceptance and outstanding decisions | — | done |
 | [T121](tasks/T121-record-owner-decisions-a-f.md) | Record owner decisions A through F | — | review |
+| [T123](tasks/T123-record-statistics-sync-and-release-decisions.md) | Record statistics sync and release decisions | — | review |
+| [T127](tasks/T127-finalize-data-decisions-and-handoff.md) | Finalize data decisions and implementation handoff | — | review |
 
 ## M1 — PC storage rules and repeatable checks
 
@@ -93,7 +100,7 @@ Exit criteria:
 
 1. Accepted service/user-session design is implemented; IPC identity, session-0 handling, logoff/reboot recovery and cleanup are verified.
 2. Existing screens and tray behavior pass migration checks before WinUI removal; localization and Linux WebKitGTK shell checks are recorded.
-3. Supported-browser behavior includes Opera through implementation tasks produced by T011; research alone does not satisfy support. Notification settings and repeat suppression are verified.
+3. Verify Opera and Opera GX as one primary family under E1, with one representative check. T122 covers restart feasibility and strict extension-loss behavior. Notification settings and repeat suppression are verified.
 
 | Task | Title | Depends on | Status |
 | --- | --- | --- | --- |
@@ -124,7 +131,7 @@ Goal: Android has a buildable localized local-first application with verified co
 Exit criteria:
 
 1. T008/T044 evidence supports the selected mechanisms and the T009 skeleton passes emulator/build checks.
-2. T031 produces bounded production tasks for app blocking, both website methods, permissions, battery guidance and session recovery; those tasks are accepted before this milestone closes.
+2. T031 produces bounded production tasks for app blocking, the single non-VPN website path under D3, permissions, battery guidance and session recovery; those tasks are accepted before this milestone closes.
 3. T030 advanced feasibility is recorded or split into explicit follow-up tasks assigned to the corresponding feature milestones; no required feature is silently dropped.
 
 | Task | Title | Depends on | Status |
@@ -178,6 +185,7 @@ Exit criteria:
 | [T021](tasks/T021-define-profile-data-model.md) | Define the profile data model and synchronization format | T005, T028 | done |
 | [T029](tasks/T029-migrate-whitelists-to-profiles.md) | Initialize versioned desktop profile storage | T002, T021 | planned |
 | [T032](tasks/T032-plan-profile-runtime-and-editors.md) | Plan profile runtime and platform editors | T021, T029 | planned |
+| [T128](tasks/T128-align-active-profile-edit-vectors.md) | Align profile transition examples and validation with active edit rejection | T021, T028 | planned |
 
 ## M6 — Launch methods and session timers
 
@@ -253,8 +261,8 @@ Goal: Users view local usage charts, session history, blocked attempts and progr
 Exit criteria:
 
 1. T036 produces and completes collection, local storage/aggregation and platform UI tasks for STAT-001–STAT-005.
-2. Usage/history/progress checks pass without an account or internet; telemetry contains no user list contents.
-3. Undefined achievement/exam-mode details have owner decisions and separate tasks before claiming those product directions complete; cloud merging is verified in M10.
+2. Verify offline reporting outside sessions, each genuine blocked attempt and preservation of personal history and awards without age-based expiry. Keep user lists out of telemetry.
+3. Include designated rest days and verify achievement rules through T124 follow-ups. No exam mode. Verify cloud merging in M10.
 
 | Task | Title | Depends on | Status |
 | --- | --- | --- | --- |
@@ -262,8 +270,10 @@ Exit criteria:
 | [T104](tasks/T104-implement-shared-local-statistics-store-and-aggregation.md) | Implement shared local statistics store and aggregation rules | T021, T022, T029 | planned |
 | [T105](tasks/T105-collect-windows-usage-session-and-blocked-attempt-statistics.md) | Collect Windows application usage, session and blocked-attempt statistics | T104, T003, T048, T049, T050 | planned |
 | [T106](tasks/T106-implement-desktop-statistics-ipc-and-screens.md) | Implement desktop statistics IPC and Tauri screens | T104, T105, T017, T018, T047 | planned |
-| [T107](tasks/T107-implement-android-local-statistics-store-and-collection.md) | Implement Android local statistics store and collection | T104, T009, T031 | planned |
+| [T107](tasks/T107-implement-android-local-statistics-store-and-collection.md) | Implement Android local statistics store and collection | T104, T009, T031, T111, T115 | planned |
 | [T108](tasks/T108-implement-android-statistics-screens.md) | Implement Android statistics and progress screens | T107, T009 | planned |
+| [T124](tasks/T124-plan-achievement-catalog.md) | Plan achievement rules and progress views | T036 | planned |
+| [T126](tasks/T126-plan-site-usage-measurement.md) | Assess active website time measurement | T036 | planned |
 
 ## M10 — Accounts synchronization and privacy
 
@@ -271,9 +281,9 @@ Goal: Optional accounts provide free basic synchronization and backup while loca
 
 Exit criteria:
 
-1. The first-version/public-release boundary and account/conflict/merge semantics are explicitly approved.
+1. Verify working sync for the first public release under H1. With personal sync enabled, eligible app and domain history defaults on with separate exclusions. Test offline reconciliation and deletion under H4 and P5.
 2. Firebase access isolation and T038 child tasks for sign-in, profiles/settings, platform-specific lists, statistics and backup are accepted; live blocking sessions remain independent per device (L2; SYNC-004 removed).
-3. T039 child tasks implement reviewed consent/withdrawal, crash reporting, technical analytics and data exclusions; cost assumptions and privacy-review blockers are recorded.
+3. Verify separate H8 opt-ins, withdrawal, exclusions and the P5 diagnostic retention periods. Record cost assumptions and privacy-review blockers.
 
 | Task | Title | Depends on | Status |
 | --- | --- | --- | --- |
@@ -289,16 +299,19 @@ Exit criteria:
 | [T023](tasks/T023-set-up-firebase-project.md) | Set up the Firebase project | T021, T037 | planned |
 | [T038](tasks/T038-plan-sync-implementation.md) | Plan account and synchronization implementation | T023, T037 | planned |
 
-## M11 — Monetization (subscriptions cancelled by M1; data-monetization deferred)
+## M11 — Commercial feasibility (deferred)
 
-Execution state: **cancelled/deferred** by owner decision [M1](docs/spec/decisions.md#m1-completely-free-product-data-monetization-planning-deferred) on 2026-12-11. FocusManager is completely free to use (no subscriptions or paid tiers). Data-monetization planning (StayFree-like model with possible extensions) is deferred to a separate owner session.
+Subscriptions remain cancelled under M1. [P5](docs/spec/decisions.md#p5-final-clarifications-and-session-boundary) pauses T125 until the owner resumes business-model work. M11 is outside the M12 release prerequisites. No commercial collection or sale is approved.
 
 | Task | Title | Depends on | Status |
 | --- | --- | --- | --- |
 | [T024](tasks/T024-research-subscriptions-and-payments.md) | Research cross-platform subscription payments | — | cancelled |
 | [T040](tasks/T040-plan-paid-entitlements.md) | Plan trials billing and shared entitlements | T024, T037 | cancelled |
+| [T125](tasks/T125-assess-commercial-statistics-feasibility.md) | Assess permissible commercial statistics by distribution channel | — | planned |
 
 ## M12 — Packaging distribution and public release
+
+[Group I](docs/release/owner-release-questions.md) is deferred until the owner chooses public release. Working synchronization is required at that release under H1.
 
 Goal: Verified packages, store submissions and a bilingual website/privacy policy support the first public free, ad-free release (per owner decision [M1](docs/spec/decisions.md#m1-completely-free-product-data-monetization-planning-deferred); future data-monetization is deferred to a separate planning session).
 
@@ -326,4 +339,5 @@ Exit criteria:
 
 - iOS follows finalization of the primary platforms; IOS-001–IOS-002 remain deferred. macOS is not planned.
 - Accountability partner functionality remains deferred by PROT-011; do not implement it through protection or synchronization tasks.
-- T004 remains cancelled because WinUI is replaced by T018. T010 remains cancelled because PostgreSQL is removed by ADR-0006. T024 and T040 are cancelled by owner decision M1 (2026-12-11: completely free product, no subscriptions; data-monetization deferred to a separate planning session). Their IDs and historical records are retained.
+- T113 was cancelled under D3. The Android website path in M3 excludes VPN.
+- T004 remains cancelled because WinUI is replaced by T018. T010 remains cancelled because PostgreSQL is removed by ADR-0006. T024 and T040 are cancelled by owner decision M1 (2026-12-11: completely free product, no subscriptions; P5 defers commercial research). Their IDs and historical records are retained.

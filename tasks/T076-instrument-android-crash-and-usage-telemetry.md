@@ -37,6 +37,8 @@ Out of scope:
 
 ## Acceptance Criteria
 
+[P5](../docs/spec/decisions.md#p5-final-clarifications-and-session-boundary). Verify the applicable seven-day local, 30-day uploaded event and 90-day aggregate limits against T072, identifying any provider limitations. Protect personal history from diagnostic cleanup.
+
 1. `AndroidManifest.xml` explicitly disables automatic Crashlytics and Analytics collection at startup; fresh installs and unregistered/guest sessions emit zero crash or analytics events.
 2. Enabling only `crashReportingConsent` enables Crashlytics (`TEL-001`) while keeping Analytics collection disabled; enabling only `usageAnalyticsConsent` enables schema-valid `TEL-002` analytics while keeping Crashlytics disabled.
 3. Withdrawing either consent immediately disables the corresponding SDK collector and clears unsent local reports/state for the withdrawn purpose.

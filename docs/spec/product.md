@@ -29,12 +29,12 @@ Directions below reflect A3 with the owner's later L2 correction; the roadmap de
 
 | Direction | Summary |
 |-------------|--------|
-| Study sessions | Subjects, rule sets per subject, exam mode |
+| Study sessions | Subjects and rule sets per subject. No separate exam mode (P2 G7) |
 | Accountability partner | **Deferred.** A friend/parent holds the unlock code; notify the partner on circumvention (PROT-011) |
 | Shared account across devices | Synchronize profiles/settings/history while sessions remain local and independent; L2 supersedes A3's automatic cross-device start/stop direction (removed SYNC-004) |
 | Protection levels | Four levels of difficulty for removing blocking (`protection.md`) |
 | Gentle friction | A pause or a “why are you opening this?” question instead of a hard prohibition |
-| Gamification | Daily streaks, achievements |
+| Gamification | Daily streaks with designated rest days and a varied achievement catalog (P2 G6/G7) |
 
 ## Glossary
 
@@ -84,7 +84,7 @@ Platforms: Android — planned · Windows — done · Linux — research · iOS 
 All local client functions work offline, and local blocking works without an account. Sign-in, registration
 and cloud synchronization require a network connection. Blocking works without a live cloud
 check ([L2](decisions.md#l2-account-synchronization-offline-operation-and-cloud-cost)).
-The product is free under [M1](decisions.md#m1-completely-free-product-data-monetization-planning-deferred).
+The first public release includes free account synchronization under [H1](decisions.md#p3-accounts-and-synchronization). The product is free under [M1](decisions.md#m1-completely-free-product-data-monetization-planning-deferred).
 
 Platforms: Android — planned · Windows — partial (local SQLite storage, no database server — see WIN-006) · Linux — planned · iOS — deferred
 

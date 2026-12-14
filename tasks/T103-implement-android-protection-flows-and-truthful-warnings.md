@@ -22,7 +22,7 @@ Connect the Android protection domain to the app: persist protection state in Ro
 
 ## Scope
 
-T121 clarification. [OB](../docs/spec/decisions.md#ob-protection) and [OC](../docs/spec/decisions.md#oc-triggers) govern earlier P1–P9 references. Reject all active profile edits. Keep elapsed waits separate from calendar quotas. Resolve only the outstanding B4 parameters for code-dependent work. Preserve platform and evidence prerequisites.
+T121 clarification. [OB](../docs/spec/decisions.md#ob-protection) and [OC](../docs/spec/decisions.md#oc-triggers) govern earlier P1–P9 references. Reject all active profile edits. Keep elapsed waits separate from calendar quotas. Use [P1 B4.1](../docs/spec/decisions.md#p1-protection-and-calendar) for local credentials and mandatory offline recovery. Preserve platform and evidence prerequisites.
 
 In scope:
 1. Room entities, DAO and migration for protection state: the allowance ledger, the started-with protection (as P1(c) requires) and any resumable wait (P4(b)), with the P9 outcome for missing or corrupt records; state survives process death and `BOOT_COMPLETED` recovery.

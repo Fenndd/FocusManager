@@ -39,8 +39,8 @@ Use a configured code for normal early exit. A deliberate recovery path must rem
 
 Platforms: Android — planned · Windows — planned · Linux — planned · iOS — deferred
 Note: the “partner holds the code” option is deferred (PROT-011).
-B4. No wrong-entry throttling, lockout or penalty. Always retain a deliberate recovery route with reflection time and phrase entry. Exact recovery parameters and credential details remain open. No automatic application of the earlier proposed credential limits.
-> ❓ Question: define code format, local verification and recovery wait and phrase before implementation.
+[B4.1](decisions.md#p1-protection-and-calendar). Support 4–12 digit codes and text passwords with local device verification. No penalties, delays or lockouts for incorrect entries. A correct code exits immediately.
+Offline recovery is mandatory and cannot be disabled. Wait 1–30 visible minutes (default five, B3), then manually enter a required phrase without paste. This recovery applies to password protection, not strict exit.
 
 ### PROT-004 Strict level
 While a strict-level session is active:

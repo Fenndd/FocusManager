@@ -44,7 +44,7 @@ Out of scope: runtime and adapters (T093, T094), account synchronization of trig
 
 ## Open Questions
 
-Use [OC](../docs/spec/decisions.md#oc-triggers) and [OB](../docs/spec/decisions.md#ob-protection). TRG-Q1/Q2 map to C1/C2, Q3 to C9, Q4–Q7 to C3–C6, Q8–Q10 to C7/C8, Q11 to B1/C10 and Q12–Q14 to C11/C12. Resolve remaining device-local schedule edge cases in TRG-002 before implementing those cases.
+Use [OC](../docs/spec/decisions.md#oc-triggers) and [OB](../docs/spec/decisions.md#ob-protection). TRG-Q1/Q2 map to C1/C2, Q3 to C9, Q4–Q7 to C3–C6, Q8–Q10 to C7/C8, Q11 to B1/C10 and Q12–Q14 to C11/C12. Use P1 C3.1 for overnight, overlap, all-day and skipped/repeated hours.
 
 Confirm the host editor, navigation and area against T032 Android editor tasks before readiness.
 

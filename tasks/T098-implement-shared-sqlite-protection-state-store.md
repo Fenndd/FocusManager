@@ -22,7 +22,7 @@ Persist, locally and offline, the protection state that must survive restarts: t
 
 ## Scope
 
-T121 clarification. [OB](../docs/spec/decisions.md#ob-protection) and [OC](../docs/spec/decisions.md#oc-triggers) govern earlier P1–P9 references. Reject all active profile edits. Keep elapsed waits separate from calendar quotas. Resolve only the outstanding B4 parameters for code-dependent work. Preserve platform and evidence prerequisites.
+T121 clarification. [OB](../docs/spec/decisions.md#ob-protection) and [OC](../docs/spec/decisions.md#oc-triggers) govern earlier P1–P9 references. Reject all active profile edits. Keep elapsed waits separate from calendar quotas. Use [P1 B4.1](../docs/spec/decisions.md#p1-protection-and-calendar) for local credentials and mandatory offline recovery. Preserve platform and evidence prerequisites.
 
 In scope:
 1. SQLite tables and a store under `FocusManager.Persistence.Sqlite/Protection` for the allowance ledger, the per-session started-with protection snapshot and a resumable wait record, registered through the T029 migration mechanism with a schema version.
@@ -48,7 +48,7 @@ Out of scope: the protection logic (T096, T097); Windows partition placement and
 
 ## Open Questions
 
-- [P9](../docs/spec/protection.md#prot-005-emergency-exit) (what happens when local records are lost or tampered with), [P1(c)](../docs/spec/protection.md#prot-006-weakening-protection) and [P4(b)](../docs/spec/protection.md#prot-002-friction) must be answered before the affected records are implemented.
+- P1 B4.1 settles recovery and credential format. Apply B1, B3, B5 and B7 to active edits, waits, deadlines and loss. Verify persistence across restart and offline use.
 
 ## Result
 

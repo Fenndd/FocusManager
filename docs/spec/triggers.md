@@ -19,7 +19,7 @@ A session starts and ends automatically according to a schedule: days of the wee
 Platforms: Android — planned · Windows — planned · Linux — planned · iOS — deferred
 C3. Schedules use the device clock and time zone. No fixed profile time-zone selector. Do not impose extra clock defenses on calendar selection. C1 applies to elapsed timers.
 C4. On missed start, run only the remaining open window. Skip an expired window. C5. After authorized manual end suppress the current occurrence until the next window, genuine reconnection or re-entry.
-> ❓ Question: specify overnight and equal endpoints, overlaps and ambiguous or missing device-local times before T089.
+[C3.1](decisions.md#p1-protection-and-calendar). Monday 22:00–06:00 runs into Tuesday. Offer an explicit all-day option for equal endpoints. Merge overlaps. After a clock jump start only within an open interval. A repeated hour does not start a duplicate session.
 
 ### TRG-003 Time limit
 A daily time limit is set for an application, website, or group. After the limit is exhausted, they

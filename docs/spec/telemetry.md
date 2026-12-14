@@ -3,13 +3,7 @@
 Detailed technical analytics for the developer (decision D4). The developer is based in the EU —
 GDPR applies.
 
-> **Owner decision [M1](decisions.md#m1-completely-free-product-data-monetization-planning-deferred) (2026-12-11) boundary:**
-> FocusManager is completely free (no subscriptions). Future data-monetization (StayFree-like data
-> collection, structuring, sales markets, and its legal/privacy/consent model) is **explicitly deferred
-> to a separate owner planning session**. `TEL-001`–`TEL-005` and the `T039` child backlog
-> (`T072`–`T077`) remain strictly scoped to the currently approved technical telemetry, consent, and
-> privacy rules below and must not design, plan, or authorize commercial data-collection or data-sale
-> mechanisms until that separate owner session updates the specification.
+[P2 and P3](decisions.md#p2-statistics-and-commercial-scope) separate personal reporting, developer diagnostics and commercial research. T072–T077 cover developer telemetry only. [Commercial feasibility](../research/data-purpose-feasibility.md) grants no production access. M1 keeps the product free.
 
 ### TEL-001 Crash reports
 The application sends crash and error reports (stack trace, application and OS versions, device model).
@@ -23,18 +17,16 @@ performance, and the initial setup funnel (granting permissions, etc.).
 Platforms: Android — planned · Windows — planned · Linux — planned · iOS — deferred
 
 ### TEL-003 User consent
-Usage analytics (TEL-002) are collected only with explicit consent; consent can be withdrawn
-in settings. Consent is requested during registration (owner [L4](decisions.md#l4-registration-consent-and-deferred-content-collection),
-2026-11-18), with crash reporting and usage analytics represented as distinct purposes. Creating an account
-does not itself grant consent. Unregistered use has no inferred telemetry consent; local client functions
-remain available without registration or internet. Withdrawal remains available in settings.
+Crash reports and usage analytics require separate, initially unchecked opt-ins at registration ([H8](decisions.md#p3-accounts-and-synchronization)). Registration works with both off. No transmission before affirmative selection. Each purpose can be withdrawn independently in settings. Guest use grants no consent. Local functions remain available offline.
 
 Platforms: Android — planned · Windows — planned · Linux — planned · iOS — deferred
-> ❓ Question: a legal review (GDPR, ePrivacy) is needed before release.
+> ❓ Question: GDPR and ePrivacy review remains required before public release.
+
+[P5](decisions.md#p5-final-clarifications-and-session-boundary). Expire local diagnostics after seven days, uploaded raw events after 30 days and technical aggregates after 90 days. These limits do not apply to STAT. Stop and discard pending transmissions for a withdrawn purpose. Keep essential information and both choices visible at first use of the consent form. Put supplementary detail in the linked policy. Keep refusal and withdrawal easy.
 
 ### TEL-004 List contents are not sent to analytics
 The user's application names, website addresses, keywords, and folder paths are not sent
-to analytics.
+to analytics. Exclude credentials, queries, notification content and coordinates from both crash reports and analytics, including nested fields and error messages.
 
 Platforms: Android — planned · Windows — planned · Linux — planned · iOS — deferred
 Owner decision L4: collection of popular blocked applications/sites is deferred. Do not collect these

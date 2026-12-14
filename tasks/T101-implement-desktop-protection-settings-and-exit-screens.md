@@ -22,7 +22,7 @@ Provide the Tauri desktop UI for protection: choose and configure the protection
 
 ## Scope
 
-T121 clarification. [OB](../docs/spec/decisions.md#ob-protection) and [OC](../docs/spec/decisions.md#oc-triggers) govern earlier P1–P9 references. Reject all active profile edits. Keep elapsed waits separate from calendar quotas. Resolve only the outstanding B4 parameters for code-dependent work. Preserve platform and evidence prerequisites.
+T121 clarification. [OB](../docs/spec/decisions.md#ob-protection) and [OC](../docs/spec/decisions.md#oc-triggers) govern earlier P1–P9 references. Reject all active profile edits. Keep elapsed waits separate from calendar quotas. Use [P1 B4.1](../docs/spec/decisions.md#p1-protection-and-calendar) for local credentials and mandatory offline recovery. Preserve platform and evidence prerequisites.
 
 In scope:
 1. A protection section component for the profile editor: level selector, friction pause and phrase, code entry with confirmation (the code is sent to the agent for hashing and is never stored by the UI), strict options (emergency-exit enabled with its allowance and wait, uninstall-protection consent, settings-screen blocking) shown only where the capability report says they can work. It is mounted in the existing profile screen; the profile editors themselves are planned in T032 and are not rebuilt here.

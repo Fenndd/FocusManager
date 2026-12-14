@@ -23,7 +23,7 @@ Implement in `FocusManager.Core` the platform-independent decisions and challeng
 
 ## Scope
 
-T121 clarification. [OB](../docs/spec/decisions.md#ob-protection) and [OC](../docs/spec/decisions.md#oc-triggers) govern earlier P1–P9 references. Reject all active profile edits. Keep elapsed waits separate from calendar quotas. Resolve only the outstanding B4 parameters for code-dependent work. Preserve platform and evidence prerequisites.
+T121 clarification. [OB](../docs/spec/decisions.md#ob-protection) and [OC](../docs/spec/decisions.md#oc-triggers) govern earlier P1–P9 references. Reject all active profile edits. Keep elapsed waits separate from calendar quotas. Use [P1 B4.1](../docs/spec/decisions.md#p1-protection-and-calendar) for local credentials and mandatory offline recovery. Preserve platform and evidence prerequisites.
 
 In scope:
 1. Immutable C# records for the protection configuration, mirroring the T021 schema, in `FocusManager.Core/Protection`.
@@ -52,7 +52,7 @@ Out of scope: emergency exit and its allowance (T097); the protected clock and t
 
 ## Open Questions
 
-- [P1](../docs/spec/protection.md#prot-006-weakening-protection), [P2](../docs/spec/protection.md#prot-003-password), [P3 and P4](../docs/spec/protection.md#prot-002-friction) must be answered before the affected rules are implemented; the remaining level matrix may be implemented first.
+- P1 B4.1 settles recovery and credential format. Apply B1, B3, B5 and B7 to active edits, waits, deadlines and loss. Verify persistence across restart and offline use.
 - [P5](../docs/spec/protection.md#prot-004-strict-level) (strict session without a scheduled end) does not change the decision function but gates session-start validation in T100 and T103.
 
 ## Result

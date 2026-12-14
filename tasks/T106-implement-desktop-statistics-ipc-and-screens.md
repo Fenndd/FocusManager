@@ -28,9 +28,13 @@ In scope:
 3. Implement the Statistics section of the Tauri UI: usage screen (day/week chart, comparison against the previous period), session list (profile, planned and actual duration, completed or ended early), blocked-attempt list and counts, progress summary, empty states, and the platform limits answered in `S3`/`S6` (for example, website data not available).
 4. English and Russian strings for every new label.
 
-Out of scope: collection (T105), Android screens (T108), cloud merging and account views (T038), achievements and exam mode (`S10`), Linux validation (J1 hold) and any telemetry.
+Out of scope: collection (T105), Android screens (T108), cloud merging and account views (T038), achievement awards (T124), Linux validation (J1 hold) and any telemetry.
 
 ## Acceptance Criteria
+
+[P5](../docs/spec/decisions.md#p5-final-clarifications-and-session-boundary). Keep older personal history accessible beyond 90 days. A date filter changes only the view.
+
+T123 update under P2. Include rest-day controls and best streak at first delivery. Distinguish missing coverage from zero.
 
 1. `node contracts/generate.mjs --check` reports no drift and the new messages appear in both generated C# and TypeScript outputs.
 2. An agent test seeds a temporary statistics database through the T104 recorder and shows each new IPC query returns the aggregates predicted by the T104 vectors, and returns only the calling user's data.
@@ -50,7 +54,7 @@ Out of scope: collection (T105), Android screens (T108), cloud merging and accou
 
 ## Open Questions
 
-1. Owner answers to [stats.md](../docs/spec/stats.md) `T036 S3`, `S4`, `S7` and `S8` (platform limits, week start, progress and clearing behavior).
+1. [G1–G9](../docs/spec/decisions.md#p2-statistics-and-commercial-scope) settle collection outside sessions, outcomes, overlap, attempts and streaks. Apply the settled STAT measurement and retention rules under P5. T126 owns website coverage.
 2. Chart types and default ranges are an implementation choice within the acceptance criteria unless the owner specifies them.
 3. The Windows user-session UI cannot be verified against a service-hosted agent until T052 exists; record the host used for the manual check.
 

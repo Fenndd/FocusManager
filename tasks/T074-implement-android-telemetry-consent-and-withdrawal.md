@@ -36,6 +36,8 @@ Out of scope:
 
 ## Acceptance Criteria
 
+[P5](../docs/spec/decisions.md#p5-final-clarifications-and-session-boundary). Use concise first-layer disclosure with accessible full terms. Keep both H8 choices initially off, refusal easy and withdrawal independent of personal sync.
+
 1. On a fresh install or unregistered/guest launch (online or offline), both `crashReportingConsent` and `usageAnalyticsConsent` evaluate to `false`, and local blocking/profile functions operate without registration, consent, or network access.
 2. Completing Android account registration without explicitly enabling the consent toggles leaves both flags `false`; enabling only one purpose enables only that purpose.
 3. Withdrawing either consent toggle in Settings immediately updates the local store and observable consent gate to `false` and persists across process death and app restart.

@@ -15,7 +15,7 @@ Provide the desktop-shared, offline, device-local statistics model: recorder and
 
 ## Sources
 
-- [Statistics specification](../docs/spec/stats.md) (`STAT-001`–`STAT-005`) and its open `T036 S1`–`S10` questions
+- [Statistics specification](../docs/spec/stats.md) (`STAT-001`–`STAT-005`) and its original `T036 S1`–`S10` questions
 - [Profile data model and sync format](../docs/architecture/profile-data-model-and-sync.md) and [schema](../contracts/profile-data-model.schema.json) (`StatisticsDocument`, `UsageEntry`, `SessionHistoryEntry`, `BlockedAttemptEntry`, `DailyProgressSummary`; example `contracts/examples/profile-model/valid/statistics-daily-windows.json`)
 - [Telemetry specification](../docs/spec/telemetry.md) (`TEL-004`; statistics are not telemetry) and [owner decisions](../docs/spec/decisions.md) `E9`, `K1` Q2 (per-user data), `L2` (offline, independent sessions), `M1`
 - [Architecture placement rules](../docs/architecture/README.md), [test-vector rules](../test-vectors/README.md), [T036](T036-plan-statistics-and-progress.md)
@@ -29,9 +29,13 @@ In scope:
 3. Add SQLite tables and a versioned migration under `FocusManager.Persistence.Sqlite/Statistics`, registered through the migration entry point named in the T029 Result (add that single file to this task's area as a recorded planning change when T029 closes). Include the per-device daily bucket mapping to the `StatisticsDocument` shape (`bucketId` = `{date}_{deviceId}`) as a local read/export function only.
 4. Apply the answered retention/clear behavior (`S8`) in the store.
 
-Out of scope: platform collection (T105, T107), IPC and UI (T106, T108), cloud upload and cross-device merging (T037/T038, M10), achievements and exam mode (`S10`), telemetry (T072–T077) and Linux behavior (J1 hold; pure Unix-style fixtures are allowed only if they stay unchanged).
+Out of scope: platform collection (T105, T107), IPC and UI (T106, T108), cloud upload and cross-device merging (T037/T038, M10), achievement awards (T124), telemetry (T072–T077) and Linux behavior (J1 hold; pure Unix-style fixtures are allowed only if they stay unchanged).
 
 ## Acceptance Criteria
+
+[P5](../docs/spec/decisions.md#p5-final-clarifications-and-session-boundary). Verify that a 91-day-old record survives restart and aggregation. A rest day preserves a streak without adding credit unless it qualifies. Technical cleanup must never delete personal statistics.
+
+T123 update under P2. Test separate session records, union duration for every outcome, midnight split, Monday weeks, 15-minute success, best streak, designated rest days and each real attempt including fast repeats.
 
 1. `docs/spec/stats.md` records the owner answers for `S4`–`S8` and every dependent `> ❓ Question` is resolved or explicitly left to a named later task. If any is unanswered this task stays `planned`.
 2. `test-vectors/statistics-aggregation.json` exists, is listed in `test-vectors/README.md` with its requirements and consumers, and contains at least one case for each aggregation area in Scope item 1.
@@ -51,7 +55,7 @@ Out of scope: platform collection (T105, T107), IPC and UI (T106, T108), cloud u
 
 ## Open Questions
 
-1. Owner answers to [stats.md](../docs/spec/stats.md) `T036 S4` (day/week boundaries and time-zone/clock handling), `S5` (session outcomes), `S6` (attempt definition), `S7` (focused time and streaks) and `S8` (retention, clearing, disabling) are required before the vectors are written. `S1` (collection scope) is needed before T105/T107, not here.
+1. [G1–G9](../docs/spec/decisions.md#p2-statistics-and-commercial-scope) settle collection outside sessions, outcomes, overlap, attempts and streaks. Apply the settled STAT measurement and retention rules under P5. T126 owns website coverage.
 2. If the vectors need a schema change (for example a new outcome or a retention field), the change goes through a versioned update of the T021 contract rather than being made here.
 3. Which task finally owns session-history `profileId`/`plannedDurationSeconds` inputs depends on the T032 profile-runtime and T033 timer child tasks; add their IDs to `depends_on` when they exist.
 

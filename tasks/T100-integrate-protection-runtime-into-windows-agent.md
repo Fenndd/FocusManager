@@ -23,7 +23,7 @@ Make the Windows agent enforce the four protection levels with the shared runtim
 
 ## Scope
 
-T121 clarification. [OB](../docs/spec/decisions.md#ob-protection) and [OC](../docs/spec/decisions.md#oc-triggers) govern earlier P1–P9 references. Reject all active profile edits. Keep elapsed waits separate from calendar quotas. Resolve only the outstanding B4 parameters for code-dependent work. Preserve platform and evidence prerequisites.
+T121 clarification. [OB](../docs/spec/decisions.md#ob-protection) and [OC](../docs/spec/decisions.md#oc-triggers) govern earlier P1–P9 references. Reject all active profile edits. Keep elapsed waits separate from calendar quotas. Use [P1 B4.1](../docs/spec/decisions.md#p1-protection-and-calendar) for local credentials and mandatory offline recovery. Preserve platform and evidence prerequisites.
 
 In scope:
 1. IPC contract additions in `contracts/ui-agent-ipc.schema.json` (regenerated artifacts): query protection state for the caller's sessions; start and cancel an exit challenge; report waiting-screen visibility; submit phrase or code; request emergency exit and read its wait and allowance; protection-capability status. Contract versioning follows T047.

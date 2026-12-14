@@ -94,7 +94,7 @@ acceptance of ADR-0009 or permission to implement its pending tasks. T058 owns s
 preserve unfinished work and the J1 Linux hold.
 L1–L6 remove seeded profiles and shared cross-device blocking sessions, set daily emergency defaults
 and the cloud budget, and defer visible-text analysis. M1 supersedes subscription and payment plans.
-The product is completely free. Data monetization requires separate owner planning.
+The product is completely free. [P5](docs/spec/decisions.md#p5-final-clarifications-and-session-boundary) pauses further planning and decisions, including commercial research, except for task gaps from this session. The next session is for existing prepared implementation tasks only. Place additions in the milestone that owns their outcome, without automatically prioritizing recent tasks. Keep personal statistics, developer diagnostics and commercial research separate. No collection for sale or transfer is authorized.
 [Owner answers O](docs/spec/decisions.md#o-owner-answers-a-through-f--2026-12-14) supersede earlier
 application start exemptions, live profile editing and Android VPN plans. Apply them before older
 task text and proposed ADRs. See STATUS.md for current verification and implementation holds.
@@ -138,6 +138,8 @@ Do not make product decisions on the owner's behalf.
    use `done` only when its criteria are met, checks are recorded and acceptance is established.
    Update the roadmap and current status together.
 7. Record newly discovered out-of-scope work as a separate task instead of expanding an active task.
+   When a decision or missing resource blocks a task, record the gap and continue independent eligible
+   work. Check which open items of partial prerequisites the next task actually consumes.
 8. Add an ADR for significant architectural decisions, including a new project, dependency or approach.
 
 Tasks are `T001`, `T002`, etc. Legacy task numbers `0001`, `0002`, etc. map to the same numeric IDs;

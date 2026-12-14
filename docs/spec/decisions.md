@@ -753,3 +753,49 @@ The owner used “+” for the preceding recommendation without changes. The ide
 - F2. Leave unidentified notifications visible, including in allowlist mode.
 - F3. Default retention seven days. Alternatives are session end, one day or 30 days. Automatic expiry, individual deletion and clear-all. Hide sensitive content by default, respect OS redaction, keep content local and enforce active rules on links and app opens.
 - F4. Target both website and Store packages. Report unsupported notification functionality on older systems where necessary. Choose packaging and minimum versions after evidence.
+
+## P. Statistics, synchronization and follow-ups — 2026-12-14
+
+The owner accepted recommendations marked “+” and supplied overrides. These discussion IDs are independent of historical sections G–I. Implementation remains paused.
+
+### P1. Protection and calendar
+
+- B4.1. Support numeric codes of 4–12 digits and text passwords. Verify locally on each device. Wrong entries have no penalty. Recovery is always available offline and cannot be disabled. Require a visible wait of 1–30 minutes (default five) then mandatory manual phrase entry without paste. Correct normal code entry exits immediately. B3 governs accumulated visible time.
+- C3.1. Use device time. An overnight interval belongs to its start day. Monday 22:00–06:00 ends Tuesday morning. Use a distinct all-day option for equal endpoints. Union overlapping intervals. If a clock jump skips the start, activate only when still inside the window. A repeated hour must not duplicate a session.
+
+### P2. Statistics and commercial scope
+
+- G1/G2. User statistics cover all device use, including outside sessions, subject to permissions, applicable law and platform rules. The owner requests useful, valuable measures by purpose and a low-friction way to encourage informed participation. This opens feasibility planning for commercial statistics under M1, without authorizing live collection, transfer, sale or indefinite retention.
+- G3. Scheduled or timed completion and normal open-ended manual completion count as success. Distinguish early termination, emergency exit and unrecoverable interruption. Successful recovery continues the original record. Include actual focus duration for every outcome.
+- G4. Separate records per profile. Count overlapping time once in overall totals.
+- G5. Count each real blocked attempt, including rapid repeats. C8 launch accounting is independent.
+- G6. At least one successful session of 15 minutes or more earns the day. Attribute success to the completion day and split elapsed time at midnight. Monday starts the week. Track personal best. User-designated rest days preserve the streak from the first version.
+- G7. No exam mode. Provide many varied achievements. The [candidate catalog](../planning/achievements.md) is a proposal.
+- G8. Separate personal statistics, developer logs and commercial research. Determine appropriate measurement, controls and retention for each. Assess indefinite retention only where permissible. See [feasibility screen](../research/data-purpose-feasibility.md).
+- G9. Sync duration, outcomes, daily totals, streaks, progress, attempt counts and profile names/IDs by default. Detailed app and domain usage requires separate selection under this answer. Exclude full URLs, local paths, queries and notification content from synchronized statistics. P5 supersedes the separate-selection default.
+
+### P3. Accounts and synchronization
+
+- H1. The first public release must include working sync. Internal builds may precede it.
+- H2. Preview and merge local and account data on first sign-in. Preserve independently created same-name profiles as distinguishable copies. No silent loss.
+- H3. Edit only inactive profiles. Preserve independent changes. Use version history and latest reliably ordered field change for conflicts. Preserve a conflict copy when order is uncertain, with short-term recovery of prior versions. Neither device clock nor arrival order alone is authoritative. Never mutate an active local profile through sync.
+- H4. Propagate changes and deletions across associated devices. Reconcile offline devices at first reconnect. Do not revive stale deleted objects. No specific trash period was approved.
+- H5. Isolate accounts. At sign-out offer retention or removal of local data. No automatic import into another account. List and unlink devices. Confirm account deletion and explain local/cloud effects. Sign-out or unlinking cannot end strict enforcement.
+- H6. For enabled personal sync, include all eligible classes by default. Offer individual exclusions only for sensitive classes. Keep external processing consent separate. Earlier explicit device-only rules still apply pending a field-level decision on conflicts. No cross-device live control.
+- H7. Prioritize authentication and profile preservation, settings, summary statistics, detailed history, then optional analytics. EUR 2 notification, EUR 4 economy mode, EUR 5 review before increasing spend. Preserve offline operation. Alerts do not impose a hard cap.
+- H8. Separate initially unchecked opt-ins for crashes and technical usage at registration. Allow registration without either, with later withdrawal in settings. Exclude list contents, credentials, paths, notifications, coordinates and queries. No commercial permission follows.
+
+### P4. Deferred release decisions
+
+The owner deferred [group I](../release/owner-release-questions.md) until they choose to pursue public release. H1 remains a release requirement. No release action or change to J1 is authorized.
+
+### P5. Final clarifications and session boundary
+
+Owner follow-up, 2026-12-14. These clarifications supersede conflicting defaults in P2 and the preliminary purpose assessment.
+
+- Personal statistics (3.1, G1 through G6). Use the measurement rules in [STAT](stats.md). Keep personal history, progress, records and earned achievements without age-based expiry. No 90-day purge or annual reset. Respect deliberate deletion, including account deletion for associated data, and applicable mandatory limits. A rest day alone adds no credit. A qualifying session still counts.
+- Developer diagnostics (3.2). Keep local diagnostics for seven days, uploaded raw technical events for 30 days and technical rollups for 90 days. Apply H8 separately to crashes and technical usage.
+- H6.1 resolves G9. With personal account sync enabled, eligible detailed application and domain usage defaults on with separate sensitive-category exclusions. Device-only exclusions and required permissions remain. This gives no permission for diagnostics or sale.
+- Participation (4). Keep the initial explanation short, with supporting detail in accessible terms. Make purpose, choice, recipients and material effects clear at the decision point. Optimize voluntary participation without hiding refusal or withdrawal. Retain H8 defaults.
+- Commercial objective (2, 3.3). Maximize the amount and value of data eligible for sale within applicable laws and distribution rules. Prefer indefinite retention where permitted, otherwise respect the applicable limits. Assess anonymization at each stage. The owner deferred all business-model work, including StayFree, comparable apps and the wider market. No commercial processing is authorized.
+- Stop further planning and decision work here, except for documenting tasks arising from this session as subsequently authorized. The next session is for implementation of existing prepared tasks only. No new implementation in this recording session. Group I and J1 remain deferred.

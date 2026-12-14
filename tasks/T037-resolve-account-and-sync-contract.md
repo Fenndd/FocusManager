@@ -19,7 +19,7 @@ Obtain the account/release/synchronization decisions and define the accepted con
 
 ## Scope
 
-In scope: Apply K3, which permits cloud from the first version when needed and supersedes D1's no-cloud restriction; clarify the actual account/synchronization feature rollout with the owner without assuming an internal MVP interpretation. Apply Google/email sign-in, latest-change-wins conflicts, shared accounts with independent local sessions and offline local functions from L2; define deletion/offline-reconnect behavior and account and device association requirements, resolving remaining missing product semantics with the owner. Do not revive removed SYNC-004 or design automatic cross-device start/stop. Produce a proposed architecture design for per-user data, platform separation and statistics/session-history merging with alternatives, cost assumptions and access-rule tests. No Firebase account changes or production client code.
+In scope: Apply K3, which permits cloud from the first version when needed and supersedes D1's no-cloud restriction; require working sync in the first public release under H1. Apply Google/email sign-in, latest-change-wins conflicts, shared accounts with independent local sessions and offline local functions from L2; define deletion/offline-reconnect behavior and account and device association requirements, resolving remaining missing product semantics with the owner. Do not revive removed SYNC-004 or design automatic cross-device start/stop. Produce a proposed architecture design for per-user data, platform separation and statistics/session-history merging with alternatives, cost assumptions and access-rule tests. No Firebase account changes or production client code.
 Out of scope: production implementation, external resource changes, or deciding unspecified product behavior.
 
 Planning change (T026, owner milestone request on 2026-11-17): moved from M6 to M10 to give this feature area a separate acceptance milestone. Task ID and requirement meaning are unchanged.
@@ -36,6 +36,10 @@ or implementation is authorized by these answers.
 
 ## Acceptance Criteria
 
+[P5](../docs/spec/decisions.md#p5-final-clarifications-and-session-boundary). Cover enabled personal sync with app and domain detail on by default. Test separate exclusions including pending uploads at reconnect, account deletion of personal history and awards, and no revival from offline replicas.
+
+Apply [H1–H8](../docs/spec/decisions.md#p3-accounts-and-synchronization). Cover first-sign-in merge preview, same names, offline deletion then reconnect, stale clocks, independent changes, conflict copies, active-profile deferral, account isolation, unlinking, sensitive category controls and H7 budget behavior. T037 specifies the contract. T038 assigns verification to its children.
+
 1. The contract applies K3's permission to use cloud from the first version when needed, preserves local-first/offline behavior, and records the owner-approved feature rollout. D1's superseded restriction is not used to block the design or infer an internal MVP.
 2. Google/email sign-in, account and device association and independent local sessions are explicit in the owning specifications; T023 can consume the resolved contract without choosing product behavior. Removed SYNC-004 remains reserved and no automatic remote session start/stop is specified.
 3. A versioned synchronization contract implements latest-change-wins and defines ordering/ties, deletion, offline/reconnect, platform separation and statistics/history merging without controlling another device's active session. All local functions work offline without per-action cloud checks; login/registration and sync are network-dependent. PRF-005 uses T028's approved rule. Significant architectural choices have an accepted ADR before implementation.
@@ -50,7 +54,7 @@ or implementation is authorized by these answers.
 
 ## Open Questions
 
-- What first-release synchronization rollout, account and device association, deletion/tombstone and reconnect details should the final contract use?
+- Resolve remaining field eligibility, queued deletion versus concurrent editing, conflict-copy retention and the technical reconnect protocol. H1–H8 determine the product rollout and account behavior.
 - What version/timestamp ordering and tie handling make latest-change-wins deterministic across devices, and how should statistics/history merge without cross-device session control?
 - Data monetization is outside T037 under M1.
 

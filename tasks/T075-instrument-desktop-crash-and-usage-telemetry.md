@@ -38,6 +38,8 @@ Out of scope:
 
 ## Acceptance Criteria
 
+[P5](../docs/spec/decisions.md#p5-final-clarifications-and-session-boundary). Verify the applicable seven-day local, 30-day uploaded event and 90-day aggregate limits against T072, identifying any provider limitations. Protect personal history from diagnostic cleanup.
+
 1. With both consent flags `false` (including unregistered/guest use), no crash-report or usage-analytics network requests are issued and no telemetry SDK auto-collection runs.
 2. With only `crashReportingConsent = true`, simulated crashes emit only schema-valid `TEL-001` payloads (stack trace, app/OS version, device model) and zero `TEL-002` usage events; with only `usageAnalyticsConsent = true`, only schema-valid `TEL-002` events are emitted and zero crash reports are sent.
 3. Withdrawing either consent immediately stops subsequent emissions for that purpose and discards any queued unsent events for that purpose.

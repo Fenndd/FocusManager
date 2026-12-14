@@ -1,5 +1,7 @@
 # Monetization (PAY)
 
+> **Deferred under [P5](decisions.md#p5-final-clarifications-and-session-boundary).** The commercial objective is recorded in P5. Keep [T125](../../tasks/T125-assess-commercial-statistics-feasibility.md) paused. No business analysis, acquisition for sale, commercial retention or transfer is authorized.
+
 > **Owner decision M1 (2026-12-11):** Subscriptions, paid tiers, trials, and payment channels (`PAY-001`, `PAY-002`, `PAY-003`, `PAY-005`, `PAY-006`) are **superseded**. FocusManager will be **completely free to use**; monetization will instead use a **data-sales model** (similar to StayFree, with possible extensions) to be planned in a **separate owner session**. Do not design or implement data collection/sales or subscription billing from this document. `PAY-004` (No advertising) remains in effect. [T024](../../tasks/T024-research-subscriptions-and-payments.md) and [T040](../../tasks/T040-plan-paid-entitlements.md) are `cancelled`. See [decision M1](decisions.md#m1-completely-free-product-data-monetization-planning-deferred). The historical PAY-001–PAY-006 text below is preserved for traceability.
 
 Decisions D3, G1–G6, as clarified by the owner's [L3 decision](decisions.md#l3-billing-channels-and-owner-controlled-commercial-decisions)

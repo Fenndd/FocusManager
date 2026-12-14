@@ -33,6 +33,8 @@ Out of scope: website usage time and website blocked attempts (no observation me
 
 ## Acceptance Criteria
 
+T123 update under P2. Cover activity outside sessions, denied attempts without time-window deduplication, and unavailable measurements. Keep C8 launch accounting separate.
+
 1. With a fake foreground source, a scripted sequence of focus changes, idle periods and lock/unlock events yields usage totals equal to the expected values defined by the `S1`/`S2` answers, for the application's full executable path.
 2. A denied application launch and a denied folder open during a session each add the number of attempts defined by `S6`; allowed launches add none; blocked website attempts add none and the limitation is recorded in the task Result.
 3. Starting and ending sessions through the session code writes history entries with the planned duration, actual duration and outcome required by `S5`; a simulated service restart during an active session produces the `S5`-defined entry for the interrupted period and the recovered session.
@@ -50,7 +52,7 @@ Out of scope: website usage time and website blocked attempts (no observation me
 
 ## Open Questions
 
-1. Owner answers to [stats.md](../docs/spec/stats.md) `T036 S1` (collection scope), `S2` (idle/lock rules), `S5`, `S6` and `S8` before this task may start; `S3` leaves website usage uncollected on Windows until a mechanism and decision exist.
+1. [G1–G9](../docs/spec/decisions.md#p2-statistics-and-commercial-scope) settle collection outside sessions, outcomes, overlap, attempts and streaks. Apply the settled STAT measurement and retention rules under P5. T126 owns website coverage.
 2. Technical: the schema limits `UsageEntry.target` to 255 characters while Windows paths can be longer. Decide whether to store a normalized path, a display name plus identifier, or to change the schema through a versioned T021 update; this must be settled before storage of real data.
 3. Add the IDs of the T032 profile-runtime children (profile identity per session) and T033 timer children (planned duration) to `depends_on` when they exist; until then profile identity and planned duration come from whatever T029/T003 provide.
 4. T049's session-helper project path is not yet known; add its host file to `area` when T049 closes.

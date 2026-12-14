@@ -39,6 +39,8 @@ Out of scope:
 
 ## Acceptance Criteria
 
+[P5](../docs/spec/decisions.md#p5-final-clarifications-and-session-boundary). Record seven days for local diagnostics, 30 days for uploaded raw events and 90 days for technical rollups. Keep these timers separate from personal history and the F3 inbox.
+
 1. `contracts/telemetry-events.schema.json` defines every allowed crash-report and technical usage-analytics event/property, enforces strict `additionalProperties: false` (or equivalent allowlist validation), and explicitly forbids user application names, website URLs/domains, keywords, folder paths, popular blocked-item aggregates, and notification contents (`TEL-001`, `TEL-002`, `TEL-004`, `L4`).
 2. `docs/research/privacy-and-telemetry-inventory.md` documents every local, sync (`T037`), and telemetry data flow, separates crash reporting from usage analytics (`L4`), confirms unregistered/offline operation emits zero telemetry (`SYNC-001`, `GEN-005`), and maps each flow to `T015` privacy-policy sections (`TEL-005`).
 3. The local blocked-notification inbox (`CNT-003`/`L5`) section specifies concrete options/proposals for retention period, manual/automatic clearing, and sensitive-content display/masking with zero cloud upload, and flags the remaining owner confirmation needed in `docs/spec/content.md`.

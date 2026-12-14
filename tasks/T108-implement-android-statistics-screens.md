@@ -24,9 +24,13 @@ Show the Android user, in Jetpack Compose and with no account or internet, usage
 
 In scope: a Statistics destination in the Compose UI with a usage view (day and week charts and comparison against the previous period), a session history list (profile, planned and actual duration, completed or ended early), a blocked-attempt view, a progress view (total focused time, current and longest streak), empty and permission-unavailable states, the platform limits answered in `S3`/`S6`, the clear-statistics action if `S8` allows it, and English and Russian strings in new resource files.
 
-Out of scope: data collection and storage (T107), account-based cross-device views (T038), achievements and exam mode (`S10`), navigation or onboarding redesign owned by other Android tasks, iOS and Linux.
+Out of scope: data collection and storage (T107), account-based cross-device views (T038), achievement awards (T124), navigation or onboarding redesign owned by other Android tasks, iOS and Linux.
 
 ## Acceptance Criteria
+
+[P5](../docs/spec/decisions.md#p5-final-clarifications-and-session-boundary). Keep older personal history accessible beyond 90 days. A date filter changes only the view.
+
+T123 update under P2. Include rest-day controls and best streak at first delivery. Distinguish missing coverage from zero.
 
 1. View-model unit tests with a faked T107 reader show each of the four views receives the values the T104 vectors predict, and empty data yields an empty state rather than an error.
 2. When Usage access is unavailable the usage view shows an explicit state naming the missing access, not zeros.
@@ -42,7 +46,7 @@ Out of scope: data collection and storage (T107), account-based cross-device vie
 
 ## Open Questions
 
-1. Owner answers to [stats.md](../docs/spec/stats.md) `T036 S3`, `S4`, `S7`, `S8` (platform limits, week start, progress and clearing behavior).
+1. [G1–G9](../docs/spec/decisions.md#p2-statistics-and-commercial-scope) settle collection outside sessions, outcomes, overlap, attempts and streaks. Apply the settled STAT measurement and retention rules under P5. T126 owns website coverage.
 2. Where the Statistics destination is reachable from depends on the navigation delivered by other Android tasks; register it with the smallest edit and add that file to `area` then.
 3. Chart style and default ranges are implementation choices within the criteria unless the owner specifies them.
 

@@ -41,6 +41,8 @@ Out of scope:
 
 ## Acceptance Criteria
 
+[P5](../docs/spec/decisions.md#p5-final-clarifications-and-session-boundary). Verify the applicable seven-day local, 30-day uploaded event and 90-day aggregate limits against T072, identifying any provider limitations. Protect personal history from diagnostic cleanup.
+
 1. `test-vectors/telemetry-exclusions.json` covers application names/paths/packages, website URLs/domains, keywords, folder paths, and blocked-notification text, and all three test suites (Shared C#, Desktop TypeScript, Android Kotlin) execute against the same vector file and pass.
 2. Automated tests verify zero emitted payloads when unregistered, unconsented, or after consent withdrawal, and verify independent crash vs. usage gating on Desktop and Android.
 3. `docs/research/privacy-and-telemetry-inventory.md` is updated to match the actual verified code paths, explicitly recording any unverified Linux-host checks (`J1`), the open GDPR/ePrivacy legal release gate (`TEL-003`), and the `M1` data-monetization deferral boundary, ready for `T015` consumption.
