@@ -372,6 +372,65 @@ public sealed class SessionControllerTests
         Assert.Equal(@"C:\FolderA", bCall.FolderPath);
     }
 
+    [Fact]
+    public async Task HandleAppLaunchedAsync_RoutesSiteRestrictedPolicyOverride_WhenAllowedAppsEmptyOrIncludesApp_SITE006()
+    {
+        var store = new FakeWhitelistStore(
+            initialStudyModeEnabled: false,
+            initialConfig: new WhitelistConfig
+            {
+                AllowedApps = [],
+                AllowedSites = [new AllowedSite("Wiki", "wikipedia.org")]
+            });
+        var siteRestrictedBlocker = new FakeSiteRestrictedAppBlocker(path =>
+            path.EndsWith("opera.exe", StringComparison.OrdinalIgnoreCase));
+
+        using var controller = new SessionController(
+            store,
+            new RuleEvaluator(PathRules.Windows),
+            new FakeAppLaunchMonitor(),
+            siteRestrictedBlocker,
+            new FakeSiteFilter(),
+            new FakeFolderMonitor(),
+            new FakeFolderBlocker(),
+            new FakeSnapshotProvider());
+
+        await controller.SetStudyModeAsync(true);
+
+        // Unsupported browser is routed to blocker even when AllowedApps is empty.
+        await controller.HandleAppLaunchedAsync(new AppLaunchedEvent(7001, @"C:\Apps\opera.exe"));
+        Assert.Single(siteRestrictedBlocker.Calls);
+
+        // Supported browser is NOT forced through blocker when AllowedApps is empty.
+        await controller.HandleAppLaunchedAsync(new AppLaunchedEvent(7003, @"C:\Apps\firefox.exe"));
+        Assert.Single(siteRestrictedBlocker.Calls);
+
+        // Unsupported browser is still routed to blocker even when listed in AllowedApps.
+        await controller.SaveWhitelistAsync(new WhitelistConfig
+        {
+            AllowedApps =
+            [
+                new AllowedApp("Opera", @"C:\Apps\opera.exe"),
+                new AllowedApp("Firefox", @"C:\Apps\firefox.exe")
+            ],
+            AllowedSites = [new AllowedSite("Wiki", "wikipedia.org")]
+        });
+        await controller.HandleAppLaunchedAsync(new AppLaunchedEvent(7002, @"C:\Apps\opera.exe"));
+        Assert.Equal(2, siteRestrictedBlocker.Calls.Count);
+
+        // Supported browser / ordinary allowed app in AllowedApps is NOT forced through blocker.
+        await controller.HandleAppLaunchedAsync(new AppLaunchedEvent(7004, @"C:\Apps\firefox.exe"));
+        Assert.Equal(2, siteRestrictedBlocker.Calls.Count);
+
+        // When AllowedSites is empty, site-restricted override does not trigger.
+        await controller.SaveWhitelistAsync(new WhitelistConfig
+        {
+            AllowedApps = [],
+            AllowedSites = []
+        });
+        await controller.HandleAppLaunchedAsync(new AppLaunchedEvent(7005, @"C:\Apps\opera.exe"));
+        Assert.Equal(2, siteRestrictedBlocker.Calls.Count);
+    }
 
     private static ControllerTestHarness CreateHarness(
         FakeWhitelistStore? store = null,
@@ -537,6 +596,26 @@ public sealed class SessionControllerTests
         }
     }
 
+    private sealed class FakeSiteRestrictedAppBlocker(Func<string, bool> shouldBlockDuringSiteRestriction)
+        : IAppBlocker, ISiteRestrictedAppPolicy
+    {
+        public List<AppBlockCall> Calls { get; } = [];
+
+        public bool ShouldBlockDuringSiteRestriction(string executablePath)
+        {
+            return shouldBlockDuringSiteRestriction(executablePath);
+        }
+
+        public Task EnforceAsync(
+            AppLaunchedEvent appLaunch,
+            WhitelistConfig config,
+            IReadOnlySet<int>? exemptProcessIds = null,
+            CancellationToken cancellationToken = default)
+        {
+            Calls.Add(new AppBlockCall(appLaunch, config, exemptProcessIds));
+            return Task.CompletedTask;
+        }
+    }
 
     private sealed record SiteFilterApplyCall(string TargetKey, WhitelistConfig Config);
 

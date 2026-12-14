@@ -11,4 +11,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Shared\FocusManager.Core\FocusManager.Core.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="FocusManager.Platform.Windows.Tests" />
+  </ItemGroup>
 </Project>

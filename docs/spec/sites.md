@@ -3,7 +3,7 @@
 ### SITE-001 Blocking websites
 During a session, opening a website forbidden by the profile's rules (PRF-002) is blocked.
 
-Platforms: Android — planned · Windows — partial (`T013` backup and restoration in progress under N1; live multi-browser check pending) · Linux — planned · iOS — deferred
+Platforms: Android — planned · Windows — partial (`T013` N1 backup and restoration verified in isolated tests; live multi-browser check pending) · Linux — planned · iOS — deferred
 
 ### SITE-002 Host pattern format
 A list entry is a host pattern:
@@ -44,7 +44,7 @@ The user does not need to select browsers: policies apply to all installed suppo
 **Opera is supported** (owner's decision, 2026-11-16). Research in [T011](../../tasks/T011-research-opera-site-filtering.md) verified on Windows that Opera GX `141.0.6089.72` (Chromium `158.0.8127.37`) enforces Chromium `URLBlocklist` / `URLAllowlist` policies (including allowlist mode, path-level allowlist, and private/incognito windows) via `HKCU\Software\Policies\OperaSoftware\Opera` (no space in `OperaSoftware`), even though `opera://policy` is disabled; see proposed [ADR-0011](../architecture/decisions/0011-opera-site-filtering.md). Opera GX loads the policy at startup and does not hot-reload registry edits while running. Opera One verification on Windows and implementation belong to [T086](../../tasks/T086-implement-windows-opera-site-policy.md); Linux Opera policy verification is deferred under [J1](decisions.md#j1-linux-development-hold). Until `T086` is implemented and accepted, Opera remains blocked as unsupported (SITE-006).
 On Android, supported browsers depend on the selected filtering method (AND-005).
 
-Platforms: Android — planned · Windows — partial (`T013` backup and restoration in progress under N1; Opera remains blocked under SITE-006 pending T086; live multi-browser check pending) · Linux — planned · iOS — deferred
+Platforms: Android — planned · Windows — partial (`T013` N1 backup and restoration verified in isolated tests; Opera remains blocked under SITE-006 pending T086; live multi-browser check pending) · Linux — planned · iOS — deferred
 
 ### SITE-006 Unsupported browsers are blocked
 If a profile restricts websites, all browsers outside the supported list (SITE-005) are automatically blocked

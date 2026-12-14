@@ -6,11 +6,11 @@ namespace FocusManager.Agent.Enforcement;
 
 public sealed class SiteEnforcer : ISiteFilter
 {
-    private readonly ChromePolicyRegistry _chromePolicyRegistry;
+    private readonly IBrowserPolicyRegistry _policyRegistry;
 
-    public SiteEnforcer(ChromePolicyRegistry chromePolicyRegistry)
+    public SiteEnforcer(IBrowserPolicyRegistry policyRegistry)
     {
-        _chromePolicyRegistry = chromePolicyRegistry;
+        _policyRegistry = policyRegistry ?? throw new ArgumentNullException(nameof(policyRegistry));
     }
 
     public Task ApplyAsync(string targetKey, WhitelistConfig config, CancellationToken cancellationToken = default)
@@ -33,10 +33,10 @@ public sealed class SiteEnforcer : ISiteFilter
         if (allowedHosts.Count == 0)
         {
             // Empty whitelist means "do not enforce website restrictions".
-            return _chromePolicyRegistry.ClearWhitelistAsync(cancellationToken);
+            return _policyRegistry.ClearWhitelistAsync(cancellationToken);
         }
 
-        return _chromePolicyRegistry.ApplyWhitelistAsync(allowedHosts, cancellationToken);
+        return _policyRegistry.ApplyWhitelistAsync(allowedHosts, cancellationToken);
     }
 
     public Task ClearAsync(string targetKey, CancellationToken cancellationToken = default)
@@ -51,6 +51,6 @@ public sealed class SiteEnforcer : ISiteFilter
 
     public Task ClearAsync(CancellationToken cancellationToken = default)
     {
-        return _chromePolicyRegistry.ClearWhitelistAsync(cancellationToken);
+        return _policyRegistry.ClearWhitelistAsync(cancellationToken);
     }
 }

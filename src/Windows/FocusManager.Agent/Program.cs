@@ -42,6 +42,8 @@ builder.Services.AddSingleton<WmiProcessWatcher>();
 builder.Services.AddSingleton<ExplorerInterop>();
 builder.Services.AddSingleton<IExplorerNavigator>(services => services.GetRequiredService<ExplorerInterop>());
 builder.Services.AddSingleton<ChromePolicyRegistry>();
+builder.Services.AddSingleton<WindowsBrowserPolicyRegistry>();
+builder.Services.AddSingleton<IBrowserPolicyRegistry>(services => services.GetRequiredService<WindowsBrowserPolicyRegistry>());
 
 builder.Services.AddSingleton<ProcessStartMonitor>();
 builder.Services.AddSingleton<IAppLaunchMonitor>(services => services.GetRequiredService<ProcessStartMonitor>());

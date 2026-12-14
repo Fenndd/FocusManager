@@ -16,6 +16,10 @@ public sealed record SessionDiagnosticEvent(
     string Message,
     Exception? Exception = null);
 
+public interface ISiteRestrictedAppPolicy
+{
+    bool ShouldBlockDuringSiteRestriction(string executablePath);
+}
 
 public sealed class SessionController : IDisposable
 {
@@ -206,7 +210,12 @@ public sealed class SessionController : IDisposable
 
         var config = await _whitelistStore.LoadAsync(cancellationToken);
         var decision = _ruleEvaluator.EvaluateApplicationStart(appLaunch.ExecutablePath, config);
-        if (decision.IsAllowed)
+        var hasActiveSiteRestrictions = config.AllowedSites.Any(site => !string.IsNullOrWhiteSpace(site.HostPattern));
+        var forceSiteRestrictedBlock = hasActiveSiteRestrictions
+            && _appBlocker is ISiteRestrictedAppPolicy siteRestrictedPolicy
+            && siteRestrictedPolicy.ShouldBlockDuringSiteRestriction(appLaunch.ExecutablePath);
+
+        if (decision.IsAllowed && !forceSiteRestrictedBlock)
         {
             return;
         }

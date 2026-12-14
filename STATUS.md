@@ -5,8 +5,11 @@ Updated: 2026-12-14.
 ## Current Focus
 
 - [T118](tasks/T118-reconcile-owner-gates.md) is in review. The owner decisions and planning gaps are listed below.
-- [T013](tasks/T013-support-major-browsers-on-windows.md) is in progress under [N1](docs/spec/decisions.md#n1-temporary-replacement-and-restoration). Back up existing browser policies before temporary replacement and restore on release.
+- [T013](tasks/T013-support-major-browsers-on-windows.md) is partial under [N1](docs/spec/decisions.md#n1-temporary-replacement-and-restoration). Isolated tests verified backup and restoration for six browsers. Live checks remain open.
 - [T119](tasks/T119-ignore-implicit-root-for-folder-activation.md) is in progress under [N2](docs/spec/decisions.md#n2-windows-folder-activation). The implicit Windows root cannot activate folder restrictions.
+
+On 2026-12-14 the combined Shared and Windows test runs passed 501/501 and 730/730 respectively.
+IPC generation and profile schema checks passed. Independent review verified the T013 corrections and T119.
 
 ## Waiting on the User
 

@@ -4,79 +4,110 @@ using System.Runtime.Versioning;
 namespace FocusManager.Platform.Windows;
 
 [SupportedOSPlatform("windows")]
-public sealed class ChromePolicyRegistry
+public sealed class ChromePolicyRegistry : IStatefulBrowserPolicyRegistry
 {
-    private const string DefaultChromePolicyPath = "Software\\Policies\\Google\\Chrome";
+    private const string DefaultChromePolicyPath = @"Software\Policies\Google\Chrome";
     private const string UrlAllowListKeyName = "URLAllowlist";
     private const string UrlBlockListKeyName = "URLBlocklist";
+    private static readonly string[] ManagedSubKeyNames = [UrlBlockListKeyName, UrlAllowListKeyName];
 
     private readonly string _chromePolicyPath;
+    private readonly RegistryPolicyBackup _backup;
 
     public ChromePolicyRegistry()
-        : this(policyPath: null)
+        : this(policyPath: null, backupRootPath: null)
     {
     }
 
     public ChromePolicyRegistry(string? policyPath)
+        : this(policyPath, backupRootPath: null)
     {
-        _chromePolicyPath = string.IsNullOrWhiteSpace(policyPath)
-            ? DefaultChromePolicyPath
-            : policyPath.Trim();
     }
+
+    public ChromePolicyRegistry(string? policyPath, string? backupRootPath)
+    {
+        var rawPath = string.IsNullOrWhiteSpace(policyPath)
+            ? DefaultChromePolicyPath
+            : policyPath;
+
+        _chromePolicyPath = RegistryPolicyBackup.NormalizeRegistryPath(rawPath);
+        _backup = new RegistryPolicyBackup(_chromePolicyPath, backupRootPath);
+    }
+
+    internal string BackupKeyPath => _backup.BackupKeyPath;
+
+    bool IStatefulBrowserPolicyRegistry.HasCommittedBackup() => _backup.HasCommittedBackup();
 
     public Task ApplyWhitelistAsync(IReadOnlyCollection<string> allowedHosts, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(allowedHosts);
         cancellationToken.ThrowIfCancellationRequested();
 
-        using var chromePolicyKey = Registry.CurrentUser.CreateSubKey(_chromePolicyPath, writable: true);
-        if (chromePolicyKey is null)
+        var createdNewBackup = _backup.EnsureCommittedBackup(
+            ManagedSubKeyNames,
+            optionalParentPresenceRelativePath: null,
+            cancellationToken);
+
+        try
         {
+            using var chromePolicyKey = Registry.CurrentUser.CreateSubKey(_chromePolicyPath, writable: true)
+                ?? throw new InvalidOperationException($"Unable to open or create registry policy key '{_chromePolicyPath}'.");
+
+            using var blockListKey = chromePolicyKey.CreateSubKey(UrlBlockListKeyName, writable: true)
+                ?? throw new InvalidOperationException($@"Unable to open or create registry policy key '{_chromePolicyPath}\{UrlBlockListKeyName}'.");
+            using var allowListKey = chromePolicyKey.CreateSubKey(UrlAllowListKeyName, writable: true)
+                ?? throw new InvalidOperationException($@"Unable to open or create registry policy key '{_chromePolicyPath}\{UrlAllowListKeyName}'.");
+
+            RegistryPolicyHelpers.ClearKeyContents(blockListKey);
+            RegistryPolicyHelpers.ClearKeyContents(allowListKey);
+
+            // Block everything, then explicitly allow whitelist entries.
+            blockListKey.SetValue("1", "*", RegistryValueKind.String);
+
+            var normalizedRules = allowedHosts
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .Select(NormalizeAllowRule)
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            for (var i = 0; i < normalizedRules.Count; i++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var name = (i + 1).ToString();
+                allowListKey.SetValue(name, normalizedRules[i], RegistryValueKind.String);
+            }
+
             return Task.CompletedTask;
         }
-
-        using var blockListKey = chromePolicyKey.CreateSubKey(UrlBlockListKeyName, writable: true);
-        using var allowListKey = chromePolicyKey.CreateSubKey(UrlAllowListKeyName, writable: true);
-
-        if (blockListKey is null || allowListKey is null)
+        catch
         {
-            return Task.CompletedTask;
+            if (createdNewBackup)
+            {
+                try
+                {
+                    _backup.RestoreAndDeleteBackup(
+                        ManagedSubKeyNames,
+                        optionalParentPresenceRelativePath: null,
+                        CancellationToken.None);
+                }
+                catch
+                {
+                    // Best-effort rollback only; preserve the original failure.
+                }
+            }
+
+            throw;
         }
-
-        ClearValues(blockListKey);
-        ClearValues(allowListKey);
-
-        // Block everything, then explicitly allow whitelist entries.
-        blockListKey.SetValue("1", "*", RegistryValueKind.String);
-
-        var normalizedRules = allowedHosts
-            .Where(x => !string.IsNullOrWhiteSpace(x))
-            .Select(NormalizeAllowRule)
-            .Where(x => !string.IsNullOrWhiteSpace(x))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        for (var i = 0; i < normalizedRules.Count; i++)
-        {
-            var name = (i + 1).ToString();
-            allowListKey.SetValue(name, normalizedRules[i], RegistryValueKind.String);
-        }
-
-        return Task.CompletedTask;
     }
 
     public Task ClearWhitelistAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-
-        using var chromePolicyKey = Registry.CurrentUser.OpenSubKey(_chromePolicyPath, writable: true);
-        if (chromePolicyKey is null)
-        {
-            return Task.CompletedTask;
-        }
-
-        TryDeleteSubKeyTree(chromePolicyKey, UrlAllowListKeyName);
-        TryDeleteSubKeyTree(chromePolicyKey, UrlBlockListKeyName);
-
+        _backup.RestoreAndDeleteBackup(
+            ManagedSubKeyNames,
+            optionalParentPresenceRelativePath: null,
+            cancellationToken);
         return Task.CompletedTask;
     }
 
@@ -108,25 +139,5 @@ public sealed class ChromePolicyRegistry
         }
 
         return trimmed;
-    }
-
-    private static void ClearValues(RegistryKey key)
-    {
-        foreach (var valueName in key.GetValueNames())
-        {
-            key.DeleteValue(valueName, throwOnMissingValue: false);
-        }
-    }
-
-    private static void TryDeleteSubKeyTree(RegistryKey parent, string subKeyName)
-    {
-        try
-        {
-            parent.DeleteSubKeyTree(subKeyName, throwOnMissingSubKey: false);
-        }
-        catch
-        {
-            // Best effort cleanup only.
-        }
     }
 }

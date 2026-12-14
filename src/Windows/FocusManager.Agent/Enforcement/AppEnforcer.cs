@@ -2,12 +2,13 @@ using System.Diagnostics;
 using FocusManager.Core.Abstractions;
 using FocusManager.Core.Models;
 using FocusManager.Core.Rules;
+using FocusManager.Core.Session;
 using FocusManager.Platform.Windows;
 using Microsoft.Extensions.Logging;
 
 namespace FocusManager.Agent.Enforcement;
 
-public sealed class AppEnforcer : IAppBlocker
+public sealed class AppEnforcer : IAppBlocker, ISiteRestrictedAppPolicy
 {
     private static readonly int CurrentSessionId = Process.GetCurrentProcess().SessionId;
     private static readonly string WindowsDirectoryPath = NormalizePath(Environment.GetFolderPath(Environment.SpecialFolder.Windows));
@@ -78,6 +79,10 @@ public sealed class AppEnforcer : IAppBlocker
         return EnforceCoreAsync(args, config, readOnlyExempt, cancellationToken);
     }
 
+    public bool ShouldBlockDuringSiteRestriction(string executablePath)
+    {
+        return BrowserPolicyCatalog.IsUnsupportedBrowserExecutable(executablePath);
+    }
 
     private async Task EnforceCoreAsync(
         ProcessStartedEventArgs args,
@@ -90,12 +95,20 @@ public sealed class AppEnforcer : IAppBlocker
             return;
         }
 
-        if (ShouldIgnoreProcess(args))
+        var hasActiveSiteRestrictions = config.AllowedSites.Any(site => !string.IsNullOrWhiteSpace(site.HostPattern));
+        UnsupportedBrowserDefinition? unsupportedBrowser = null;
+        var isUnsupportedBrowserBlocked = hasActiveSiteRestrictions
+            && BrowserPolicyCatalog.TryMatchUnsupportedBrowser(args.ExecutablePath, out unsupportedBrowser);
+
+        if (ShouldIgnoreProcess(args, allowUnsupportedBrowserTarget: isUnsupportedBrowserBlocked))
         {
             return;
         }
 
-        var decision = _ruleEvaluator.EvaluateApplicationStart(args.ExecutablePath, config);
+        var decision = isUnsupportedBrowserBlocked
+            ? RuleDecision.Deny($"Unsupported browser ({unsupportedBrowser!.DisplayName}) is blocked during a site-restricted session (SITE-006).")
+            : _ruleEvaluator.EvaluateApplicationStart(args.ExecutablePath, config);
+
         if (decision.IsAllowed)
         {
             return;
@@ -118,7 +131,7 @@ public sealed class AppEnforcer : IAppBlocker
             cancellationToken);
     }
 
-    private static bool ShouldIgnoreProcess(ProcessStartedEventArgs args)
+    private static bool ShouldIgnoreProcess(ProcessStartedEventArgs args, bool allowUnsupportedBrowserTarget)
     {
         if (args.ProcessId <= 0)
         {
@@ -153,7 +166,7 @@ public sealed class AppEnforcer : IAppBlocker
             return true;
         }
 
-        if (!Path.IsPathRooted(executablePath))
+        if (!allowUnsupportedBrowserTarget && !Path.IsPathRooted(executablePath))
         {
             return true;
         }
@@ -163,7 +176,7 @@ public sealed class AppEnforcer : IAppBlocker
             return true;
         }
 
-        if (IsPathInsideDirectory(executablePath, WindowsAppsDirectoryPath))
+        if (!allowUnsupportedBrowserTarget && IsPathInsideDirectory(executablePath, WindowsAppsDirectoryPath))
         {
             return true;
         }
