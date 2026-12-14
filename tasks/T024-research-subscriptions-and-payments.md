@@ -2,7 +2,7 @@
 id: T024
 title: Research cross-platform subscription payments
 milestone: M11
-status: ready
+status: cancelled
 depends_on: []
 area: ["docs/architecture/decisions/**", "docs/spec/monetization.md", "docs/spec/sync.md", "tasks/**", "ROADMAP.md"]
 ---
@@ -69,3 +69,5 @@ No owner answer blocks technical research. Store/Stripe compatibility and accoun
 Not started. No implementation or checks have been completed for this task.
 
 2026-11-18 planning clarification by T061: scope checked against L3 and monetization.md; no provider research, legal validation or payment implementation was performed by this clarification.
+
+2026-12-11 cancelled by owner decision [M1](../docs/spec/decisions.md#m1-completely-free-product-data-monetization-planning-deferred): subscriptions and paid tiers are removed (FocusManager will be completely free to use). Future data-monetization planning (StayFree-like model with possible extensions) is deferred to a separate owner session. ID and historical record retained.

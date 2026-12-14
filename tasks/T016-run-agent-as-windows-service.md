@@ -41,9 +41,9 @@ Planning change (T027, 2026-11-18, proposal pending ADR-0009 acceptance): the fo
 ## Scope
 
 In scope:
-1. After T017 provides the Tauri tray and the owner has answered ADR-0009 Q4 (what tray Exit does in the service model), remove WinForms (`UseWindowsForms`), `TrayHost`, `TrayNotifier` and the tray coupling in `AgentHostedService` from the agent, and remove what T052 added only to keep the tray out of session 0 when nothing else uses it: the tray interface, `NullAgentTray`, the host-mode seam and the console-only registration method in `src/Windows/FocusManager.Agent/Hosting/` (ADR-0009 D10 item 6; the interface is in `Tray/`, which is already in this task's area). Keep the host-mode decision if the service still needs it.
-2. Update the WIN-007 and WIN-010 text and status in `docs/spec/platforms/windows.md` as the owner's answers require.
-3. Run the end-to-end acceptance pass over the finished chain on a Windows virtual machine, repeating the manual checks that matter to the original acceptance criteria (ADR-0009 M1–M14), and re-run M15 (no window, no tray icon and no `System.Windows.Forms` module in the service process) and M16 (console mode, if console mode still exists) on the final build.
+1. After T017 provides the Tauri tray (applying confirmed owner decision `K1 Q4`: closing/hiding the UI leaves enforcement running; ending a session follows its protection-level check; stopping the service is a separate lifecycle action), remove WinForms (`UseWindowsForms`), `TrayHost`, `TrayNotifier` and the tray coupling in `AgentHostedService` from the agent, and remove what T052 added only to keep the tray out of session 0 when nothing else uses it: the tray interface, `NullAgentTray`, the host-mode seam and the console-only registration method in `src/Windows/FocusManager.Agent/Hosting/` (ADR-0009 D10 item 6; the interface is in `Tray/`, which is already in this task's area). Keep the host-mode decision if the service still needs it.
+2. Update the WIN-007 and WIN-010 text and status in `docs/spec/platforms/windows.md` as verified implementation allows.
+3. Run the end-to-end acceptance pass over the finished chain on a Windows virtual machine, repeating the manual checks that matter to the original acceptance criteria (ADR-0009 M1–M14, M17–M19), and re-run M15 (no window, no tray icon and no `System.Windows.Forms` module in the service process) on the final build. M16 is an S5/T052 console-tray check superseded once this task removes the agent tray.
 
 Out of scope: preventing service termination at strict protection levels (M7, T034); installer and Store packaging (T041); anything the child tasks own.
 
@@ -52,7 +52,7 @@ Out of scope: preventing service termination at strict protection levels (M7, T0
 1. T047–T052 are accepted (`done`) and ADR-0009 is accepted, with acceptance recorded.
 2. The agent runs as a service and survives user logoff and reboot (M6, M7, M9 re-run on the final build).
 3. Manual Windows checks confirm unchanged application/folder blocking (M2, M3).
-4. The agent has no tray icon and no WinForms reference; Tauri owns the tray (M11, M13), and the tray interface, `NullAgentTray` and the host-mode seam are removed or kept with a recorded reason. M15 is re-run on the final build; M16 is re-run, or recorded as no longer applicable if console mode was removed.
+4. The agent has no tray icon and no WinForms reference; Tauri owns the tray (M11, M13), and the tray interface, `NullAgentTray` and the host-mode seam are removed or kept with a recorded reason. M15 is re-run on the final build (M16 is an S5/T052 console-tray check superseded once this task removes the agent tray).
 5. The end-to-end check that the T017 UI obtains `GetAgentInfo` and typed errors from the real service, which T017 could only verify against a fake, passes and is recorded.
 
 ## Checks
@@ -62,11 +62,11 @@ Out of scope: preventing service termination at strict protection levels (M7, T0
 - Use the service scripts created by T052 (they do not exist until T052 is done); log off and reboot; check service survival, interactive-user IPC, Explorer interaction, and application/folder blocking.
 - Verify that only the Tauri UI owns the tray icon (M13) and that no tray icon or `explorer.exe` runs in session 0 (M11).
 - Inspect the agent project for `UseWindowsForms`, the removed tray classes, the tray interface and `NullAgentTray`.
-- Re-run M15 and M16 (ADR-0009) on the final build, in an isolated session or VM.
+- Re-run M15 (ADR-0009) on the final build, in an isolated session or VM (M16 is superseded once the agent tray is removed).
 
 ## Open Questions
 
-Needs from the owner: ADR-0009 Q4 (tray Exit semantics, WIN-007). The other owner questions are carried by the child tasks (Q1 and Q16 in T052; Q2, Q3, Q8 in T051; Q5 and Q12 in T048).
+Owner product decisions `K1 Q1–Q16` (including `Q4` tray Exit semantics) were confirmed on 2026-11-18 and reconciled into proposed ADR-0009 by [T058](T058-reconcile-service-design-with-owner-decisions.md). Implementation remains gated by explicit owner acceptance of ADR-0009 (`T027`) and resolution of the remaining design gates (`Q17`, `Q18`, `G-ISO-1`, `G-STOP-1`) carried by the child tasks.
 
 ## Result
 

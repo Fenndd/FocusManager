@@ -21,14 +21,14 @@ Move Explorer-window monitoring and navigation into a per-session helper process
 
 In scope:
 1. New project `src/Windows/FocusManager.SessionHelper` (`asInvoker`, no visible window), referencing `FocusManager.Platform.Windows` and `FocusManager.Contracts`; add it to `FocusManager.sln` and `FocusManager.Windows.slnf` in the Windows folder.
-2. Versioned helper protocol (C# only): `FolderOpened(path, windowToken)` from the helper; read current folder, go back, close, navigate and open commands to it; opaque window tokens. Placement in `FocusManager.Contracts` unless the owner asks for schema-first.
+2. Versioned helper protocol (C# only): `FolderOpened(path, windowToken)` from the helper; read current folder, go back, close, navigate and open commands to it; opaque window tokens; keep the protocol extensible for `ShowBlockedNotification` (delivered by [T068](T068-implement-windows-closed-ui-blocking-notifications.md) under `K1 Q6`). Placement in `FocusManager.Contracts` unless the owner asks for schema-first.
 3. A session-routed `IExplorerNavigator` in the agent; `FolderEnforcer` keeps its rules, repeat suppression and logging unchanged. `ExplorerInterop` is created only in the helper.
 4. Per-session pipe `\\.\pipe\FocusManager.Agent.Helper.<sessionId>` created by the agent: DACL for LocalSystem and the session's logon SID only, remote clients rejected, first-instance flag set, one connection per session, a per-launch generation value, and the client process ID checked against the launched process. The helper exits when its pipe closes.
 5. Console-mode launch: the agent starts the helper for the current session; `CreateProcessAsUser` and supervision are added by T052.
 6. Add `FocusManager.SessionHelper` to `docs/architecture/README.md` (only after ADR-0009 is accepted) and note that Windows folder blocking needs the helper.
 7. Measure the extra round-trip cost of the thin-helper design (assumption A18) with the folder tests.
 
-Out of scope: launching the helper as another user, relaunch with backoff and session-change handling (T052), IPC authorization for the UI (T051), notifications from the helper (ADR-0009 Q6), protecting the helper from termination (ADR-0009 Q10, T034).
+Out of scope: launching the helper as another user, relaunch with backoff and session-change handling (T052), IPC authorization for the UI (T051), implementing closed-UI notifications from the helper ([T068](T068-implement-windows-closed-ui-blocking-notifications.md), `K1 Q6`), protecting the helper from termination (T034; under `K1 Q10` helper termination is a degraded technical state with no punitive reaction).
 
 ## Acceptance Criteria
 
@@ -46,7 +46,7 @@ Out of scope: launching the helper as another user, relaunch with backoff and se
 
 ## Open Questions
 
-ADR-0009 must be accepted (T027). Q6 (notifications without the UI) and Q10 (helper termination) are owner questions that this task does not need answered; it must not decide them.
+ADR-0009 must be accepted (T027). Owner decisions `K1 Q6` (closed-UI notifications assigned to [T068](T068-implement-windows-closed-ui-blocking-notifications.md)) and `K1 Q10` (helper termination is a degraded technical state; no punitive reaction) are confirmed and reconciled by [T058](T058-reconcile-service-design-with-owner-decisions.md).
 
 ## Result
 

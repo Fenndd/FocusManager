@@ -92,3 +92,5 @@ Checks (Windows host, final state after the constructor removal):
 - Linux run of `dotnet test FocusManager.Shared.slnf` (criterion 1): not verified, no Linux host available. Unix-style cases use literal `/` paths and a pure-string implementation, which suggests host independence but does not prove it.
 
 2026-11-19 pointer: the Windows compatibility remediation for the review's P1/P2 findings is recorded in [T054](T054-fix-windows-path-compatibility-after-review.md) (awaiting review and acceptance). This result is not rewritten; T001 remains pending owner acceptance and AC1 stays deferred under the Linux hold.
+
+2026-12-11 pointer: the subsequent F1 extra-leading-separator UNC compatibility finding from the 2026-11-19 rereview is closed and verified in [T063](T063-resolve-uncommitted-rereview-findings.md) (`review`). T001 remains in `review` awaiting owner acceptance, with AC1 deferred under the J1 Linux hold.

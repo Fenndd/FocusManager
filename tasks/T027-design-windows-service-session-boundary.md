@@ -35,7 +35,7 @@ Out of scope: service implementation, choosing new protection behavior, installi
 
 ## Open Questions
 
-Owner decisions are needed before the ADR can be accepted and before the dependent tasks start. They are ADR-0009 Q1–Q18 (Q17–Q18 were added by T056; see decisions K1 for the answers the owner has already given; [open questions](../docs/architecture/decisions/0009-windows-service-and-user-session-boundary.md#open-questions-for-the-owner)); the ones that gate a specific task are listed in that task's own Open Questions. The ones that affect an existing requirement also appear as `> ❓ Question:` lines next to WIN-002, WIN-003, WIN-005, WIN-006, WIN-007, WIN-009, WIN-010, SM-002/SM-003, SM-007, NTF-001, GEN-006 and PROT-001/PROT-008. Questions with no requirement to attach to (Q7 UI autostart, Q13 uninstall data) are referenced under WIN-007 and WIN-010.
+Owner product decisions `K1 Q1–Q16` and `L1–L6` were confirmed on 2026-11-18 and reconciled into proposed ADR-0009 by [T058](T058-reconcile-service-design-with-owner-decisions.md). Remaining open items before ADR-0009 can be accepted and before dependent tasks start: `Q17`, `Q18` (from T056), design gates `G-ISO-1` (same-user multi-session browser policy under `K1 Q15`) and `G-STOP-1` (independent crash-cleanup watchdog and machine-wide stop under `K1 Q4`/`Q16`), and residual `SM-003` vs `K1 Q5` confirmation (see [remaining unresolved design gates](../docs/architecture/decisions/0009-windows-service-and-user-session-boundary.md#remaining-unresolved-design-gates-for-owner)).
 
 ## Result
 
@@ -43,10 +43,7 @@ Status: review. A proposed ADR and the resulting planning are drafted; nothing i
 The independent [review](../docs/reviews/2026-11-18-uncommitted.md) assigns technical pre-acceptance
 clarifications to [T056](T056-clarify-proposed-service-design-after-review.md), which records its result
 in its own [Result](T056-clarify-proposed-service-design-after-review.md#result): the safe creation and opening of
-the data tree (D6, checks V13) and the console/service tray boundary (D10, checks V14, V15, M15, M16). The owner's
-answers of 2026-11-18 ([decisions K1](../docs/spec/decisions.md)) are product decisions, not acceptance of this
-ADR, and [T058](T058-reconcile-service-design-with-owner-decisions.md) reconciles the proposal with them. ADR
-acceptance is not recorded, and clarifying the proposal does not authorize T047–T052 implementation.
+the data tree (D6, checks V13) and the console/service tray boundary (D10, checks V14, V15, M15, M16). The owner's answers of 2026-11-18 ([decisions K1 and L1–L6](../docs/spec/decisions.md)) are product decisions, not acceptance of this ADR; [T058](T058-reconcile-service-design-with-owner-decisions.md) reconciled ADR-0009 (adding the K1/L reconciliation map, D7.1, D8.1, D8.2, checks V16–V17 and M17–M19, assumptions A31–A34, and design gates `G-ISO-1`/`G-STOP-1`) and the linked tasks with them while keeping ADR-0009 `Proposed`. ADR acceptance is still not recorded, and clarifying or reconciling the proposal does not authorize T047–T052 implementation.
 
 What exists (documentation only):
 - [ADR-0009](../docs/architecture/decisions/0009-windows-service-and-user-session-boundary.md), status Proposed. It records hazards H1–H13 traced in source, decisions D1–D10, alternatives, consequences, owner questions Q1–Q18 (Q17–Q18 were added by T056), assumptions A1–A30 and verification checks V1–V15 and M1–M16. If accepted it amends ADR-0007 (access limited to the current user).

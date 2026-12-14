@@ -2,7 +2,7 @@
 id: T060
 title: Estimate cloud costs before enabling paid services
 milestone: M10
-status: ready
+status: review
 depends_on: []
 area: ["tasks/T060-estimate-cloud-costs-before-enabling-paid-services.md", "docs/research/cloud-costs.md"]
 ---
@@ -90,7 +90,33 @@ invitation to select prices or entitlement behavior. This task grants research p
 
 ## Result
 
-Not started. Created by T057 on 2026-11-18 as a `ready`, research-only follow-up to K3. No cloud cost
-estimate, pricing validation, calculation, deployment or billing change has been performed by this task.
+Completed research report in [docs/research/cloud-costs.md](../docs/research/cloud-costs.md) on 2026-12-11. No cloud project, billing account, Blaze upgrade, deployment, credential, or commercial product decision was created or changed.
 
-2026-11-18 T061 clarification: cost-research scope reconciled with L2. The previous undecided-budget question is resolved as a EUR 5/month accepted ceiling, not a technical hard cap or billing action. No pricing research, scenario calculation or cloud configuration was performed by this update; T060 remains `ready`.
+### Summary of Findings
+
+- **Minimal alternatives compared:**
+  - **Option A (Auth + Firestore only):** Spark-eligible (EUR 0/month while within free quotas), covers optional Google/email sign-in and free profile/settings/statistics sync, but **cannot** host trusted server-side webhook receivers or store-receipt verification for cross-platform subscriptions (PAY-005, L3 Google Play + Stripe).
+  - **Option B (Auth + Firestore + minimal Cloud Functions 2nd gen):** Adds trusted entitlement validation for Stripe and Google Play, **requires Blaze** (linked Google Cloud Billing account) even at zero traffic, and requires an Artifact Registry cleanup policy to keep container image storage within the 0.5 GiB-month free tier.
+- **Reproducible scenario estimates (verified via Python script; `1 EUR = 1.0855 USD`, ECB 2026-12-10, pre-VAT/FX spread):**
+  - **S1 Solo/Beta (100 MAU / 40 DAU):** EUR 0.00/month (Single- and Multi-Region, Option A & B).
+  - **S2 Small Launch (1,000 MAU / 400 DAU):** EUR 0.00/month (Single- and Multi-Region, Option A & B).
+  - **S3 Growing Steady (5,000 MAU / 2,000 DAU, lightweight sync):** EUR 0.09/month Single-Region, EUR 0.11/month Multi-Region (storage over 1 GiB; right at Spark daily 50k read / 20k write edge).
+  - **S4 Over-Quota Scale (20,000 MAU / 8,000 DAU, lightweight sync):** EUR 6.31/month Single-Region, EUR 9.96/month Multi-Region (**exceeds EUR 5/month**; break-even under S4 assumptions is ~17,000 MAU Single-Region / ~12,500 MAU Multi-Region).
+  - **S5 Chatty Sync / Reconnect Stress (5,000 MAU / 3,000 DAU, unbatched + 2 GiB Artifact Registry):** EUR 11.11/month Single-Region, EUR 16.21/month Multi-Region (**exceeds EUR 5/month**, dominated by Firestore egress).
+- **Cost-control gap & offline behavior:** Alerts-only budgets do not cap spend; native Google Cloud Spend Cap Budgets cover Cloud Run / Cloud Run functions but **do not cover Cloud Firestore** (and are non-instantaneous due to telemetry lag); Firestore on Blaze has no built-in custom daily operation cap to enforce an exact EUR ceiling. Local blocking, profile editing, local schedules/timers, and local data/history continue offline regardless of cloud quota exhaustion (L2, SYNC-001; independent per-device sessions, no SYNC-004).
+- **Approval gate:** Explicit owner approval is required before any Firebase project creation, billing linkage, Blaze upgrade, or external configuration. Projected or actual spend above EUR 5/month requires a new owner decision.
+
+### Checks Performed
+
+- **Primary vendor pricing, quota, and billing-control verification (2026-12-11):** Verified via web search against official Firebase and Google Cloud documentation (`firebase.google.com/pricing`, `firebase-pricing-plans`, `support/faq`, `cloud.google.com/firestore/pricing`, `firestore/quotas`, `functions/pricing`, `run/pricing`, `billing/docs/how-to/budgets`, `spend-cap-budgets`, and ECB EUR/USD reference rate) — **verified**.
+- **Scenario arithmetic recalculation (within-quota, over-quota, and EUR 5 break-even):** Executed Python verification script across S1–S5 for both Single-Region and Multi-Region tiers (no repository calculation script exists yet) — **verified**.
+- **Specification & decision alignment:** Cross-checked against K3, L2, L3, `docs/spec/sync.md`, `docs/spec/monetization.md`, ADR-0006, and T037 (Google/email sign-in, independent local sessions, offline local functions, T021/T037/T024 dependencies, J1 Linux hold) — **verified**.
+- **Local links and diff hygiene:** Checked all relative Markdown links in `docs/research/cloud-costs.md` and `tasks/T060-estimate-cloud-costs-before-enabling-paid-services.md` and ran `git diff --check` — **verified**.
+- **Live cloud / billing / regional SKU console check:** Not performed (out of scope; no external resource or billing change authorized) — **not verified**.
+
+### Limitations & Historical Note
+
+- Exact per-region Firestore SKU pricing (e.g., `europe-west3` vs `europe-west1`) and EU/Slovak VAT treatment must be confirmed in the live Google Cloud Console before enabling Blaze. Traffic assumptions depend on unresolved T021/T037/T024/L3 design choices.
+- Historical record: Created by T057 on 2026-11-18 as a `ready`, research-only follow-up to K3; scope reconciled with L2 by T061 on 2026-11-18.
+- Independent read-only review (2026-12-11): verdict **Accept** (all S1–S5 and break-even figures independently recomputed in Python).
+- Subsequent owner decision [M1](../docs/spec/decisions.md#m1-completely-free-product-data-monetization-planning-deferred) (2026-12-11): subscriptions are cancelled (`T024`/`T040` cancelled), so Option B's subscription-webhook driver is superseded; Option A (Spark-eligible Auth + Firestore sync) remains the relevant baseline until the separate data-monetization planning session defines any future backend workloads.

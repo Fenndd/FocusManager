@@ -27,7 +27,7 @@ In scope:
 3. `errorCode` values (`InvalidRequest`, `UnknownCommand`, `UnsupportedProtocolVersion`, `Unauthorized`, `Unavailable`, `Internal`) and the rule that the `error` text carries no exception text.
 4. Reserved event framing fields (`kind` response or event, `requestId`) as schema only.
 5. Transport limits documented in `contracts/README.md` (maximum message size, deadlines, connection model).
-6. Enforcement-status fields (whether the caller's session is enforced; per-category state) only with the vocabulary the owner chooses in ADR-0009 Q16. Until Q16 is answered, this item is not started and is recorded as a follow-up.
+6. Enforcement-status fields (whether the caller's session is enforced: `sessionEnforced`; truthful per-category state for `applications`, `folders`, and `sites`: `active`, `inactive`, `unavailable`, `helperUnavailable`) per confirmed owner decision `K1 Q9`/`Q16(a)` (internal codes need not become user-facing labels).
 7. Regenerated C# and TypeScript types and extended schema tests.
 
 Out of scope: server-side behavior (answering `GetAgentInfo`, authorization, sanitizing real errors, enforcing limits) belongs to T051. Subscription and event delivery belong to T014. The helper protocol belongs to T049. The generation mechanism itself belongs to T005. No message that T005 describes changes incompatibly.
@@ -38,7 +38,7 @@ Out of scope: server-side behavior (answering `GetAgentInfo`, authorization, san
 2. Regenerating C# and TypeScript types with the T005 command produces no diff against the committed files.
 3. Schema tests pass for: a document with unknown fields; a request without a version (the WinUI client); an error response for each `errorCode`; a document with an unsupported major version, which the validation helper rejects.
 4. Existing T005 test documents still validate unchanged.
-5. If Q16 is answered, the status fields validate with the chosen vocabulary; otherwise the Result records that item 6 was not done.
+5. The enforcement-status fields (`sessionEnforced` and per-category `active` / `inactive` / `unavailable` / `helperUnavailable`) validate against the schema per `K1 Q9`/`Q16(a)`.
 
 ## Checks
 
@@ -48,7 +48,7 @@ Out of scope: server-side behavior (answering `GetAgentInfo`, authorization, san
 
 ## Open Questions
 
-ADR-0009 must be accepted first (T027). ADR-0009 Q9 and Q16 (which states the UI may show and the status vocabulary) gate item 6. Everything else follows the proposal.
+ADR-0009 must be accepted first (T027). Owner decisions `K1 Q9` and `Q16(a)` answered the status/error vocabulary requirements and are reconciled into ADR-0009 D9 by [T058](T058-reconcile-service-design-with-owner-decisions.md); item 6 is no longer blocked by Q16 once ADR-0009 is accepted.
 
 ## Result
 

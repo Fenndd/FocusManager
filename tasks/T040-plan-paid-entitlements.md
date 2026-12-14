@@ -2,7 +2,7 @@
 id: T040
 title: Plan trials billing and shared entitlements
 milestone: M11
-status: planned
+status: cancelled
 depends_on: ["T024", "T037"]
 area: ["tasks/**", "ROADMAP.md", "docs/spec/**", "docs/architecture/**"]
 ---
@@ -60,3 +60,5 @@ Held under L3: exact prices, free/paid features and limits, trial eligibility an
 Not started. Created by T026 to make missing work or a split explicit. No implementation or checks have been completed.
 
 2026-11-18 T061 clarification: task/specification consistency inspected; no planning deliverable, payment research, implementation or external change was completed for T040.
+
+2026-12-11 cancelled by owner decision [M1](../docs/spec/decisions.md#m1-completely-free-product-data-monetization-planning-deferred): subscriptions and paid entitlements are removed (FocusManager will be completely free to use). Future data-monetization planning is deferred to a separate owner session. ID and historical record retained.

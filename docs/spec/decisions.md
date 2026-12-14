@@ -654,3 +654,18 @@ APP-005/AND-003 rather than silently allowing every system package/directory. Ex
 (FLD-004/I2) is retained and shown as a non-app default. No broad Windows/WindowsApps-directory exemption
 is approved merely to implement these ordinary defaults. Current enforcement still needs reconciliation
 and tests before a removable UI entry can be claimed to change real blocking.
+
+---
+
+## M. Owner monetization pivot — 2026-12-11
+
+### M1. Completely free product; data-monetization planning deferred
+
+Decision: **There will be no subscriptions; FocusManager will be completely free to use.** Monetization will instead be based on **data sales** (a model similar to StayFree, with possible extensions), including data collection, structuring, sales markets, legal/privacy compliance, and all related design. **This data-monetization work is explicitly deferred to a separate planning session** and is not designed or implemented now. Confirmed by the owner in chat on 2026-12-11.
+
+Supersession and boundaries:
+- Supersedes the historical subscription/trial/payment-channel model in G1, G2, G4, G5, G6, D3, and L3 (`PAY-001`, `PAY-002`, `PAY-003`, `PAY-005`, `PAY-006`). **No advertising** (`G3` / `PAY-004`) remains unchanged unless explicitly revisited later.
+- Subscription research and entitlement-planning tasks (`T024`, `T040`) are **cancelled** (IDs and historical records retained per `TASK_FORMAT.md`).
+- No data-collection, aggregation, profiling, or data-sale mechanisms are authorized or designed by recording this decision; all such work waits for the dedicated owner planning session.
+- Existing offline local blocking (`GEN-005`, `L2`) and the `L4`/`TEL-001–TEL-004` technical-telemetry/consent rules remain in effect until the separate data-monetization session updates them.
+- In [T060](../../tasks/T060-estimate-cloud-costs-before-enabling-paid-services.md), the subscription-webhook driver for Option B (Blaze + Cloud Functions) is superseded; cloud cost assumptions will be revisited if the future data-monetization architecture introduces new backend workloads.

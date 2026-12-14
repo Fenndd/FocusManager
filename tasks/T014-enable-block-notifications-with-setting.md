@@ -34,7 +34,7 @@ In scope:
 
 Out of scope: Linux and Android delivery tasks are created through T035; T020 provides host/IPC only.
 
-Planning note (T027, 2026-11-18, from proposed ADR-0009; not accepted): the reserved event framing (`kind`, `requestId`) comes from T047 (through T017, which depends on it), and this task delivers the subscription and the `Blocked` event on top of it. In the service model the UI shows the notification, so whether notifications appear when the UI is not running is ADR-0009 Q6.
+Planning note (T027, 2026-11-18; reconciled by T058 on 2026-12-11, from proposed ADR-0009; not accepted): the reserved event framing (`kind`, `requestId`) comes from T047 (through T017, which depends on it), and this task delivers the subscription, the `Blocked` event, the UI notification channel, and the persisted "Blocking notifications" setting. Under confirmed owner decision `K1 Q6`, enabled blocking notifications must still be delivered when the main Tauri UI window is closed; closed-UI user-session delivery (via `FocusManager.SessionHelper` without duplicate notifications when the UI is open) is assigned to [T068](T068-implement-windows-closed-ui-blocking-notifications.md).
 
 ## Acceptance Criteria
 
@@ -50,7 +50,7 @@ Planning note (T027, 2026-11-18, from proposed ADR-0009; not accepted): the rese
 
 ## Open Questions
 
-ADR-0009 Q6 (must blocking notifications appear when the Tauri UI is not running?) is an owner question that affects scope; this task does not decide it.
+None for product scope: `K1 Q6` is confirmed (enabled blocking notifications must appear even when the main UI is closed; closed-UI delivery is tracked in [T068](T068-implement-windows-closed-ui-blocking-notifications.md)). Implementation remains gated by ADR-0009 acceptance (`T027`), `T016`, and `T017`.
 
 ## Result
 

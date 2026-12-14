@@ -2,7 +2,7 @@
 id: T063
 title: Resolve the uncommitted rereview findings
 milestone: M1
-status: in_progress
+status: review
 depends_on: []
 area: ["src/Shared/FocusManager.Core/Rules/PathRules.cs", "src/Windows/FocusManager.Platform.Windows/WindowsHostPathRules.cs", "tests/Shared/FocusManager.Core.Tests/**", "tests/Windows/FocusManager.Platform.Windows.Tests/**", "test-vectors/windows-path-compat.json", "docs/spec/folders.md", "docs/reviews/2026-11-19-uncommitted.md", "docs/reviews/evidence/T063/**", "tasks/T001-make-core-path-rules-os-independent.md", "tasks/T054-fix-windows-path-compatibility-after-review.md", "tasks/T063-resolve-uncommitted-rereview-findings.md"]
 ---
@@ -55,3 +55,16 @@ None for the two bounded corrections. If a real product interpretation is needed
 ## Result
 
 2026-11-19: started in the owner-directed follow-up session to resolve the two existing review findings. This does not authorize the feature backlog or accept earlier submissions. T055's missing isolated environment and the Linux hold are unchanged.
+
+2026-12-11 closeout (orchestrator + tier-2 subagent `model: inherit` for F1 verification):
+- **F1 (empty UNC server slot):** Verified that the fix, discriminating regression tests, parity-generator update, and minimal shared Windows JSON vectors were committed in `a3862c6` (`src/Shared/FocusManager.Core/Rules/PathRules.cs:185-192`, `tests/Shared/FocusManager.Core.Tests/WindowsCompatibilityRegressionTests.cs:25-56`, `tests/Windows/FocusManager.Platform.Windows.Tests/WindowsHostPathRulesTests.cs:148-161,338-363`, `test-vectors/windows-path-compat.json:171-212`). Pure `PathRules.Windows` and production `RuleEvaluator(new WindowsHostPathRules())` both return `deny` for `\\\srv\share\x` vs `\\srv\share` and `\\srv\share\x` vs `\\\srv\share` while allowing `\\srv\share\x` vs `\\srv\share`. Shared/platform boundary preserved (`FocusManager.Core` targets `net8.0` with no OS APIs).
+- **F2 (operative handoff & report follow-up):** Reconciled `STATUS.md`, `ROADMAP.md`, `docs/reviews/2026-11-19-uncommitted.md`, `tasks/T001-make-core-path-rules-os-independent.md`, `tasks/T054-fix-windows-path-compatibility-after-review.md`, and this task record to accurately reflect current submitted/reviewed/blocked states while preserving dated review history.
+- **Checks run (Windows 11, .NET SDK 8.0.419, no Linux commands, live agent/UI/data/registry/pipe untouched):**
+  - `dotnet test tests\Shared\FocusManager.Core.Tests\FocusManager.Core.Tests.csproj --no-build --nologo --filter "FullyQualifiedName~ExtraLeadingUncSeparators"`: **verified** (20 passed, 0 failed).
+  - `dotnet test tests\Windows\FocusManager.Platform.Windows.Tests\FocusManager.Platform.Windows.Tests.csproj --no-build --nologo --filter "FullyQualifiedName~ExtraLeadingUncSeparators"`: **verified** (8 passed, 0 failed).
+  - `dotnet test tests\Shared\FocusManager.Core.Tests\FocusManager.Core.Tests.csproj --no-build --nologo --filter "FullyQualifiedName~WindowsPathCompatVectorTests"`: **verified** (17 passed, 0 failed).
+  - `dotnet test tests\Windows\FocusManager.Platform.Windows.Tests\FocusManager.Platform.Windows.Tests.csproj --no-build --nologo --filter "FullyQualifiedName~WindowsPathCompatVectorTests"`: **verified** (20 passed, 0 failed).
+  - `dotnet test FocusManager.Shared.slnf --nologo`: **verified** (Core 284 + SQLite 36 = 320 passed, 0 failed).
+  - `dotnet test FocusManager.Windows.slnf --nologo`: **verified** (Core 284 + SQLite 36 + Agent 29 + Platform.Windows 96 = 445 passed, 0 failed).
+  - Pre-fix red run on this checkout: **not verified** (fix was already committed in `a3862c6` and `docs/reviews/evidence/2026-11-19/evaluator-probes.log` is absent from the checkout; committed code was not artificially broken to fabricate a red run).
+- **Limitations & gates:** T001's Linux-host AC1 stays deferred/unverified under J1, T055 stays `blocked` on an isolated Windows environment, ADR-0009 stays `Proposed`, and owner acceptance remains separate. Status set to `review`.
