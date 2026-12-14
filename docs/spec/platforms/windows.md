@@ -52,7 +52,7 @@ T061 selects File Explorer, Clock and Calculator as removable ordinary defaults 
 directory exemptions are broader than this desired set; future enforcement tasks must reconcile them so
 removing an ordinary utility really removes its default permission. Do not claim that changing a settings
 list alone changes current enforcement, or terminate Explorer's desktop-shell role as a side effect.
-> ❓ Question (T058): what safe bounded retry/reporting behavior applies when process ownership is not yet known? Do not guess a different user's rules or claim enforcement complete.
+> ❓ Question (T058): what safe bounded retry/reporting behavior applies when process ownership is not yet known? Proposed in [ADR-0009 D5/D8.1](../../architecture/decisions/0009-windows-service-and-user-session-boundary.md#d81-active-rule-recovery-sweep-versus-initial-session-start-k1-q5-sm-002-sm-003): bounded retry with rate-limited logging, no speculative termination, and `unavailable` reported for application enforcement (Proposed; pending ADR-0009 acceptance and T048 verification).
 
 ### WIN-004 Application blocking method
 A forbidden process is terminated together with its child process tree, subject to verified scope and
@@ -67,7 +67,9 @@ Supported-browser restrictions must apply only in the associated Windows OS sess
 HKLM policies are not acceptable if they restrict other sessions; this supersedes the conflicting part of
 historical I5. The previous implementation approach uses each browser's managed policies, currently only
 Chrome via HKCU. Per-SID HKCU/HKEY_USERS targeting alone does not establish isolation between simultaneous
-sessions of one Windows account. T058 must validate the mechanism or present alternatives before implementation.
+sessions of one Windows account. [ADR-0009 D7.1](../../architecture/decisions/0009-windows-service-and-user-session-boundary.md#d71-windows-os-session-isolation-and-same-user-multi-session-browser-policy-gate-k1-q15-g-iso-1)
+documents this as explicit unresolved design gate `G-ISO-1` (Option A: per-SID hive + multi-session detection/disclosure vs Option C: per-session proxy/WFP) pending M19 verification and owner confirmation before implementation.
+For Opera GX (`141.0.6089.72`), [T011](../../../tasks/T011-research-opera-site-filtering.md) verified that `HKCU\Software\Policies\OperaSoftware\Opera` enforces `URLBlocklist`/`URLAllowlist` at browser startup without hot-reload (proposed [ADR-0011](../../architecture/decisions/0011-opera-site-filtering.md)); Opera remains blocked as unsupported (`SITE-006`) until [T086](../../../tasks/T086-implement-windows-opera-site-policy.md) implements and verifies Opera GX and Opera One enforcement.
 
 Restrictions are removed at session end, allowed service stop and service failure under WIN-010/SM-004;
 only policies owned by FocusManager may be restored/removed.
@@ -122,4 +124,4 @@ This requirement applies regardless of strict level; controlled-stop authorizati
 Recovery of an active session then reapplies its rules and checks running applications under SM-002.
 
 Platforms: Windows — planned
-> ❓ Question (T058): define and verify the independent cleanup mechanism, detection/cleanup latency, failure reporting, and ordering against service recovery. Stale cleanup must not remove newly recovered rules or another session's rules. No implementation proof or zero-delay guarantee exists yet.
+> ❓ Question (T058): define and verify the independent cleanup mechanism, detection/cleanup latency, failure reporting, and ordering against service recovery. Proposed in [ADR-0009 D8.2](../../architecture/decisions/0009-windows-service-and-user-session-boundary.md#d82-controlled-stop-ui-close-and-crashforced-termination-independent-cleanup-protocol-k1-q4-k1-q16) (separate lightweight watchdog + incarnation-tagged ledger and active-service lease, gate `G-STOP-1`, unverified assumptions A31/A32). Stale cleanup must not remove newly recovered rules or another session's rules. No implementation proof or zero-delay guarantee exists yet.

@@ -1,0 +1,58 @@
+---
+id: T110
+title: Implement Android installed-app picker and essential exceptions
+milestone: M3
+status: planned
+depends_on: ["T008", "T009"]
+area: ["tasks/T110-implement-android-installed-app-picker-and-exceptions.md", "src/Android/app/src/main/java/com/focusmanager/android/apps/**", "src/Android/app/src/main/java/com/focusmanager/android/data/**", "src/Android/app/src/main/java/com/focusmanager/android/ui/apps/**", "src/Android/app/src/main/res/values/strings.xml", "src/Android/app/src/main/res/values-ru/strings.xml", "src/Android/app/src/test/java/com/focusmanager/android/apps/**"]
+---
+
+# T110 — Implement Android installed-app picker and essential exceptions
+
+## Goal
+
+Build the Android installed-application picker, package-name Room storage, and `AND-003`/`APP-007` (`L6`) exception resolver that separates non-removable **Protected System Components** from removable **Default Exceptions** without requesting `QUERY_ALL_PACKAGES`.
+
+## Sources
+
+- [Android platform](../docs/spec/platforms/android.md) (`AND-002`, `AND-003`, `AND-006`)
+- [Applications](../docs/spec/apps.md) (`APP-002`, `APP-005`, `APP-006`, `APP-007`)
+- [Owner decisions](../docs/spec/decisions.md) (`K2` essential-exception boundaries and no blanket Settings/Play Store/installer exemption; `L6` Default Exceptions and Protected System Components)
+- [Product localization](../docs/spec/product.md) (`GEN-002` EN/RU string resources; `GEN-005` offline operation)
+- Proposed [ADR-0010](../docs/architecture/decisions/0010-android-app-blocking-mechanisms.md) (`<queries>` package visibility, no `QUERY_ALL_PACKAGES`), [T008](T008-research-android-enforcement-and-ui.md), [T009](T009-bootstrap-android-projects.md)
+
+## Scope
+
+In scope:
+1. Installed-application discovery service using the narrow `<queries>` manifest declarations from `T009`/`ADR-0010` (`ACTION_MAIN`/`CATEGORY_LAUNCHER`, `CATEGORY_HOME`, `ACTION_DIAL`, `android.view.InputMethod`, emergency dialer intents — no `QUERY_ALL_PACKAGES`), returning package names, localized display names, and launcher icons (`AND-002`, `APP-006`).
+2. Room entities, DAOs, and migration (extending `FocusManagerDatabase` from `T009`) to store application rule entries by exact package name (`APP-002`), active app-list mode (`allowlist` / `blocklist` for single-list M3 baseline), and enabled/removed state for ordinary default exceptions; reject nonexistent packages and duplicates (`APP-006`).
+3. `AND-003` / `APP-005` **Protected System Components** resolver returning non-removable technical exclusions: FocusManager itself, default `HOME` launcher, `com.android.systemui`, default dialer and platform/preloaded emergency dialer packages, and enabled IMEs (`InputMethodManager`).
+4. `APP-007` / `L6` **Default Exceptions** resolver for the four owner-delegated ordinary defaults — Contacts, default SMS Messages app, Clock (alarms/timers), and Calculator — resolving one installed package per function via `RoleManager` on API 29+ (`Q+`) with explicit `PackageManager`/`Intent` default-handler fallbacks on Android 8–9 (`API 26–28`), avoiding duplicate Contacts entries when integrated into Phone, and never assuming hardcoded Google/OEM package names or installing missing utilities.
+5. Jetpack Compose screens (`values/strings.xml` + `values-ru/strings.xml`, `GEN-002`): installed-application picker/list editor and the dedicated **Default Exceptions** / **«Исключения по умолчанию»** view with a distinct **Protected System Components** / **«Защищённые компоненты системы»** section (`L6`), displaying each resolved package ID, function/reason, and toggle/remove state for ordinary defaults only.
+
+Out of scope: multi-profile CRUD and `PRF-005` simultaneous profile composition (`T032`); runtime launch polling and `BlockingActivity` (`T111`); website rules (`T112`–`T114`); automatic exemption of Settings, Google Play Store, or package installers (`K2`). Note: edits to shared `FocusManagerDatabase.kt` and `strings.xml` must run sequentially with `T111`–`T115`.
+
+## Acceptance Criteria
+
+1. Installed-app discovery returns launchable applications with icons, display names, and exact package names on API 26, API 29, and API 36 without `QUERY_ALL_PACKAGES` in `AndroidManifest.xml`; adding a duplicate or nonexistent package is rejected (`APP-006`).
+2. **Protected System Components** resolves FocusManager, the active launcher, `com.android.systemui`, dialer/emergency dialer, and enabled IMEs, displays them separately under the exact `L6` English/Russian label, and prevents user removal.
+3. **Default Exceptions** resolves Contacts, default SMS, Clock, and Calculator (omitting absent utilities and avoiding duplicate Phone/Contacts rows) on both API 26–28 (without `RoleManager`) and API 29–36, allows removing/re-enabling ordinary entries, and persists overrides in Room across restarts.
+4. No Settings, Google Play Store, or package-installer package is automatically added to ordinary defaults or protected components (`K2`, `L6`).
+5. `.\gradlew.bat build testDebugUnitTest --no-daemon` passes from `src/Android/`, with unit tests covering package-list deduplication, Room migration from `T009`, API 26–28 vs API 29+ exception resolution, and EN/RU string parity (`GEN-002`).
+6. Physical-device (`K2`) verification of OEM emergency dialer, default SMS, Contacts, Clock, and Calculator package resolution is recorded, or marked `not verified` if no physical device is attached.
+
+## Checks
+
+- `Push-Location src/Android; .\gradlew.bat build testDebugUnitTest --no-daemon; Pop-Location` (existing command from `src/Android/README.md`; requires Android SDK and JDK 17/21).
+- Inspect `src/Android/app/src/main/AndroidManifest.xml` to confirm `QUERY_ALL_PACKAGES` is absent.
+- Emulator runs on API 26, API 29, and API 36 verifying installed-app picker, Default Exceptions vs Protected System Components display, ordinary-default removal persistence, and exact resolved package names. Instrumented/UI Gradle test commands do not exist yet; record exact `adb` and manual verification steps.
+- Physical-device check per `K2` on at least one OEM phone (Samsung/Xiaomi/etc.) to verify device-specific dialer, emergency dialer, Contacts, SMS, Clock, and Calculator resolution (cannot be claimed passed from emulator-only runs).
+
+## Open Questions
+
+1. **Owner gate (`ADR-0010`):** Proposed [ADR-0010](../docs/architecture/decisions/0010-android-app-blocking-mechanisms.md) must be accepted by the owner (including `K2` real-device evidence) before implementation moves to `done`.
+2. **Technical resolution (`AND-003`):** Resolve exact Android 8–9 (`API 26–28`) fallback intent/role mappings and OEM emergency-dialer package resolution tracked in [android.md](../docs/spec/platforms/android.md#and-003-system-applications) (`> ❓ Question:`) before implementation starts.
+
+## Result
+
+Not started. Created by T031 as a planned child; no implementation or checks have been completed.

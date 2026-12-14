@@ -1,8 +1,55 @@
 # Current Status
 
-Updated: 2026-11-19.
+Updated: 2026-12-12.
 
-## Current Review Remediation — 2026-11-19
+## Current Autonomous Orchestration State — 2026-12-12
+
+Owner decision [M1](docs/spec/decisions.md#m1-completely-free-product-data-monetization-planning-deferred) (2026-12-11) recorded: no subscriptions, completely free product; data-monetization (StayFree-like model with possible extensions) is deferred to a separate planning session. `T024` and `T040` are `cancelled`.
+
+No task is currently `in_progress` (paused after Wave 7 Batch B integration & verification, before Batch C, per coordinator reporting instruction; critical ADR acceptances `ADR-0009`–`ADR-0016`, `review` -> `done` transitions, `T013` conflict-policy decision, service implementation `T047–T052`/`T016`/`T018`, external publication/billing, commits/pushes, and `J1` Linux hold remain reserved for the owner).
+
+`[T055]` remains `blocked`.
+
+Completed into `review` on 2026-12-12 (Wave 7 Batch B; `.NET 10.0.201` Windows/Shared scope only, `ADR-0014`–`ADR-0016` remain `Proposed`):
+- [T007](tasks/T007-migrate-to-dotnet-10.md) (`review`): migrated Shared and Windows desktop solutions, projects, `global.json` (`10.0.103`, `latestFeature` resolving to `10.0.201`), NuGet packages (`Microsoft.Data.Sqlite` / `Extensions.*` / `System.Management` `10.0.16`, `Microsoft.WindowsAppSDK` `1.8.260921001`, test SDK `18.13.0` / xunit `2.9.3`), `scripts/windows/Start-FocusManager.ps1`, and `docs/architecture/README.md` from .NET 8 to .NET 10 LTS (strictly Windows/Shared only; zero Linux edits and zero Linux validation under `J1`; interactive `Start-FocusManager.cmd` remains unverified pending `T055`).
+- [T030](tasks/T030-research-android-advanced-capabilities.md) (`review`): completed primary-source Android `API 26–36+` & Google Play feasibility research (`docs/research/android-advanced-capabilities.md`) and proposed [ADR-0014](docs/architecture/decisions/0014-android-advanced-capabilities.md) covering `L4`-bounded `AccessibilityService` (`CNT-001`/`CNT-002`), `NotificationListenerService` + offline `L5` inbox (`CNT-003`), `UsageStatsManager.queryEvents()`/`elapsedRealtime()`/`BOOT_COUNT`/`NetworkCallback`/`GeofencingClient` triggers (`TRG-003`–`TRG-005`), and `K2`-`unsupported` `PROT-007`/`PROT-008` boundaries; updated `android.md`, `content.md`, `protection.md`, `triggers.md`, and `decisions/README.md` (`K2` emulator/device runtime validation deferred to `T069`/`T070`/`T093`/`T094`/`T103`).
+- [T116](tasks/T116-research-windows-keyword-and-section-filtering.md) (`review`): completed Windows `CNT-001`/`CNT-002` research (`docs/research/windows-content-filtering.md`) and proposed [ADR-0015](docs/architecture/decisions/0015-windows-content-filtering.md) (`HKCU` baseline + URL-only companion MV3/WebExtension with `webNavigation` SPA hooks, offline-cached rule updates per `L2`, and no visible-text scraping per `L4`); recorded host browser inventory (read-only) and gating questions in `docs/spec/content.md` (`T066`); live browser runtime remains unverified without policy/browser changes.
+- [T117](tasks/T117-research-windows-blocked-notification-suppression.md) (`review`): completed Windows `CNT-003`/`L5` notification research (`docs/research/windows-notification-suppression.md`) and proposed [ADR-0016](docs/architecture/decisions/0016-windows-notification-suppression.md) (`SessionHelper` user-session `UserNotificationListener`, MSIX/signed Sparse Package `19041+` requirement, honest reactive Action Center dismissal without global DND substitution, and local-only non-bypassing UI); recorded gating questions in `docs/spec/content.md` (`T067`); live WinRT runtime prototype remains unverified.
+- [T078](tasks/T078-define-os-browser-and-region-support-matrix.md) (`review`): created proposed [docs/release/support-matrix.md](docs/release/support-matrix.md) preserving all OS/browser/channel/region decisions for the owner with explicit `> ❓ Question:` blocks, `J1` Linux hold, `A4`/`K1 Q14`/`M1`/`T013` gates aligned.
+
+Completed into `review` on 2026-12-12 (Wave 7 Batch A; `T013` moved to `blocked` above):
+- [T109](tasks/T109-share-site-input-normalizer-in-core.md) (`review`): extracted `SiteInputNormalizer` into `FocusManager.Core.Rules`, wired `SitesWhitelistPage.xaml.cs` and `SharedRuleVectorsTests.cs` (`site-normalization.json` 25/25).
+- [T031](tasks/T031-plan-android-enforcement.md) (`review`): decomposed M3 Android app/site enforcement (`ADR-0010` + `ADR-0012`) into `T110–T115` (`planned`, gated on ADR acceptance, `K2` real-device checks, and `SM-003`/`AND-005`/`SITE-006` owner questions).
+- [T099](tasks/T099-research-windows-strict-circumvention-paths.md) (`review`): produced primary-source Windows strict-mode circumvention matrix in `docs/research/windows-strict-protection.md` and proposed [ADR-0013](docs/architecture/decisions/0013-windows-strict-circumvention-limits.md), updating `P8` in `docs/spec/protection.md` without altering host settings.
+
+Completed into `review` on 2026-12-12 (Wave 6 recovery & integration + M6/M7/M9 planning decompositions; `ADR-0009`–`ADR-0012` remain `Proposed`, `T055` remains `blocked`, `J1` Linux hold remains in force):
+- [T003](tasks/T003-extract-study-mode-orchestration-to-shared.md) (`review`): extracted desktop session orchestration into `FocusManager.Core.Session.SessionController` with OS-independent ports, non-static per-target isolation, folder snapshot path-equivalence check (`SM-003`), 10 `SessionControllerTests`, and 4 `WindowsSessionPortsTests`; verified `Shared` 481/481, `Windows` 636/636, and WinUI `MSBuild.exe` (Linux-host execution deferred under `J1`; interactive `Start-FocusManager.cmd` remains unverified pending `T055`).
+- [T022](tasks/T022-add-shared-test-vectors.md) (`review`): delivered 5 shared JSON rule vector suites (`site-matching.json` 32, `site-normalization.json` 25, `app-matching.json` 20, `folder-matching.json` 27, `empty-lists.json` 8; 112 new cases + 113 `SharedRuleVectorsTests`), updated `test-vectors/README.md` and `AGENTS.md`, and created follow-up [T109](tasks/T109-share-site-input-normalizer-in-core.md) (`planned`) to move the `SITE-003` normalizer into Core.
+- [T087](tasks/T087-align-empty-folder-evaluation-with-prf-004.md) (`review`): aligned `RuleEvaluator.EvaluateFolderOpen` with `PRF-004`/`E7` (empty `AllowedFolders` imposes no restriction), updated `empty-lists.json` and `FolderEnforcerTests`, and recorded the Windows `FLD-004` `C:\` owner question in `docs/spec/profiles.md`.
+- [T044](tasks/T044-research-android-site-filtering.md) (`review`): recovered and verified API 36 emulator prototype evidence (`com.android.chrome` `133.0.6943.137` `url_bar` Accessibility including Incognito and trailing-dot normalization, plus DNS-only `VpnService` returning `NXDOMAIN` on `tun0` IPv4+IPv6, DoH/IP-literal bypasses, and `onRevoke()` single-VPN-slot preemption), cleaned up temporary AVD `fm_t044_api36` (`MedicalTests_API36` intact), updated `docs/spec/platforms/android.md` and `docs/spec/sites.md`, and drafted proposed [ADR-0012](docs/architecture/decisions/0012-android-website-filtering.md) (Samsung Internet/Opera/Firefox, physical devices, and Play review outcomes remain unverified).
+- [T033](tasks/T033-plan-triggers-and-timers.md) (`review`): decomposed M6 launch methods & resilient timers into `T088–T095` (`planned`, gated on `TRG-Q1–TRG-Q14` in `triggers.md`).
+- [T034](tasks/T034-plan-protection-levels.md) (`review`): decomposed M7 protection levels & emergency exit into `T096–T103` (`planned`, gated on `P1–P9` in `protection.md`).
+- [T036](tasks/T036-plan-statistics-and-progress.md) (`review`): decomposed M9 local statistics & progress into `T104–T108` (`planned`, gated on `S1–S10` in `stats.md`).
+
+Completed into `review` on 2026-12-11 (Wave 5 — owner-authorized safe scoped continuation; ADR-0009/0010/0011 remain `Proposed`, T055 remains `blocked`, J1 Linux hold remains in force):
+- [T012](tasks/T012-align-core-rules-with-spec.md) (`review`): aligned `RuleEvaluator` with `I1` (full-path-only `APP-002`, removed `.exe` fallback), `E7` (empty app/site list = no restriction `APP-004`/`PRF-004`/`SITE-004`), and `I3` (`example.com` matches domain + subdomains `SITE-002`); added 17 shared vectors in `test-vectors/core-rules-spec.json` + `CoreRulesSpecVectorTests`; updated `apps.md`, `profiles.md`, `sites.md`; verified `Shared` 354/354 and `Windows` 505/505.
+- [T021](tasks/T021-define-profile-data-model.md) (`review`): defined Draft 2020-12 `contracts/profile-data-model.schema.json` (38 `$defs`, separating synced user documents from device-local active sessions per `L2`/`SYNC-004` removal, no subscriptions per `M1`), 8 valid + 8 invalid examples, `contracts/validate-profile-model.mjs` (verified exit 0, 17/17 `profile-composition.json` checked), and `docs/architecture/profile-data-model-and-sync.md`.
+- [T058](tasks/T058-reconcile-service-design-with-owner-decisions.md) (`review`): reconciled still-`Proposed` `ADR-0009` and 13 linked spec/task files (`T014`, `T016`, `T027`, `T047–T052`) with confirmed `K1`/`L1–L6` owner decisions while preserving all `T056` clarifications and explicitly listing unresolved design gates (`Q17`, `Q18`, `G-ISO-1`, `G-STOP-1`, `SM-003` vs `K1 Q5`) for owner review.
+- [T009](tasks/T009-bootstrap-android-projects.md) (`review`): bootstrapped isolated `src/Android/` (Gradle 8.12, AGP 8.9.1, Kotlin 2.1.0, Jetpack Compose BOM `2025.02.00`, Room `2.7.1`, `minSdk 26`, `targetSdk 36`, `<queries>` without `QUERY_ALL_PACKAGES`, `values`/`values-ru` localization, `specialUse` FGS scaffold); verified `.\gradlew.bat build testDebugUnitTest --no-daemon` (3/3 unit tests, 0 lint errors) and Android 16 (API 36) emulator persistence across `am force-stop` and FGS survival after closing UI; updated `AGENTS.md` and `docs/architecture/README.md`.
+
+Completed into `review` on 2026-12-11 (earlier waves; awaiting owner acceptance):
+- [T011](tasks/T011-research-opera-site-filtering.md) (`review`): verified on Windows Opera GX `141.0.6089.72` (Chromium `158.0.8127.37`) that native Chromium policies (`URLBlocklist` / `URLAllowlist`, including allowlist mode, path allowlists, and private/incognito windows) work via `HKCU\Software\Policies\OperaSoftware\Opera` (no space in `OperaSoftware`, loaded at startup without hot-reload, while `opera://policy` is disabled). Produced proposed [ADR-0011](docs/architecture/decisions/0011-opera-site-filtering.md), created Windows implementation task [T086](tasks/T086-implement-windows-opera-site-policy.md) (`planned`), and updated `docs/spec/sites.md` and `docs/spec/platforms/windows.md` (Opera One check belongs to `T086`; Linux deferred under `J1`).
+- [T008](tasks/T008-research-android-enforcement-and-ui.md) (`review`): installed missing Android SDK components (`cmdline-tools`, `platform-tools` `37.0.3`, `emulator` `37.3.10`, `build-tools/36.0.0`, `platforms/android-36`, API 26/29/36 images) and executed Matrices 1–4 on API 26, 29, and 36 headless emulators using an out-of-repo throwaway APK (`minSdk 26`, `targetSdk 36`, no `QUERY_ALL_PACKAGES`). Verified `UsageStatsManager` polling (250 ms), `SYSTEM_ALERT_WINDOW` BAL requirement on API 29+ for FGS, `BlockingActivity` over `TYPE_APPLICATION_OVERLAY` (hidden over Settings on API 36), `<queries>` essential-app resolution, cold `BOOT_COMPLETED` `specialUse` FGS start on API 36, optional `AccessibilityService` BAL without overlay, and `am force-stop` termination. Produced proposed [ADR-0010](docs/architecture/decisions/0010-android-app-blocking-mechanisms.md), updated `docs/spec/platforms/android.md`, and aligned `T009`/`T030`/`T031`/`T044` (physical device / OEM testing deferred per owner instruction; `K2` real-device gate remains noted for final acceptance).
+- [T035](tasks/T035-plan-content-controls.md) (`review`): decomposed M8 content/notification controls into `T066–T071, T116–T117` (`planned`), updated `docs/spec/content.md`, `docs/spec/notifications.md`, `ROADMAP.md`, and `REQUIREMENT_COVERAGE.md`.
+- [T039](tasks/T039-plan-privacy-and-telemetry.md) (`review`): decomposed M10 privacy/consent/technical telemetry into `T072–T077` (`planned`), updated `docs/spec/telemetry.md` (with `M1` deferral boundary), `ROADMAP.md`, and `REQUIREMENT_COVERAGE.md`.
+- [T041](tasks/T041-plan-release-and-platform-parity.md) (`review`): decomposed M12 free-release packaging/distribution/parity into `T078–T085` (`planned`, Linux `T081` on `J1` hold), updated `ROADMAP.md` and `REQUIREMENT_COVERAGE.md`.
+- [T063](tasks/T063-resolve-uncommitted-rereview-findings.md) (`review`): F1 (empty UNC server slot preservation in `PathRules.cs`, tests, >50,000 UNC slot parity checks, and shared Windows vectors committed in `a3862c6`) verified passing on Windows; F2 (reconciled `STATUS.md`, `ROADMAP.md`, `docs/reviews/2026-11-19-uncommitted.md`, `T001`, `T054`, `T063`) completed.
+- [T056](tasks/T056-clarify-proposed-service-design-after-review.md) (`review`): independent read-only re-review identified 6 bounded inconsistencies (`M16` re-run contradicting `T016` tray removal, missing `DT3b` table row, `Program.cs` line numbers, `T056` area/Result drift, `T050` `DT1b`/`DT9` wording, `T051` first-instance failure AC/Checks); all 6 were fixed and documentation-checked. ADR-0009 stays `Proposed` and `Q1–Q16` untouched.
+- [T005](tasks/T005-define-contracts-schema.md) (`review`): created canonical Draft 2020-12 JSON Schema (`contracts/ui-agent-ipc.schema.json`), zero-dependency Node generator (`contracts/generate.mjs` + `--check`), generated C# (`src/Windows/FocusManager.Contracts/Messages.g.cs`) and TypeScript (`contracts/generated/ts/ipc.ts`), consolidated `IpcProtocol.JsonOptions` and `WhitelistContractMapper`, added `JsonSchema.Net` 7.3.4 schema-validation tests in `FocusManager.Agent.Tests` (54 passed after independent review fixes), and verified clean WinUI `MSBuild.exe` build.
+- [T028](tasks/T028-resolve-profile-composition.md) (`review`): aligned `docs/spec/profiles.md` (`PRF-005`) and `docs/spec/study-mode.md` (`SM-004`/`SM-005`), added 17 platform-independent composition examples in `test-vectors/profile-composition.json` (verified against a reference evaluator), and linked `T021` to the approved rule and vectors.
+- [T060](tasks/T060-estimate-cloud-costs-before-enabling-paid-services.md) (`review`): produced source-backed Firebase cost/quota report in `docs/research/cloud-costs.md` with 2026-12-11 vendor pricing, Python-verified S1–S5 scenarios against L2's EUR 0 target and EUR 5/month ceiling, and explicit cost-control gaps. No cloud/billing changes made.
+
+## Current Review Remediation — 2026-11-19 (historical)
 
 The owner requested completion of the existing review follow-up without starting new development stages.
 [T063](tasks/T063-resolve-uncommitted-rereview-findings.md) is `in_progress` to resolve the two P2
@@ -121,20 +168,19 @@ criterion needs the owner's explicit scope decision; the hold alone does not est
 - [T045](tasks/T045-make-app-enforcer-kill-test-path-independent.md): `review`; PowerShell and Git Bash Windows suites passed, and a fresh isolated mutation check confirmed the termination test detects a missing notification. Owner acceptance is pending.
 - [T027](tasks/T027-design-windows-service-session-boundary.md): `review`; ADR-0009 is Proposed; K1 supplies the owner answers, while T058 must reconcile recovery, independent crash cleanup and session scope after T056. Newer/residual questions still need evidence or owner answers. T056 can clarify technical details without accepting the proposal. Children T047–T052 stay `planned` and may not start from this handoff.
 - [T025](tasks/T025-install-ai-development-infrastructure.md), [T026](tasks/T026-review-roadmap-and-orchestration.md), [T046](tasks/T046-update-shared-ai-agent-infrastructure.md): remain `review`, awaiting owner acceptance. This review does not establish every historical criterion of T025/T026 anew.
-- [T011 Opera](tasks/T011-research-opera-site-filtering.md) and [T008 Android](tasks/T008-research-android-enforcement-and-ui.md): desk research recorded, still `ready`; prototypes and owner decisions are needed. They are outside this closeout package. Linux desk research T019 is conserved on hold.
+- [T011 Opera](tasks/T011-research-opera-site-filtering.md) and [T008 Android](tasks/T008-research-android-enforcement-and-ui.md): now `review` (2026-12-11 prototypes completed on Windows Opera GX and Android API 26/29/36 emulators; proposed `ADR-0011` and `ADR-0010` await owner acceptance; `T086` created for Windows Opera implementation; Linux remains conserved on `J1` hold, and Android physical-device/OEM validation under `K2` remains a recorded acceptance limitation). Linux desk research T019 is conserved on hold.
 
 ## Product Baseline
 
-Only the Windows implementation exists. The uncommitted agent stores settings and allow-lists in SQLite at
+Only the Windows implementation exists. The agent stores settings and allow-lists in SQLite at
 `%LOCALAPPDATA%\FocusManager\focusmanager.db`, the historical location/schema; PostgreSQL is removed.
-`RuleEvaluator` takes explicit path semantics (`IPathRules`, Windows registration in the agent).
-T054 repaired the previously reproduced practical compatibility regressions; the later UNC edge case F1 is
-under T063 correction. Other recorded edge divergences and T001 acceptance remain open.
+`RuleEvaluator` takes explicit path semantics (`IPathRules`, with `WindowsHostPathRules` registered in the Windows agent).
+T054 repaired the previously reproduced practical compatibility regressions and T063 verified the F1 empty-UNC-server-slot fix (committed in `a3862c6`); remaining documented edge divergences (F3–F5 in T054) and T001 acceptance remain open.
+UI-agent IPC messages now have a canonical JSON Schema (`contracts/ui-agent-ipc.schema.json`), deterministic C#/TypeScript generation (`node contracts/generate.mjs`), and consolidated DTO-to-Core mapping in `FocusManager.Contracts` (T005, in `review`).
 The UI remains WinUI 3. Windows service and Tauri production implementations are planned; Android is planned;
-Linux work is conserved. Existing Windows/Linux sharing boundaries remain in effect.
+Linux work is conserved under J1. Existing Windows/Linux sharing boundaries remain in effect.
 
-All implementation, infrastructure and planning work remains uncommitted. No commit, push, service installation
-or external change has been made by the review/documentation work. Generated Python caches are ignored.
+Earlier review handoffs and path/SQLite work were committed in `a3862c6`–`1247b29`. The current session's `T063`/`T056`/`T005`/`T028`/`T060`/`T035`/`T039`/`T041` (`T066–T085, T116–T117`), `T011` (`ADR-0011`, `T086`), `T008` (`ADR-0010`), and `M1` edits remain uncommitted in the working tree; no commit, push, service installation, or external cloud/billing change has been made.
 
 ## Review Evidence and Verification
 
@@ -159,23 +205,23 @@ independent execution record. Documentation checks for T053 are recorded in its 
 
 ## Prepared Foundation
 
-ROADMAP has 13 milestones M0–M12 and 63 indexed task records T001–T063. T047–T052 are the proposed service
-implementation children; T053 records the review handoff and T054–T056 define its bounded follow-up work; T057 records owner answers and T058–T060 own their design/research follow-ups. T062 retains the rereview; T063 is addressing its two corrections.
+ROADMAP has 13 milestones M0–M12 and 109 indexed task records T001–T109. T047–T052 are the proposed service
+implementation children; T053 records the review handoff and T054–T056 define its bounded follow-up work; T057 records owner answers and T058–T060 own their design/research follow-ups; T062 retains the rereview and T063 resolves its two corrections; T066–T085, T116–T117 are the planning decompositions from T035, T039, and T041; T086 is the Windows Opera policy implementation task created from T011; T087 resolves empty-folder evaluation under PRF-004; T088–T108 are the planning decompositions from T033, T034, and T036; T109 shares the SITE-003 normalizer in Core.
 [Requirement coverage](docs/engineering/REQUIREMENT_COVERAGE.md) maps all 108 requirement definitions/retained removed identifiers to owners/gates;
 coverage is not implementation. Earlier implementation/research used delegated tier-2 workers and independent
-review as recorded in its tasks. The independent review and T053 documentation use tier-2 GPT-6.1 Sol/medium
-subagents with main-agent integration; requested settings are not a claim about other clients' runtime loading.
+review as recorded in its tasks. Wave 6 recovery and continuation use Gemini 4 Hydrogen High per explicit owner model override.
 
-## Next Agent — Current Package Exit
+## Next Agent — Current Handoff
 
-1. Preserve all unfinished work and use the latest T063 result and dated review follow-up for the two rereview findings. T054 and T056 are submitted in `review`; do not restart them wholesale or infer owner acceptance.
-2. T055 remains `blocked`: its real application startup/restart checks require a disposable isolated Windows VM or spare test PC and the existing runbook. Do not substitute store tests or touch the owner's live database, registry, pipes or processes.
-3. ADR-0009 remains Proposed; T058 reconciliation is a separate gated future task. Do not install a service, change machine ACLs, accept the ADR, or infer acceptance from product answers.
-4. Keep Linux work on hold and its original criteria deferred, not passed or waived. Stop before the feature backlog; submitted results and milestone acceptance remain separate owner decisions.
-
-After acceptance or explicit scoped continuation authority, later work includes T007 (.NET 10), T012,
-T022 and T006; the Linux hold still applies. Other ready planning gates exist (T005/T035/T039/T024/T041),
-but they are not part of this package. T005 and the service-contract work share `contracts/`; keep them sequential.
+1. **Pending owner acceptance (`review`, 37 tasks):** `T025`, `T026`, `T046`, `T053`, `T057`, `T061`, `T062`, `T001`, `T002`, `T045`, `T054`, `T063`, `T027`, `T056`, `T058`, `T005`, `T028`, `T060`, `T035`, `T039`, `T041`, `T011`, `T008`, `T012`, `T021`, `T009`, `T033`, `T034`, `T036`, `T003`, `T022`, `T087`, `T044`, `T109`, `T013`, `T031`, `T099`. Do not restart completed work wholesale or mark tasks `done` without owner acceptance.
+2. **Remaining `ready` tasks:** **none (0 `ready` tasks)**.
+3. **Cancelled / deferred by owner decisions:**
+   - `T024` and `T040` are `cancelled` by owner decision `M1` (2026-12-11: completely free product, no subscriptions). Future data-monetization (StayFree-like model with possible extensions) is deferred to a separate owner planning session.
+   - Linux work (`M4`: `T019`/`T020`/`T042`/`T043`, plus `T071`, `T081`) and Linux-host criteria remain on owner hold (`J1`), deferred and unverified.
+4. **Blocked / gated items:**
+   - `T055` remains `blocked`: real Windows agent/UI startup and restart checks require a disposable isolated Windows VM or spare test PC and `docs/reviews/evidence/T055/runbook.md`. Do not touch the owner's live database, registry, pipes, or processes.
+   - `ADR-0009`, `ADR-0010`, `ADR-0011`, and `ADR-0012` remain `Proposed`: `T058` reconciliation is in `review` (`ADR-0009` awaits owner decision on `Q17`, `Q18`, `G-ISO-1`, `G-STOP-1`, `SM-003` vs `K1 Q5`); `T047–T052`/`T016` require `ADR-0009` acceptance; `T086` requires `T011`/`ADR-0011` and `T013`; Android implementation tasks from `T031` require `ADR-0010`/`ADR-0012` acceptance and `K2` real-device validation.
+   - Safe eligible Wave 7 continuation candidates (dependencies in `review`, no ADR acceptance / service / Linux / external gates): `T109`, `T013`, `T031`, `T099`, `T007`, `T029`, `T030`, `T117`, followed by `T006` (after `T007`), `T116` (after `T013`), `T078` (after `T013`/`T044`).
 
 ## Owner Decisions and Future Gates
 
@@ -183,14 +229,12 @@ The owner answered ADR-0009 product questions in K1, including all-level service
 cleanup in follow-up answers. T058 owns design reconciliation; newer/residual questions and acceptance of
 submitted results remain separate gates. The owner has not accepted tasks merely
 by requesting this report or follow-up preparation. Technical findings can be repaired without inventing
-new product choices. Opera and Android decisions remain in T011/T008; their research needs prototypes.
+new product choices. Opera (`ADR-0011`, `T011`) and Android (`ADR-0010`, `T008`) prototypes are recorded in `review` and await owner ADR acceptance (plus `T086` Opera One verification and `K2` real-device Android validation).
 Linux decisions, environment selection and prototypes are frozen until explicit resumption.
 
-Later gates remain: the approved PRF-005 examples/model handoff (T028), Android implementation/prototypes and exception mapping
-(T031/T032), protection timer/feasibility design (T034), content/privacy/storage details (T035/T039),
-account/conflict-contract details (T037), and selected-provider feasibility (T024). Commercial choices in
-T040 stay on the explicit owner hold rather than being chosen automatically. The earlier no-cloud-first-version restriction is superseded by K3; cloud may be used when needed.
-Detailed release/feature/account semantics remain with T037, and T060 estimates costs before paid activation.
+Later gates remain: owner acceptance of `T028`/`T035`/`T039`/`T041`/`T060`, Android implementation/prototypes and exception mapping
+(T008/T031/T032), protection timer/feasibility design (T034), account/conflict-contract details (T037), and the separate owner planning session for data-monetization under M1 (2026-12-11; subscriptions `T024`/`T040` are cancelled). The earlier no-cloud-first-version restriction is superseded by K3; cloud may be used when needed.
+Detailed release/feature/account semantics remain with T037, and T060 provides the baseline Firebase cost/quota analysis (with Option B subscription webhooks superseded by M1).
 
 Duplicate case-variant list entries still throw and roll back (legacy behavior). The agent returns the error
 and UI handlers display it; the earlier “no user-facing message” claim is corrected. ADR-0009's proposed
@@ -203,6 +247,10 @@ fixed presets, evaluation guidance, optional Codex executor defaults and provena
 revision `5ab76bf2f5b726998b690b362a15c6e164f4ae85`; application/preservation evidence is in the
 [receipt](docs/engineering/INFRASTRUCTURE_PROVENANCE.md). This does not establish T025/T026/T046 acceptance,
 effective client loading/model execution, usage savings or product completion.
+
+### Recovery checkpoint — 2026-12-12
+
+The interrupted Wave 6 executor was stopped after repeated tool-host failures (`codex-code-mode-host.exe` unavailable). Its changes are preserved. During Wave 6 recovery (`task_1cd6dd51a12c`), `T003`, `T022`, `T087`, and `T044` were verified and integrated into `review` (`ADR-0012` drafted as `Proposed`; `T033`/`T034`/`T036` reconciled in `STATUS.md`; `T109` added to `REQUIREMENT_COVERAGE.md`); `dotnet test FocusManager.Shared.slnf --nologo` (481 passed), `dotnet test FocusManager.Windows.slnf --nologo` (636 passed), WinUI `MSBuild.exe` (`MSBUILD_EXIT=0`), `node contracts/generate.mjs --check`, `node contracts/validate-profile-model.mjs`, and `git diff --check` passed. Linux-host checks remain deferred under `J1`, and interactive `Start-FocusManager.cmd` remains pending `T055`.
 
 ## Infrastructure Maintenance — 2026-12-13
 

@@ -1,0 +1,56 @@
+---
+id: T090
+title: Implement shared daily time-budget and launch-limit engines
+milestone: M6
+status: planned
+depends_on: ["T088", "T089", "T029"]
+area: ["src/Shared/FocusManager.Core/Triggers/Limits/**", "src/Shared/FocusManager.Persistence.Sqlite/Triggers/Limits/**", "tests/Shared/FocusManager.Core.Tests/Triggers/Limits/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/Triggers/Limits/**", "test-vectors/trigger-budgets.json", "test-vectors/trigger-launches.json", "test-vectors/README.md", "docs/spec/triggers.md", "tasks/T090-*"]
+---
+
+# T090 — Implement shared daily time-budget and launch-limit engines
+
+## Goal
+
+Provide two independent shared C# engines — a daily time budget (`TRG-003`) and a daily launch-count limit (`TRG-004`) — that share only the daily-period rule, accumulate from abstract event ports, persist locally, and report exhaustion through the T089 activation-source contract.
+
+## Sources
+
+- [triggers.md](../docs/spec/triggers.md) (`TRG-003`, `TRG-004`; questions `TRG-Q3`, `TRG-Q8`, `TRG-Q9`, `TRG-Q10`, `TRG-Q11`), [protection.md](../docs/spec/protection.md) (`PROT-006`, `PROT-010`, open `PROT-005` daily-reset question owned by T034)
+- Schema `TimeLimitTrigger`, `LaunchLimitTrigger` in [profile-data-model.schema.json](../contracts/profile-data-model.schema.json); [profile data model](../docs/architecture/profile-data-model-and-sync.md) (device-local state is not synchronized)
+- [Owner decision L2](../docs/spec/decisions.md#l2-account-synchronization-offline-operation-and-cloud-cost) (offline local counters, no cross-device live control), [stats.md](../docs/spec/stats.md) (usage statistics are a separate consumer collected by T036's children; do not duplicate their storage)
+- [T088](T088-implement-shared-protected-clock-and-session-timers.md), [T089](T089-implement-shared-schedule-network-and-trigger-combination.md) (activation-source contract), [T029](T029-migrate-whitelists-to-profiles.md)
+
+## Scope
+
+In scope:
+1. A daily-period helper that maps protected-clock readings and the device zone to a day key under the answered `TRG-Q3` (reset instant, zone change, 23/25-hour days, clock-change resistance).
+2. Time-budget engine: accumulates usage durations from a usage-event port (target id plus interval, measured with protected-clock durations, overlap and suspend handling per the answered `TRG-Q9`), reports exhaustion and reset, and supports the supported target kinds (`app`, and `website`/`group` only as decided in `TRG-Q9`; unsupported kinds are reported as unsupported).
+3. Launch-limit engine: counts launches from a launch-event port following the answered `TRG-Q10` (definition of a launch, treatment of the blocked attempt, Nth versus (N+1)th), reports exhaustion and reset.
+4. Effect of exhaustion and of editing, disabling or deleting limits follow the answered `TRG-Q8`/`TRG-Q11`; both engines implement the T089 activation-source contract and feed the combiner without changing it unless T089's tests are updated in the same change.
+5. Durable local-only SQLite store for counters and day keys through T029's migration mechanism (area to be confirmed against T029's layout before `ready`).
+6. `test-vectors/trigger-budgets.json` and `test-vectors/trigger-launches.json` (separate suites with separate cases), documented in `test-vectors/README.md`, run by C# loader tests with the T088 fake clock. T093 runs the same files.
+
+Out of scope: platform usage/launch measurement (T091, T094), statistics aggregation/charts (T036 children), UI (T092, T095), cross-device combined usage unless `TRG-Q9` selects it and the sync contract exists, Linux adapters (J1 hold).
+
+## Acceptance Criteria
+
+1. Time-budget vectors cover accumulation across several intervals, overlapping intervals, exhaustion at the exact limit, rollover at the reset instant, wall-clock set forward or backward (per `TRG-Q3`), a time-zone change, 23- and 25-hour days, suspend/reboot, and an unsupported target kind; all pass.
+2. Launch-limit vectors are a separate suite and cover counting up to and past the limit, the blocked attempt per `TRG-Q10`, rollover, wall-clock change, reboot, and the effect of editing or deleting the limit per `TRG-Q11`; all pass.
+3. Counters and day keys persist across a simulated restart with identical results; a corrupt or newer-version row yields a defined outcome recorded in the vectors.
+4. Counter state has no reference from synchronized document types, and `FocusManager.Core` gains no platform reference.
+5. `triggers.md` contains the answers for the gating questions and `test-vectors/README.md` lists both suites.
+
+## Checks
+
+- `dotnet test FocusManager.Shared.slnf`.
+- `node -e "JSON.parse(require('fs').readFileSync('test-vectors/trigger-budgets.json','utf8'))"` and the same for `trigger-launches.json`.
+- Inspect the diff for platform references and sync-type references.
+- Real usage/launch measurement is not verified here (T091, T094); Linux is not verified (J1 hold).
+
+## Open Questions
+
+`TRG-Q3`, `TRG-Q8`, `TRG-Q9`, `TRG-Q10` and `TRG-Q11` in [triggers.md](../docs/spec/triggers.md) must be answered by the owner and recorded before this task is `ready`. Coordinate the day definition with T034's emergency-exit reset decision so one rule is not specified twice differently.
+
+## Result
+
+Not started. Created by T033 as a planned child; no implementation or checks have been completed.

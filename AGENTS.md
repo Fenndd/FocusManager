@@ -113,8 +113,8 @@ Do not make product decisions on the owner's behalf.
 | Architecture decision records | `docs/architecture/decisions/` |
 | Shared PC agent code | `src/Shared/` |
 | Windows implementation | `src/Windows/` |
-| Linux agent, desktop UI, Android app (planned) | `src/Linux/`, `src/Desktop/`, `src/Android/` |
-| Data contracts and shared rule examples (planned) | `contracts/`, `test-vectors/` |
+| Linux agent, desktop UI (planned); Android app (bootstrap in review) | `src/Linux/`, `src/Desktop/`, `src/Android/` |
+| Data contracts and shared rule examples | `contracts/`, `test-vectors/` |
 | C# tests | `tests/Shared/`, `tests/Windows/`, `tests/Linux/` |
 | Developer scripts | `scripts/<platform>/` |
 
@@ -143,11 +143,21 @@ ADR numbers remain unchanged. ADR-0008 records the adoption of this workflow.
 ### Build and Tests
 
 ```powershell
+# Regenerate C# and TypeScript IPC contracts from contracts/ui-agent-ipc.schema.json (or check for drift).
+node contracts/generate.mjs
+node contracts/generate.mjs --check
+
+# Validate profile/sync JSON Schema and representative examples (T021).
+node contracts/validate-profile-model.mjs
+
 # Shared code: Linux, macOS or Windows.
 dotnet test FocusManager.Shared.slnf
 
 # Complete Windows solution: Windows only (WinUI 3, WinForms).
 dotnet test FocusManager.Windows.slnf
+
+# Android application (Kotlin + Compose, requires Android SDK + JDK 17/21).
+Push-Location src/Android; .\gradlew.bat build testDebugUnitTest --no-daemon; Pop-Location
 
 # Manual Windows launch.
 .\Start-FocusManager.cmd
@@ -165,7 +175,8 @@ in the task's Result.
   OS APIs (registry, WMI, COM, `/proc`, D-Bus). Expose platform capabilities through interfaces in
   `FocusManager.Core`; implement them in the relevant platform project.
 - Changes to cross-platform application, website or path matching rules must include shared
-  examples in `test-vectors/` (ADR-0005).
+  examples in `test-vectors/` (ADR-0005). Every platform implementation (C# desktop, TypeScript
+  desktop UI validation, Kotlin Android) must run the applicable vector files; see `test-vectors/README.md`.
 - C#: file-scoped namespaces, classes `sealed` by default, `record` for models, and
   `CancellationToken` for asynchronous methods.
 - Common project settings belong in root `Directory.Build.props` and `tests/Directory.Build.props`;

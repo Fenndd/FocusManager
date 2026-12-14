@@ -2,7 +2,7 @@
 id: T039
 title: Plan consent privacy and technical telemetry
 milestone: M10
-status: ready
+status: review
 depends_on: []
 area: ["tasks/**", "ROADMAP.md", "docs/spec/**", "docs/architecture/**"]
 ---
@@ -53,4 +53,39 @@ None
 
 ## Result
 
-Not started. Created by T026 to make missing work or a split explicit. No implementation or checks have been completed.
+Completed planning decomposition on 2026-12-11 (main-agent integration into `ROADMAP.md`, `docs/engineering/REQUIREMENT_COVERAGE.md`, and `STATUS.md` complete; independent read-only review verified; moved to `review` awaiting owner acceptance).
+
+### Created child tasks (`T072`–`T077`, all `milestone: M10`, `status: planned`)
+
+- [T072](T072-define-telemetry-inventory-and-privacy-boundaries.md) — Define telemetry inventory and privacy boundaries (`depends_on: ["T039", "T037"]`): canonical `contracts/telemetry-events.schema.json`, end-to-end data-flow inventory, `CNT-003`/`L5` local blocked-notification inbox privacy/retention/clearing/sensitive-display review (no cloud upload), and pre-release GDPR/ePrivacy legal-review checklist feeding `T015`.
+- [T073](T073-implement-desktop-telemetry-consent-and-withdrawal.md) — Implement Desktop telemetry consent and withdrawal (`depends_on: ["T072", "T017", "T038"]`): distinct crash-reporting and usage-analytics consent flags (`L4`), registration-time opt-in UI (never inferred from account creation or guest use), settings withdrawal, bilingual copy (`A5`), and offline account-free local-operation preservation (`SYNC-001`, `GEN-005`).
+- [T074](T074-implement-android-telemetry-consent-and-withdrawal.md) — Implement Android telemetry consent and withdrawal (`depends_on: ["T072", "T009", "T038"]`): Android Room/DataStore independent consent flags, registration-time opt-in UI (`L4`), settings withdrawal, bilingual copy (`A5`), and offline account-free local-blocking preservation.
+- [T075](T075-instrument-desktop-crash-and-usage-telemetry.md) — Instrument Desktop crash reporting and technical analytics (`depends_on: ["T072", "T073", "T023"]`): shared OS-independent C# sanitizer/redactor (`TEL-004`), Desktop crash reporting (`TEL-001`) and usage analytics (`TEL-002`) strictly behind `T073` gates, offline resilience.
+- [T076](T076-instrument-android-crash-and-usage-telemetry.md) — Instrument Android crash reporting and technical analytics (`depends_on: ["T072", "T074", "T023"]`): manifest-level opt-out defaults, Firebase Crashlytics (`TEL-001`) and Analytics (`TEL-002`) strictly behind `T074` gates, payload sanitization (`TEL-004`), withdrawal cleanup, offline resilience.
+- [T077](T077-verify-telemetry-exclusions-and-privacy-flows.md) — Verify telemetry exclusions and privacy flows (`depends_on: ["T075", "T076"]`): shared `test-vectors/telemetry-exclusions.json` across Shared C#, Desktop TS, and Android Kotlin proving zero leakage of app names, URLs, keywords, folder paths, or blocked-notification contents (`TEL-004`, `L4`, `L5`), zero unconsented/guest/withdrawn emissions, and verified data-flow handoff to `T015`.
+
+### Boundaries and open gates preserved
+
+- **M1 (2026-12-11) data-monetization deferral**: Recorded in [telemetry.md](../docs/spec/telemetry.md) and every child task's Out of Scope. FocusManager is completely free (no subscriptions), and any future StayFree-like data-monetization collection/structuring/sales model is explicitly deferred to a separate owner planning session; `TEL-001`–`TEL-005` and `T072`–`T077` stay strictly scoped to approved technical telemetry and privacy.
+- **J1 Linux hold**: Linux-agent telemetry hookup and Linux-host validation remain deferred under `J1`; shared C# telemetry abstractions and pure Unix-style path fixtures may be verified on Windows without claiming Linux support.
+- **Open specification gates**: Pre-release GDPR/ePrivacy legal review (`docs/spec/telemetry.md` `TEL-003`) and owner confirmation of local blocked-notification inbox retention/clearing/sensitive-content display (`docs/spec/content.md` `CNT-003`) remain open gates rather than being decided unilaterally.
+
+### Changed files
+
+- `docs/spec/telemetry.md` (added M1 deferral boundary note and `T072`–`T077` pointer; approved requirements unchanged)
+- `tasks/T072-define-telemetry-inventory-and-privacy-boundaries.md` (created)
+- `tasks/T073-implement-desktop-telemetry-consent-and-withdrawal.md` (created)
+- `tasks/T074-implement-android-telemetry-consent-and-withdrawal.md` (created)
+- `tasks/T075-instrument-desktop-crash-and-usage-telemetry.md` (created)
+- `tasks/T076-instrument-android-crash-and-usage-telemetry.md` (created)
+- `tasks/T077-verify-telemetry-exclusions-and-privacy-flows.md` (created)
+- `tasks/T039-plan-privacy-and-telemetry.md` (updated Result)
+
+### Checks
+
+- Task schema, front-matter fields, `depends_on` acyclicity, `area` precision, and honest `Checks` verified across `T072`–`T077`: **verified**.
+- Relative Markdown links verified across `docs/spec/telemetry.md`, `tasks/T039-plan-privacy-and-telemetry.md`, and `tasks/T072`–`T077`: **verified**.
+- `git diff --check` on edited/created files: **verified**.
+- `ROADMAP.md`, `docs/engineering/REQUIREMENT_COVERAGE.md`, and `STATUS.md` integration: **verified** by main agent (completing `T039` does not implement telemetry or close `M10`).
+- Delegated execution: Tier 2 (working default).
+- Acceptance: Pending owner acceptance (`review`).

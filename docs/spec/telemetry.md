@@ -3,6 +3,14 @@
 Detailed technical analytics for the developer (decision D4). The developer is based in the EU —
 GDPR applies.
 
+> **Owner decision [M1](decisions.md#m1-completely-free-product-data-monetization-planning-deferred) (2026-12-11) boundary:**
+> FocusManager is completely free (no subscriptions). Future data-monetization (StayFree-like data
+> collection, structuring, sales markets, and its legal/privacy/consent model) is **explicitly deferred
+> to a separate owner planning session**. `TEL-001`–`TEL-005` and the `T039` child backlog
+> (`T072`–`T077`) remain strictly scoped to the currently approved technical telemetry, consent, and
+> privacy rules below and must not design, plan, or authorize commercial data-collection or data-sale
+> mechanisms until that separate owner session updates the specification.
+
 ### TEL-001 Crash reports
 The application sends crash and error reports (stack trace, application and OS versions, device model).
 

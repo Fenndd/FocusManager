@@ -2,7 +2,7 @@
 id: T035
 title: Plan content filtering and notification controls
 milestone: M8
-status: ready
+status: review
 depends_on: []
 area: ["tasks/**", "ROADMAP.md", "docs/spec/**", "docs/architecture/**"]
 ---
@@ -54,4 +54,23 @@ None
 
 ## Result
 
-Not started. Created by T026 to make missing work or a split explicit. No implementation or checks have been completed.
+Planning decomposition completed (main-agent integration into `ROADMAP.md`, `docs/engineering/REQUIREMENT_COVERAGE.md`, and `STATUS.md` complete; independent read-only review verified; moved to `review` awaiting owner acceptance).
+
+Created eight bounded `planned` child tasks under M8 covering `CNT-001`–`CNT-003` and `NTF-001`–`NTF-002`:
+- [T116](T116-research-windows-keyword-and-section-filtering.md) — Windows feasibility research for address/search-query keywords (`CNT-001`, `L4`) and URL-based website sections (`CNT-002`).
+- [T117](T117-research-windows-blocked-notification-suppression.md) — Windows feasibility research for selective blocked-app notification hiding and local offline capture (`CNT-003`, `L5`).
+- [T066](T066-implement-shared-content-rules-and-windows-filtering.md) — Shared keyword/section matching rules + `test-vectors/` (`ADR-0005`) and Windows enforcement/UI (`CNT-001`, `CNT-002`).
+- [T067](T067-implement-windows-blocked-notifications-inbox.md) — Windows selective notification hiding, local offline SQLite inbox, and active-session Desktop **Blocked notifications** tab (`CNT-003`, `L5`; gated by the `docs/spec/content.md` retention/clearing/sensitive-content owner question).
+- [T068](T068-implement-windows-closed-ui-blocking-notifications.md) — Windows user-session delivery of FocusManager blocking notifications when the main UI is closed (`NTF-001`, `NTF-002`, `K1 Q6`), building on `T014`/`T049`/`T058`. Note: `T014` still contains a pre-`K1` Open Question for ADR-0009 Q6 and was outside this task's edit boundary.
+- [T069](T069-implement-android-keyword-and-section-filtering.md) — Android address/search-query keyword matching (passing shared `test-vectors/`), accessibility-based app/website section blocking, and quick section-rule updates (`CNT-001`, `CNT-002`, `L4`, `K2`).
+- [T070](T070-implement-android-notifications-and-blocked-inbox.md) — Android `CNT-003` selective notification hiding + local Room inbox + active-session Compose **Blocked notifications** tab (`L5`; gated by `docs/spec/content.md` owner question) and distinct Android `NTF-001`/`NTF-002` blocking notifications (`K2`).
+- [T071](T071-implement-linux-content-and-notification-controls.md) — Linux `CNT-001`–`CNT-003` and `NTF-001`–`NTF-002`, conserved in `planned` under [J1](../docs/spec/decisions.md#j1-linux-development-hold) hold.
+
+Updated planning pointers in [content.md](../docs/spec/content.md) and [notifications.md](../docs/spec/notifications.md) without altering approved product requirements or resolving open owner questions.
+
+Checks:
+- Schema, dependency graph (acyclic, valid IDs), `area` precision, and honest Checks across `T066`–`T071`, `T116`–`T117`: verified.
+- Relative Markdown links across `T035`, `T066`–`T071`, `T116`–`T117`, `docs/spec/content.md`, and `docs/spec/notifications.md`: verified.
+- `git diff --check`: verified.
+- Delegation: Tier 2 (working default).
+- Acceptance: pending user review; completing `T035` does not implement any `CNT` or `NTF` capability or close M8.
