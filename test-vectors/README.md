@@ -18,7 +18,7 @@ TypeScript desktop UI, Kotlin Android app), equivalent rule behavior is verified
 | `empty-lists.json` | `PRF-004`, `APP-004`, `SITE-004`, `FLD-004` | Empty-list no-restriction semantics for apps, sites and folders, including the nonrestricting implicit Windows root and explicit folder rules (N2) | `FocusManager.Core.Tests` (`SharedRuleVectorsTests`) |
 | `windows-path-compat.json` | `APP-002`, `FLD-002`, `FLD-003` | Windows host-compatibility regressions from T054/T063 (drive-relative, root-relative, UNC, device paths, trailing dots) | `FocusManager.Core.Tests` (`WindowsPathCompatVectorTests`) & `FocusManager.Platform.Windows.Tests` |
 | `core-rules-spec.json` | `APP-002`, `APP-003`, `APP-004`, `SITE-002`, `SITE-004`, `PRF-004` | Minimal T012 alignment regression suite (preserved intact) | `FocusManager.Core.Tests` (`CoreRulesSpecVectorTests`) |
-| `profile-composition.json` | `PRF-004`, `PRF-005`, `SM-004`, `SM-005`, `PROT-004` | Specification-level simultaneous active-profile composition and live-edit transitions (T028; runtime loader belongs to T032) | Planned (T032) |
+| `profile-composition.json` | `PRF-004`, `PRF-005`, `SM-004`, `SM-005`, `PROT-004` | Specification-level simultaneous active-profile composition, active edit rejection at every protection level, post-deactivation editing, and session actions (T028, T128; runtime loader belongs to T032) | Planned (T032); validated by `contracts/validate-profile-model.mjs` |
 
 ---
 
@@ -62,8 +62,8 @@ owner-approved rule in [PRF-005](../docs/spec/profiles.md#prf-005-multiple-activ
 ([L1 owner answers, 2026-11-18](../docs/spec/decisions.md#l1-profiles-default-exceptions-and-protection)),
 empty-category semantics ([PRF-004](../docs/spec/profiles.md#prf-004-empty-list-means-no-restrictions)),
 session termination ([SM-004](../docs/spec/study-mode.md#sm-004-ending-a-session-removes-its-restrictions)),
-live profile edits ([SM-005](../docs/spec/study-mode.md#sm-005-editing-a-profile-during-a-session)),
-and strict-level edit rejection ([PROT-004](../docs/spec/protection.md#prot-004-strict-level)).
+active profile edit rejection across every protection level and post-deactivation editing ([SM-005](../docs/spec/study-mode.md#sm-005-editing-a-profile-during-a-session), [B1 owner decision, 2026-12-14](../docs/spec/decisions.md#ob-protection)),
+and strict-level protection ([PROT-004](../docs/spec/protection.md#prot-004-strict-level)).
 
 Top-level fields: `version`, `suite`, `provenance`, `description`, `cases`.
 
@@ -71,11 +71,11 @@ Top-level fields: `version`, `suite`, `provenance`, `description`, `cases`.
 | --- | --- |
 | `id` | Unique case name. |
 | `requirements` | List of specification requirements exercised (`docs/spec/`). |
-| `kind` | `evaluate` (single-category static evaluation), `evaluate-multi-category` (independent per-category evaluation), or `transition` (before/after state transition for ending a session or live-editing an active profile). |
-| `category` | Category evaluated (`website` or `app`) for `evaluate` and `transition` cases. |
-| `activeProfiles` / `initialActiveProfiles` | Active profile entries (`id`, `mode`: `allowlist` or `blocklist`, optional `protectionLevel`, and `items` or per-category `categories` map). Items are abstract already-matched identifiers; path/domain matching is tested in category-specific suites. |
-| `assertions` / `beforeAssertions` / `afterAssertions` | Candidate items (with `category` for `evaluate-multi-category`) and `expected` result (`allow` or `deny`), with optional `note`. |
-| `action` | For `transition` cases: `endSession` (`profileId`) or `editProfile` (`profileId`, `newItems`, `expectedAccepted`, optional `note`). |
+| `kind` | `evaluate` (single-category static evaluation), `evaluate-multi-category` (independent per-category evaluation), `transition` (single before/after state transition), or `transition-sequence` (ordered multi-step state transitions, e.g. deactivate -> edit -> reactivate). |
+| `category` | Category evaluated (`website` or `app`) for `evaluate`, `transition`, and `transition-sequence` cases. |
+| `activeProfiles` / `initialActiveProfiles` | Active profile entries (`id`, `mode`: `allowlist` or `blocklist`, optional `protectionLevel` string or `protectionLevels` parameterized array of levels to execute the transition against, and `items` or per-category `categories` map). Items are abstract already-matched identifiers; path/domain matching is tested in category-specific suites. |
+| `assertions` / `beforeAssertions` / `afterAssertions` | Candidate items (with `category` for `evaluate-multi-category`) and `expected` result (`allow` or `deny`), with optional `note`. Active-edit rejection cases must include at least one discriminating item in both `beforeAssertions` and `afterAssertions` whose effective outcome would flip if the rejected edit had been applied. |
+| `action` / `steps` | For `transition` cases, a single `action`; for `transition-sequence` cases, an array of `{ action, afterAssertions }` steps. Session actions (`endSession`, `startSession`, `extendSession` with `extensionMinutes`, `explicitConfirmation: true` for protected sessions including `strict` per C2, `expectedAccepted`, `expectedItemsAfter`) are distinct from profile edits (`editProfile` with `profileId`, `newItems`, `expectedAccepted`, `expectedItemsAfter`, optional `note`). Active profiles reject real (non-no-op) `editProfile` operations across the full 3 × 4 matrix (add blocked item, add allowed item, empty active list × `normal`, `friction`, `password`, `strict`) and leave `expectedItemsAfter` and effective restrictions unchanged; `editProfile` succeeds only after the profile is deactivated. Early-exit authorization challenges are outside this suite's scope. |
 
 ---
 

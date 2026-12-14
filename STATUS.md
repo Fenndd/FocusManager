@@ -4,6 +4,8 @@ Updated: 2026-12-14.
 
 ## Current Focus
 
+[T128](tasks/T128-align-active-profile-edit-vectors.md) is in `review` after independent review and corrections. Shared examples verify rejection of three edit operations at all four protection levels, editing after deactivation and confirmed session extension. Platform enforcement remains separate.
+
 [T127](tasks/T127-finalize-data-decisions-and-handoff.md) is in review. [P5](docs/spec/decisions.md#p5-final-clarifications-and-session-boundary) closes the data follow-up. Only gaps from this session may be added to their owning milestones. Further product decisions remain paused.
 
 [T123](tasks/T123-record-statistics-sync-and-release-decisions.md) is in review. [P1–P4](docs/spec/decisions.md#p1-protection-and-calendar) record G, H, B4.1 and C3.1.
@@ -11,11 +13,11 @@ First public release requires sync. Keep personal reporting, developer telemetry
 [T124](tasks/T124-plan-achievement-catalog.md) has 60 candidate awards. T125 and all business-model research are deferred.
 T126 covers website measurement. No commercial collection, sale or indefinite retention is approved.
 
-The owner paused new implementation. [T121](tasks/T121-record-owner-decisions-a-f.md) is in review and records
+Prepared implementation is authorized for existing prepared tasks in this session while broader planning, product decisions, and commercial research remain paused. [T121](tasks/T121-record-owner-decisions-a-f.md) is in review and records
 [answers A–F](docs/spec/decisions.md#o-owner-answers-a-through-f--2026-12-14) after the [T120 acceptance pass](tasks/T120-record-delegated-acceptance.md).
 Read O before earlier proposals. Immediate blocking and active profile immutability supersede
-snapshot exemptions and live edits. Existing runtime, examples and schemas have not been migrated.
-T032 owns the profile planning split. [T128](tasks/T128-align-active-profile-edit-vectors.md) covers stale active-edit vectors in M5. T029 starts empty under N3. T119 is accepted.
+snapshot exemptions and live edits. Existing runtime and schemas have not been migrated; [T128](tasks/T128-align-active-profile-edit-vectors.md) aligns the shared active-edit composition vectors in M5 (`review`).
+T032 owns the profile planning split. T029 starts empty under N3. T119 is accepted.
 Android VPN work T113 is cancelled. T112, T114 and T115 use a single non-VPN path.
 Opera/GX share one primary Windows support path. [T122](tasks/T122-assess-windows-browser-restart.md)
 is planned for automatic restart and strict navigation denial.
@@ -39,7 +41,7 @@ T001, T003, T011 and T022 retain J1-deferred Linux criteria. No Linux work is au
 
 ## Next Step
 
-The owner will start a separate implementation session for existing prepared tasks only. Planning and product decisions are paused. No task is currently marked `ready`. Check existing implementation cards against dependencies, acceptance gates and the task lifecycle before starting work. Do not treat `planned` as authorization or reopen business research. The verification assignments above remain in force. Earlier status reports below are historical.
+T128 awaits owner acceptance. No task is currently marked `ready`. Continue only existing prepared implementation after checking dependencies and open gates. T112 requires a revised ADR-0012 under T031. T055 still needs isolated Windows verification. Planning, product decisions, commercial research and Linux work remain paused. Earlier status reports below are historical.
 
 ## Historical Autonomous Orchestration State — 2026-12-12
 

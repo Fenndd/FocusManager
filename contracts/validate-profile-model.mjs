@@ -8,7 +8,20 @@ const repoRoot = resolve(scriptDir, "..");
 const schemaPath = resolve(scriptDir, "profile-data-model.schema.json");
 const validExamplesDir = resolve(scriptDir, "examples/profile-model/valid");
 const invalidExamplesDir = resolve(scriptDir, "examples/profile-model/invalid");
-const compositionVectorsPath = resolve(repoRoot, "test-vectors/profile-composition.json");
+let compositionVectorsPath = resolve(repoRoot, "test-vectors/profile-composition.json");
+for (let i = 2; i < process.argv.length; i++) {
+  const arg = process.argv[i];
+  if (arg === "--composition-vectors") {
+    if (i + 1 >= process.argv.length) {
+      console.error("ERROR: --composition-vectors requires a file path.");
+      process.exit(1);
+    }
+    compositionVectorsPath = resolve(process.cwd(), process.argv[++i]);
+  } else {
+    console.error(`ERROR: Unknown argument '${arg}'.`);
+    process.exit(1);
+  }
+}
 
 const DRAFT_2020_12 = "https://json-schema.org/draft/2020-12/schema";
 
@@ -284,7 +297,7 @@ function validateValue(value, subschema, path = "$") {
   return errors;
 }
 
-// 3. Cross-check alignment with test-vectors/profile-composition.json (PRF-004, PRF-005)
+// 3. Cross-check alignment with test-vectors/profile-composition.json (PRF-004, PRF-005, SM-004, SM-005, PROT-004)
 function evaluateWebsiteComposition(activeProfiles, item) {
   for (const profile of activeProfiles) {
     const sites = profile.sharedRules.websites.map((w) => w.hostPattern);
@@ -302,12 +315,266 @@ function evaluateWebsiteComposition(activeProfiles, item) {
   return "allow";
 }
 
+function evaluateVectorItems(activeProfiles, item, category = null) {
+  for (const profile of activeProfiles) {
+    const items = category === null ? profile.items : profile.categories?.[category] ?? [];
+    if (items.length === 0) {
+      // PRF-004: empty list imposes no restriction in either mode
+      continue;
+    }
+    if (profile.mode === "allowlist" && !items.includes(item)) {
+      return "deny";
+    }
+    if (profile.mode === "blocklist" && items.includes(item)) {
+      return "deny";
+    }
+  }
+  return "allow";
+}
+
+function assertVectorEvaluations(caseId, phase, activeProfiles, assertions, multiCategory = false) {
+  if (!Array.isArray(assertions) || assertions.length === 0) {
+    fail(`Composition vector '${caseId}' (${phase}) must define a non-empty assertions array.`);
+  }
+  for (const assertion of assertions) {
+    if (assertion.expected !== "allow" && assertion.expected !== "deny") {
+      fail(
+        `Composition vector '${caseId}' (${phase}) has invalid expected value '${String(assertion.expected)}' for '${assertion.item}'.`
+      );
+    }
+    const category = multiCategory ? assertion.category : null;
+    if (multiCategory && typeof category !== "string") {
+      fail(`Composition vector '${caseId}' (${phase}) assertion for '${assertion.item}' is missing 'category'.`);
+    }
+    const actual = evaluateVectorItems(activeProfiles, assertion.item, category);
+    if (actual !== assertion.expected) {
+      fail(
+        `Composition vector '${caseId}' (${phase}) mismatch for '${assertion.item}': expected '${assertion.expected}', got '${actual}'.`
+      );
+    }
+  }
+}
+
+const REQUIRED_ACTIVE_EDIT_OPERATIONS = [
+  "add-blocked-item",
+  "add-allowed-item",
+  "empty-active-list",
+];
+const PROTECTED_LEVELS = new Set(["friction", "password", "strict"]);
+
+function sameItemSet(a, b) {
+  const setA = new Set(a);
+  const setB = new Set(b);
+  if (setA.size !== setB.size) return false;
+  for (const item of setA) {
+    if (!setB.has(item)) return false;
+  }
+  return true;
+}
+
+function classifyActiveEditOperation(profile, newItems) {
+  if (profile.items.length > 0 && newItems.length === 0) {
+    return "empty-active-list";
+  }
+  // Replacing an item cannot stand in for a pure addition in the coverage matrix.
+  if (!profile.items.every((item) => newItems.includes(item))) return null;
+  if (profile.mode === "blocklist") {
+    return "add-blocked-item";
+  }
+  if (profile.mode === "allowlist") {
+    return "add-allowed-item";
+  }
+  return null;
+}
+
+function expandProfileProtectionLevels(caseId, profiles) {
+  let combinations = [[]];
+  for (const p of profiles) {
+    if (p.protectionLevel !== undefined && p.protectionLevels !== undefined) {
+      fail(`Composition vector '${caseId}' profile '${p.id}' must not define both protectionLevel and protectionLevels.`);
+    }
+    const levels = p.protectionLevels !== undefined ? p.protectionLevels : [p.protectionLevel];
+    if (p.protectionLevels !== undefined) {
+      if (!Array.isArray(levels) || levels.length === 0) {
+        fail(`Composition vector '${caseId}' profile '${p.id}' protectionLevels must be a non-empty array.`);
+      }
+      if (new Set(levels).size !== levels.length) {
+        fail(`Composition vector '${caseId}' profile '${p.id}' protectionLevels must not contain duplicates.`);
+      }
+    }
+    const next = [];
+    for (const prefix of combinations) {
+      for (const level of levels) {
+        next.push([...prefix, { ...p, protectionLevel: level }]);
+      }
+    }
+    combinations = next;
+  }
+  return combinations;
+}
+
+function assertDiscriminatingRejectionAssertions(caseId, currentActiveProfiles, targetProfileId, newItems, beforeAssertions, afterAssertions) {
+  const hypotheticalActiveProfiles = currentActiveProfiles.map((p) =>
+    p.id === targetProfileId ? { ...p, items: [...newItems] } : p
+  );
+  const beforeItems = new Set((beforeAssertions || []).map((a) => a.item));
+  const afterItems = new Set((afterAssertions || []).map((a) => a.item));
+
+  let hasDiscriminatingItem = false;
+  for (const item of beforeItems) {
+    if (!afterItems.has(item)) continue;
+    const actualOutcome = evaluateVectorItems(currentActiveProfiles, item, null);
+    const hypotheticalOutcome = evaluateVectorItems(hypotheticalActiveProfiles, item, null);
+    if (actualOutcome !== hypotheticalOutcome) {
+      hasDiscriminatingItem = true;
+      break;
+    }
+  }
+  if (!hasDiscriminatingItem) {
+    fail(
+      `Composition vector '${caseId}' active editProfile must include at least one discriminating item in both beforeAssertions and afterAssertions whose outcome would change if the edit were applied.`
+    );
+  }
+}
+
+function applyTransitionAction(caseId, profilesById, activeIds, action, stats, beforeAssertions, afterAssertions) {
+  if (!action || typeof action !== "object") {
+    fail(`Composition vector '${caseId}' is missing a valid action object.`);
+  }
+  const profile = profilesById.get(action.profileId);
+  if (!profile) {
+    fail(`Composition vector '${caseId}' action references unknown profileId '${String(action.profileId)}'.`);
+  }
+
+  if (action.type === "endSession") {
+    if (!activeIds.has(action.profileId)) {
+      fail(`Composition vector '${caseId}' cannot endSession for inactive profile '${action.profileId}'.`);
+    }
+    activeIds.delete(action.profileId);
+    stats.sessionActions++;
+    return;
+  }
+
+  if (action.type === "startSession") {
+    if (activeIds.has(action.profileId)) {
+      fail(`Composition vector '${caseId}' cannot startSession for already-active profile '${action.profileId}'.`);
+    }
+    activeIds.add(action.profileId);
+    stats.sessionActions++;
+    return;
+  }
+
+  if (action.type === "extendSession") {
+    if (!activeIds.has(action.profileId)) {
+      fail(`Composition vector '${caseId}' cannot extendSession for inactive profile '${action.profileId}'.`);
+    }
+    if (typeof action.extensionMinutes !== "number" || !Number.isFinite(action.extensionMinutes) || action.extensionMinutes <= 0) {
+      fail(`Composition vector '${caseId}' extendSession requires a positive extensionMinutes number.`);
+    }
+    if (PROTECTED_LEVELS.has(profile.protectionLevel) && action.explicitConfirmation !== true) {
+      fail(
+        `Composition vector '${caseId}' extendSession on protected profile '${action.profileId}' (protectionLevel: '${profile.protectionLevel}') requires explicitConfirmation: true per C2.`
+      );
+    }
+    if (action.expectedAccepted !== true) {
+      fail(`Composition vector '${caseId}' extendSession must have expectedAccepted: true.`);
+    }
+    if (!Array.isArray(action.expectedItemsAfter)) {
+      fail(`Composition vector '${caseId}' extendSession must explicitly declare expectedItemsAfter.`);
+    }
+    if (!deepEqual(action.expectedItemsAfter, profile.items)) {
+      fail(
+        `Composition vector '${caseId}' extendSession must leave profile items unchanged: expected ${JSON.stringify(profile.items)}, got ${JSON.stringify(action.expectedItemsAfter)}.`
+      );
+    }
+    stats.sessionActions++;
+    return;
+  }
+
+  if (action.type === "editProfile") {
+    if (!Array.isArray(action.newItems)) {
+      fail(`Composition vector '${caseId}' editProfile requires a newItems array.`);
+    }
+    if (typeof action.expectedAccepted !== "boolean") {
+      fail(`Composition vector '${caseId}' editProfile requires a boolean expectedAccepted.`);
+    }
+    if (!Array.isArray(action.expectedItemsAfter)) {
+      fail(`Composition vector '${caseId}' editProfile must explicitly declare expectedItemsAfter.`);
+    }
+    if (sameItemSet(profile.items, action.newItems)) {
+      fail(
+        `Composition vector '${caseId}' editProfile on '${action.profileId}' is a no-op (newItems has the same item set as existing items).`
+      );
+    }
+
+    const isActive = activeIds.has(action.profileId);
+    // B1 / SM-005: every active profile is read-only at every protection level; edits succeed only when inactive.
+    const actualAccepted = !isActive;
+    if (action.expectedAccepted !== actualAccepted) {
+      fail(
+        `Composition vector '${caseId}' editProfile on ${isActive ? "active" : "inactive"} profile '${action.profileId}' (protectionLevel: '${profile.protectionLevel ?? "unspecified"}') has expectedAccepted=${action.expectedAccepted}, but B1/SM-005 requires ${actualAccepted}.`
+      );
+    }
+
+    const actualItemsAfter = actualAccepted ? [...action.newItems] : [...profile.items];
+    if (!deepEqual(action.expectedItemsAfter, actualItemsAfter)) {
+      fail(
+        `Composition vector '${caseId}' editProfile expectedItemsAfter mismatch for '${action.profileId}': expected ${JSON.stringify(actualItemsAfter)}, got ${JSON.stringify(action.expectedItemsAfter)}.`
+      );
+    }
+
+    if (isActive) {
+      if (!profile.protectionLevel) {
+        fail(`Composition vector '${caseId}' active editProfile on '${action.profileId}' must specify a protectionLevel.`);
+      }
+      const currentActiveProfiles = [...activeIds].map((id) => profilesById.get(id));
+      assertDiscriminatingRejectionAssertions(
+        caseId,
+        currentActiveProfiles,
+        action.profileId,
+        action.newItems,
+        beforeAssertions,
+        afterAssertions
+      );
+      const operation = classifyActiveEditOperation(profile, action.newItems);
+      stats.activeEditRejections++;
+      stats.rejectedProtectionLevels.add(profile.protectionLevel);
+      if (operation) {
+        stats.coveredMatrix.add(`${operation}@${profile.protectionLevel}`);
+      }
+    } else {
+      stats.inactiveEditAcceptances++;
+    }
+
+    profile.items = actualItemsAfter;
+    return;
+  }
+
+  fail(`Composition vector '${caseId}' has unsupported action type '${String(action.type)}'.`);
+}
+
 function crossCheckCompositionVectors() {
   const vectors = JSON.parse(readFileSync(compositionVectorsPath, "utf8"));
   const schemaModes = new Set(defs.ProfileMode.enum);
   const schemaProtectionLevels = new Set(defs.ProtectionConfig.properties.level.enum);
+  const seenIds = new Set();
+  const stats = {
+    activeEditRejections: 0,
+    inactiveEditAcceptances: 0,
+    sessionActions: 0,
+    rejectedProtectionLevels: new Set(),
+    coveredMatrix: new Set(),
+  };
 
   for (const testCase of vectors.cases) {
+    if (typeof testCase.id !== "string" || !testCase.id.length) {
+      fail("Every composition vector must have a non-empty string id.");
+    }
+    if (seenIds.has(testCase.id)) {
+      fail(`Duplicate composition vector id '${testCase.id}'.`);
+    }
+    seenIds.add(testCase.id);
+
     const profiles = testCase.activeProfiles || testCase.initialActiveProfiles || [];
     for (const p of profiles) {
       if (!schemaModes.has(p.mode)) {
@@ -316,7 +583,101 @@ function crossCheckCompositionVectors() {
       if (p.protectionLevel && !schemaProtectionLevels.has(p.protectionLevel)) {
         fail(`Composition vector '${testCase.id}' uses protectionLevel '${p.protectionLevel}' not in schema.`);
       }
+      if (p.protectionLevels !== undefined) {
+        if (!Array.isArray(p.protectionLevels)) {
+          fail(`Composition vector '${testCase.id}' protectionLevels must be an array.`);
+        }
+        for (const lvl of p.protectionLevels) {
+          if (!schemaProtectionLevels.has(lvl)) {
+            fail(`Composition vector '${testCase.id}' uses protectionLevel '${lvl}' in protectionLevels not in schema.`);
+          }
+        }
+      }
     }
+
+    if (testCase.kind === "evaluate") {
+      assertVectorEvaluations(testCase.id, "evaluate", testCase.activeProfiles, testCase.assertions, false);
+    } else if (testCase.kind === "evaluate-multi-category") {
+      assertVectorEvaluations(testCase.id, "evaluate-multi-category", testCase.activeProfiles, testCase.assertions, true);
+    } else if (testCase.kind === "transition" || testCase.kind === "transition-sequence") {
+      const expandedRuns = expandProfileProtectionLevels(testCase.id, testCase.initialActiveProfiles || []);
+      for (const runProfiles of expandedRuns) {
+        const profilesById = new Map();
+        const activeIds = new Set();
+        for (const p of runProfiles) {
+          if (!Array.isArray(p.items)) {
+            fail(`Composition vector '${testCase.id}' profile '${p.id}' must define an items array.`);
+          }
+          profilesById.set(p.id, {
+            id: p.id,
+            mode: p.mode,
+            protectionLevel: p.protectionLevel,
+            items: [...p.items],
+          });
+          activeIds.add(p.id);
+        }
+
+        const getActiveProfiles = () => [...activeIds].map((id) => profilesById.get(id));
+        assertVectorEvaluations(testCase.id, "beforeAssertions", getActiveProfiles(), testCase.beforeAssertions, false);
+
+        if (testCase.kind === "transition") {
+          applyTransitionAction(
+            testCase.id,
+            profilesById,
+            activeIds,
+            testCase.action,
+            stats,
+            testCase.beforeAssertions,
+            testCase.afterAssertions
+          );
+          assertVectorEvaluations(testCase.id, "afterAssertions", getActiveProfiles(), testCase.afterAssertions, false);
+        } else {
+          if (!Array.isArray(testCase.steps) || testCase.steps.length === 0) {
+            fail(`Composition vector '${testCase.id}' transition-sequence must define a non-empty steps array.`);
+          }
+          let prevAssertions = testCase.beforeAssertions;
+          testCase.steps.forEach((step, index) => {
+            applyTransitionAction(
+              `${testCase.id}#step[${index}]`,
+              profilesById,
+              activeIds,
+              step.action,
+              stats,
+              prevAssertions,
+              step.afterAssertions
+            );
+            assertVectorEvaluations(
+              `${testCase.id}#step[${index}]`,
+              "afterAssertions",
+              getActiveProfiles(),
+              step.afterAssertions,
+              false
+            );
+            prevAssertions = step.afterAssertions;
+          });
+        }
+      }
+    } else {
+      fail(`Composition vector '${testCase.id}' has unsupported kind '${String(testCase.kind)}'.`);
+    }
+  }
+
+  const missingMatrixEntries = [];
+  for (const op of REQUIRED_ACTIVE_EDIT_OPERATIONS) {
+    for (const level of schemaProtectionLevels) {
+      const key = `${op}@${level}`;
+      if (!stats.coveredMatrix.has(key)) {
+        missingMatrixEntries.push(key);
+      }
+    }
+  }
+  if (missingMatrixEntries.length > 0) {
+    fail(
+      `Composition vectors must cover the complete 3x4 active-edit rejection matrix (operations x protection levels); missing: ${missingMatrixEntries.join(", ")}.`
+    );
+  }
+  if (stats.inactiveEditAcceptances < 1) {
+    fail("Composition vectors must include at least one post-deactivation (inactive) editProfile acceptance case.");
   }
 
   // Verify valid example profiles align with allowlist-and-blocklist-overlap vector
@@ -343,7 +704,7 @@ function crossCheckCompositionVectors() {
     }
   }
 
-  return vectors.cases.length;
+  return { count: vectors.cases.length, stats };
 }
 
 // Run all checks
@@ -381,9 +742,9 @@ for (const file of invalidFiles) {
   console.log(`PASS (rejected): ${file} -> ${errs[0]}`);
 }
 
-const vectorCount = crossCheckCompositionVectors();
+const { count: vectorCount, stats: vectorStats } = crossCheckCompositionVectors();
 console.log(
-  `PASS: Aligned with test-vectors/profile-composition.json (${vectorCount} cases checked; overlap case verified against example profiles).`
+  `PASS: Aligned with ${relative(repoRoot, compositionVectorsPath).replace(/\\/g, "/")} (${vectorCount} cases checked; ${vectorStats.activeEditRejections} active edit rejections covering ${vectorStats.coveredMatrix.size}/12 matrix combinations across [${[...vectorStats.rejectedProtectionLevels].join(", ")}], ${vectorStats.inactiveEditAcceptances} post-deactivation edit acceptance, ${vectorStats.sessionActions} session actions; overlap case verified against example profiles).`
 );
 console.log(
   `All checks passed: ${validFiles.length} valid examples accepted, ${invalidFiles.length} invalid examples rejected.`

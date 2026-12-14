@@ -58,7 +58,7 @@ For each category independently:
 Ending one active session removes only that session's contribution and recomputes effective restrictions from the remaining active profiles ([SM-004](study-mode.md#sm-004-ending-a-session-removes-its-restrictions)).
 Active profiles cannot be edited or deleted under any protection level. See [SM-005](study-mode.md#sm-005-editing-a-profile-during-a-session).
 
-[Shared examples](../../test-vectors/profile-composition.json) retain historical live-edit cases. T032 must replace these expectations with rejected edits and subsequent inactive editing before runtime adoption. The composition rules above still apply.
+[Shared examples](../../test-vectors/profile-composition.json) encode active-profile edit rejection across all protection levels, post-deactivation editing, and distinct session actions (T128). Runtime adoption remains with T032. The composition rules above still apply.
 
 ### PRF-006 Profiles are synchronized
 A user's profiles are identical across all their devices when synchronization is enabled (`sync.md`).

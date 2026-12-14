@@ -1,8 +1,8 @@
 {
   "version": 1,
   "suite": "profile-composition",
-  "provenance": "docs/spec/decisions.md#l1-profiles-default-exceptions-and-protection (2026-11-18)",
-  "description": "Platform-independent shared examples for simultaneous active profile rule composition (PRF-004, PRF-005, SM-004, SM-005, PROT-004). Items are abstract already-matched identifiers; path and domain matching rules are tested in category-specific suites.",
+  "provenance": "docs/spec/decisions.md#l1-profiles-default-exceptions-and-protection (2026-11-18); docs/spec/decisions.md#ob-protection (2026-12-14, B1)",
+  "description": "Platform-independent shared examples for simultaneous active profile rule composition, session transitions, active profile edit rejection at every protection level, and post-deactivation editing (PRF-004, PRF-005, SM-004, SM-005, PROT-004). Items are abstract already-matched identifiers; path and domain matching rules are tested in category-specific suites.",
   "cases": [
     {
       "id": "allowlist-and-blocklist-overlap",
@@ -451,8 +451,8 @@
       ]
     },
     {
-      "id": "live-edit-add-item-to-active-blocklist",
-      "requirements": ["PRF-005", "SM-005"],
+      "id": "active-edit-rejected-add-item-to-blocklist",
+      "requirements": ["PRF-005", "SM-005", "PROT-004"],
       "kind": "transition",
       "category": "website",
       "initialActiveProfiles": [
@@ -465,39 +465,47 @@
         {
           "id": "focus",
           "mode": "blocklist",
-          "protectionLevel": "normal",
+          "protectionLevels": ["normal", "friction", "password", "strict"],
           "items": ["video.example.com"]
         }
       ],
       "beforeAssertions": [
         { "item": "docs.example.com", "expected": "allow" },
-        { "item": "wiki.example.com", "expected": "allow" }
+        { "item": "wiki.example.com", "expected": "allow" },
+        { "item": "video.example.com", "expected": "deny" }
       ],
       "action": {
         "type": "editProfile",
         "profileId": "focus",
         "newItems": ["video.example.com", "wiki.example.com"],
-        "expectedAccepted": true
+        "expectedAccepted": false,
+        "expectedItemsAfter": ["video.example.com"],
+        "note": "B1/SM-005 (and PROT-004 for strict) rejects adding a blocked item to an active profile at every protection level; profile items and effective restrictions remain unchanged."
       },
       "afterAssertions": [
         { "item": "docs.example.com", "expected": "allow" },
         {
           "item": "wiki.example.com",
+          "expected": "allow",
+          "note": "Rejected edit leaves focus unchanged; wiki.example.com remains allowed."
+        },
+        {
+          "item": "video.example.com",
           "expected": "deny",
-          "note": "Adding wiki.example.com to focus immediately blocks it without restarting either session."
+          "note": "Existing blocklist restriction remains in effect."
         }
       ]
     },
     {
-      "id": "live-edit-add-item-to-active-allowlist",
-      "requirements": ["PRF-005", "SM-005"],
+      "id": "active-edit-rejected-add-item-to-allowlist",
+      "requirements": ["PRF-005", "SM-005", "PROT-004"],
       "kind": "transition",
       "category": "website",
       "initialActiveProfiles": [
         {
           "id": "study",
           "mode": "allowlist",
-          "protectionLevel": "normal",
+          "protectionLevels": ["normal", "friction", "password", "strict"],
           "items": ["docs.example.com"]
         },
         {
@@ -515,27 +523,29 @@
         "type": "editProfile",
         "profileId": "study",
         "newItems": ["docs.example.com", "wiki.example.com"],
-        "expectedAccepted": true
+        "expectedAccepted": false,
+        "expectedItemsAfter": ["docs.example.com"],
+        "note": "B1/SM-005 (and PROT-004 for strict) rejects adding an allowed item to an active profile at every protection level; profile items and effective restrictions remain unchanged."
       },
       "afterAssertions": [
         { "item": "docs.example.com", "expected": "allow" },
         {
           "item": "wiki.example.com",
-          "expected": "allow",
-          "note": "wiki.example.com is now in the intersection of both active allowlists."
+          "expected": "deny",
+          "note": "Rejected edit leaves study unchanged; wiki.example.com remains denied."
         }
       ]
     },
     {
-      "id": "live-edit-empties-active-allowlist-category",
-      "requirements": ["PRF-004", "PRF-005", "SM-005"],
+      "id": "active-edit-rejected-empty-allowlist-category",
+      "requirements": ["PRF-004", "PRF-005", "SM-005", "PROT-004"],
       "kind": "transition",
       "category": "website",
       "initialActiveProfiles": [
         {
           "id": "study",
           "mode": "allowlist",
-          "protectionLevel": "normal",
+          "protectionLevels": ["normal", "friction", "password", "strict"],
           "items": ["docs.example.com"]
         },
         {
@@ -554,13 +564,16 @@
         "type": "editProfile",
         "profileId": "study",
         "newItems": [],
-        "expectedAccepted": true
+        "expectedAccepted": false,
+        "expectedItemsAfter": ["docs.example.com"],
+        "note": "B1/SM-005 (and PROT-004 for strict) rejects emptying an active profile's category list at every protection level; profile items and effective restrictions remain unchanged."
       },
       "afterAssertions": [
+        { "item": "docs.example.com", "expected": "allow" },
         {
           "item": "news.example.com",
-          "expected": "allow",
-          "note": "Study's website list is now empty (PRF-004) and no-video does not block news.example.com."
+          "expected": "deny",
+          "note": "Rejected edit leaves study's allowlist populated; news.example.com remains denied."
         },
         {
           "item": "video.example.com",
@@ -570,7 +583,98 @@
       ]
     },
     {
-      "id": "live-edit-rejected-for-strict-profile",
+      "id": "edit-allowed-after-deactivation-preserves-other-sessions",
+      "requirements": ["PRF-005", "SM-004", "SM-005"],
+      "kind": "transition-sequence",
+      "category": "website",
+      "initialActiveProfiles": [
+        {
+          "id": "study",
+          "mode": "allowlist",
+          "protectionLevel": "normal",
+          "items": ["docs.example.com"]
+        },
+        {
+          "id": "no-video",
+          "mode": "blocklist",
+          "protectionLevel": "friction",
+          "items": ["video.example.com"]
+        }
+      ],
+      "beforeAssertions": [
+        { "item": "docs.example.com", "expected": "allow" },
+        { "item": "wiki.example.com", "expected": "deny" },
+        { "item": "video.example.com", "expected": "deny" }
+      ],
+      "steps": [
+        {
+          "action": {
+            "type": "endSession",
+            "profileId": "study",
+            "note": "Session action deactivates study while preserving no-video's active session."
+          },
+          "afterAssertions": [
+            { "item": "docs.example.com", "expected": "allow" },
+            {
+              "item": "wiki.example.com",
+              "expected": "allow",
+              "note": "Study is now inactive."
+            },
+            {
+              "item": "video.example.com",
+              "expected": "deny",
+              "note": "Ending study preserves no-video's active restrictions."
+            }
+          ]
+        },
+        {
+          "action": {
+            "type": "editProfile",
+            "profileId": "study",
+            "newItems": ["docs.example.com", "wiki.example.com"],
+            "expectedAccepted": true,
+            "expectedItemsAfter": ["docs.example.com", "wiki.example.com"],
+            "note": "B1/SM-005 allows editing once the profile is inactive."
+          },
+          "afterAssertions": [
+            { "item": "docs.example.com", "expected": "allow" },
+            { "item": "wiki.example.com", "expected": "allow" },
+            {
+              "item": "video.example.com",
+              "expected": "deny",
+              "note": "Editing inactive study does not alter or deactivate no-video."
+            }
+          ]
+        },
+        {
+          "action": {
+            "type": "startSession",
+            "profileId": "study",
+            "note": "Session action reactivates study with its updated allowlist."
+          },
+          "afterAssertions": [
+            { "item": "docs.example.com", "expected": "allow" },
+            {
+              "item": "wiki.example.com",
+              "expected": "allow",
+              "note": "Updated study allowlist now allows wiki.example.com."
+            },
+            {
+              "item": "news.example.com",
+              "expected": "deny",
+              "note": "Reactivated study restricts unlisted websites."
+            },
+            {
+              "item": "video.example.com",
+              "expected": "deny",
+              "note": "no-video remains active alongside study."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "session-action-extend-active-session-does-not-edit-profile",
       "requirements": ["PRF-005", "SM-005", "PROT-004"],
       "kind": "transition",
       "category": "website",
@@ -582,7 +686,7 @@
           "items": ["docs.example.com"]
         },
         {
-          "id": "distractions",
+          "id": "no-video",
           "mode": "blocklist",
           "protectionLevel": "normal",
           "items": ["video.example.com"]
@@ -590,21 +694,29 @@
       ],
       "beforeAssertions": [
         { "item": "docs.example.com", "expected": "allow" },
-        { "item": "wiki.example.com", "expected": "deny" }
+        { "item": "wiki.example.com", "expected": "deny" },
+        { "item": "video.example.com", "expected": "deny" }
       ],
       "action": {
-        "type": "editProfile",
+        "type": "extendSession",
         "profileId": "exam",
-        "newItems": ["docs.example.com", "wiki.example.com"],
-        "expectedAccepted": false,
-        "note": "PROT-004 forbids changing a strict-level profile's rules while its session is active."
+        "extensionMinutes": 15,
+        "explicitConfirmation": true,
+        "expectedAccepted": true,
+        "expectedItemsAfter": ["docs.example.com"],
+        "note": "C2/B1 session actions (such as explicitly confirmed extension of an active strict session) are distinct from profile edits and leave profile items and effective restrictions unchanged. Early-exit authorization challenges are outside this suite's scope."
       },
       "afterAssertions": [
         { "item": "docs.example.com", "expected": "allow" },
         {
           "item": "wiki.example.com",
           "expected": "deny",
-          "note": "Rejected edit leaves combined restrictions unchanged."
+          "note": "Extending the session does not alter exam's allowlist."
+        },
+        {
+          "item": "video.example.com",
+          "expected": "deny",
+          "note": "Other active sessions remain unchanged."
         }
       ]
     }
