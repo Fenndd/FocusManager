@@ -66,4 +66,6 @@ public sealed class WindowsHostPathRules : IPathRules
     public bool AreEqual(string normalizedPath, string otherNormalizedPath) => _inner.AreEqual(normalizedPath, otherNormalizedPath);
 
     public bool IsChild(string normalizedCandidate, string normalizedParent) => _inner.IsChild(normalizedCandidate, normalizedParent);
+
+    public bool IsImplicitNonRecursiveRoot(string normalizedPath) => _inner.IsImplicitNonRecursiveRoot(normalizedPath);
 }

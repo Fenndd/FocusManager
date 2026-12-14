@@ -39,7 +39,7 @@ If a category's list in a profile is empty, that category is **not restricted** 
 
 The implicit Windows root alone does not activate folder restrictions ([N2](decisions.md#n2-windows-folder-activation)). A sites-only profile leaves all folders accessible.
 
-Platforms: Android — planned · Windows — partial (T119 covers the implicit root under FLD-004) · Linux — planned · iOS — deferred
+Platforms: Android — planned · Windows — implemented for allowlists (T119 verified the implicit root under FLD-004) · Linux — planned · iOS — deferred
 
 ### PRF-005 Multiple active profiles
 Multiple profiles can be active simultaneously (for example, a “Sleep” schedule and a manual “Study” session).

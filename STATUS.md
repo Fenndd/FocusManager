@@ -27,7 +27,7 @@ Updated: 2026-12-14.
 
 ## Next Step
 
-Validate T013 and T119 independently. T029 should start from zero profiles and verify that later updates preserve user data.
+Complete isolated live Windows verification of T013. T029 should start from zero profiles and verify that later updates preserve user data.
 For subsequent planning, [triggers](docs/spec/triggers.md) still need timer, schedule and usage-limit semantics,
 [protection](docs/spec/protection.md) needs pause and emergency rules, and [statistics](docs/spec/stats.md)
 needs measurement, retention and sharing boundaries. T037 owns sync rollout, tie handling, deletion and reconnect

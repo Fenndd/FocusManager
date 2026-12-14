@@ -52,6 +52,7 @@ public sealed class RuleEvaluator
         }
 
         var candidatePath = _pathRules.Normalize(folderPath);
+        var hasActiveRule = false;
 
         foreach (var folder in config.AllowedFolders)
         {
@@ -61,13 +62,22 @@ public sealed class RuleEvaluator
                 return RuleDecision.Allow();
             }
 
+            if (!folder.AllowSubfolders && _pathRules.IsImplicitNonRecursiveRoot(allowedPath))
+            {
+                continue;
+            }
+
+            hasActiveRule = true;
+
             if (folder.AllowSubfolders && _pathRules.IsChild(candidatePath, allowedPath))
             {
                 return RuleDecision.Allow();
             }
         }
 
-        return RuleDecision.Deny("Folder is not present in whitelist.");
+        return hasActiveRule
+            ? RuleDecision.Deny("Folder is not present in whitelist.")
+            : RuleDecision.Allow();
     }
 
     public bool AreFolderPathsEquivalent(string leftPath, string rightPath)

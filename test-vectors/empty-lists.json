@@ -1,7 +1,7 @@
 {
   "version": 1,
   "suite": "empty-lists",
-  "description": "Shared cross-platform empty-list semantics (PRF-004, APP-004, SITE-004, FLD-004). Empty application and website lists impose no restriction (decision E7); an empty folder list also imposes no restriction (PRF-004), while the Windows C:\\ baseline (FLD-004, decision I2) is a separate persisted-list default.",
+  "description": "Shared cross-platform empty-list semantics (PRF-004, APP-004, SITE-004, FLD-004). Empty application and website lists impose no restriction (decision E7); an empty folder list also imposes no restriction (PRF-004), and the persisted Windows nonrecursive C:\\ baseline alone imposes no folder restrictions either (FLD-004, decision N2).",
   "cases": [
     {
       "id": "empty-app-list-allows-windows",
@@ -72,14 +72,63 @@
       "note": "Windows system drive root C:\\ without subfolders is always present in the allowlist (FLD-004, decision I2)."
     },
     {
-      "id": "windows-system-root-baseline-denies-other-folder",
-      "requirement": "FLD-004",
+      "id": "windows-system-root-baseline-allows-other-folder",
+      "requirement": "PRF-004",
       "kind": "folder",
       "pathStyle": "windows",
       "allowed": [{ "path": "C:\\", "includeSubfolders": false }],
       "input": "C:\\Study",
+      "expected": "allow",
+      "note": "The implicit Windows nonrecursive C:\\ root alone does not activate folder restrictions (PRF-004, FLD-004, decision N2)."
+    },
+    {
+      "id": "windows-system-root-baseline-allows-other-drive",
+      "requirement": "PRF-004",
+      "kind": "folder",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\", "includeSubfolders": false }],
+      "input": "D:\\Games",
+      "expected": "allow",
+      "note": "A sites-only Windows profile with only the implicit C:\\ root leaves all folders accessible, including other drives (decision N2)."
+    },
+    {
+      "id": "windows-system-root-with-user-rule-keeps-root-allowed",
+      "requirement": "FLD-004",
+      "kind": "folder",
+      "pathStyle": "windows",
+      "allowed": [
+        { "path": "C:\\", "includeSubfolders": false },
+        { "path": "C:\\Study", "includeSubfolders": false }
+      ],
+      "input": "C:\\",
+      "expected": "allow",
+      "note": "When user folder rules apply, the implicit C:\\ root itself stays accessible (FLD-004, decision N2)."
+    },
+    {
+      "id": "windows-system-root-with-user-rule-denies-unrelated-child",
+      "requirement": "FLD-004",
+      "kind": "folder",
+      "pathStyle": "windows",
+      "allowed": [
+        { "path": "C:\\", "includeSubfolders": false },
+        { "path": "C:\\Study", "includeSubfolders": false }
+      ],
+      "input": "C:\\Games",
       "expected": "deny",
-      "note": "With only the FLD-004 C:\\ (no subfolders) baseline entry, subfolders remain denied."
+      "note": "With a user folder rule active, nonrecursive C:\\ does not grant access to unrelated subfolders (FLD-004, decision N2)."
+    },
+    {
+      "id": "windows-system-root-with-user-rule-denies-other-drive",
+      "requirement": "FLD-004",
+      "kind": "folder",
+      "pathStyle": "windows",
+      "allowed": [
+        { "path": "C:\\", "includeSubfolders": false },
+        { "path": "C:\\Study", "includeSubfolders": false }
+      ],
+      "input": "D:\\Work",
+      "expected": "deny",
+      "note": "With a user folder rule active, unlisted folders on other drives are denied (decision N2)."
     }
   ]
 }

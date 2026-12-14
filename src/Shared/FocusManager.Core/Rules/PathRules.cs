@@ -134,6 +134,9 @@ public sealed class PathRules : IPathRules
         return normalizedCandidate.StartsWith(prefix, _comparison);
     }
 
+    public bool IsImplicitNonRecursiveRoot(string normalizedPath) =>
+        _isWindows && AreEqual(normalizedPath, @"C:\");
+
     /// <summary>
     /// Splits off the root. <paramref name="protectedSegments"/> is the number of leading segments
     /// that belong to the root (the server and share of a UNC path) and must not be removed by "..".

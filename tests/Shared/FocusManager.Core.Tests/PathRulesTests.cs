@@ -100,4 +100,24 @@ public sealed class PathRulesTests
     {
         Assert.Equal(expected, PathRules.Unix.IsChild(candidate, parent));
     }
+
+    [Theory]
+    [InlineData(@"C:\", true)]
+    [InlineData(@"c:\", true)]
+    [InlineData(@"D:\", false)]
+    [InlineData(@"C:\Study", false)]
+    [InlineData("", false)]
+    public void Windows_IsImplicitNonRecursiveRoot(string normalizedPath, bool expected)
+    {
+        Assert.Equal(expected, PathRules.Windows.IsImplicitNonRecursiveRoot(normalizedPath));
+    }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData(@"C:\")]
+    [InlineData("/home/user")]
+    public void Unix_IsImplicitNonRecursiveRoot_IsAlwaysFalse(string normalizedPath)
+    {
+        Assert.False(PathRules.Unix.IsImplicitNonRecursiveRoot(normalizedPath));
+    }
 }

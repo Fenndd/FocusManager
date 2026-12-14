@@ -87,7 +87,7 @@
     },
     {
       "id": "windows-root-without-subfolders-allows-root",
-      "requirement": "FLD-003",
+      "requirement": "FLD-004",
       "kind": "folder",
       "pathStyle": "windows",
       "allowed": [{ "path": "C:\\", "includeSubfolders": false }],
@@ -95,13 +95,50 @@
       "expected": "allow"
     },
     {
-      "id": "windows-root-without-subfolders-denies-child",
-      "requirement": "FLD-003",
+      "id": "windows-implicit-root-alone-allows-child",
+      "requirement": "FLD-004",
       "kind": "folder",
       "pathStyle": "windows",
       "allowed": [{ "path": "C:\\", "includeSubfolders": false }],
       "input": "C:\\Study",
-      "expected": "deny"
+      "expected": "allow",
+      "note": "The implicit Windows nonrecursive C:\\ root alone does not activate folder restrictions (decision N2)."
+    },
+    {
+      "id": "windows-implicit-root-with-user-rule-allows-root",
+      "requirement": "FLD-004",
+      "kind": "folder",
+      "pathStyle": "windows",
+      "allowed": [
+        { "path": "C:\\", "includeSubfolders": false },
+        { "path": "D:\\Work", "includeSubfolders": false }
+      ],
+      "input": "C:\\",
+      "expected": "allow",
+      "note": "With user folder rules active, the implicit C:\\ root itself stays accessible (decision N2)."
+    },
+    {
+      "id": "windows-implicit-root-with-user-rule-denies-root-child",
+      "requirement": "FLD-003",
+      "kind": "folder",
+      "pathStyle": "windows",
+      "allowed": [
+        { "path": "C:\\", "includeSubfolders": false },
+        { "path": "D:\\Work", "includeSubfolders": false }
+      ],
+      "input": "C:\\Study",
+      "expected": "deny",
+      "note": "With user folder rules active, nonrecursive C:\\ does not grant access to subfolders (decision N2)."
+    },
+    {
+      "id": "windows-non-system-root-without-subfolders-denies-child",
+      "requirement": "FLD-003",
+      "kind": "folder",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "D:\\", "includeSubfolders": false }],
+      "input": "D:\\Study",
+      "expected": "deny",
+      "note": "Explicit non-system drive root without subfolders restricts child folders."
     },
     {
       "id": "windows-root-with-subfolders-allows-child",
@@ -111,6 +148,16 @@
       "allowed": [{ "path": "C:\\", "includeSubfolders": true }],
       "input": "C:\\Study\\Math",
       "expected": "allow"
+    },
+    {
+      "id": "windows-root-with-subfolders-denies-other-drive",
+      "requirement": "FLD-003",
+      "kind": "folder",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\", "includeSubfolders": true }],
+      "input": "D:\\Other",
+      "expected": "deny",
+      "note": "Explicit recursion on C:\\ activates folder restrictions and respects drive boundaries (decision N2)."
     },
     {
       "id": "windows-dotdot-escape-denied",

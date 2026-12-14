@@ -184,16 +184,68 @@ public sealed class RuleEvaluatorTests
         Assert.False(decision.IsAllowed);
     }
 
-    [Theory]
-    [MemberData(nameof(Styles))]
-    public void EvaluateFolderOpen_AllowsOnlyTheRootItself_WhenRootEntryHasNoSubfolders(string style)
+    [Fact]
+    public void EvaluateFolderOpen_AllowsOnlyTheRootItself_WhenUnixRootEntryHasNoSubfolders()
     {
-        var fx = PathStyleFixture.For(style);
+        var fx = PathStyleFixture.For(PathStyleFixture.UnixName);
         var config = Folders(new AllowedFolder("Root", fx.Root, AllowSubfolders: false));
         var sut = fx.CreateEvaluator();
 
         Assert.True(sut.EvaluateFolderOpen(fx.Root, config).IsAllowed);
         Assert.False(sut.EvaluateFolderOpen(fx.AbsolutePath("Study"), config).IsAllowed);
+    }
+
+    [Fact]
+    public void EvaluateFolderOpen_AllowsAllFoldersIncludingOtherDrives_WhenOnlyImplicitWindowsRootIsPresent()
+    {
+        var config = new WhitelistConfig
+        {
+            AllowedFolders = [new AllowedFolder("System Root (C:)", @"C:\", AllowSubfolders: false)],
+            AllowedSites = [new AllowedSite("Wikipedia", "wikipedia.org")]
+        };
+
+        Assert.True(_sut.EvaluateFolderOpen(@"C:\", config).IsAllowed);
+        Assert.True(_sut.EvaluateFolderOpen(@"C:\Study", config).IsAllowed);
+        Assert.True(_sut.EvaluateFolderOpen(@"D:\Games\Sub", config).IsAllowed);
+
+        var normalizedVariantConfig = Folders(
+            new AllowedFolder("System Root", "c:/", AllowSubfolders: false),
+            new AllowedFolder("Duplicate Root", @"C:\\", AllowSubfolders: false));
+        Assert.True(_sut.EvaluateFolderOpen(@"D:\Other", normalizedVariantConfig).IsAllowed);
+    }
+
+    [Fact]
+    public void EvaluateFolderOpen_KeepsImplicitRootAllowedAndRestrictsOtherFolders_WhenUserFolderRuleIsPresent()
+    {
+        var config = Folders(
+            new AllowedFolder("System Root (C:)", @"C:\", AllowSubfolders: false),
+            new AllowedFolder("Study", @"C:\Study", AllowSubfolders: false));
+
+        Assert.True(_sut.EvaluateFolderOpen(@"C:\", config).IsAllowed);
+        Assert.True(_sut.EvaluateFolderOpen(@"C:\Study", config).IsAllowed);
+        Assert.False(_sut.EvaluateFolderOpen(@"C:\Study\Math", config).IsAllowed);
+        Assert.False(_sut.EvaluateFolderOpen(@"C:\Games", config).IsAllowed);
+        Assert.False(_sut.EvaluateFolderOpen(@"D:\Work", config).IsAllowed);
+    }
+
+    [Fact]
+    public void EvaluateFolderOpen_RespectsExplicitRecursionOnSystemRoot_AndRestrictsOtherDrives()
+    {
+        var config = Folders(new AllowedFolder("System Root (C:)", @"C:\", AllowSubfolders: true));
+
+        Assert.True(_sut.EvaluateFolderOpen(@"C:\", config).IsAllowed);
+        Assert.True(_sut.EvaluateFolderOpen(@"C:\Study\Math", config).IsAllowed);
+        Assert.False(_sut.EvaluateFolderOpen(@"D:\Work", config).IsAllowed);
+    }
+
+    [Fact]
+    public void EvaluateFolderOpen_AllowsOnlyTheDriveRootItself_WhenNonSystemDriveRootHasNoSubfolders()
+    {
+        var config = Folders(new AllowedFolder("Work Drive", @"D:\", AllowSubfolders: false));
+
+        Assert.True(_sut.EvaluateFolderOpen(@"D:\", config).IsAllowed);
+        Assert.False(_sut.EvaluateFolderOpen(@"D:\Study", config).IsAllowed);
+        Assert.False(_sut.EvaluateFolderOpen(@"C:\Study", config).IsAllowed);
     }
 
     [Theory]

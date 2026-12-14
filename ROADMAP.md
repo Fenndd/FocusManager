@@ -77,7 +77,7 @@ Exit criteria:
 | [T012](tasks/T012-align-core-rules-with-spec.md) | Align Core rules with the new specification | T001 | review |
 | [T022](tasks/T022-add-shared-test-vectors.md) | Create shared rule test vectors for all platforms | T012 | review |
 | [T087](tasks/T087-align-empty-folder-evaluation-with-prf-004.md) | Align empty folder evaluation with PRF-004 | T012, T022 | review |
-| [T119](tasks/T119-ignore-implicit-root-for-folder-activation.md) | Ignore the implicit Windows root when activating folder restrictions | — | in_progress |
+| [T119](tasks/T119-ignore-implicit-root-for-folder-activation.md) | Ignore the implicit Windows root when activating folder restrictions | — | review |
 | [T109](tasks/T109-share-site-input-normalizer-in-core.md) | Share the SITE-003 site input normalizer in Core and run its vectors against the real implementation | T022 | review |
 | [T006](tasks/T006-add-ci-workflow.md) | Add GitHub Actions CI | T001, T002, T007 | planned |
 | [T045](tasks/T045-make-app-enforcer-kill-test-path-independent.md) | Make the AppEnforcer termination test independent of PATH | — | review |

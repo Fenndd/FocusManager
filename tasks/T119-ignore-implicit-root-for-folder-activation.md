@@ -2,7 +2,7 @@
 id: T119
 title: Ignore the implicit Windows root when activating folder restrictions
 milestone: M1
-status: in_progress
+status: review
 depends_on: []
 area: ["src/Shared/FocusManager.Core/Rules/**", "src/Windows/FocusManager.Platform.Windows/*PathRules*", "tests/Shared/**", "tests/Windows/**/FolderEnforcerTests.cs", "test-vectors/**"]
 ---
@@ -37,4 +37,12 @@ None.
 
 ## Result
 
-In progress.
+Verified on Windows, 2026-12-14. Awaiting owner acceptance.
+
+1. Verified in RuleEvaluator, PathRules, IPathRules and WindowsHostPathRules. A sites-only SQLite round trip through FolderEnforcer leaves all folders accessible, including other drives.
+2. Verified by PathRulesTests, RuleEvaluatorTests and FolderEnforcerTests. User rules restrict unrelated folders while preserving the root and explicit recursion.
+3. Verified in empty-lists.json and folder-matching.json. The two suites now contain 12 and 31 cases. All 15 Unix-style cases are unchanged.
+
+Combined with T013, dotnet test FocusManager.Shared.slnf passed 501/501 and dotnet test FocusManager.Windows.slnf passed 730/730. git diff --check passed. Independent review found no issues. Linux execution remains on hold.
+
+Syndicate requested Gemini 4 Neon medium for L2, Gemini 4 Hydrogen medium for L3 implementation and GPT-6.1 Sol high for independent L3 review. Runtime model settings were not independently verified.

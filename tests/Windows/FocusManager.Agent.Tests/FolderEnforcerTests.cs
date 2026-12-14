@@ -1,7 +1,9 @@
 using FocusManager.Agent.Enforcement;
 using FocusManager.Agent.Tests.TestDoubles;
+using FocusManager.Core.Abstractions;
 using FocusManager.Core.Models;
 using FocusManager.Core.Rules;
+using FocusManager.Persistence.Sqlite;
 using FocusManager.Platform.Windows;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -197,10 +199,127 @@ public sealed class FolderEnforcerTests
         Assert.Single(notifier.Blocked);
     }
 
-    private static FolderEnforcer CreateSut(RecordingNotifier notifier, IExplorerNavigator? navigator = null)
+    [Fact]
+    public async Task EnforceAsync_LeavesAllFoldersAccessible_WhenSqliteDefaultSystemRootIsOnlyFolderEntry()
+    {
+        await RunWithTempSqliteStoreAsync(async store =>
+        {
+            // Sites-only configuration saved through the real SQLite store still persists the default C:\ root.
+            await store.SaveAsync(new WhitelistConfig
+            {
+                AllowedSites = [new AllowedSite("Wikipedia", "wikipedia.org")]
+            });
+
+            var loaded = await store.LoadAsync();
+            var defaultEntry = Assert.Single(loaded.AllowedFolders);
+            Assert.Equal(@"C:\", defaultEntry.FolderPath);
+            Assert.False(defaultEntry.AllowSubfolders);
+
+            var notifier = new RecordingNotifier();
+            var navigator = new FakeExplorerNavigator();
+            navigator.AddTab(new ExplorerWindowTarget(600, 0), @"D:\Games");
+            var sut = CreateSut(notifier, navigator, new WindowsHostPathRules());
+
+            await sut.EnforceAsync(new FolderOpenedEventArgs(@"C:\"), loaded);
+            await sut.EnforceAsync(new FolderOpenedEventArgs(@"C:\Study"), loaded);
+            await sut.EnforceAsync(new FolderOpenedEventArgs(@"D:\Games", 600, 0), loaded);
+
+            Assert.Empty(notifier.Blocked);
+            Assert.Empty(navigator.GoBackTargets);
+            Assert.Empty(navigator.CloseTargets);
+        });
+    }
+
+    [Fact]
+    public async Task EnforceAsync_ActivatesFolderRestrictionsAndKeepsRootAllowed_WhenUserRuleIsAddedToPersistedDefault()
+    {
+        await RunWithTempSqliteStoreAsync(async store =>
+        {
+            await store.SaveAsync(new WhitelistConfig
+            {
+                AllowedFolders = [new AllowedFolder("Work", @"D:\Work", AllowSubfolders: false)]
+            });
+
+            var loaded = await store.LoadAsync();
+            Assert.Equal(2, loaded.AllowedFolders.Count);
+
+            var notifier = new RecordingNotifier();
+            var navigator = new FakeExplorerNavigator();
+            navigator.AddTab(new ExplorerWindowTarget(700, 0), @"C:\Games", [@"C:\"]);
+            navigator.AddTab(new ExplorerWindowTarget(701, 0), @"D:\Other", [@"D:\Work"]);
+            var sut = CreateSut(notifier, navigator, new WindowsHostPathRules());
+
+            await sut.EnforceAsync(new FolderOpenedEventArgs(@"C:\"), loaded);
+            await sut.EnforceAsync(new FolderOpenedEventArgs(@"D:\Work"), loaded);
+            Assert.Empty(notifier.Blocked);
+
+            await sut.EnforceAsync(new FolderOpenedEventArgs(@"C:\Games", 700, 0), loaded);
+            await sut.EnforceAsync(new FolderOpenedEventArgs(@"D:\Other", 701, 0), loaded);
+
+            Assert.Equal(2, notifier.Blocked.Count);
+            Assert.Equal(@"C:\", navigator.GetTabPath(700, 0));
+            Assert.Equal(@"D:\Work", navigator.GetTabPath(701, 0));
+        });
+    }
+
+    private static async Task RunWithTempSqliteStoreAsync(Func<SqliteWhitelistStore, Task> action)
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), "FocusManager.Agent.Tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+
+        try
+        {
+            var dbPath = Path.Combine(tempDir, "focusmanager.db");
+            using var store = new SqliteWhitelistStore(new SqliteWhitelistStoreOptions
+            {
+                DatabasePath = dbPath,
+                DefaultFolders = [new AllowedFolder("System Root (C:)", @"C:\", AllowSubfolders: false)]
+            });
+
+            await action(store);
+        }
+        finally
+        {
+            try
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, recursive: true);
+                }
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+    }
+
+    [Fact]
+    public async Task EnforceAsync_RespectsExplicitRecursionOnSystemRoot()
+    {
+        var notifier = new RecordingNotifier();
+        var sut = CreateSut(notifier, pathRules: new WindowsHostPathRules());
+        var config = new WhitelistConfig
+        {
+            AllowedFolders = [new AllowedFolder("System Root (C:)", @"C:\", AllowSubfolders: true)]
+        };
+
+        await sut.EnforceAsync(new FolderOpenedEventArgs(@"C:\Study\Math"), config);
+        Assert.Empty(notifier.Blocked);
+
+        await sut.EnforceAsync(new FolderOpenedEventArgs(@"D:\Other"), config);
+        Assert.Single(notifier.Blocked);
+    }
+
+    private static FolderEnforcer CreateSut(
+        RecordingNotifier notifier,
+        IExplorerNavigator? navigator = null,
+        IPathRules? pathRules = null)
     {
         return new FolderEnforcer(
-            new RuleEvaluator(PathRules.Windows),
+            new RuleEvaluator(pathRules ?? PathRules.Windows),
             navigator ?? new FakeExplorerNavigator(),
             notifier,
             NullLogger<FolderEnforcer>.Instance);

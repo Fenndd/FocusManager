@@ -26,4 +26,10 @@ public interface IPathRules
     /// <paramref name="normalizedParent"/>. Both arguments must already be normalized.
     /// </summary>
     bool IsChild(string normalizedCandidate, string normalizedParent);
+
+    /// <summary>
+    /// Returns true when <paramref name="normalizedPath"/> is an implicit platform root that,
+    /// when configured without subfolder recursion, does not activate folder restrictions on its own.
+    /// </summary>
+    bool IsImplicitNonRecursiveRoot(string normalizedPath);
 }
