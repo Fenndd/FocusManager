@@ -1,0 +1,1083 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://focusmanager.local/contracts/profile-data-model.schema.json",
+  "title": "FocusManager Profile Data Model and Sync Document Schemas",
+  "description": "Versioned cross-platform JSON Schema (Draft 2020-12) for FocusManager profiles, user preferences, statistics, user account sync envelopes, and device-local active session state. User/account synced documents are strictly separated from independent device-local active sessions (SYNC-004 removed by L2). No subscription entitlement fields are included (M1). Linux-only implementation and validation remain on J1 hold.",
+  "oneOf": [
+    { "$ref": "#/$defs/ProfileDocument" },
+    { "$ref": "#/$defs/UserPreferencesDocument" },
+    { "$ref": "#/$defs/StatisticsDocument" },
+    { "$ref": "#/$defs/UserAccountEnvelope" },
+    { "$ref": "#/$defs/DeviceLocalSessionState" }
+  ],
+  "$defs": {
+    "SchemaVersion": {
+      "type": "integer",
+      "const": 1,
+      "description": "Document schema major version. Breaking format changes increment this integer."
+    },
+    "UtcTimestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})$",
+      "description": "RFC 3339 timestamp string (UTC recommended)."
+    },
+    "IsoDate": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "Calendar date in YYYY-MM-DD format."
+    },
+    "PlatformId": {
+      "type": "string",
+      "enum": ["windows", "android", "linux"],
+      "description": "Target OS platform identifier. Linux is retained in the cross-platform format while Linux implementation and validation remain on J1 hold; iOS is deferred."
+    },
+    "ProfileMode": {
+      "type": "string",
+      "enum": ["allowlist", "blocklist"],
+      "default": "allowlist",
+      "description": "Profile rule mode (PRF-002). An empty category list imposes no restriction in either mode (PRF-004)."
+    },
+    "SyncMetadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Version, ordering, and tombstone deletion metadata carried for T037 without pre-deciding exact conflict tie-breaking or tombstone retention policies.",
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Monotonically increasing document revision number."
+        },
+        "updatedAtUtc": {
+          "$ref": "#/$defs/UtcTimestamp",
+          "description": "Client-recorded last-update timestamp. Not assumed trustworthy for cross-device tie-breaking; authoritative ordering rules belong to T037."
+        },
+        "serverUpdatedAtUtc": {
+          "anyOf": [
+            { "$ref": "#/$defs/UtcTimestamp" },
+            { "type": "null" }
+          ],
+          "default": null,
+          "description": "Server-assigned Firestore commit timestamp when synced, or null if not yet synced."
+        },
+        "lastModifiedByDeviceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Opaque identifier of the device that produced this revision."
+        },
+        "deleted": {
+          "type": "boolean",
+          "default": false,
+          "description": "Tombstone flag indicating soft deletion for cross-device synchronization."
+        },
+        "deletedAtUtc": {
+          "anyOf": [
+            { "$ref": "#/$defs/UtcTimestamp" },
+            { "type": "null" }
+          ],
+          "default": null,
+          "description": "Timestamp when the document was tombstoned; required when deleted is true and null when deleted is false."
+        }
+      },
+      "required": ["revision", "updatedAtUtc", "lastModifiedByDeviceId", "deleted"],
+      "allOf": [
+        {
+          "if": {
+            "properties": { "deleted": { "const": true } },
+            "required": ["deleted"]
+          },
+          "then": {
+            "properties": {
+              "deletedAtUtc": { "$ref": "#/$defs/UtcTimestamp" }
+            },
+            "required": ["deletedAtUtc"]
+          },
+          "else": {
+            "properties": {
+              "deletedAtUtc": { "type": "null" }
+            }
+          }
+        }
+      ]
+    },
+    "WebsiteRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Website host rule (SITE-002: hostPattern matches the domain and its subdomains).",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "hostPattern": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        }
+      },
+      "required": ["hostPattern"]
+    },
+    "KeywordRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Keyword rule (CNT-001, L4). Scope is limited to URL addresses and search queries; visible screen/page text analysis is deferred.",
+      "properties": {
+        "keyword": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["address", "searchQuery"]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": ["keyword", "scopes"]
+    },
+    "ContentSectionRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Application or website section blocking rule (CNT-002, e.g., youtube.com/shorts).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Logical section identifier (for example, 'youtube.shorts' or 'instagram.reels')."
+        },
+        "urlPattern": {
+          "anyOf": [
+            { "type": "string", "minLength": 1, "maxLength": 255 },
+            { "type": "null" }
+          ],
+          "default": null
+        },
+        "platform": {
+          "anyOf": [
+            { "$ref": "#/$defs/PlatformId" },
+            { "type": "null" }
+          ],
+          "default": null,
+          "description": "Optional platform restriction; null applies across all platforms."
+        }
+      },
+      "required": ["id", "target"]
+    },
+    "SharedProfileRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Cross-platform profile rules synchronized across all platforms (SYNC-005). Empty lists impose no restriction (PRF-004).",
+      "properties": {
+        "websites": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/WebsiteRule" },
+          "default": []
+        },
+        "keywords": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/KeywordRule" },
+          "default": []
+        },
+        "contentSections": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ContentSectionRule" },
+          "default": []
+        },
+        "blockNotificationsForBlockedApps": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether notifications from blocked applications are hidden during active sessions (CNT-003). Captured notification content is strictly local-only (L5) and never synced."
+        }
+      },
+      "required": ["websites", "keywords", "contentSections", "blockNotificationsForBlockedApps"]
+    },
+    "DesktopAppRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Desktop application rule using full executable path matching (I1, APP-003 removed).",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "executablePath": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        }
+      },
+      "required": ["executablePath"]
+    },
+    "DesktopFolderRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Desktop folder rule (desktop only, PRF-003, SYNC-005).",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "folderPath": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "includeSubfolders": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": ["folderPath", "includeSubfolders"]
+    },
+    "DesktopPlatformRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Platform-specific application and folder rules for a desktop OS (Windows or Linux).",
+      "properties": {
+        "apps": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/DesktopAppRule" },
+          "default": []
+        },
+        "folders": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/DesktopFolderRule" },
+          "default": []
+        }
+      },
+      "required": ["apps", "folders"]
+    },
+    "AndroidAppRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Android application rule identified by package name.",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "packageName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 255,
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$"
+        }
+      },
+      "required": ["packageName"]
+    },
+    "AndroidPlatformRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Platform-specific application rules for Android (folders are desktop-only per PRF-003).",
+      "properties": {
+        "apps": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AndroidAppRule" },
+          "default": []
+        }
+      },
+      "required": ["apps"]
+    },
+    "PlatformProfileRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Platform-specific rule lists stored separately per OS (PRF-006, SYNC-005). Omitted platform entries impose no platform-specific restrictions.",
+      "properties": {
+        "windows": {
+          "$ref": "#/$defs/DesktopPlatformRules"
+        },
+        "android": {
+          "$ref": "#/$defs/AndroidPlatformRules"
+        },
+        "linux": {
+          "$ref": "#/$defs/DesktopPlatformRules",
+          "description": "Preserved in cross-platform format; Linux implementation and validation remain on J1 hold."
+        }
+      }
+    },
+    "ManualTriggerConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Manual session start configuration (TRG-001).",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "defaultDurationMinutes": {
+          "anyOf": [
+            { "type": "integer", "minimum": 1, "maximum": 10080 },
+            { "type": "null" }
+          ],
+          "default": null,
+          "description": "Optional default timer duration in minutes; null means open-ended until manually ended."
+        }
+      },
+      "required": ["enabled"]
+    },
+    "ScheduleTrigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Recurring weekly schedule trigger (TRG-002).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "daysOfWeek": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "startTime": {
+          "type": "string",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+          "description": "24-hour local wall-clock start time (HH:MM)."
+        },
+        "endTime": {
+          "type": "string",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+          "description": "24-hour local wall-clock end time (HH:MM)."
+        },
+        "timeZone": {
+          "anyOf": [
+            { "type": "string", "minLength": 1, "maxLength": 64 },
+            { "type": "null" }
+          ],
+          "default": null,
+          "description": "Optional IANA time zone identifier; null uses the device local time zone."
+        }
+      },
+      "required": ["id", "enabled", "daysOfWeek", "startTime", "endTime"]
+    },
+    "TimeLimitTrigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Daily usage time limit trigger (TRG-003).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "targetKind": {
+          "type": "string",
+          "enum": ["app", "website", "group"]
+        },
+        "targetRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "dailyLimitMinutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440
+        },
+        "platform": {
+          "anyOf": [
+            { "$ref": "#/$defs/PlatformId" },
+            { "type": "null" }
+          ],
+          "default": null
+        }
+      },
+      "required": ["id", "enabled", "targetKind", "targetRef", "dailyLimitMinutes"]
+    },
+    "LaunchLimitTrigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Daily application launch count limit trigger (TRG-004).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "targetRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "maxDailyLaunches": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "platform": {
+          "anyOf": [
+            { "$ref": "#/$defs/PlatformId" },
+            { "type": "null" }
+          ],
+          "default": null
+        }
+      },
+      "required": ["id", "enabled", "targetRef", "maxDailyLaunches"]
+    },
+    "NetworkOrLocationTrigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Wi-Fi network or geofence location trigger (TRG-005). Desktop platforms support Wi-Fi only.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["wifi", "geofence"]
+        },
+        "ssid": {
+          "anyOf": [
+            { "type": "string", "minLength": 1, "maxLength": 64 },
+            { "type": "null" }
+          ],
+          "default": null
+        },
+        "latitude": {
+          "anyOf": [
+            { "type": "number", "minimum": -90, "maximum": 90 },
+            { "type": "null" }
+          ],
+          "default": null
+        },
+        "longitude": {
+          "anyOf": [
+            { "type": "number", "minimum": -180, "maximum": 180 },
+            { "type": "null" }
+          ],
+          "default": null
+        },
+        "radiusMeters": {
+          "anyOf": [
+            { "type": "number", "exclusiveMinimum": 0, "maximum": 100000 },
+            { "type": "null" }
+          ],
+          "default": null
+        }
+      },
+      "required": ["id", "enabled", "kind"],
+      "allOf": [
+        {
+          "if": {
+            "properties": { "kind": { "const": "wifi" } },
+            "required": ["kind"]
+          },
+          "then": {
+            "properties": {
+              "ssid": { "type": "string", "minLength": 1, "maxLength": 64 }
+            },
+            "required": ["ssid"]
+          }
+        },
+        {
+          "if": {
+            "properties": { "kind": { "const": "geofence" } },
+            "required": ["kind"]
+          },
+          "then": {
+            "properties": {
+              "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
+              "longitude": { "type": "number", "minimum": -180, "maximum": 180 },
+              "radiusMeters": { "type": "number", "exclusiveMinimum": 0, "maximum": 100000 }
+            },
+            "required": ["latitude", "longitude", "radiusMeters"]
+          }
+        }
+      ]
+    },
+    "ProfileTriggers": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Ways to start blocking for a profile (TRG-001 to TRG-006). A profile is active if any configured trigger activates it (TRG-006).",
+      "properties": {
+        "manual": {
+          "$ref": "#/$defs/ManualTriggerConfig"
+        },
+        "schedules": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ScheduleTrigger" },
+          "default": []
+        },
+        "timeLimits": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/TimeLimitTrigger" },
+          "default": []
+        },
+        "launchLimits": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/LaunchLimitTrigger" },
+          "default": []
+        },
+        "networkOrLocation": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NetworkOrLocationTrigger" },
+          "default": []
+        }
+      },
+      "required": ["manual", "schedules", "timeLimits", "launchLimits", "networkOrLocation"]
+    },
+    "FrictionConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Friction protection parameters (PROT-002, L1): pause duration and/or required phrase. Waiting progresses only while the FocusManager waiting screen is visible.",
+      "properties": {
+        "waitSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3600,
+          "default": 30
+        },
+        "requiredPhrase": {
+          "anyOf": [
+            { "type": "string", "minLength": 1, "maxLength": 200 },
+            { "type": "null" }
+          ],
+          "default": null
+        }
+      },
+      "required": ["waitSeconds"]
+    },
+    "PasswordProtectionConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Password protection parameters (PROT-003). Stores a salted hash rather than plaintext.",
+      "properties": {
+        "codeHash": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "hashAlgorithm": {
+          "type": "string",
+          "enum": ["argon2id", "pbkdf2-sha256", "scrypt"]
+        },
+        "salt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "required": ["codeHash", "hashAlgorithm", "salt"]
+    },
+    "EmergencyExitConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Strict-level emergency exit parameters (PROT-005, L1). Defaults: enabled=true, 1 use per day, 5-minute wait. Daily reset/timezone and quota-sharing semantics remain open in PROT-005.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "maxUsesPerPeriod": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 1
+        },
+        "period": {
+          "type": "string",
+          "enum": ["day", "week"],
+          "default": "day"
+        },
+        "delayMinutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440,
+          "default": 5
+        }
+      },
+      "required": ["enabled", "maxUsesPerPeriod", "period", "delayMinutes"]
+    },
+    "StrictProtectionConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Strict protection level parameters (PROT-004, PROT-005, PROT-007, PROT-008).",
+      "properties": {
+        "emergencyExit": {
+          "$ref": "#/$defs/EmergencyExitConfig"
+        },
+        "uninstallProtectionConsent": {
+          "type": "boolean",
+          "default": false,
+          "description": "Explicit user consent for platform-supported uninstall protection (PROT-007, K2)."
+        },
+        "blockSystemSettings": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether targeted system settings screens are blocked where supported (PROT-008, K2)."
+        }
+      },
+      "required": ["emergencyExit", "uninstallProtectionConsent", "blockSystemSettings"]
+    },
+    "ProtectionConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Profile protection configuration (PROT-001 to PROT-008, PROT-012).",
+      "properties": {
+        "level": {
+          "type": "string",
+          "enum": ["normal", "friction", "password", "strict"],
+          "default": "normal"
+        },
+        "friction": {
+          "anyOf": [
+            { "$ref": "#/$defs/FrictionConfig" },
+            { "type": "null" }
+          ],
+          "default": null
+        },
+        "password": {
+          "anyOf": [
+            { "$ref": "#/$defs/PasswordProtectionConfig" },
+            { "type": "null" }
+          ],
+          "default": null
+        },
+        "strict": {
+          "anyOf": [
+            { "$ref": "#/$defs/StrictProtectionConfig" },
+            { "type": "null" }
+          ],
+          "default": null
+        },
+        "windowsAccountSwitchRestriction": {
+          "type": "boolean",
+          "default": false,
+          "description": "Separate opt-in setting for optional Windows account switch restriction (PROT-012, L1)."
+        }
+      },
+      "required": ["level"],
+      "allOf": [
+        {
+          "if": {
+            "properties": { "level": { "const": "friction" } },
+            "required": ["level"]
+          },
+          "then": {
+            "properties": { "friction": { "$ref": "#/$defs/FrictionConfig" } },
+            "required": ["friction"]
+          }
+        },
+        {
+          "if": {
+            "properties": { "level": { "const": "password" } },
+            "required": ["level"]
+          },
+          "then": {
+            "properties": { "password": { "$ref": "#/$defs/PasswordProtectionConfig" } },
+            "required": ["password"]
+          }
+        },
+        {
+          "if": {
+            "properties": { "level": { "const": "strict" } },
+            "required": ["level"]
+          },
+          "then": {
+            "properties": { "strict": { "$ref": "#/$defs/StrictProtectionConfig" } },
+            "required": ["strict"]
+          }
+        }
+      ]
+    },
+    "ProfileDocument": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "User-created profile document (PRF-001 to PRF-006). No seeded profiles exist (L1). Simultaneous active profiles combine restrictions per PRF-005.",
+      "properties": {
+        "schemaVersion": { "$ref": "#/$defs/SchemaVersion" },
+        "documentKind": { "const": "profile" },
+        "profileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "mode": { "$ref": "#/$defs/ProfileMode" },
+        "sortOrder": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Display ordering index for user profiles."
+        },
+        "createdAtUtc": { "$ref": "#/$defs/UtcTimestamp" },
+        "sharedRules": { "$ref": "#/$defs/SharedProfileRules" },
+        "platformRules": { "$ref": "#/$defs/PlatformProfileRules" },
+        "triggers": { "$ref": "#/$defs/ProfileTriggers" },
+        "protection": { "$ref": "#/$defs/ProtectionConfig" },
+        "sync": { "$ref": "#/$defs/SyncMetadata" }
+      },
+      "required": [
+        "schemaVersion",
+        "documentKind",
+        "profileId",
+        "name",
+        "mode",
+        "createdAtUtc",
+        "sharedRules",
+        "platformRules",
+        "triggers",
+        "protection",
+        "sync"
+      ]
+    },
+    "StartupProfileSelection": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Automatic blocking startup profile selection (PRF-007, K1 Q7, L1). Does not override active local-session recovery (SM-002).",
+      "properties": {
+        "autoStartBlockingOnLaunch": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether launching FocusManager starts a new blocking session automatically (off by default per K1 Q7)."
+        },
+        "selectionMode": {
+          "type": "string",
+          "enum": ["lastUsed", "explicit"],
+          "default": "lastUsed",
+          "description": "Defaults to last-used profile(s); user may configure an explicit profile selection instead (PRF-007)."
+        },
+        "explicitProfileIds": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "uniqueItems": true,
+          "default": []
+        },
+        "lastUsedProfileIds": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "uniqueItems": true,
+          "default": []
+        }
+      },
+      "required": ["autoStartBlockingOnLaunch", "selectionMode", "explicitProfileIds", "lastUsedProfileIds"]
+    },
+    "UserPreferencesDocument": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Synced user-level preferences document (PRF-007, E8, SYNC-003). Contains no live session state and no subscription entitlement fields (L2, M1).",
+      "properties": {
+        "schemaVersion": { "$ref": "#/$defs/SchemaVersion" },
+        "documentKind": { "const": "userPreferences" },
+        "startupSelection": { "$ref": "#/$defs/StartupProfileSelection" },
+        "blockingNotificationsEnabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether blocking notifications are enabled (E8, K1 Q6)."
+        },
+        "sync": { "$ref": "#/$defs/SyncMetadata" }
+      },
+      "required": [
+        "schemaVersion",
+        "documentKind",
+        "startupSelection",
+        "blockingNotificationsEnabled",
+        "sync"
+      ]
+    },
+    "UsageEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Daily usage time aggregate for an application or website (STAT-001).",
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": ["app", "website"]
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["category", "target", "durationSeconds"]
+    },
+    "SessionHistoryEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Completed or ended local session history record (STAT-002). Informational history only; never controls another device's active session (SYNC-003, L2).",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "profileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "startedAtUtc": { "$ref": "#/$defs/UtcTimestamp" },
+        "endedAtUtc": { "$ref": "#/$defs/UtcTimestamp" },
+        "plannedDurationSeconds": {
+          "anyOf": [
+            { "type": "integer", "minimum": 0 },
+            { "type": "null" }
+          ],
+          "default": null
+        },
+        "actualDurationSeconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "completionStatus": {
+          "type": "string",
+          "enum": ["completed", "endedEarly", "emergencyExit", "interrupted"]
+        }
+      },
+      "required": [
+        "sessionId",
+        "profileId",
+        "startedAtUtc",
+        "endedAtUtc",
+        "actualDurationSeconds",
+        "completionStatus"
+      ]
+    },
+    "BlockedAttemptEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Count of blocked open attempts during sessions (STAT-003).",
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": ["app", "website", "folder", "content"]
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "lastAttemptAtUtc": {
+          "anyOf": [
+            { "$ref": "#/$defs/UtcTimestamp" },
+            { "type": "null" }
+          ],
+          "default": null
+        }
+      },
+      "required": ["category", "target", "count"]
+    },
+    "DailyProgressSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Daily progress metrics contributing to cross-device totals and streaks (STAT-004).",
+      "properties": {
+        "totalFocusedSeconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "completedSessionCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "endedEarlySessionCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["totalFocusedSeconds", "completedSessionCount", "endedEarlySessionCount"]
+    },
+    "StatisticsDocument": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Per-device daily statistics bucket (STAT-001 to STAT-005). Scoped by (date, deviceId) to support cross-device aggregation without cross-device write contention; exact merge/dedup semantics belong to T037.",
+      "properties": {
+        "schemaVersion": { "$ref": "#/$defs/SchemaVersion" },
+        "documentKind": { "const": "statistics" },
+        "bucketId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,159}$"
+        },
+        "date": { "$ref": "#/$defs/IsoDate" },
+        "deviceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "platform": { "$ref": "#/$defs/PlatformId" },
+        "usage": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/UsageEntry" },
+          "default": []
+        },
+        "sessions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/SessionHistoryEntry" },
+          "default": []
+        },
+        "blockedAttempts": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/BlockedAttemptEntry" },
+          "default": []
+        },
+        "progress": { "$ref": "#/$defs/DailyProgressSummary" },
+        "sync": { "$ref": "#/$defs/SyncMetadata" }
+      },
+      "required": [
+        "schemaVersion",
+        "documentKind",
+        "bucketId",
+        "date",
+        "deviceId",
+        "platform",
+        "usage",
+        "sessions",
+        "blockedAttempts",
+        "progress",
+        "sync"
+      ]
+    },
+    "UserAccountEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Logical synced user/account document bundle (SYNC-002, SYNC-003, SYNC-005, L2). Explicitly excludes device-local active sessions (SYNC-004 removed) and subscription entitlements (M1). Not a user-facing file export format (SYNC-006).",
+      "properties": {
+        "schemaVersion": { "$ref": "#/$defs/SchemaVersion" },
+        "documentKind": { "const": "userAccountEnvelope" },
+        "accountId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "authProviders": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["google", "email"]
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Sign-in methods linked to the account (L2: Google and email)."
+        },
+        "preferences": { "$ref": "#/$defs/UserPreferencesDocument" },
+        "profiles": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ProfileDocument" },
+          "description": "User-created profiles; empty for a newly created account because there are no seeded profiles (L1)."
+        },
+        "statistics": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/StatisticsDocument" }
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "documentKind",
+        "accountId",
+        "authProviders",
+        "preferences",
+        "profiles",
+        "statistics"
+      ]
+    },
+    "ActiveLocalSession": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A single active blocking session running locally on one device.",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "profileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "triggerKind": {
+          "type": "string",
+          "enum": ["manual", "schedule", "timeLimit", "launchLimit", "networkOrLocation", "autoStart"]
+        },
+        "startedAtUtc": { "$ref": "#/$defs/UtcTimestamp" },
+        "plannedEndAtUtc": {
+          "anyOf": [
+            { "$ref": "#/$defs/UtcTimestamp" },
+            { "type": "null" }
+          ],
+          "default": null
+        }
+      },
+      "required": ["sessionId", "profileId", "triggerKind", "startedAtUtc"]
+    },
+    "DeviceLocalSessionState": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Device-local active session state (PRF-005, L2). Stored strictly on the local device (SQLite/Room) and NEVER synchronized to Firestore; starting or ending a session on one device does not affect any other device (SYNC-004 removed).",
+      "properties": {
+        "schemaVersion": { "$ref": "#/$defs/SchemaVersion" },
+        "documentKind": { "const": "deviceLocalSessionState" },
+        "scope": { "const": "device-local" },
+        "deviceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "platform": { "$ref": "#/$defs/PlatformId" },
+        "activeSessions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ActiveLocalSession" }
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "documentKind",
+        "scope",
+        "deviceId",
+        "platform",
+        "activeSessions"
+      ]
+    }
+  }
+}

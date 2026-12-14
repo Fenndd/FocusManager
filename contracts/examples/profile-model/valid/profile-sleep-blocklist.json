@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "documentKind": "profile",
+  "profileId": "sleep",
+  "name": "Sleep",
+  "mode": "blocklist",
+  "sortOrder": 1,
+  "createdAtUtc": "2026-12-01T21:00:00Z",
+  "sharedRules": {
+    "websites": [
+      { "displayName": "Wiki", "hostPattern": "wiki.example.com" },
+      { "displayName": "Video", "hostPattern": "video.example.com" }
+    ],
+    "keywords": [
+      { "keyword": "livestream", "scopes": ["address", "searchQuery"] }
+    ],
+    "contentSections": [
+      {
+        "id": "yt-shorts",
+        "target": "youtube.shorts",
+        "urlPattern": "youtube.com/shorts",
+        "platform": null
+      }
+    ],
+    "blockNotificationsForBlockedApps": true
+  },
+  "platformRules": {
+    "windows": {
+      "apps": [
+        { "displayName": "Example Game", "executablePath": "C:\\Games\\Example\\game.exe" }
+      ],
+      "folders": []
+    },
+    "android": {
+      "apps": [
+        { "displayName": "Video App", "packageName": "com.example.video" }
+      ]
+    }
+  },
+  "triggers": {
+    "manual": {
+      "enabled": true,
+      "defaultDurationMinutes": null
+    },
+    "schedules": [
+      {
+        "id": "nightly-sleep",
+        "enabled": true,
+        "daysOfWeek": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
+        "startTime": "22:30",
+        "endTime": "07:00",
+        "timeZone": null
+      }
+    ],
+    "timeLimits": [
+      {
+        "id": "video-limit",
+        "enabled": true,
+        "targetKind": "website",
+        "targetRef": "video.example.com",
+        "dailyLimitMinutes": 30,
+        "platform": null
+      }
+    ],
+    "launchLimits": [
+      {
+        "id": "game-launches",
+        "enabled": true,
+        "targetRef": "com.example.video",
+        "maxDailyLaunches": 3,
+        "platform": "android"
+      }
+    ],
+    "networkOrLocation": [
+      {
+        "id": "home-geofence",
+        "enabled": false,
+        "kind": "geofence",
+        "latitude": 48.1486,
+        "longitude": 17.1077,
+        "radiusMeters": 150
+      }
+    ]
+  },
+  "protection": {
+    "level": "friction",
+    "friction": {
+      "waitSeconds": 45,
+      "requiredPhrase": "I choose to end my sleep profile early"
+    },
+    "password": null,
+    "strict": null,
+    "windowsAccountSwitchRestriction": false
+  },
+  "sync": {
+    "revision": 2,
+    "updatedAtUtc": "2026-12-11T11:00:00Z",
+    "serverUpdatedAtUtc": "2026-12-11T11:00:01Z",
+    "lastModifiedByDeviceId": "android-phone-01",
+    "deleted": false,
+    "deletedAtUtc": null
+  }
+}

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using FocusManager.App.Services;
 using FocusManager.Core.Models;
+using FocusManager.Core.Rules;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -48,7 +49,7 @@ public sealed partial class SitesWhitelistPage : Page
 
     private async void Add_Click(object sender, RoutedEventArgs e)
     {
-        var hostPattern = NormalizeHostPattern(SiteHostInput.Text);
+        var hostPattern = SiteInputNormalizer.NormalizePattern(SiteHostInput.Text);
 
         if (string.IsNullOrWhiteSpace(hostPattern))
         {
@@ -56,7 +57,7 @@ public sealed partial class SitesWhitelistPage : Page
             return;
         }
 
-        if (_items.Any(x => string.Equals(x.HostPattern, hostPattern, StringComparison.OrdinalIgnoreCase)))
+        if (SiteInputNormalizer.IsDuplicate(hostPattern, _items.Select(x => x.HostPattern)))
         {
             StatusText.Text = "Status: this host pattern is already in the whitelist.";
             return;
@@ -116,78 +117,6 @@ public sealed partial class SitesWhitelistPage : Page
             .ToList();
 
         await _agentClient.SaveWhitelistAsync(config);
-    }
-
-    private static string NormalizeHostPattern(string input)
-    {
-        if (string.IsNullOrWhiteSpace(input))
-        {
-            return string.Empty;
-        }
-
-        var value = input.Trim().Trim('/');
-
-        if (value.Contains(' '))
-        {
-            return string.Empty;
-        }
-
-        if (string.Equals(value, "*", StringComparison.Ordinal))
-        {
-            return "*";
-        }
-
-        if (value.StartsWith("*.", StringComparison.Ordinal))
-        {
-            var suffix = NormalizeHost(value[2..]);
-            return string.IsNullOrWhiteSpace(suffix)
-                ? string.Empty
-                : $"*.{suffix}";
-        }
-
-        return NormalizeHost(value);
-    }
-
-    private static string NormalizeHost(string value)
-    {
-        var candidate = value.Trim();
-
-        if (candidate.Contains("*", StringComparison.Ordinal))
-        {
-            return string.Empty;
-        }
-
-        if (candidate.Contains("://", StringComparison.Ordinal))
-        {
-            if (!Uri.TryCreate(candidate, UriKind.Absolute, out var absoluteUri))
-            {
-                return string.Empty;
-            }
-
-            return absoluteUri.Host.ToLowerInvariant();
-        }
-
-        if (candidate.Contains('/'))
-        {
-            candidate = candidate.Split('/')[0];
-        }
-
-        if (candidate.Contains(':'))
-        {
-            if (!Uri.TryCreate($"https://{candidate}", UriKind.Absolute, out var uriWithPort))
-            {
-                return string.Empty;
-            }
-
-            candidate = uriWithPort.Host;
-        }
-
-        if (Uri.CheckHostName(candidate) == UriHostNameType.Unknown)
-        {
-            return string.Empty;
-        }
-
-        return candidate.ToLowerInvariant();
     }
 
     private sealed class SiteListItem

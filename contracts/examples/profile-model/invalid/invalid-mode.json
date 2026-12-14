@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "documentKind": "profile",
+  "profileId": "bad-mode",
+  "name": "Invalid Mode",
+  "mode": "hybrid",
+  "createdAtUtc": "2026-12-01T08:00:00Z",
+  "sharedRules": {
+    "websites": [],
+    "keywords": [],
+    "contentSections": [],
+    "blockNotificationsForBlockedApps": false
+  },
+  "platformRules": {},
+  "triggers": {
+    "manual": { "enabled": true, "defaultDurationMinutes": null },
+    "schedules": [],
+    "timeLimits": [],
+    "launchLimits": [],
+    "networkOrLocation": []
+  },
+  "protection": {
+    "level": "normal"
+  },
+  "sync": {
+    "revision": 1,
+    "updatedAtUtc": "2026-12-01T08:00:00Z",
+    "lastModifiedByDeviceId": "win-laptop-01",
+    "deleted": false,
+    "deletedAtUtc": null
+  }
+}

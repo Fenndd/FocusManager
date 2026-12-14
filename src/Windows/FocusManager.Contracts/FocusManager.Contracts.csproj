@@ -3,4 +3,8 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Shared\FocusManager.Core\FocusManager.Core.csproj" />
+  </ItemGroup>
 </Project>

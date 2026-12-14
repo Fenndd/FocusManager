@@ -16,11 +16,6 @@ public interface IAgentClient
 
 public sealed class AgentClient : IAgentClient
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        PropertyNameCaseInsensitive = true
-    };
-
     public async Task<bool> GetStudyModeStatusAsync(CancellationToken cancellationToken = default)
     {
         var response = await SendAsync(
@@ -49,7 +44,7 @@ public sealed class AgentClient : IAgentClient
         var dto = response.Whitelist?.Config
             ?? throw new InvalidOperationException("Agent returned no whitelist config.");
 
-        return MapToCore(dto);
+        return WhitelistContractMapper.ToCore(dto);
     }
 
     public async Task SaveWhitelistAsync(WhitelistConfig config, CancellationToken cancellationToken = default)
@@ -57,7 +52,7 @@ public sealed class AgentClient : IAgentClient
         await SendAsync(
             new AgentRequestEnvelope(
                 AgentCommandType.SaveWhitelist,
-                SaveWhitelist: new SaveWhitelistRequest(MapToDto(config))),
+                SaveWhitelist: new SaveWhitelistRequest(WhitelistContractMapper.ToDto(config))),
             cancellationToken);
     }
 
@@ -82,13 +77,13 @@ public sealed class AgentClient : IAgentClient
         };
         using var reader = new StreamReader(client, Encoding.UTF8, detectEncodingFromByteOrderMarks: false, leaveOpen: true);
 
-        var requestJson = JsonSerializer.Serialize(request, JsonOptions);
+        var requestJson = JsonSerializer.Serialize(request, IpcProtocol.JsonOptions);
         await writer.WriteLineAsync(requestJson);
 
         var responseJson = await reader.ReadLineAsync(timeoutCts.Token)
             ?? throw new InvalidOperationException("Agent closed the IPC channel without response.");
 
-        var response = JsonSerializer.Deserialize<AgentResponseEnvelope>(responseJson, JsonOptions)
+        var response = JsonSerializer.Deserialize<AgentResponseEnvelope>(responseJson, IpcProtocol.JsonOptions)
             ?? throw new InvalidOperationException("Failed to deserialize agent response.");
 
         if (!response.Success)
@@ -97,35 +92,5 @@ public sealed class AgentClient : IAgentClient
         }
 
         return response;
-    }
-
-    private static WhitelistConfigDto MapToDto(WhitelistConfig config)
-    {
-        return new WhitelistConfigDto(
-            config.AllowedApps
-                .Select(x => new AllowedAppDto(x.DisplayName, x.ExecutablePath))
-                .ToList(),
-            config.AllowedFolders
-                .Select(x => new AllowedFolderDto(x.DisplayName, x.FolderPath, x.AllowSubfolders))
-                .ToList(),
-            config.AllowedSites
-                .Select(x => new AllowedSiteDto(x.DisplayName, x.HostPattern))
-                .ToList());
-    }
-
-    private static WhitelistConfig MapToCore(WhitelistConfigDto dto)
-    {
-        return new WhitelistConfig
-        {
-            AllowedApps = dto.AllowedApps
-                .Select(x => new AllowedApp(x.DisplayName, x.ExecutablePath))
-                .ToList(),
-            AllowedFolders = dto.AllowedFolders
-                .Select(x => new AllowedFolder(x.DisplayName, x.FolderPath, x.AllowSubfolders))
-                .ToList(),
-            AllowedSites = dto.AllowedSites
-                .Select(x => new AllowedSite(x.DisplayName, x.HostPattern))
-                .ToList()
-        };
     }
 }

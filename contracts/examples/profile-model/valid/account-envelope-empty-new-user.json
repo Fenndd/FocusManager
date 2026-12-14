@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "documentKind": "userAccountEnvelope",
+  "accountId": "uid-new-user-001",
+  "authProviders": ["google"],
+  "preferences": {
+    "schemaVersion": 1,
+    "documentKind": "userPreferences",
+    "startupSelection": {
+      "autoStartBlockingOnLaunch": false,
+      "selectionMode": "lastUsed",
+      "explicitProfileIds": [],
+      "lastUsedProfileIds": []
+    },
+    "blockingNotificationsEnabled": true,
+    "sync": {
+      "revision": 1,
+      "updatedAtUtc": "2026-12-11T08:00:00Z",
+      "serverUpdatedAtUtc": "2026-12-11T08:00:01Z",
+      "lastModifiedByDeviceId": "win-laptop-01",
+      "deleted": false,
+      "deletedAtUtc": null
+    }
+  },
+  "profiles": [],
+  "statistics": []
+}

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "documentKind": "deviceLocalSessionState",
+  "scope": "device-local",
+  "deviceId": "win-laptop-01",
+  "platform": "windows",
+  "activeSessions": [
+    {
+      "sessionId": "local-sess-study-01",
+      "profileId": "study",
+      "triggerKind": "manual",
+      "startedAtUtc": "2026-12-11T18:00:00Z",
+      "plannedEndAtUtc": "2026-12-11T19:00:00Z"
+    },
+    {
+      "sessionId": "local-sess-sleep-02",
+      "profileId": "sleep",
+      "triggerKind": "schedule",
+      "startedAtUtc": "2026-12-11T18:30:00Z",
+      "plannedEndAtUtc": null
+    }
+  ]
+}

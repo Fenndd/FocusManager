@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "documentKind": "statistics",
+  "bucketId": "2026-12-11_win-laptop-01",
+  "date": "2026-12-11",
+  "deviceId": "win-laptop-01",
+  "platform": "windows",
+  "usage": [
+    {
+      "category": "app",
+      "target": "C:\\Program Files\\Microsoft VS Code\\Code.exe",
+      "durationSeconds": 5400
+    },
+    {
+      "category": "website",
+      "target": "docs.example.com",
+      "durationSeconds": 2100
+    }
+  ],
+  "sessions": [
+    {
+      "sessionId": "sess-20261211-01",
+      "profileId": "study",
+      "startedAtUtc": "2026-12-11T09:00:00Z",
+      "endedAtUtc": "2026-12-11T10:30:00Z",
+      "plannedDurationSeconds": 5400,
+      "actualDurationSeconds": 5400,
+      "completionStatus": "completed"
+    }
+  ],
+  "blockedAttempts": [
+    {
+      "category": "website",
+      "target": "video.example.com",
+      "count": 4,
+      "lastAttemptAtUtc": "2026-12-11T09:42:10Z"
+    }
+  ],
+  "progress": {
+    "totalFocusedSeconds": 5400,
+    "completedSessionCount": 1,
+    "endedEarlySessionCount": 0
+  },
+  "sync": {
+    "revision": 2,
+    "updatedAtUtc": "2026-12-11T10:30:05Z",
+    "serverUpdatedAtUtc": "2026-12-11T10:30:07Z",
+    "lastModifiedByDeviceId": "win-laptop-01",
+    "deleted": false,
+    "deletedAtUtc": null
+  }
+}

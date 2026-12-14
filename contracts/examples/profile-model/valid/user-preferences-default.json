@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "documentKind": "userPreferences",
+  "startupSelection": {
+    "autoStartBlockingOnLaunch": false,
+    "selectionMode": "lastUsed",
+    "explicitProfileIds": [],
+    "lastUsedProfileIds": ["study"]
+  },
+  "blockingNotificationsEnabled": true,
+  "sync": {
+    "revision": 1,
+    "updatedAtUtc": "2026-12-11T09:00:00Z",
+    "serverUpdatedAtUtc": null,
+    "lastModifiedByDeviceId": "win-laptop-01",
+    "deleted": false,
+    "deletedAtUtc": null
+  }
+}

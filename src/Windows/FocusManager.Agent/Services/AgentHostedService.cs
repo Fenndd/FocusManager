@@ -3,7 +3,6 @@ using System.Text;
 using System.Text.Json;
 using FocusManager.Agent.Tray;
 using FocusManager.Contracts;
-using FocusManager.Core.Models;
 using FocusManager.Core.Session;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -12,11 +11,6 @@ namespace FocusManager.Agent.Services;
 
 public sealed class AgentHostedService : IHostedService
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        PropertyNameCaseInsensitive = true
-    };
-
     private readonly ILogger<AgentHostedService> _logger;
     private readonly IHostApplicationLifetime _hostApplicationLifetime;
     private readonly TrayHost _trayHost;
@@ -133,14 +127,14 @@ public sealed class AgentHostedService : IHostedService
     {
         if (string.IsNullOrWhiteSpace(requestJson))
         {
-            return JsonSerializer.Serialize(AgentResponseEnvelope.Fail("Empty IPC request."), JsonOptions);
+            return JsonSerializer.Serialize(AgentResponseEnvelope.Fail("Empty IPC request."), IpcProtocol.JsonOptions);
         }
 
         AgentResponseEnvelope response;
 
         try
         {
-            var request = JsonSerializer.Deserialize<AgentRequestEnvelope>(requestJson, JsonOptions)
+            var request = JsonSerializer.Deserialize<AgentRequestEnvelope>(requestJson, IpcProtocol.JsonOptions)
                 ?? throw new InvalidOperationException("Request could not be parsed.");
 
             response = await HandleRequestAsync(request, cancellationToken);
@@ -151,7 +145,7 @@ public sealed class AgentHostedService : IHostedService
             response = AgentResponseEnvelope.Fail(ex.Message);
         }
 
-        return JsonSerializer.Serialize(response, JsonOptions);
+        return JsonSerializer.Serialize(response, IpcProtocol.JsonOptions);
     }
 
     private async Task<AgentResponseEnvelope> HandleRequestAsync(
@@ -176,14 +170,14 @@ public sealed class AgentHostedService : IHostedService
             case AgentCommandType.GetWhitelist:
             {
                 var config = await _sessionController.GetWhitelistAsync(cancellationToken);
-                return AgentResponseEnvelope.Ok(whitelist: new GetWhitelistResponse(MapToDto(config)));
+                return AgentResponseEnvelope.Ok(whitelist: new GetWhitelistResponse(WhitelistContractMapper.ToDto(config)));
             }
             case AgentCommandType.SaveWhitelist:
             {
                 var payload = request.SaveWhitelist
                     ?? throw new InvalidOperationException("SaveWhitelist payload is missing.");
 
-                var config = MapToCore(payload.Config);
+                var config = WhitelistContractMapper.ToCore(payload.Config);
                 await _sessionController.SaveWhitelistAsync(config, cancellationToken);
                 return AgentResponseEnvelope.Ok();
             }
@@ -230,24 +224,4 @@ public sealed class AgentHostedService : IHostedService
     {
         _hostApplicationLifetime.StopApplication();
     }
-
-    private static WhitelistConfigDto MapToDto(WhitelistConfig config)
-    {
-        return new WhitelistConfigDto(
-            config.AllowedApps.Select(x => new AllowedAppDto(x.DisplayName, x.ExecutablePath)).ToList(),
-            config.AllowedFolders.Select(x => new AllowedFolderDto(x.DisplayName, x.FolderPath, x.AllowSubfolders)).ToList(),
-            config.AllowedSites.Select(x => new AllowedSiteDto(x.DisplayName, x.HostPattern)).ToList());
-    }
-
-    private static WhitelistConfig MapToCore(WhitelistConfigDto dto)
-    {
-        return new WhitelistConfig
-        {
-            AllowedApps = dto.AllowedApps.Select(x => new AllowedApp(x.DisplayName, x.ExecutablePath)).ToList(),
-            AllowedFolders = dto.AllowedFolders.Select(x => new AllowedFolder(x.DisplayName, x.FolderPath, x.AllowSubfolders)).ToList(),
-            AllowedSites = dto.AllowedSites.Select(x => new AllowedSite(x.DisplayName, x.HostPattern)).ToList()
-        };
-    }
-
-
 }

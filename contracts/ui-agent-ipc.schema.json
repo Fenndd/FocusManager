@@ -1,0 +1,213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://focusmanager.local/contracts/ui-agent-ipc.schema.json",
+  "title": "FocusManager UI-Agent IPC Contracts",
+  "description": "Single source of truth for current desktop UI-agent JSON IPC messages.",
+  "oneOf": [
+    { "$ref": "#/$defs/AgentRequestEnvelope" },
+    { "$ref": "#/$defs/AgentResponseEnvelope" }
+  ],
+  "$defs": {
+    "AgentCommandType": {
+      "type": "integer",
+      "enum": [0, 1, 2, 3],
+      "x-enumNames": [
+        "GetStudyModeStatus",
+        "SetStudyMode",
+        "GetWhitelist",
+        "SaveWhitelist"
+      ],
+      "description": "IPC command identifier serialized as a JSON integer (0=GetStudyModeStatus, 1=SetStudyMode, 2=GetWhitelist, 3=SaveWhitelist)."
+    },
+    "SetStudyModeRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      },
+      "required": ["enabled"]
+    },
+    "StudyModeStatusResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "isEnabled": {
+          "type": "boolean"
+        }
+      },
+      "required": ["isEnabled"]
+    },
+    "AllowedAppDto": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "displayName": {
+          "type": "string"
+        },
+        "executablePath": {
+          "type": "string"
+        }
+      },
+      "required": ["displayName", "executablePath"]
+    },
+    "AllowedFolderDto": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "displayName": {
+          "type": "string"
+        },
+        "folderPath": {
+          "type": "string"
+        },
+        "allowSubfolders": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": ["displayName", "folderPath"]
+    },
+    "AllowedSiteDto": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "displayName": {
+          "type": "string"
+        },
+        "hostPattern": {
+          "type": "string"
+        }
+      },
+      "required": ["displayName", "hostPattern"]
+    },
+    "WhitelistConfigDto": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allowedApps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AllowedAppDto"
+          }
+        },
+        "allowedFolders": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AllowedFolderDto"
+          }
+        },
+        "allowedSites": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AllowedSiteDto"
+          }
+        }
+      },
+      "required": ["allowedApps", "allowedFolders", "allowedSites"]
+    },
+    "SaveWhitelistRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "config": {
+          "$ref": "#/$defs/WhitelistConfigDto"
+        }
+      },
+      "required": ["config"]
+    },
+    "GetWhitelistResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "config": {
+          "$ref": "#/$defs/WhitelistConfigDto"
+        }
+      },
+      "required": ["config"]
+    },
+    "AgentRequestEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "$ref": "#/$defs/AgentCommandType"
+        },
+        "setStudyMode": {
+          "anyOf": [
+            { "$ref": "#/$defs/SetStudyModeRequest" },
+            { "type": "null" }
+          ],
+          "default": null
+        },
+        "saveWhitelist": {
+          "anyOf": [
+            { "$ref": "#/$defs/SaveWhitelistRequest" },
+            { "type": "null" }
+          ],
+          "default": null
+        }
+      },
+      "required": ["command"],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "command": { "const": 1 }
+            },
+            "required": ["command"]
+          },
+          "then": {
+            "properties": {
+              "setStudyMode": { "$ref": "#/$defs/SetStudyModeRequest" }
+            },
+            "required": ["setStudyMode"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "command": { "const": 3 }
+            },
+            "required": ["command"]
+          },
+          "then": {
+            "properties": {
+              "saveWhitelist": { "$ref": "#/$defs/SaveWhitelistRequest" }
+            },
+            "required": ["saveWhitelist"]
+          }
+        }
+      ]
+    },
+    "AgentResponseEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "success": {
+          "type": "boolean"
+        },
+        "error": {
+          "type": ["string", "null"],
+          "default": null
+        },
+        "studyModeStatus": {
+          "anyOf": [
+            { "$ref": "#/$defs/StudyModeStatusResponse" },
+            { "type": "null" }
+          ],
+          "default": null
+        },
+        "whitelist": {
+          "anyOf": [
+            { "$ref": "#/$defs/GetWhitelistResponse" },
+            { "type": "null" }
+          ],
+          "default": null
+        }
+      },
+      "required": ["success"]
+    }
+  }
+}

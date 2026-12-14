@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "documentKind": "userAccountEnvelope",
+  "accountId": "uid-student-042",
+  "authProviders": ["google", "email"],
+  "preferences": {
+    "schemaVersion": 1,
+    "documentKind": "userPreferences",
+    "startupSelection": {
+      "autoStartBlockingOnLaunch": true,
+      "selectionMode": "explicit",
+      "explicitProfileIds": ["study", "sleep"],
+      "lastUsedProfileIds": ["study"]
+    },
+    "blockingNotificationsEnabled": true,
+    "sync": {
+      "revision": 2,
+      "updatedAtUtc": "2026-12-11T10:00:00Z",
+      "serverUpdatedAtUtc": "2026-12-11T10:00:02Z",
+      "lastModifiedByDeviceId": "win-laptop-01",
+      "deleted": false,
+      "deletedAtUtc": null
+    }
+  },
+  "profiles": [
+    {
+      "schemaVersion": 1,
+      "documentKind": "profile",
+      "profileId": "study",
+      "name": "Study",
+      "mode": "allowlist",
+      "sortOrder": 0,
+      "createdAtUtc": "2026-12-01T08:00:00Z",
+      "sharedRules": {
+        "websites": [
+          { "displayName": "Docs", "hostPattern": "docs.example.com" },
+          { "displayName": "Wiki", "hostPattern": "wiki.example.com" }
+        ],
+        "keywords": [],
+        "contentSections": [],
+        "blockNotificationsForBlockedApps": true
+      },
+      "platformRules": {
+        "windows": {
+          "apps": [
+            { "displayName": "VS Code", "executablePath": "C:\\Program Files\\Microsoft VS Code\\Code.exe" }
+          ],
+          "folders": []
+        }
+      },
+      "triggers": {
+        "manual": { "enabled": true, "defaultDurationMinutes": 60 },
+        "schedules": [],
+        "timeLimits": [],
+        "launchLimits": [],
+        "networkOrLocation": []
+      },
+      "protection": {
+        "level": "password",
+        "friction": null,
+        "password": {
+          "codeHash": "base64-example-hash-value",
+          "hashAlgorithm": "argon2id",
+          "salt": "base64-example-salt-value"
+        },
+        "strict": null,
+        "windowsAccountSwitchRestriction": false
+      },
+      "sync": {
+        "revision": 3,
+        "updatedAtUtc": "2026-12-11T10:15:00Z",
+        "serverUpdatedAtUtc": "2026-12-11T10:15:02Z",
+        "lastModifiedByDeviceId": "win-laptop-01",
+        "deleted": false,
+        "deletedAtUtc": null
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "documentKind": "profile",
+      "profileId": "sleep",
+      "name": "Sleep",
+      "mode": "blocklist",
+      "sortOrder": 1,
+      "createdAtUtc": "2026-12-01T21:00:00Z",
+      "sharedRules": {
+        "websites": [
+          { "displayName": "Wiki", "hostPattern": "wiki.example.com" },
+          { "displayName": "Video", "hostPattern": "video.example.com" }
+        ],
+        "keywords": [],
+        "contentSections": [],
+        "blockNotificationsForBlockedApps": false
+      },
+      "platformRules": {},
+      "triggers": {
+        "manual": { "enabled": true, "defaultDurationMinutes": null },
+        "schedules": [],
+        "timeLimits": [],
+        "launchLimits": [],
+        "networkOrLocation": []
+      },
+      "protection": {
+        "level": "normal",
+        "friction": null,
+        "password": null,
+        "strict": null,
+        "windowsAccountSwitchRestriction": false
+      },
+      "sync": {
+        "revision": 2,
+        "updatedAtUtc": "2026-12-11T11:00:00Z",
+        "serverUpdatedAtUtc": "2026-12-11T11:00:01Z",
+        "lastModifiedByDeviceId": "android-phone-01",
+        "deleted": false,
+        "deletedAtUtc": null
+      }
+    }
+  ],
+  "statistics": []
+}

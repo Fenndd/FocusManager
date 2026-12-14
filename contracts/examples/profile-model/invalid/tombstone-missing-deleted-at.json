@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "documentKind": "profile",
+  "profileId": "bad-tombstone",
+  "name": "Bad Tombstone",
+  "mode": "blocklist",
+  "createdAtUtc": "2026-12-01T08:00:00Z",
+  "sharedRules": {
+    "websites": [],
+    "keywords": [],
+    "contentSections": [],
+    "blockNotificationsForBlockedApps": false
+  },
+  "platformRules": {},
+  "triggers": {
+    "manual": { "enabled": true, "defaultDurationMinutes": null },
+    "schedules": [],
+    "timeLimits": [],
+    "launchLimits": [],
+    "networkOrLocation": []
+  },
+  "protection": {
+    "level": "normal"
+  },
+  "sync": {
+    "revision": 2,
+    "updatedAtUtc": "2026-12-11T08:00:00Z",
+    "lastModifiedByDeviceId": "win-laptop-01",
+    "deleted": true,
+    "deletedAtUtc": null
+  }
+}

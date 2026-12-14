@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "documentKind": "profile",
+  "profileId": "bad-wifi-trigger",
+  "name": "Wi-Fi Trigger Missing SSID",
+  "mode": "allowlist",
+  "createdAtUtc": "2026-12-01T08:00:00Z",
+  "sharedRules": {
+    "websites": [],
+    "keywords": [],
+    "contentSections": [],
+    "blockNotificationsForBlockedApps": false
+  },
+  "platformRules": {},
+  "triggers": {
+    "manual": { "enabled": true, "defaultDurationMinutes": null },
+    "schedules": [],
+    "timeLimits": [],
+    "launchLimits": [],
+    "networkOrLocation": [
+      {
+        "id": "broken-wifi",
+        "enabled": true,
+        "kind": "wifi",
+        "ssid": null
+      }
+    ]
+  },
+  "protection": {
+    "level": "normal"
+  },
+  "sync": {
+    "revision": 1,
+    "updatedAtUtc": "2026-12-11T08:00:00Z",
+    "lastModifiedByDeviceId": "win-laptop-01",
+    "deleted": false,
+    "deletedAtUtc": null
+  }
+}

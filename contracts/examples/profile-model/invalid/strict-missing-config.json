@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "documentKind": "profile",
+  "profileId": "strict-missing",
+  "name": "Strict Missing Config",
+  "mode": "allowlist",
+  "createdAtUtc": "2026-12-01T08:00:00Z",
+  "sharedRules": {
+    "websites": [],
+    "keywords": [],
+    "contentSections": [],
+    "blockNotificationsForBlockedApps": false
+  },
+  "platformRules": {},
+  "triggers": {
+    "manual": { "enabled": true, "defaultDurationMinutes": 30 },
+    "schedules": [],
+    "timeLimits": [],
+    "launchLimits": [],
+    "networkOrLocation": []
+  },
+  "protection": {
+    "level": "strict",
+    "strict": null
+  },
+  "sync": {
+    "revision": 1,
+    "updatedAtUtc": "2026-12-11T08:00:00Z",
+    "lastModifiedByDeviceId": "win-laptop-01",
+    "deleted": false,
+    "deletedAtUtc": null
+  }
+}

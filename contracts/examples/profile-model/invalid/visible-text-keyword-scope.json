@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "documentKind": "profile",
+  "profileId": "bad-keyword-scope",
+  "name": "Deferred Visible Text Scope",
+  "mode": "blocklist",
+  "createdAtUtc": "2026-12-01T08:00:00Z",
+  "sharedRules": {
+    "websites": [],
+    "keywords": [
+      { "keyword": "spoiler", "scopes": ["visibleText"] }
+    ],
+    "contentSections": [],
+    "blockNotificationsForBlockedApps": false
+  },
+  "platformRules": {},
+  "triggers": {
+    "manual": { "enabled": true, "defaultDurationMinutes": null },
+    "schedules": [],
+    "timeLimits": [],
+    "launchLimits": [],
+    "networkOrLocation": []
+  },
+  "protection": {
+    "level": "normal"
+  },
+  "sync": {
+    "revision": 1,
+    "updatedAtUtc": "2026-12-11T08:00:00Z",
+    "lastModifiedByDeviceId": "win-laptop-01",
+    "deleted": false,
+    "deletedAtUtc": null
+  }
+}
