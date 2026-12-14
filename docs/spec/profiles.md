@@ -9,9 +9,9 @@ edit, and delete them. Profiles are created by the user; no predefined or seeded
 
 Platforms: Android — planned · Windows — planned (currently one implicit rule set) · Linux — planned · iOS — deferred
 
-> ❓ Question (T029): When upgrading a populated legacy desktop database, should the user
-> name and confirm an import, or should existing data be converted automatically to an imported
-> profile? Preserve user data under K1 Q11. New installations start without profiles under L1.
+[N3](decisions.md#n3-start-profiles-from-scratch) applies to the current desktop test build.
+Start the profile version with zero profiles regardless of any previous test lists or rules.
+Do not start a session from the old study-mode flag. Future updates preserve real user data.
 
 ### PRF-002 Profile mode
 A profile has a mode (decision A2):

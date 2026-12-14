@@ -1,41 +1,51 @@
 ---
 id: T029
-title: Migrate desktop whitelist data to the profile model
+title: Initialize versioned desktop profile storage
 milestone: M5
 status: planned
 depends_on: ["T002", "T021"]
 area: ["src/Shared/FocusManager.Core/**", "src/Shared/FocusManager.Persistence.Sqlite/**", "tests/Shared/**", "tests/Windows/**"]
 ---
 
-# T029 — Migrate desktop whitelist data to the profile model
+# T029 — Initialize versioned desktop profile storage
 
 ## Goal
 
-Apply the agreed versioned profile schema to desktop storage without losing current whitelist entries or session state.
+Provide versioned local profile storage for desktop consumers. Begin with no profiles when
+transitioning from the current test build, then preserve new user data across updates.
 
 ## Sources
 
-[Profiles](../docs/spec/profiles.md) (PRF-001, PRF-003), [synchronization](../docs/spec/sync.md) (SYNC-001, SYNC-005), T021 schema and T002 SQLite output.
+[Owner decision N3](../docs/spec/decisions.md#n3-start-profiles-from-scratch),
+[K1 Q11](../docs/spec/decisions.md#k1-windows-service-and-session-behavior),
+[profiles](../docs/spec/profiles.md), [sync](../docs/spec/sync.md), T002 SQLite and T021 contracts.
 
 ## Scope
 
-In scope: C# model mapping, versioned SQLite migration of existing data under PRF-001 and K1 Q11, compatibility/error handling and fixture-based data comparisons.
-Out of scope: profile UI, triggers, cloud connection or changing approved schema semantics.
+Planning correction on 2026-12-14 under N3. The current [SQLite store](../src/Shared/FocusManager.Persistence.Sqlite/SqliteWhitelistStore.cs)
+has one set of test lists. Even if it contains Word, wikipedia.org and a Study folder, the
+profile build starts with no profiles. Do not import those lists or reactivate the test session.
+Use isolated fixtures throughout development.
+
+Implement C# mapping, versioned SQLite initialization and a reusable migration mechanism for
+future schema versions (including T090, T098 and T104 consumers). Keep real user data intact.
+Exclude import UI, profile editors, triggers, cloud access and changes to approved contract semantics.
 
 ## Acceptance Criteria
 
-1. Current whitelist data and options survive migration and reopening without a seeded Study profile. New installations start without profiles.
-2. Tests cover old/new schema, repeated open, failed/interrupted migration and explicit incompatible-version handling.
+1. A fresh database and a database from the current test build both yield zero profiles and no active rules. No default Study profile or test entries appear after reopening.
+2. After creating a profile, reopening preserves its entries and options. Initialization never resets an existing profile store.
+3. Fixture tests cover repeated opens, interrupted or failed initialization and migration, unsupported versions and preservation of real profile data on subsequent supported upgrades.
 
 ## Checks
 
 - Run dotnet test FocusManager.Shared.slnf and dotnet test FocusManager.Windows.slnf on Windows.
-- Migrate disposable fixture copies and compare every entry/option and session state; never use the only copy of user data.
+- Compare synthetic empty, populated test and versioned profile fixtures before and after each transition. Never use live data.
 
 ## Open Questions
 
-[PRF-001](../docs/spec/profiles.md#prf-001-multiple-profiles) still needs an upgrade flow for populated databases. The owner requested an explanation on 2026-12-14. No import mode has been selected. Preserve the source data until a successful migration. T032 owns any required editor flow.
+None about legacy test lists. N3 resolved the import question.
 
 ## Result
 
-Not started. Created by T026 to make missing work or a split explicit. No implementation or checks have been completed.
+Planned. No database or application code was changed by the planning correction.

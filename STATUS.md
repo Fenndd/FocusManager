@@ -12,7 +12,7 @@ Updated: 2026-12-14.
 
 | Priority | Material to review | Decision and affected work |
 | --- | --- | --- |
-| 1. Desktop data | [PRF-001](docs/spec/profiles.md#prf-001-multiple-profiles), [T029](tasks/T029-migrate-whitelists-to-profiles.md), T002 and T021 | Decide how to import populated legacy lists. No seeded Study profile. Review persistence and the profile contract before migration. T032 still needs to split runtime and editor work. T088, T090, T098 and T104 consume the migration. |
+| 1. Desktop data | [PRF-001](docs/spec/profiles.md#prf-001-multiple-profiles), [T029](tasks/T029-migrate-whitelists-to-profiles.md), T002 and T021 | The owner resolved test data handling in [N3](docs/spec/decisions.md#n3-start-profiles-from-scratch). Review persistence and the profile contract for versioned storage. T032 still needs to split runtime and editor work. T088, T090, T098 and T104 consume the storage mechanism. |
 | 2. Windows service | [ADR-0009 open gates](docs/architecture/decisions/0009-windows-service-and-user-session-boundary.md#remaining-unresolved-design-gates-for-owner), T027, T056, T058 | Decide Q17 repair and enforcement while storage is unavailable, Q18 administrator access, simultaneous sessions under one account, crash cleanup and administrator stop semantics, and fresh-start exemptions versus recovery. Acceptance gates T047–T052 and service integration. Review T005 IPC and T003 session behavior alongside this design. |
 | 3. Android | [Architecture proposals](docs/architecture/decisions/README.md) 0010 and 0012, T008, T009, T044, T031 | Choose how to handle an already foreground app, the initial site filtering method and DNS bypass warnings ([study mode](docs/spec/study-mode.md), [Android](docs/spec/platforms/android.md), [sites](docs/spec/sites.md)). T110–T115 require staged device validation under K2. |
 | 4. Browser and protection limits | ADR-0011 / T011 and ADR-0013 / T099, [protection](docs/spec/protection.md) | Review Opera support before T086 and strict-mode limitations before protection implementation. |
@@ -27,7 +27,7 @@ Updated: 2026-12-14.
 
 ## Next Step
 
-Validate T013 and T119 independently. Resolve the upgrade flow before scheduling T029.
+Validate T013 and T119 independently. T029 should start from zero profiles and verify that later updates preserve user data.
 For subsequent planning, [triggers](docs/spec/triggers.md) still need timer, schedule and usage-limit semantics,
 [protection](docs/spec/protection.md) needs pause and emergency rules, and [statistics](docs/spec/stats.md)
 needs measurement, retention and sharing boundaries. T037 owns sync rollout, tie handling, deletion and reconnect

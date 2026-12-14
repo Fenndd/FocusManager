@@ -166,7 +166,7 @@ Goal: Users manage profiles and apply allowlist/blocklist rules consistently on 
 
 Exit criteria:
 
-1. Owner-approved composition semantics, versioned schemas and lossless desktop data migration are verified.
+1. Owner-approved composition semantics, versioned schemas, an empty start under N3 and preservation of subsequent profile data are verified.
 2. T032 child tasks deliver profile editors, multi-profile runtime, essential-app behavior, list validation and platform integrations; all are accepted.
 3. Shared examples and platform checks cover empty lists, simultaneous profiles, live edits, session cleanup and relevant folder behavior.
 
@@ -174,7 +174,7 @@ Exit criteria:
 | --- | --- | --- | --- |
 | [T028](tasks/T028-resolve-profile-composition.md) | Resolve simultaneous-profile rule composition | — | review |
 | [T021](tasks/T021-define-profile-data-model.md) | Define the profile data model and synchronization format | T005, T028 | review |
-| [T029](tasks/T029-migrate-whitelists-to-profiles.md) | Migrate desktop whitelist data to the profile model | T002, T021 | planned |
+| [T029](tasks/T029-migrate-whitelists-to-profiles.md) | Initialize versioned desktop profile storage | T002, T021 | planned |
 | [T032](tasks/T032-plan-profile-runtime-and-editors.md) | Plan profile runtime and platform editors | T021, T029 | planned |
 
 ## M6 — Launch methods and session timers
