@@ -2,7 +2,7 @@
 id: T003
 title: Extract session orchestration from the Windows agent into Shared
 milestone: M2
-status: planned
+status: review
 depends_on: ["T001"]
 area: ["src/Shared/FocusManager.Core/**", "src/Shared/FocusManager.Application/**", "src/Windows/FocusManager.Agent/**", "tests/Shared/**", "docs/architecture/decisions/**", "FocusManager.sln", "*.slnf"]
 ---
@@ -58,4 +58,32 @@ None
 
 ## Result
 
-Not started. No implementation or checks have been completed for this task.
+Session orchestration has been extracted from the Windows agent into shared `FocusManager.Core`:
+
+- **OS-independent ports (`src/Shared/FocusManager.Core/Abstractions/`)**:
+  - `IAppLaunchMonitor` (`AppLaunchedEvent`), `IAppBlocker`
+  - `ISiteFilter` (keyed by `string targetKey`)
+  - `IFolderMonitor` (`FolderOpenedEvent` carrying opaque `string TargetKey` and `string FolderPath`), `IFolderBlocker` (keyed by opaque `string targetKey`)
+  - `ISessionSnapshotProvider` (`CapturedSessionSnapshot` capturing running PIDs and open folder target keys)
+- **Shared controller (`src/Shared/FocusManager.Core/Session/SessionController.cs`)**:
+  - `sealed` instance-scoped `SessionController` with no static mutable state or singletons; owns session on/off state, persistence via `IWhitelistStore`, snapshot capture and filtering (`SM-003`), monitor start/stop ordering with fault isolation, target-keyed site policy apply/clear (`ISiteFilter`), restart recovery (`SM-002`), live whitelist reload (`SM-005`), clean session stop/disable (`SM-004`), and rule-gated routing to `IAppBlocker`/`IFolderBlocker`.
+  - Kept inside `FocusManager.Core` (no new `FocusManager.Application` project, ADR, or `.sln`/`.slnf` edits required).
+- **Windows adapters & host (`src/Windows/FocusManager.Agent/`)**:
+  - `ProcessStartMonitor` (`IAppLaunchMonitor`), `AppEnforcer` (`IAppBlocker`), `SiteEnforcer` (`ISiteFilter`), `ExplorerMonitor` (`IFolderMonitor`), `FolderEnforcer` (`IFolderBlocker`), `SessionSnapshotService` (`ISessionSnapshotProvider`), and `ExplorerTargetKey` (encodes/decodes Explorer window handle + shell window index to opaque `string` keys).
+  - `AgentHostedService` now contains only named-pipe IPC handling, `SessionController` lifecycle delegation, diagnostic forwarding, and `TrayHost` wiring — no session state, snapshot, or enable/disable sequencing logic (AC 1).
+  - `Program.cs` registers the new port interfaces and `SessionController` while preserving `AddWindowsPathRules()`.
+- **Tests**:
+  - Added `tests/Shared/FocusManager.Core.Tests/SessionControllerTests.cs` (10 tests covering `SM-002`, `SM-003`, `SM-004`, `SM-005`, monitor startup fault tolerance, and AC 4 two-controller isolation with independent fake ports and target keys).
+  - Updated `tests/Windows/FocusManager.Agent.Tests/IpcContractSchemaTests.cs` and added `tests/Windows/FocusManager.Agent.Tests/WindowsSessionPortsTests.cs` (4 tests covering Windows port adapters).
+
+### Independent review and fixes (2026-12-12)
+
+An independent read-only tier-2 review (Codex worker `ctx_badf5965a58f`, verdict **accept with fixes**) found one P2: `SessionController` permanently exempted a snapshot folder target even when that target later navigated to a forbidden folder (SM-003). Fix applied before this recovery (inspected in the current source): the snapshot now keeps the initial folder path per target key (`ISessionSnapshotProvider` → `CapturedSessionSnapshot.ExistingFolderPathsByTargetKey`), and `ConsumeInitialSnapshotFolderEvent` exempts only the first event whose path is equivalent to the initial path (`RuleEvaluator.AreFolderPathsEquivalent`); `SnapshotTargetChangedBeforeFirstMonitorEvent_IsNotExempt_SM003` covers the changed-path case. The reviewer also noted that the inherited startup snapshot recapture is inconsistent with newer SM-002/K1 recovery wording (no new blanket exemption on recovery); this is unchanged legacy behavior and is explicitly deferred to the service tasks (T048/T058 gates), not claimed fixed here. A second independent read-only re-review (Claude `sonnet-high`, 2026-12-12, static only) verified the P2 fix and returned **accept-with-fixes** with these recorded limitations, not fixed here: (a) **behavior change** — HEAD had no folder snapshot (already-open forbidden Explorer windows were blocked on the first poll); the controller now exempts initially open folders once per SM-003, and because recovery/startup re-runs the same capture it also exempts them on service restart, which conflicts with the K1 Q5 recovery wording in `study-mode.md` (the process snapshot already behaved this way at HEAD) — deferred to T058/T048 recovery design, owner gate; (b) an unconsumed snapshot folder key lives until session end (reused `hwnd:idx` could be exempted once; fails safe otherwise); (c) if `ISiteFilter.ClearAsync` throws, in-memory state stays enabled (same ordering as HEAD).
+
+### Checks
+
+- `dotnet test FocusManager.Shared.slnf --nologo` and `dotnet test FocusManager.Windows.slnf --nologo` (Windows host, verified 2026-12-12 after all Wave 6 fixes): **verified** — Shared: `FocusManager.Core.Tests` 445, `FocusManager.Persistence.Sqlite.Tests` 36 (481 total, 0 failed, 0 skipped); Windows: 636 passed (`Core` 445, `Sqlite` 36, `Agent` 59, `Platform.Windows` 96, 0 failed, 0 skipped), including 10 `SessionControllerTests`.
+- `node contracts/generate.mjs --check`, `node contracts/validate-profile-model.mjs`, `git diff --check` (2026-12-12): **verified** (no drift; 8 valid / 8 invalid examples; 17 composition cases; no whitespace errors).
+- VS `MSBuild.exe src/Windows/FocusManager.App/FocusManager.App.csproj` (`/p:Configuration=Debug /p:Platform=x64`, 2026-12-12): **verified** (`MSBUILD_EXIT=0`).
+- Linux-host execution of `dotnet test FocusManager.Shared.slnf`: **not verified** (deferred under owner Linux hold `J1`; AC 2 "pass on Linux" is therefore not met/verified, not waived).
+- Interactive Windows live-host launch via `Start-FocusManager.cmd` (AC 3): **not verified** — requires an interactive desktop/tray and the isolated environment tracked by T055; the live owner database/pipes were not touched.

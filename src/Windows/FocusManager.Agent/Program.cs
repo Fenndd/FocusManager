@@ -7,6 +7,7 @@ using FocusManager.Agent.Tray;
 using FocusManager.Core.Abstractions;
 using FocusManager.Core.Models;
 using FocusManager.Core.Rules;
+using FocusManager.Core.Session;
 using FocusManager.Persistence.Sqlite;
 using FocusManager.Platform.Windows;
 using Microsoft.Extensions.DependencyInjection;
@@ -43,15 +44,22 @@ builder.Services.AddSingleton<IExplorerNavigator>(services => services.GetRequir
 builder.Services.AddSingleton<ChromePolicyRegistry>();
 
 builder.Services.AddSingleton<ProcessStartMonitor>();
+builder.Services.AddSingleton<IAppLaunchMonitor>(services => services.GetRequiredService<ProcessStartMonitor>());
 builder.Services.AddSingleton<ExplorerMonitor>();
+builder.Services.AddSingleton<IFolderMonitor>(services => services.GetRequiredService<ExplorerMonitor>());
 builder.Services.AddSingleton<ChromeMonitor>();
 
 builder.Services.AddSingleton<AppEnforcer>();
+builder.Services.AddSingleton<IAppBlocker>(services => services.GetRequiredService<AppEnforcer>());
 builder.Services.AddSingleton<FolderEnforcer>();
+builder.Services.AddSingleton<IFolderBlocker>(services => services.GetRequiredService<FolderEnforcer>());
 builder.Services.AddSingleton<SiteEnforcer>();
+builder.Services.AddSingleton<ISiteFilter>(services => services.GetRequiredService<SiteEnforcer>());
 
 builder.Services.AddSingleton<TrayHost>();
 builder.Services.AddSingleton<SessionSnapshotService>();
+builder.Services.AddSingleton<ISessionSnapshotProvider>(services => services.GetRequiredService<SessionSnapshotService>());
+builder.Services.AddSingleton<SessionController>();
 
 builder.Services.AddHostedService<AgentHostedService>();
 

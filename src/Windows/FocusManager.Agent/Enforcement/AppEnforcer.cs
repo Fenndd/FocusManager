@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 
 namespace FocusManager.Agent.Enforcement;
 
-public sealed class AppEnforcer
+public sealed class AppEnforcer : IAppBlocker
 {
     private static readonly int CurrentSessionId = Process.GetCurrentProcess().SessionId;
     private static readonly string WindowsDirectoryPath = NormalizePath(Environment.GetFolderPath(Environment.SpecialFolder.Windows));
@@ -47,11 +47,43 @@ public sealed class AppEnforcer
         _logger = logger;
     }
 
-    public async Task EnforceAsync(
+    public Task EnforceAsync(
+        AppLaunchedEvent appLaunch,
+        WhitelistConfig config,
+        IReadOnlySet<int>? exemptProcessIds = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(appLaunch);
+
+        return EnforceCoreAsync(
+            new ProcessStartedEventArgs(appLaunch.ProcessId, appLaunch.ExecutablePath),
+            config,
+            exemptProcessIds,
+            cancellationToken);
+    }
+
+    public Task EnforceAsync(
         ProcessStartedEventArgs args,
         WhitelistConfig config,
         ISet<int>? exemptProcessIds = null,
         CancellationToken cancellationToken = default)
+    {
+        IReadOnlySet<int>? readOnlyExempt = exemptProcessIds switch
+        {
+            null => null,
+            IReadOnlySet<int> existingReadOnly => existingReadOnly,
+            _ => new HashSet<int>(exemptProcessIds)
+        };
+
+        return EnforceCoreAsync(args, config, readOnlyExempt, cancellationToken);
+    }
+
+
+    private async Task EnforceCoreAsync(
+        ProcessStartedEventArgs args,
+        WhitelistConfig config,
+        IReadOnlySet<int>? exemptProcessIds,
+        CancellationToken cancellationToken)
     {
         if (exemptProcessIds is not null && exemptProcessIds.Contains(args.ProcessId))
         {

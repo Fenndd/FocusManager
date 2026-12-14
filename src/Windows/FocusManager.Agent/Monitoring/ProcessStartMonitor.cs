@@ -1,8 +1,9 @@
+using FocusManager.Core.Abstractions;
 using FocusManager.Platform.Windows;
 
 namespace FocusManager.Agent.Monitoring;
 
-public sealed class ProcessStartMonitor
+public sealed class ProcessStartMonitor : IAppLaunchMonitor
 {
     private readonly WmiProcessWatcher _watcher;
 
@@ -13,6 +14,8 @@ public sealed class ProcessStartMonitor
     }
 
     public event EventHandler<ProcessStartedEventArgs>? ProcessStarted;
+
+    public event EventHandler<AppLaunchedEvent>? AppLaunched;
 
     public void Start()
     {
@@ -27,5 +30,6 @@ public sealed class ProcessStartMonitor
     private void OnWatcherProcessStarted(object? sender, ProcessStartedEventArgs args)
     {
         ProcessStarted?.Invoke(this, args);
+        AppLaunched?.Invoke(this, new AppLaunchedEvent(args.ProcessId, args.ExecutablePath));
     }
 }

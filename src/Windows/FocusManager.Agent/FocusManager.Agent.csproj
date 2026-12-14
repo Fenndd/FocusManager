@@ -11,6 +11,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="FocusManager.Agent.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\Shared\FocusManager.Core\FocusManager.Core.csproj" />
     <ProjectReference Include="..\..\Shared\FocusManager.Persistence.Sqlite\FocusManager.Persistence.Sqlite.csproj" />
     <ProjectReference Include="..\FocusManager.Contracts\FocusManager.Contracts.csproj" />

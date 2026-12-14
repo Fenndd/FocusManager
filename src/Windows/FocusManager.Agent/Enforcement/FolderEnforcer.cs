@@ -1,3 +1,4 @@
+using FocusManager.Agent.Monitoring;
 using FocusManager.Core.Abstractions;
 using FocusManager.Core.Models;
 using FocusManager.Core.Rules;
@@ -6,7 +7,7 @@ using Microsoft.Extensions.Logging;
 
 namespace FocusManager.Agent.Enforcement;
 
-public sealed class FolderEnforcer
+public sealed class FolderEnforcer : IFolderBlocker
 {
     private const int MaxBackNavigationAttempts = 8;
 
@@ -28,6 +29,15 @@ public sealed class FolderEnforcer
         _explorerNavigator = explorerNavigator;
         _notifier = notifier;
         _logger = logger;
+    }
+
+    public Task EnforceAsync(
+        string targetKey,
+        string folderPath,
+        WhitelistConfig config,
+        CancellationToken cancellationToken = default)
+    {
+        return EnforceAsync(ExplorerTargetKey.ToEventArgs(targetKey, folderPath), config, cancellationToken);
     }
 
     public async Task EnforceAsync(FolderOpenedEventArgs args, WhitelistConfig config, CancellationToken cancellationToken = default)

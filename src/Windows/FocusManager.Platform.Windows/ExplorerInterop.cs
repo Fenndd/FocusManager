@@ -37,6 +37,11 @@ public sealed class ExplorerInterop : IExplorerNavigator
         }
     }
 
+    public IReadOnlyList<ExplorerFolderSnapshot> CaptureOpenFolders()
+    {
+        return TryReadOpenFolders(out var folders) ? folders : [];
+    }
+
     public Task<bool> RedirectToAllowedFolderAsync(string targetFolderPath, CancellationToken cancellationToken = default)
     {
         return RedirectExplorerWindowToAllowedFolderAsync(windowHandle: 0, targetFolderPath, cancellationToken);
@@ -144,89 +149,108 @@ public sealed class ExplorerInterop : IExplorerNavigator
 
     private void PollExplorerWindows(object? state)
     {
+        if (!TryReadOpenFolders(out var folders))
+        {
+            return;
+        }
+
+        var seenKeys = new HashSet<ExplorerWindowKey>();
+        foreach (var folder in folders)
+        {
+            var key = new ExplorerWindowKey(folder.WindowHandle, folder.ShellWindowIndex);
+            seenKeys.Add(key);
+
+            if (_pathCache.HasFolderChanged(key.WindowHandle, key.ShellWindowIndex, folder.FolderPath))
+            {
+                RaiseFolderOpened(new FolderOpenedEventArgs(folder.FolderPath, folder.WindowHandle, folder.ShellWindowIndex));
+            }
+        }
+
+        _pathCache.CleanupClosedWindows(seenKeys);
+    }
+
+    private static bool TryReadOpenFolders(out IReadOnlyList<ExplorerFolderSnapshot> folders)
+    {
+        var result = new List<ExplorerFolderSnapshot>();
+        object? shell = null;
+        object? windows = null;
+
         try
         {
             var shellType = Type.GetTypeFromProgID("Shell.Application");
             if (shellType is null)
             {
-                return;
+                folders = [];
+                return false;
             }
 
-            object? shell = null;
-            object? windows = null;
-
-            try
+            shell = Activator.CreateInstance(shellType);
+            if (shell is null)
             {
-                shell = Activator.CreateInstance(shellType);
-                if (shell is null)
+                folders = [];
+                return false;
+            }
+
+            dynamic shellDynamic = shell;
+            windows = shellDynamic.Windows();
+            if (windows is null)
+            {
+                folders = [];
+                return false;
+            }
+
+            dynamic windowsDynamic = windows;
+            var count = Convert.ToInt32(windowsDynamic.Count);
+
+            for (var i = 0; i < count; i++)
+            {
+                object? window = null;
+
+                try
                 {
-                    return;
-                }
-
-                dynamic shellDynamic = shell;
-                windows = shellDynamic.Windows();
-
-                dynamic windowsDynamic = windows;
-                var count = Convert.ToInt32(windowsDynamic.Count);
-                var seenKeys = new HashSet<ExplorerWindowKey>();
-
-                for (var i = 0; i < count; i++)
-                {
-                    object? window = null;
-
-                    try
+                    window = windowsDynamic.Item(i);
+                    if (window is null)
                     {
-                        window = windowsDynamic.Item(i);
-                        if (window is null)
-                        {
-                            continue;
-                        }
-
-                        dynamic windowDynamic = window;
-
-                        var fullName = Convert.ToString(windowDynamic.FullName) ?? string.Empty;
-                        if (!fullName.EndsWith("explorer.exe", StringComparison.OrdinalIgnoreCase))
-                        {
-                            continue;
-                        }
-
-                        var hwnd = Convert.ToInt32(windowDynamic.HWND);
-                        var folderPath = TryGetFolderPath(windowDynamic);
-
-                        if (string.IsNullOrWhiteSpace(folderPath))
-                        {
-                            continue;
-                        }
-
-                        var key = new ExplorerWindowKey(hwnd, i);
-                        seenKeys.Add(key);
-
-                        if (_pathCache.HasFolderChanged(key.WindowHandle, key.ShellWindowIndex, folderPath))
-                        {
-                            RaiseFolderOpened(new FolderOpenedEventArgs(folderPath, hwnd, i));
-                        }
+                        continue;
                     }
-                    catch
+
+                    dynamic windowDynamic = window;
+                    var fullName = Convert.ToString(windowDynamic.FullName) ?? string.Empty;
+                    if (!fullName.EndsWith("explorer.exe", StringComparison.OrdinalIgnoreCase))
                     {
-                        // Ignore one broken Explorer window.
+                        continue;
                     }
-                    finally
+
+                    var windowHandle = Convert.ToInt32(windowDynamic.HWND);
+                    var folderPath = TryGetFolderPath(windowDynamic);
+                    if (!string.IsNullOrWhiteSpace(folderPath))
                     {
-                        ReleaseComObject(window);
+                        result.Add(new ExplorerFolderSnapshot(windowHandle, i, folderPath));
                     }
                 }
+                catch
+                {
+                    // Ignore one broken Explorer window.
+                }
+                finally
+                {
+                    ReleaseComObject(window);
+                }
+            }
 
-                _pathCache.CleanupClosedWindows(seenKeys);
-            }
-            finally
-            {
-                ReleaseComObject(windows);
-                ReleaseComObject(shell);
-            }
+            folders = result;
+            return true;
         }
         catch
         {
-            // Ignore polling errors and try again on next tick.
+            // Ignore COM polling errors and retry on the next timer tick.
+            folders = [];
+            return false;
+        }
+        finally
+        {
+            ReleaseComObject(windows);
+            ReleaseComObject(shell);
         }
     }
 
@@ -614,6 +638,8 @@ public sealed record ExplorerWindowTarget(int WindowHandle = 0, int ShellWindowI
 {
     public bool HasTarget => WindowHandle > 0 || ShellWindowIndex >= 0;
 }
+
+public sealed record ExplorerFolderSnapshot(int WindowHandle, int ShellWindowIndex, string FolderPath);
 
 public sealed record FolderOpenedEventArgs(string FolderPath, int WindowHandle = 0, int ShellWindowIndex = -1)
 {

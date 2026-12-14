@@ -1,13 +1,10 @@
 using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
-using FocusManager.Agent.Enforcement;
-using FocusManager.Agent.Monitoring;
 using FocusManager.Agent.Tray;
 using FocusManager.Contracts;
-using FocusManager.Core.Abstractions;
 using FocusManager.Core.Models;
-using FocusManager.Platform.Windows;
+using FocusManager.Core.Session;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -20,50 +17,27 @@ public sealed class AgentHostedService : IHostedService
         PropertyNameCaseInsensitive = true
     };
 
-    private readonly object _stateLock = new();
-
     private readonly ILogger<AgentHostedService> _logger;
     private readonly IHostApplicationLifetime _hostApplicationLifetime;
     private readonly TrayHost _trayHost;
-    private readonly IWhitelistStore _whitelistStore;
-    private readonly ProcessStartMonitor _processStartMonitor;
-    private readonly ExplorerMonitor _explorerMonitor;
-    private readonly AppEnforcer _appEnforcer;
-    private readonly FolderEnforcer _folderEnforcer;
-    private readonly SiteEnforcer _siteEnforcer;
-    private readonly SessionSnapshotService _sessionSnapshotService;
+    private readonly SessionController _sessionController;
 
     private CancellationTokenSource? _loopCts;
     private Task? _loopTask;
-
-    private bool _isStudyModeEnabled;
-    private HashSet<int> _snapshotProcessIds = [];
 
     public AgentHostedService(
         ILogger<AgentHostedService> logger,
         IHostApplicationLifetime hostApplicationLifetime,
         TrayHost trayHost,
-        IWhitelistStore whitelistStore,
-        ProcessStartMonitor processStartMonitor,
-        ExplorerMonitor explorerMonitor,
-        AppEnforcer appEnforcer,
-        FolderEnforcer folderEnforcer,
-        SiteEnforcer siteEnforcer,
-        SessionSnapshotService sessionSnapshotService)
+        SessionController sessionController)
     {
         _logger = logger;
         _hostApplicationLifetime = hostApplicationLifetime;
         _trayHost = trayHost;
-        _whitelistStore = whitelistStore;
-        _processStartMonitor = processStartMonitor;
-        _explorerMonitor = explorerMonitor;
-        _appEnforcer = appEnforcer;
-        _folderEnforcer = folderEnforcer;
-        _siteEnforcer = siteEnforcer;
-        _sessionSnapshotService = sessionSnapshotService;
+        _sessionController = sessionController;
 
-        _processStartMonitor.ProcessStarted += OnProcessStarted;
-        _explorerMonitor.FolderOpened += OnFolderOpened;
+        _sessionController.StudyModeStateChanged += OnStudyModeStateChanged;
+        _sessionController.DiagnosticOccurred += OnSessionDiagnosticOccurred;
         _trayHost.StudyModeToggleRequested += OnTrayStudyModeToggleRequested;
         _trayHost.ExitRequested += OnTrayExitRequested;
     }
@@ -72,22 +46,9 @@ public sealed class AgentHostedService : IHostedService
     {
         _logger.LogInformation("FocusManager.Agent starting. IPC server booting on pipe {PipeName}.", IpcProtocol.PipeName);
 
-        var persistedStudyModeEnabled = await _whitelistStore.IsStudyModeEnabledAsync(cancellationToken);
-        _trayHost.Start(initialStudyModeEnabled: persistedStudyModeEnabled);
-
-        if (persistedStudyModeEnabled)
-        {
-            await EnableStudyModeAsync(cancellationToken);
-        }
-        else
-        {
-            DisableStudyModeInMemory();
-            _processStartMonitor.Stop();
-            _explorerMonitor.Stop();
-            await _siteEnforcer.ClearAsync(cancellationToken);
-        }
-
-        _trayHost.SetStudyModeState(GetStudyModeEnabled());
+        var isStudyModeEnabled = await _sessionController.StartAsync(cancellationToken);
+        _trayHost.Start(initialStudyModeEnabled: isStudyModeEnabled);
+        _trayHost.SetStudyModeState(isStudyModeEnabled);
 
         _loopCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         _loopTask = RunIpcLoopAsync(_loopCts.Token);
@@ -99,14 +60,12 @@ public sealed class AgentHostedService : IHostedService
 
         _loopCts?.Cancel();
 
-        _processStartMonitor.ProcessStarted -= OnProcessStarted;
-        _explorerMonitor.FolderOpened -= OnFolderOpened;
+        _sessionController.StudyModeStateChanged -= OnStudyModeStateChanged;
+        _sessionController.DiagnosticOccurred -= OnSessionDiagnosticOccurred;
         _trayHost.StudyModeToggleRequested -= OnTrayStudyModeToggleRequested;
         _trayHost.ExitRequested -= OnTrayExitRequested;
 
-        _processStartMonitor.Stop();
-        _explorerMonitor.Stop();
-
+        await _sessionController.StopAsync(cancellationToken);
         _trayHost.Stop();
 
         if (_loopTask is null)
@@ -164,11 +123,17 @@ public sealed class AgentHostedService : IHostedService
         };
 
         var requestJson = await reader.ReadLineAsync(cancellationToken);
+        var responseJson = await ProcessRawRequestAsync(requestJson, cancellationToken);
+        await writer.WriteLineAsync(responseJson);
+    }
 
+    internal async Task<string> ProcessRawRequestAsync(
+        string? requestJson,
+        CancellationToken cancellationToken = default)
+    {
         if (string.IsNullOrWhiteSpace(requestJson))
         {
-            await writer.WriteLineAsync(JsonSerializer.Serialize(AgentResponseEnvelope.Fail("Empty IPC request."), JsonOptions));
-            return;
+            return JsonSerializer.Serialize(AgentResponseEnvelope.Fail("Empty IPC request."), JsonOptions);
         }
 
         AgentResponseEnvelope response;
@@ -186,8 +151,7 @@ public sealed class AgentHostedService : IHostedService
             response = AgentResponseEnvelope.Fail(ex.Message);
         }
 
-        var responseJson = JsonSerializer.Serialize(response, JsonOptions);
-        await writer.WriteLineAsync(responseJson);
+        return JsonSerializer.Serialize(response, JsonOptions);
     }
 
     private async Task<AgentResponseEnvelope> HandleRequestAsync(
@@ -198,19 +162,20 @@ public sealed class AgentHostedService : IHostedService
         {
             case AgentCommandType.GetStudyModeStatus:
             {
-                return AgentResponseEnvelope.Ok(studyModeStatus: new StudyModeStatusResponse(GetStudyModeEnabled()));
+                return AgentResponseEnvelope.Ok(
+                    studyModeStatus: new StudyModeStatusResponse(_sessionController.IsStudyModeEnabled));
             }
             case AgentCommandType.SetStudyMode:
             {
                 var payload = request.SetStudyMode
                     ?? throw new InvalidOperationException("SetStudyMode payload is missing.");
 
-                await SetStudyModeAsync(payload.Enabled, cancellationToken);
+                await _sessionController.SetStudyModeAsync(payload.Enabled, cancellationToken);
                 return AgentResponseEnvelope.Ok();
             }
             case AgentCommandType.GetWhitelist:
             {
-                var config = await _whitelistStore.LoadAsync(cancellationToken);
+                var config = await _sessionController.GetWhitelistAsync(cancellationToken);
                 return AgentResponseEnvelope.Ok(whitelist: new GetWhitelistResponse(MapToDto(config)));
             }
             case AgentCommandType.SaveWhitelist:
@@ -219,13 +184,7 @@ public sealed class AgentHostedService : IHostedService
                     ?? throw new InvalidOperationException("SaveWhitelist payload is missing.");
 
                 var config = MapToCore(payload.Config);
-                await _whitelistStore.SaveAsync(config, cancellationToken);
-
-                if (GetStudyModeEnabled())
-                {
-                    await _siteEnforcer.ApplyAsync(config, cancellationToken);
-                }
-
+                await _sessionController.SaveWhitelistAsync(config, cancellationToken);
                 return AgentResponseEnvelope.Ok();
             }
             default:
@@ -233,151 +192,24 @@ public sealed class AgentHostedService : IHostedService
         }
     }
 
-    private async Task SetStudyModeAsync(bool enabled, CancellationToken cancellationToken)
+    private void OnStudyModeStateChanged(object? sender, bool isEnabled)
     {
-        await _whitelistStore.SetStudyModeEnabledAsync(enabled, cancellationToken);
-
-        if (enabled)
-        {
-            await EnableStudyModeAsync(cancellationToken);
-        }
-        else
-        {
-            await DisableStudyModeAsync(cancellationToken);
-        }
-
-        _trayHost.SetStudyModeState(GetStudyModeEnabled());
+        _trayHost.SetStudyModeState(isEnabled);
     }
 
-    private async Task EnableStudyModeAsync(CancellationToken cancellationToken)
+    private void OnSessionDiagnosticOccurred(object? sender, SessionDiagnosticEvent diagnostic)
     {
-        if (GetStudyModeEnabled())
+        switch (diagnostic.Level)
         {
-            return;
-        }
-
-        var snapshot = await _sessionSnapshotService.CaptureAsync(cancellationToken);
-        var config = await _whitelistStore.LoadAsync(cancellationToken);
-
-        lock (_stateLock)
-        {
-            _snapshotProcessIds = snapshot.ExistingProcessIds;
-            _isStudyModeEnabled = true;
-        }
-
-        var processMonitorStarted = false;
-        var explorerMonitorStarted = false;
-
-        try
-        {
-            _processStartMonitor.Start();
-            processMonitorStarted = true;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(
-                "Process start monitoring is unavailable: {Error}. Study mode will continue without app-launch blocking.",
-                ex.Message);
-        }
-
-        try
-        {
-            _explorerMonitor.Start();
-            explorerMonitorStarted = true;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(
-                "Explorer monitoring is unavailable: {Error}. Study mode will continue without folder blocking.",
-                ex.Message);
-        }
-
-        await _siteEnforcer.ApplyAsync(config, cancellationToken);
-
-        _logger.LogInformation(
-            "Study mode enabled. Snapshot captured at {CapturedAtUtc} with {ExistingProcessCount} active processes. ProcessMonitorStarted={ProcessMonitorStarted}, ExplorerMonitorStarted={ExplorerMonitorStarted}.",
-            snapshot.CapturedAtUtc,
-            snapshot.ExistingProcessIds.Count,
-            processMonitorStarted,
-            explorerMonitorStarted);
-    }
-
-    private async Task DisableStudyModeAsync(CancellationToken cancellationToken)
-    {
-        _processStartMonitor.Stop();
-        _explorerMonitor.Stop();
-
-        await _siteEnforcer.ClearAsync(cancellationToken);
-
-        DisableStudyModeInMemory();
-        _logger.LogInformation("Study mode disabled.");
-    }
-
-    private void DisableStudyModeInMemory()
-    {
-        lock (_stateLock)
-        {
-            _isStudyModeEnabled = false;
-            _snapshotProcessIds = [];
-        }
-    }
-
-    private bool GetStudyModeEnabled()
-    {
-        lock (_stateLock)
-        {
-            return _isStudyModeEnabled;
-        }
-    }
-
-    private HashSet<int> GetSnapshotProcessIds()
-    {
-        lock (_stateLock)
-        {
-            return _snapshotProcessIds;
-        }
-    }
-
-    private async void OnProcessStarted(object? sender, ProcessStartedEventArgs args)
-    {
-        try
-        {
-            if (!GetStudyModeEnabled())
-            {
-                return;
-            }
-
-            var snapshotProcessIds = GetSnapshotProcessIds();
-
-            if (snapshotProcessIds.Contains(args.ProcessId))
-            {
-                return;
-            }
-
-            var config = await _whitelistStore.LoadAsync();
-            await _appEnforcer.EnforceAsync(args, config, snapshotProcessIds);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to enforce application rules for PID {ProcessId}.", args.ProcessId);
-        }
-    }
-
-    private async void OnFolderOpened(object? sender, FolderOpenedEventArgs args)
-    {
-        try
-        {
-            if (!GetStudyModeEnabled())
-            {
-                return;
-            }
-
-            var config = await _whitelistStore.LoadAsync();
-            await _folderEnforcer.EnforceAsync(args, config);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to enforce folder rules for path {FolderPath}.", args.FolderPath);
+            case SessionDiagnosticLevel.Information:
+                _logger.LogInformation("{Message}", diagnostic.Message);
+                break;
+            case SessionDiagnosticLevel.Warning:
+                _logger.LogWarning("{Message}", diagnostic.Message);
+                break;
+            case SessionDiagnosticLevel.Error:
+                _logger.LogError(diagnostic.Exception, "{Message}", diagnostic.Message);
+                break;
         }
     }
 
@@ -385,12 +217,12 @@ public sealed class AgentHostedService : IHostedService
     {
         try
         {
-            await SetStudyModeAsync(enabled, CancellationToken.None);
+            await _sessionController.SetStudyModeAsync(enabled, CancellationToken.None);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to change study mode from tray.");
-            _trayHost.SetStudyModeState(GetStudyModeEnabled());
+            _trayHost.SetStudyModeState(_sessionController.IsStudyModeEnabled);
         }
     }
 
@@ -402,30 +234,20 @@ public sealed class AgentHostedService : IHostedService
     private static WhitelistConfigDto MapToDto(WhitelistConfig config)
     {
         return new WhitelistConfigDto(
-            config.AllowedApps
-                .Select(x => new AllowedAppDto(x.DisplayName, x.ExecutablePath))
-                .ToList(),
-            config.AllowedFolders
-                .Select(x => new AllowedFolderDto(x.DisplayName, x.FolderPath, x.AllowSubfolders))
-                .ToList(),
-            config.AllowedSites
-                .Select(x => new AllowedSiteDto(x.DisplayName, x.HostPattern))
-                .ToList());
+            config.AllowedApps.Select(x => new AllowedAppDto(x.DisplayName, x.ExecutablePath)).ToList(),
+            config.AllowedFolders.Select(x => new AllowedFolderDto(x.DisplayName, x.FolderPath, x.AllowSubfolders)).ToList(),
+            config.AllowedSites.Select(x => new AllowedSiteDto(x.DisplayName, x.HostPattern)).ToList());
     }
 
     private static WhitelistConfig MapToCore(WhitelistConfigDto dto)
     {
         return new WhitelistConfig
         {
-            AllowedApps = dto.AllowedApps
-                .Select(x => new AllowedApp(x.DisplayName, x.ExecutablePath))
-                .ToList(),
-            AllowedFolders = dto.AllowedFolders
-                .Select(x => new AllowedFolder(x.DisplayName, x.FolderPath, x.AllowSubfolders))
-                .ToList(),
-            AllowedSites = dto.AllowedSites
-                .Select(x => new AllowedSite(x.DisplayName, x.HostPattern))
-                .ToList()
+            AllowedApps = dto.AllowedApps.Select(x => new AllowedApp(x.DisplayName, x.ExecutablePath)).ToList(),
+            AllowedFolders = dto.AllowedFolders.Select(x => new AllowedFolder(x.DisplayName, x.FolderPath, x.AllowSubfolders)).ToList(),
+            AllowedSites = dto.AllowedSites.Select(x => new AllowedSite(x.DisplayName, x.HostPattern)).ToList()
         };
     }
+
+
 }

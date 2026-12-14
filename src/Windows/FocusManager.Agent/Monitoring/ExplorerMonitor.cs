@@ -1,8 +1,9 @@
+using FocusManager.Core.Abstractions;
 using FocusManager.Platform.Windows;
 
 namespace FocusManager.Agent.Monitoring;
 
-public sealed class ExplorerMonitor
+public sealed class ExplorerMonitor : IFolderMonitor
 {
     private readonly ExplorerInterop _explorerInterop;
 
@@ -13,6 +14,14 @@ public sealed class ExplorerMonitor
     }
 
     public event EventHandler<FolderOpenedEventArgs>? FolderOpened;
+
+    event EventHandler<FolderOpenedEvent>? IFolderMonitor.FolderOpened
+    {
+        add => _sharedFolderOpened += value;
+        remove => _sharedFolderOpened -= value;
+    }
+
+    private event EventHandler<FolderOpenedEvent>? _sharedFolderOpened;
 
     public void Start()
     {
@@ -27,5 +36,10 @@ public sealed class ExplorerMonitor
     private void OnFolderOpened(object? sender, FolderOpenedEventArgs args)
     {
         FolderOpened?.Invoke(this, args);
+        _sharedFolderOpened?.Invoke(
+            this,
+            new FolderOpenedEvent(
+                ExplorerTargetKey.Format(args.WindowHandle, args.ShellWindowIndex),
+                args.FolderPath));
     }
 }
