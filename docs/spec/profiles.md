@@ -33,20 +33,26 @@ Platforms: Android — planned · Windows — partial (application/website/folde
 If a category's list in a profile is empty, that category is **not restricted** — in either mode
 (decision E7). For example, an allowlist profile containing only a website list restricts websites but not applications.
 
-Platforms: Android — planned · Windows — partial (true for websites; applications currently behave the opposite way — see APP-004) · Linux — planned · iOS — deferred
+> ❓ Question (raised by the 2026-12-12 independent re-review of T087): on Windows the persisted folder list always contains the FLD-004 default `C:\` (no subfolders), so the folder list is never empty and a profile with only websites still blocks every folder except `C:\`. Should a list containing only the FLD-004 default count as "empty" for PRF-004? Unanswered; behavior unchanged.
+
+Platforms: Android — planned · Windows — done (allowlist mode for websites and applications; folders retain `C:\` under FLD-004) · Linux — planned · iOS — deferred
 
 ### PRF-005 Multiple active profiles
 Multiple profiles can be active simultaneously (for example, a “Sleep” schedule and a manual “Study” session).
 
 Platforms: Android — planned · Windows — n/a currently · Linux — planned · iOS — deferred
-Owner decision ([L1 owner answers, 2026-11-18](decisions.md#l1-profiles-default-exceptions-and-protection)): restrictions from active profiles combine: an item is blocked
-if **any** active profile blocks it. For a category, nonempty allowlists intersect and blocklists
-combine by union; a block from any profile takes precedence. An empty category contributes no
-restriction, as required by PRF-004. Ending one session removes only its contribution (SM-004);
-permitted live edits recompute the combined restrictions (SM-005, PROT-004).
+Owner decision ([L1 owner answers, 2026-11-18](decisions.md#l1-profiles-default-exceptions-and-protection)): restrictions from active profiles combine — an item is blocked
+if **any** active profile restricts it, and a permission from one profile never cancels another profile's restriction.
+For each category independently:
+- an active profile with an empty list in that category contributes no restriction ([PRF-004](#prf-004-empty-list-means-no-restrictions));
+- nonempty allowlists combine by **intersection** (an item must be allowed by every active profile that has a nonempty allowlist in that category);
+- nonempty blocklists combine by **union** (an item blocked by any active blocklist profile is blocked);
+- when allowlist and blocklist profiles are active together, an item is allowed only if it is allowed by every active nonempty allowlist **and** not blocked by any active blocklist (a block from any profile takes precedence).
 
-[T028](../../tasks/T028-resolve-profile-composition.md) still owns the shared examples and model handoff;
-recording this decision does not implement multiple profiles.
+Ending one active session removes only that session's contribution and recomputes effective restrictions from the remaining active profiles ([SM-004](study-mode.md#sm-004-ending-a-session-removes-its-restrictions)).
+Permitted live edits to an active profile immediately recompute the combined restrictions ([SM-005](study-mode.md#sm-005-editing-a-profile-during-a-session)), subject to protection-level constraints ([PROT-004](protection.md#prot-004-strict-level), [PROT-006](protection.md#prot-006-weakening-protection)).
+
+Approved shared examples: [profile-composition.json](../../test-vectors/profile-composition.json) (recorded in [T028](../../tasks/T028-resolve-profile-composition.md); consumed by [T021](../../tasks/T021-define-profile-data-model.md) and future runtime/loader tasks). Recording this rule and its shared examples does not implement multiple profiles.
 
 ### PRF-006 Profiles are synchronized
 A user's profiles are identical across all their devices when synchronization is enabled (`sync.md`).

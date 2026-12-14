@@ -48,7 +48,7 @@ public sealed class FolderEnforcerTests
         var notifier = new RecordingNotifier();
         var sut = CreateSut(notifier);
 
-        await sut.EnforceAsync(new FolderOpenedEventArgs(@"::\\{F874310E-B6B7-47DC-BC84-B9E6B38F5903}"), new WhitelistConfig());
+        await sut.EnforceAsync(new FolderOpenedEventArgs(@"::\\{F874310E-B6B7-47DC-BC84-B9E6B38F5903}"), new WhitelistConfig { AllowedFolders = [new AllowedFolder("Study", @"C:\\Study")] });
 
         Assert.Empty(notifier.Blocked);
     }
@@ -58,8 +58,12 @@ public sealed class FolderEnforcerTests
     {
         var notifier = new RecordingNotifier();
         var sut = CreateSut(notifier);
+        var config = new WhitelistConfig
+        {
+            AllowedFolders = [new AllowedFolder("Study", @"C:\\Study")]
+        };
 
-        await sut.EnforceAsync(new FolderOpenedEventArgs(@"C:\\Blocked"), new WhitelistConfig());
+        await sut.EnforceAsync(new FolderOpenedEventArgs(@"C:\\Blocked"), config);
 
         Assert.Single(notifier.Blocked);
         Assert.Contains("Blocked Folder", notifier.Blocked[0].Title, StringComparison.OrdinalIgnoreCase);
@@ -180,11 +184,15 @@ public sealed class FolderEnforcerTests
     {
         var notifier = new RecordingNotifier();
         var sut = CreateSut(notifier);
+        var config = new WhitelistConfig
+        {
+            AllowedFolders = [new AllowedFolder("Study", @"C:\\Study")]
+        };
 
         var args = new FolderOpenedEventArgs(@"C:\\Blocked");
 
-        await sut.EnforceAsync(args, new WhitelistConfig());
-        await sut.EnforceAsync(args, new WhitelistConfig());
+        await sut.EnforceAsync(args, config);
+        await sut.EnforceAsync(args, config);
 
         Assert.Single(notifier.Blocked);
     }

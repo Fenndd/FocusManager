@@ -1,0 +1,612 @@
+{
+  "version": 1,
+  "suite": "profile-composition",
+  "provenance": "docs/spec/decisions.md#l1-profiles-default-exceptions-and-protection (2026-11-18)",
+  "description": "Platform-independent shared examples for simultaneous active profile rule composition (PRF-004, PRF-005, SM-004, SM-005, PROT-004). Items are abstract already-matched identifiers; path and domain matching rules are tested in category-specific suites.",
+  "cases": [
+    {
+      "id": "allowlist-and-blocklist-overlap",
+      "requirements": ["PRF-005"],
+      "kind": "evaluate",
+      "category": "website",
+      "activeProfiles": [
+        {
+          "id": "study",
+          "mode": "allowlist",
+          "items": ["docs.example.com", "wiki.example.com"]
+        },
+        {
+          "id": "sleep",
+          "mode": "blocklist",
+          "items": ["wiki.example.com", "video.example.com"]
+        }
+      ],
+      "assertions": [
+        {
+          "item": "docs.example.com",
+          "expected": "allow",
+          "note": "Allowed by the allowlist profile and not blocked by the blocklist profile."
+        },
+        {
+          "item": "wiki.example.com",
+          "expected": "deny",
+          "note": "Present in both lists; the blocklist restriction takes precedence over the allowlist permission."
+        },
+        {
+          "item": "video.example.com",
+          "expected": "deny",
+          "note": "Absent from the allowlist and explicitly listed in the blocklist."
+        },
+        {
+          "item": "news.example.com",
+          "expected": "deny",
+          "note": "Absent from the active nonempty allowlist."
+        }
+      ]
+    },
+    {
+      "id": "allowlist-and-allowlist-overlap",
+      "requirements": ["PRF-005"],
+      "kind": "evaluate",
+      "category": "website",
+      "activeProfiles": [
+        {
+          "id": "study",
+          "mode": "allowlist",
+          "items": ["docs.example.com", "wiki.example.com"]
+        },
+        {
+          "id": "exam",
+          "mode": "allowlist",
+          "items": ["docs.example.com", "calc.example.com"]
+        }
+      ],
+      "assertions": [
+        {
+          "item": "docs.example.com",
+          "expected": "allow",
+          "note": "Present in the intersection of both active allowlists."
+        },
+        {
+          "item": "wiki.example.com",
+          "expected": "deny",
+          "note": "Allowed by study, but restricted by exam."
+        },
+        {
+          "item": "calc.example.com",
+          "expected": "deny",
+          "note": "Allowed by exam, but restricted by study."
+        },
+        {
+          "item": "news.example.com",
+          "expected": "deny",
+          "note": "Present in neither active allowlist."
+        }
+      ]
+    },
+    {
+      "id": "allowlist-and-allowlist-disjoint",
+      "requirements": ["PRF-005"],
+      "kind": "evaluate",
+      "category": "app",
+      "activeProfiles": [
+        {
+          "id": "coding",
+          "mode": "allowlist",
+          "items": ["app.ide"]
+        },
+        {
+          "id": "reading",
+          "mode": "allowlist",
+          "items": ["app.reader"]
+        }
+      ],
+      "assertions": [
+        {
+          "item": "app.ide",
+          "expected": "deny",
+          "note": "Disjoint nonempty allowlists have an empty intersection; reading blocks app.ide."
+        },
+        {
+          "item": "app.reader",
+          "expected": "deny",
+          "note": "Disjoint nonempty allowlists have an empty intersection; coding blocks app.reader."
+        },
+        {
+          "item": "app.game",
+          "expected": "deny",
+          "note": "Present in neither active allowlist."
+        }
+      ]
+    },
+    {
+      "id": "blocklist-and-blocklist-overlap",
+      "requirements": ["PRF-005"],
+      "kind": "evaluate",
+      "category": "website",
+      "activeProfiles": [
+        {
+          "id": "work",
+          "mode": "blocklist",
+          "items": ["video.example.com", "social.example.com"]
+        },
+        {
+          "id": "evening",
+          "mode": "blocklist",
+          "items": ["social.example.com", "news.example.com"]
+        }
+      ],
+      "assertions": [
+        {
+          "item": "video.example.com",
+          "expected": "deny",
+          "note": "Blocked by work (union of blocklists)."
+        },
+        {
+          "item": "social.example.com",
+          "expected": "deny",
+          "note": "Blocked by both blocklists."
+        },
+        {
+          "item": "news.example.com",
+          "expected": "deny",
+          "note": "Blocked by evening (union of blocklists)."
+        },
+        {
+          "item": "docs.example.com",
+          "expected": "allow",
+          "note": "Present in neither active blocklist."
+        }
+      ]
+    },
+    {
+      "id": "empty-allowlist-alone-imposes-no-restriction",
+      "requirements": ["PRF-004"],
+      "kind": "evaluate",
+      "category": "app",
+      "activeProfiles": [
+        {
+          "id": "empty-allow",
+          "mode": "allowlist",
+          "items": []
+        }
+      ],
+      "assertions": [
+        {
+          "item": "app.game",
+          "expected": "allow",
+          "note": "An empty category list in allowlist mode imposes no restriction (PRF-004)."
+        }
+      ]
+    },
+    {
+      "id": "empty-blocklist-alone-imposes-no-restriction",
+      "requirements": ["PRF-004"],
+      "kind": "evaluate",
+      "category": "app",
+      "activeProfiles": [
+        {
+          "id": "empty-block",
+          "mode": "blocklist",
+          "items": []
+        }
+      ],
+      "assertions": [
+        {
+          "item": "app.game",
+          "expected": "allow",
+          "note": "An empty category list in blocklist mode imposes no restriction (PRF-004)."
+        }
+      ]
+    },
+    {
+      "id": "empty-allowlist-with-nonempty-allowlist",
+      "requirements": ["PRF-004", "PRF-005"],
+      "kind": "evaluate",
+      "category": "website",
+      "activeProfiles": [
+        {
+          "id": "empty-allow",
+          "mode": "allowlist",
+          "items": []
+        },
+        {
+          "id": "study",
+          "mode": "allowlist",
+          "items": ["docs.example.com"]
+        }
+      ],
+      "assertions": [
+        {
+          "item": "docs.example.com",
+          "expected": "allow",
+          "note": "The empty allowlist contributes no restriction; study allows docs.example.com."
+        },
+        {
+          "item": "news.example.com",
+          "expected": "deny",
+          "note": "Restricted by study's nonempty allowlist."
+        }
+      ]
+    },
+    {
+      "id": "empty-allowlist-with-nonempty-blocklist",
+      "requirements": ["PRF-004", "PRF-005"],
+      "kind": "evaluate",
+      "category": "website",
+      "activeProfiles": [
+        {
+          "id": "empty-allow",
+          "mode": "allowlist",
+          "items": []
+        },
+        {
+          "id": "no-video",
+          "mode": "blocklist",
+          "items": ["video.example.com"]
+        }
+      ],
+      "assertions": [
+        {
+          "item": "video.example.com",
+          "expected": "deny",
+          "note": "Blocked by the active blocklist profile."
+        },
+        {
+          "item": "news.example.com",
+          "expected": "allow",
+          "note": "The empty allowlist imposes no restriction and news.example.com is not in the blocklist."
+        }
+      ]
+    },
+    {
+      "id": "nonempty-allowlist-with-empty-blocklist",
+      "requirements": ["PRF-004", "PRF-005"],
+      "kind": "evaluate",
+      "category": "website",
+      "activeProfiles": [
+        {
+          "id": "study",
+          "mode": "allowlist",
+          "items": ["docs.example.com"]
+        },
+        {
+          "id": "empty-block",
+          "mode": "blocklist",
+          "items": []
+        }
+      ],
+      "assertions": [
+        {
+          "item": "docs.example.com",
+          "expected": "allow",
+          "note": "Allowed by study; the empty blocklist contributes no restriction."
+        },
+        {
+          "item": "news.example.com",
+          "expected": "deny",
+          "note": "Restricted by study's nonempty allowlist."
+        }
+      ]
+    },
+    {
+      "id": "empty-category-independent-of-populated-category",
+      "requirements": ["PRF-004", "PRF-005"],
+      "kind": "evaluate-multi-category",
+      "activeProfiles": [
+        {
+          "id": "study-web-only",
+          "mode": "allowlist",
+          "categories": {
+            "website": ["docs.example.com"],
+            "app": []
+          }
+        },
+        {
+          "id": "no-games",
+          "mode": "blocklist",
+          "categories": {
+            "website": [],
+            "app": ["app.game"]
+          }
+        }
+      ],
+      "assertions": [
+        {
+          "category": "website",
+          "item": "docs.example.com",
+          "expected": "allow",
+          "note": "Allowed by study-web-only; no-games has an empty website list."
+        },
+        {
+          "category": "website",
+          "item": "news.example.com",
+          "expected": "deny",
+          "note": "Restricted by study-web-only's website allowlist."
+        },
+        {
+          "category": "app",
+          "item": "app.ide",
+          "expected": "allow",
+          "note": "study-web-only has an empty app list (no app restriction) and no-games does not block app.ide."
+        },
+        {
+          "category": "app",
+          "item": "app.game",
+          "expected": "deny",
+          "note": "Blocked by no-games's app blocklist."
+        }
+      ]
+    },
+    {
+      "id": "end-one-of-two-sessions-allowlist-and-blocklist",
+      "requirements": ["PRF-005", "SM-004"],
+      "kind": "transition",
+      "category": "website",
+      "initialActiveProfiles": [
+        {
+          "id": "study",
+          "mode": "allowlist",
+          "items": ["docs.example.com", "wiki.example.com"]
+        },
+        {
+          "id": "sleep",
+          "mode": "blocklist",
+          "items": ["wiki.example.com", "video.example.com"]
+        }
+      ],
+      "beforeAssertions": [
+        { "item": "docs.example.com", "expected": "allow" },
+        { "item": "wiki.example.com", "expected": "deny" },
+        { "item": "news.example.com", "expected": "deny" }
+      ],
+      "action": {
+        "type": "endSession",
+        "profileId": "sleep"
+      },
+      "afterAssertions": [
+        {
+          "item": "docs.example.com",
+          "expected": "allow",
+          "note": "Still allowed by study."
+        },
+        {
+          "item": "wiki.example.com",
+          "expected": "allow",
+          "note": "Ending sleep removes only sleep's block; study allows wiki.example.com."
+        },
+        {
+          "item": "news.example.com",
+          "expected": "deny",
+          "note": "Study remains active and continues to restrict unlisted websites."
+        }
+      ]
+    },
+    {
+      "id": "end-one-of-two-sessions-two-allowlists",
+      "requirements": ["PRF-005", "SM-004"],
+      "kind": "transition",
+      "category": "website",
+      "initialActiveProfiles": [
+        {
+          "id": "study",
+          "mode": "allowlist",
+          "items": ["docs.example.com", "wiki.example.com"]
+        },
+        {
+          "id": "exam",
+          "mode": "allowlist",
+          "items": ["docs.example.com"]
+        }
+      ],
+      "beforeAssertions": [
+        { "item": "docs.example.com", "expected": "allow" },
+        { "item": "wiki.example.com", "expected": "deny" }
+      ],
+      "action": {
+        "type": "endSession",
+        "profileId": "exam"
+      },
+      "afterAssertions": [
+        { "item": "docs.example.com", "expected": "allow" },
+        {
+          "item": "wiki.example.com",
+          "expected": "allow",
+          "note": "Ending exam removes its narrower allowlist; study's allowlist remains in effect."
+        },
+        {
+          "item": "news.example.com",
+          "expected": "deny",
+          "note": "Study's allowlist still restricts unlisted websites."
+        }
+      ]
+    },
+    {
+      "id": "end-last-active-session-removes-all-restrictions",
+      "requirements": ["SM-004"],
+      "kind": "transition",
+      "category": "website",
+      "initialActiveProfiles": [
+        {
+          "id": "study",
+          "mode": "allowlist",
+          "items": ["docs.example.com"]
+        }
+      ],
+      "beforeAssertions": [
+        { "item": "docs.example.com", "expected": "allow" },
+        { "item": "news.example.com", "expected": "deny" }
+      ],
+      "action": {
+        "type": "endSession",
+        "profileId": "study"
+      },
+      "afterAssertions": [
+        { "item": "docs.example.com", "expected": "allow" },
+        {
+          "item": "news.example.com",
+          "expected": "allow",
+          "note": "No active sessions remain; all restrictions are removed."
+        }
+      ]
+    },
+    {
+      "id": "live-edit-add-item-to-active-blocklist",
+      "requirements": ["PRF-005", "SM-005"],
+      "kind": "transition",
+      "category": "website",
+      "initialActiveProfiles": [
+        {
+          "id": "study",
+          "mode": "allowlist",
+          "protectionLevel": "normal",
+          "items": ["docs.example.com", "wiki.example.com"]
+        },
+        {
+          "id": "focus",
+          "mode": "blocklist",
+          "protectionLevel": "normal",
+          "items": ["video.example.com"]
+        }
+      ],
+      "beforeAssertions": [
+        { "item": "docs.example.com", "expected": "allow" },
+        { "item": "wiki.example.com", "expected": "allow" }
+      ],
+      "action": {
+        "type": "editProfile",
+        "profileId": "focus",
+        "newItems": ["video.example.com", "wiki.example.com"],
+        "expectedAccepted": true
+      },
+      "afterAssertions": [
+        { "item": "docs.example.com", "expected": "allow" },
+        {
+          "item": "wiki.example.com",
+          "expected": "deny",
+          "note": "Adding wiki.example.com to focus immediately blocks it without restarting either session."
+        }
+      ]
+    },
+    {
+      "id": "live-edit-add-item-to-active-allowlist",
+      "requirements": ["PRF-005", "SM-005"],
+      "kind": "transition",
+      "category": "website",
+      "initialActiveProfiles": [
+        {
+          "id": "study",
+          "mode": "allowlist",
+          "protectionLevel": "normal",
+          "items": ["docs.example.com"]
+        },
+        {
+          "id": "research",
+          "mode": "allowlist",
+          "protectionLevel": "normal",
+          "items": ["docs.example.com", "wiki.example.com"]
+        }
+      ],
+      "beforeAssertions": [
+        { "item": "docs.example.com", "expected": "allow" },
+        { "item": "wiki.example.com", "expected": "deny" }
+      ],
+      "action": {
+        "type": "editProfile",
+        "profileId": "study",
+        "newItems": ["docs.example.com", "wiki.example.com"],
+        "expectedAccepted": true
+      },
+      "afterAssertions": [
+        { "item": "docs.example.com", "expected": "allow" },
+        {
+          "item": "wiki.example.com",
+          "expected": "allow",
+          "note": "wiki.example.com is now in the intersection of both active allowlists."
+        }
+      ]
+    },
+    {
+      "id": "live-edit-empties-active-allowlist-category",
+      "requirements": ["PRF-004", "PRF-005", "SM-005"],
+      "kind": "transition",
+      "category": "website",
+      "initialActiveProfiles": [
+        {
+          "id": "study",
+          "mode": "allowlist",
+          "protectionLevel": "normal",
+          "items": ["docs.example.com"]
+        },
+        {
+          "id": "no-video",
+          "mode": "blocklist",
+          "protectionLevel": "normal",
+          "items": ["video.example.com"]
+        }
+      ],
+      "beforeAssertions": [
+        { "item": "docs.example.com", "expected": "allow" },
+        { "item": "news.example.com", "expected": "deny" },
+        { "item": "video.example.com", "expected": "deny" }
+      ],
+      "action": {
+        "type": "editProfile",
+        "profileId": "study",
+        "newItems": [],
+        "expectedAccepted": true
+      },
+      "afterAssertions": [
+        {
+          "item": "news.example.com",
+          "expected": "allow",
+          "note": "Study's website list is now empty (PRF-004) and no-video does not block news.example.com."
+        },
+        {
+          "item": "video.example.com",
+          "expected": "deny",
+          "note": "Still blocked by no-video."
+        }
+      ]
+    },
+    {
+      "id": "live-edit-rejected-for-strict-profile",
+      "requirements": ["PRF-005", "SM-005", "PROT-004"],
+      "kind": "transition",
+      "category": "website",
+      "initialActiveProfiles": [
+        {
+          "id": "exam",
+          "mode": "allowlist",
+          "protectionLevel": "strict",
+          "items": ["docs.example.com"]
+        },
+        {
+          "id": "distractions",
+          "mode": "blocklist",
+          "protectionLevel": "normal",
+          "items": ["video.example.com"]
+        }
+      ],
+      "beforeAssertions": [
+        { "item": "docs.example.com", "expected": "allow" },
+        { "item": "wiki.example.com", "expected": "deny" }
+      ],
+      "action": {
+        "type": "editProfile",
+        "profileId": "exam",
+        "newItems": ["docs.example.com", "wiki.example.com"],
+        "expectedAccepted": false,
+        "note": "PROT-004 forbids changing a strict-level profile's rules while its session is active."
+      },
+      "afterAssertions": [
+        { "item": "docs.example.com", "expected": "allow" },
+        {
+          "item": "wiki.example.com",
+          "expected": "deny",
+          "note": "Rejected edit leaves combined restrictions unchanged."
+        }
+      ]
+    }
+  ]
+}

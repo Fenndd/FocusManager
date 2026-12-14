@@ -11,6 +11,11 @@ namespace FocusManager.Agent.Tests;
 
 public sealed class AppEnforcerTests
 {
+    private static WhitelistConfig RestrictedConfig() => new()
+    {
+        AllowedApps = [new AllowedApp("Code", @"C:\Apps\Code.exe")]
+    };
+
     [Fact]
     public async Task EnforceAsync_DoesNothing_WhenProcessIdIsExempt()
     {
@@ -19,7 +24,7 @@ public sealed class AppEnforcerTests
 
         await sut.EnforceAsync(
             new ProcessStartedEventArgs(123456, @"C:\\Apps\\blocked.exe"),
-            new WhitelistConfig(),
+            RestrictedConfig(),
             exemptProcessIds: new HashSet<int> { 123456 });
 
         Assert.Empty(notifier.Blocked);
@@ -33,7 +38,7 @@ public sealed class AppEnforcerTests
 
         await sut.EnforceAsync(
             new ProcessStartedEventArgs(Environment.ProcessId, @"C:\\Windows\\explorer.exe"),
-            new WhitelistConfig());
+            RestrictedConfig());
 
         Assert.Empty(notifier.Blocked);
     }
@@ -46,7 +51,7 @@ public sealed class AppEnforcerTests
 
         await sut.EnforceAsync(
             new ProcessStartedEventArgs(Environment.ProcessId, "svchost.exe"),
-            new WhitelistConfig());
+            RestrictedConfig());
 
         Assert.Empty(notifier.Blocked);
     }
@@ -59,7 +64,7 @@ public sealed class AppEnforcerTests
 
         await sut.EnforceAsync(
             new ProcessStartedEventArgs(Environment.ProcessId, @"C:\\Windows\\System32\\calc.exe"),
-            new WhitelistConfig());
+            RestrictedConfig());
 
         Assert.Empty(notifier.Blocked);
     }
@@ -72,7 +77,7 @@ public sealed class AppEnforcerTests
 
         await sut.EnforceAsync(
             new ProcessStartedEventArgs(Environment.ProcessId, @"C:\\Program Files\\WindowsApps\\SomeApp\\App.exe"),
-            new WhitelistConfig());
+            RestrictedConfig());
 
         Assert.Empty(notifier.Blocked);
     }
@@ -103,9 +108,55 @@ public sealed class AppEnforcerTests
 
         await sut.EnforceAsync(
             new ProcessStartedEventArgs(-1, @"C:\\Apps\\blocked.exe"),
-            new WhitelistConfig());
+            RestrictedConfig());
 
         Assert.Empty(notifier.Blocked);
+    }
+
+    [Fact]
+    public async Task EnforceAsync_DoesNothing_WhenAllowedAppsIsEmpty()
+    {
+        var notifier = new RecordingNotifier();
+        var sut = new AppEnforcer(new RuleEvaluator(PathRules.Windows), notifier, NullLogger<AppEnforcer>.Instance);
+
+        using var process = Process.Start(new ProcessStartInfo
+        {
+            FileName = Path.Combine(Environment.SystemDirectory, "ping.exe"),
+            Arguments = "-n 30 127.0.0.1",
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            RedirectStandardInput = true
+        });
+
+        Assert.NotNull(process);
+
+        try
+        {
+            await Task.Delay(200);
+
+            await sut.EnforceAsync(
+                new ProcessStartedEventArgs(process!.Id, @"C:\\Apps\\anything.exe"),
+                new WhitelistConfig());
+
+            Assert.False(process.HasExited);
+            Assert.Empty(notifier.Blocked);
+        }
+        finally
+        {
+            try
+            {
+                if (process is { HasExited: false })
+                {
+                    process.Kill(entireProcessTree: true);
+                }
+            }
+            catch
+            {
+                // Best-effort cleanup only.
+            }
+        }
     }
 
     [Fact]
@@ -136,7 +187,7 @@ public sealed class AppEnforcerTests
 
             await sut.EnforceAsync(
                 new ProcessStartedEventArgs(process!.Id, @"C:\\Apps\\blocked.exe"),
-                new WhitelistConfig());
+                RestrictedConfig());
 
             process.WaitForExit(3000);
 

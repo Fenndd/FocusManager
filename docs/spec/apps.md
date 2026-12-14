@@ -14,26 +14,22 @@ Platforms: Android — planned · Windows — partial (allowlist only) · Linux 
 An application matches a list entry if its identifier matches
 (Windows: full path, case insensitive, after path normalization).
 
-Implementation state (T054, clarification only; this is not part of the APP-002 requirement). It describes the
-legacy file-name fallback that the Windows implementation still has from before the T001 refactor and that APP-003's
-removal (decision I1) will delete under T012. While that fallback exists, a file name is taken as `Path.GetFileName`
-does: a colon is a file-name boundary only as the drive-prefix colon (in `C:\Apps\evil.exe:Code.exe` the final component
-is `evil.exe:Code.exe`), and a component that belongs to the root (a UNC server or share such as `\\server\Code.exe`, a
-device or verbatim volume) is never a file name. Examples: `test-vectors/windows-path-compat.json`.
+Implementation state (T012/T054): `RuleEvaluator` matches applications by normalized full path only (the legacy
+file-name fallback was removed in T012 under decision I1; examples: `test-vectors/core-rules-spec.json`).
+Path-normalization and `GetFileName` compatibility details from T054 remain covered by
+`test-vectors/windows-path-compat.json`.
 
 Platforms: Android — planned · Windows — done · Linux — planned · iOS — deferred
 
 ### APP-003 Matching by filename
 **Removed (2026-11-16, decision I1):** applications are compared only by their full identifier (APP-002).
 
-Platforms: Android — n/a · Windows — partial (filename matching still works — a `change` task is needed) · Linux — n/a · iOS — n/a
+Platforms: Android — n/a · Windows — n/a (filename fallback removed in T012) · Linux — n/a · iOS — n/a
 
 ### APP-004 Empty list
 If the profile's application list is empty, applications are **not restricted** (PRF-004, decision E7).
 
-Platforms: Android — planned · Windows — partial · Linux — planned · iOS — deferred
-Note: **behavior change.** Currently on Windows, an empty application allowlist blocks all
-new applications (except system applications) — a task of type `change` is required.
+Platforms: Android — planned · Windows — done · Linux — planned · iOS — deferred
 
 ### APP-005 System applications are not blocked
 System processes and OS components required for the device to work, and FocusManager itself,

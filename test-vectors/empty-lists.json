@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "suite": "empty-lists",
+  "description": "Shared cross-platform empty-list semantics (PRF-004, APP-004, SITE-004, FLD-004). Empty application and website lists impose no restriction (decision E7); an empty folder list also imposes no restriction (PRF-004), while the Windows C:\\ baseline (FLD-004, decision I2) is a separate persisted-list default.",
+  "cases": [
+    {
+      "id": "empty-app-list-allows-windows",
+      "requirement": "APP-004",
+      "kind": "app",
+      "pathStyle": "windows",
+      "allowed": [],
+      "input": "C:\\Apps\\Game.exe",
+      "expected": "allow",
+      "note": "Empty application allowlist imposes no restriction (PRF-004, decision E7)."
+    },
+    {
+      "id": "empty-app-list-allows-unix",
+      "requirement": "APP-004",
+      "kind": "app",
+      "pathStyle": "unix",
+      "allowed": [],
+      "input": "/usr/bin/game",
+      "expected": "allow",
+      "note": "Empty application allowlist imposes no restriction (PRF-004, decision E7)."
+    },
+    {
+      "id": "empty-site-list-allows-domain",
+      "requirement": "SITE-004",
+      "kind": "site",
+      "allowed": [],
+      "input": "example.com",
+      "expected": "allow",
+      "note": "Empty website allowlist imposes no restriction (PRF-004, decision E7)."
+    },
+    {
+      "id": "empty-site-list-allows-url",
+      "requirement": "SITE-004",
+      "kind": "site",
+      "allowed": [],
+      "input": "https://video.example.org:8443/watch?v=1",
+      "expected": "allow",
+      "note": "Empty website allowlist imposes no restriction (PRF-004, decision E7)."
+    },
+    {
+      "id": "empty-folder-list-windows-no-restriction",
+      "requirement": "PRF-004",
+      "kind": "folder",
+      "pathStyle": "windows",
+      "allowed": [],
+      "input": "C:\\Study",
+      "expected": "allow",
+      "note": "An empty folder category imposes no restrictions (PRF-004, decision E7); FLD-004 is a separate Windows persisted-list default."
+    },
+    {
+      "id": "empty-folder-list-unix-no-restriction",
+      "requirement": "PRF-004",
+      "kind": "folder",
+      "pathStyle": "unix",
+      "allowed": [],
+      "input": "/home/user/Study",
+      "expected": "allow",
+      "note": "An empty folder category imposes no restrictions (PRF-004, decision E7); FLD-004 is Windows-only."
+    },
+    {
+      "id": "windows-system-root-baseline-allows-c-root",
+      "requirement": "FLD-004",
+      "kind": "folder",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\", "includeSubfolders": false }],
+      "input": "C:\\",
+      "expected": "allow",
+      "note": "Windows system drive root C:\\ without subfolders is always present in the allowlist (FLD-004, decision I2)."
+    },
+    {
+      "id": "windows-system-root-baseline-denies-other-folder",
+      "requirement": "FLD-004",
+      "kind": "folder",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\", "includeSubfolders": false }],
+      "input": "C:\\Study",
+      "expected": "deny",
+      "note": "With only the FLD-004 C:\\ (no subfolders) baseline entry, subfolders remain denied."
+    }
+  ]
+}

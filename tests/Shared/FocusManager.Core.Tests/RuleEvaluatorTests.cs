@@ -24,14 +24,13 @@ public sealed class RuleEvaluatorTests
 
     [Theory]
     [MemberData(nameof(Styles))]
-    public void EvaluateApplicationStart_Denies_WhenWhitelistIsEmpty(string style)
+    public void EvaluateApplicationStart_Allows_WhenWhitelistIsEmpty(string style)
     {
         var fx = PathStyleFixture.For(style);
 
         var decision = fx.CreateEvaluator().EvaluateApplicationStart(fx.AbsolutePath("Apps", "Code.exe"), new WhitelistConfig());
 
-        Assert.False(decision.IsAllowed);
-        Assert.Contains("empty", decision.Reason, StringComparison.OrdinalIgnoreCase);
+        Assert.True(decision.IsAllowed);
     }
 
     [Theory]
@@ -70,14 +69,26 @@ public sealed class RuleEvaluatorTests
 
     [Theory]
     [MemberData(nameof(Styles))]
-    public void EvaluateApplicationStart_Allows_ByFileNameFallback_WhenFullPathUnavailable(string style)
+    public void EvaluateApplicationStart_Denies_FileNameOnly_WhenFullPathUnavailable(string style)
     {
         var fx = PathStyleFixture.For(style);
         var config = Apps(new AllowedApp("Notepad", fx.AbsolutePath("Windows", "System32", "notepad.exe")));
 
         var decision = fx.CreateEvaluator().EvaluateApplicationStart("notepad.exe", config);
 
-        Assert.True(decision.IsAllowed);
+        Assert.False(decision.IsAllowed);
+    }
+
+    [Theory]
+    [MemberData(nameof(Styles))]
+    public void EvaluateApplicationStart_Denies_SameFileNameInDifferentDirectory(string style)
+    {
+        var fx = PathStyleFixture.For(style);
+        var config = Apps(new AllowedApp("Notepad", fx.AbsolutePath("Windows", "System32", "notepad.exe")));
+
+        var decision = fx.CreateEvaluator().EvaluateApplicationStart(fx.AbsolutePath("Other", "notepad.exe"), config);
+
+        Assert.False(decision.IsAllowed);
     }
 
     [Theory]
@@ -106,14 +117,23 @@ public sealed class RuleEvaluatorTests
 
     [Theory]
     [MemberData(nameof(Styles))]
-    public void EvaluateFolderOpen_Denies_WhenWhitelistIsEmpty(string style)
+    public void EvaluateFolderOpen_Allows_WhenWhitelistIsEmpty(string style)
     {
         var fx = PathStyleFixture.For(style);
 
         var decision = fx.CreateEvaluator().EvaluateFolderOpen(fx.AbsolutePath("Study"), new WhitelistConfig());
 
-        Assert.False(decision.IsAllowed);
-        Assert.Contains("empty", decision.Reason, StringComparison.OrdinalIgnoreCase);
+        Assert.True(decision.IsAllowed);
+    }
+
+    [Theory]
+    [InlineData(PathStyleFixture.WindowsName, @"C:\Study", @"c:\study\")]
+    [InlineData(PathStyleFixture.UnixName, "/home/user/Study", "/home/user/Study/")]
+    public void AreFolderPathsEquivalent_UsesConfiguredPathSemantics(string style, string leftPath, string rightPath)
+    {
+        var evaluator = PathStyleFixture.For(style).CreateEvaluator();
+
+        Assert.True(evaluator.AreFolderPathsEquivalent(leftPath, rightPath));
     }
 
     [Theory]
@@ -234,12 +254,11 @@ public sealed class RuleEvaluatorTests
     // ---- Sites: independent of the path style ----------------------------------------------------
 
     [Fact]
-    public void EvaluateSiteOpen_Denies_WhenWhitelistIsEmpty()
+    public void EvaluateSiteOpen_Allows_WhenWhitelistIsEmpty()
     {
         var decision = _sut.EvaluateSiteOpen("wikipedia.org", new WhitelistConfig());
 
-        Assert.False(decision.IsAllowed);
-        Assert.Contains("empty", decision.Reason, StringComparison.OrdinalIgnoreCase);
+        Assert.True(decision.IsAllowed);
     }
 
     [Fact]
@@ -258,22 +277,45 @@ public sealed class RuleEvaluatorTests
         Assert.True(decision.IsAllowed);
     }
 
-    [Fact]
-    public void EvaluateSiteOpen_Allows_WildcardPattern_ForSubdomainAndRoot()
+    [Theory]
+    [InlineData("example.com", "example.com")]
+    [InlineData("example.com", "sub.example.com")]
+    [InlineData("example.com", "a.b.example.com")]
+    [InlineData("Example.Com", "https://SUB.EXAMPLE.COM:8443/path?q=1")]
+    [InlineData("*.example.com", "example.com")]
+    [InlineData("*.example.com", "docs.example.com")]
+    [InlineData("*.example.com", "a.b.example.com")]
+    [InlineData("*.Example.Com", "SUB.EXAMPLE.COM")]
+    [InlineData("*", "anything.org")]
+    public void EvaluateSiteOpen_Allows_DomainAndSubdomains_CaseInsensitively(string pattern, string input)
     {
         var config = new WhitelistConfig
         {
-            AllowedSites =
-            [
-                new AllowedSite("Docs", "*.example.com")
-            ]
+            AllowedSites = [new AllowedSite("Site", pattern)]
         };
 
-        var subdomainDecision = _sut.EvaluateSiteOpen("docs.example.com", config);
-        var rootDecision = _sut.EvaluateSiteOpen("example.com", config);
+        var decision = _sut.EvaluateSiteOpen(input, config);
 
-        Assert.True(subdomainDecision.IsAllowed);
-        Assert.True(rootDecision.IsAllowed);
+        Assert.True(decision.IsAllowed);
+    }
+
+    [Theory]
+    [InlineData("example.com", "notexample.com")]
+    [InlineData("example.com", "myexample.com")]
+    [InlineData("example.com", "example.com.evil.org")]
+    [InlineData("*.example.com", "notexample.com")]
+    [InlineData("*.example.com", "example.com.evil.org")]
+    [InlineData("*.", "example.com")]
+    public void EvaluateSiteOpen_Denies_NonSubdomainSuffixAndInvalidWildcard(string pattern, string input)
+    {
+        var config = new WhitelistConfig
+        {
+            AllowedSites = [new AllowedSite("Site", pattern)]
+        };
+
+        var decision = _sut.EvaluateSiteOpen(input, config);
+
+        Assert.False(decision.IsAllowed);
     }
 
     [Fact]
@@ -306,5 +348,36 @@ public sealed class RuleEvaluatorTests
         var decision = _sut.EvaluateSiteOpen("github.com", config);
 
         Assert.False(decision.IsAllowed);
+    }
+
+    [Fact]
+    public void EvaluateSiteOpen_MatchesFqdnWithTrailingDot_AndStripsPatternSchemePathPort()
+    {
+        var config = new WhitelistConfig
+        {
+            AllowedSites =
+            [
+                new AllowedSite("Example", "https://example.com:8443/path/to/page")
+            ]
+        };
+
+        Assert.True(_sut.EvaluateSiteOpen("https://example.com./article", config).IsAllowed);
+        Assert.True(_sut.EvaluateSiteOpen("sub.example.com.", config).IsAllowed);
+        Assert.False(_sut.EvaluateSiteOpen("notexample.com.", config).IsAllowed);
+    }
+
+    [Fact]
+    public void EvaluateApplicationStart_Denies_EmptyPath_EvenWhenConfigContainsBlankEntry()
+    {
+        var config = new WhitelistConfig
+        {
+            AllowedApps =
+            [
+                new AllowedApp("Blank", "   ")
+            ]
+        };
+
+        Assert.False(_sut.EvaluateApplicationStart("", config).IsAllowed);
+        Assert.False(_sut.EvaluateApplicationStart("   ", config).IsAllowed);
     }
 }

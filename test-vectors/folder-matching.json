@@ -1,0 +1,252 @@
+{
+  "version": 1,
+  "suite": "folder-matching",
+  "description": "Shared cross-platform desktop folder matching examples (FLD-002, FLD-003). Covers exact matches, trailing separators, subfolder flags, sibling-prefix traps, roots, dot-dot traversal, and Windows vs Unix path semantics.",
+  "cases": [
+    {
+      "id": "windows-exact-folder-match",
+      "requirement": "FLD-002",
+      "kind": "folder",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\Study", "includeSubfolders": false }],
+      "input": "C:\\Study",
+      "expected": "allow"
+    },
+    {
+      "id": "windows-trailing-separator-on-candidate-ignored",
+      "requirement": "FLD-002",
+      "kind": "folder",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\Study", "includeSubfolders": false }],
+      "input": "C:\\Study\\",
+      "expected": "allow"
+    },
+    {
+      "id": "windows-trailing-separator-on-allowed-ignored",
+      "requirement": "FLD-002",
+      "kind": "folder",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\Study\\", "includeSubfolders": false }],
+      "input": "C:\\Study",
+      "expected": "allow"
+    },
+    {
+      "id": "windows-case-insensitive-and-forward-slash-match",
+      "requirement": "FLD-002",
+      "kind": "folder",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\Study", "includeSubfolders": false }],
+      "input": "c:/STUDY/",
+      "expected": "allow"
+    },
+    {
+      "id": "windows-child-allowed-when-subfolders-enabled",
+      "requirement": "FLD-003",
+      "kind": "folder",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\Study", "includeSubfolders": true }],
+      "input": "C:\\Study\\Math\\Algebra",
+      "expected": "allow"
+    },
+    {
+      "id": "windows-child-case-insensitive-when-subfolders-enabled",
+      "requirement": "FLD-003",
+      "kind": "folder",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\Study", "includeSubfolders": true }],
+      "input": "c:\\study\\math",
+      "expected": "allow"
+    },
+    {
+      "id": "windows-child-denied-when-subfolders-disabled",
+      "requirement": "FLD-003",
+      "kind": "folder",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\Study", "includeSubfolders": false }],
+      "input": "C:\\Study\\Math",
+      "expected": "deny"
+    },
+    {
+      "id": "windows-sibling-prefix-trap-denied",
+      "requirement": "FLD-003",
+      "kind": "folder",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\Study", "includeSubfolders": true }],
+      "input": "C:\\StudyOther",
+      "expected": "deny",
+      "note": "Prefix match must occur on a directory separator boundary."
+    },
+    {
+      "id": "windows-parent-of-allowed-denied",
+      "requirement": "FLD-002",
+      "kind": "folder",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\Study\\Math", "includeSubfolders": true }],
+      "input": "C:\\Study",
+      "expected": "deny"
+    },
+    {
+      "id": "windows-root-without-subfolders-allows-root",
+      "requirement": "FLD-003",
+      "kind": "folder",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\", "includeSubfolders": false }],
+      "input": "C:\\",
+      "expected": "allow"
+    },
+    {
+      "id": "windows-root-without-subfolders-denies-child",
+      "requirement": "FLD-003",
+      "kind": "folder",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\", "includeSubfolders": false }],
+      "input": "C:\\Study",
+      "expected": "deny"
+    },
+    {
+      "id": "windows-root-with-subfolders-allows-child",
+      "requirement": "FLD-003",
+      "kind": "folder",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\", "includeSubfolders": true }],
+      "input": "C:\\Study\\Math",
+      "expected": "allow"
+    },
+    {
+      "id": "windows-dotdot-escape-denied",
+      "requirement": "FLD-003",
+      "kind": "folder",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\Study", "includeSubfolders": true }],
+      "input": "C:\\Study\\..\\Games",
+      "expected": "deny"
+    },
+    {
+      "id": "windows-dotdot-inside-allowed-tree-allowed",
+      "requirement": "FLD-003",
+      "kind": "folder",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\Study", "includeSubfolders": true }],
+      "input": "C:\\Study\\Math\\..\\Physics",
+      "expected": "allow"
+    },
+    {
+      "id": "unix-exact-folder-match",
+      "requirement": "FLD-002",
+      "kind": "folder",
+      "pathStyle": "unix",
+      "allowed": [{ "path": "/home/user/Study", "includeSubfolders": false }],
+      "input": "/home/user/Study",
+      "expected": "allow"
+    },
+    {
+      "id": "unix-trailing-separator-ignored",
+      "requirement": "FLD-002",
+      "kind": "folder",
+      "pathStyle": "unix",
+      "allowed": [{ "path": "/home/user/Study", "includeSubfolders": false }],
+      "input": "/home/user/Study/",
+      "expected": "allow"
+    },
+    {
+      "id": "unix-case-sensitive-exact-mismatch-denied",
+      "requirement": "FLD-002",
+      "kind": "folder",
+      "pathStyle": "unix",
+      "allowed": [{ "path": "/home/user/Study", "includeSubfolders": true }],
+      "input": "/home/user/study",
+      "expected": "deny"
+    },
+    {
+      "id": "unix-case-sensitive-child-mismatch-denied",
+      "requirement": "FLD-003",
+      "kind": "folder",
+      "pathStyle": "unix",
+      "allowed": [{ "path": "/home/user/Study", "includeSubfolders": true }],
+      "input": "/home/user/study/Math",
+      "expected": "deny"
+    },
+    {
+      "id": "unix-child-allowed-when-subfolders-enabled",
+      "requirement": "FLD-003",
+      "kind": "folder",
+      "pathStyle": "unix",
+      "allowed": [{ "path": "/home/user/Study", "includeSubfolders": true }],
+      "input": "/home/user/Study/Math/Algebra",
+      "expected": "allow"
+    },
+    {
+      "id": "unix-child-denied-when-subfolders-disabled",
+      "requirement": "FLD-003",
+      "kind": "folder",
+      "pathStyle": "unix",
+      "allowed": [{ "path": "/home/user/Study", "includeSubfolders": false }],
+      "input": "/home/user/Study/Math",
+      "expected": "deny"
+    },
+    {
+      "id": "unix-sibling-prefix-trap-denied",
+      "requirement": "FLD-003",
+      "kind": "folder",
+      "pathStyle": "unix",
+      "allowed": [{ "path": "/home/user/Study", "includeSubfolders": true }],
+      "input": "/home/user/StudyOther",
+      "expected": "deny"
+    },
+    {
+      "id": "unix-backslash-is-ordinary-character-not-separator",
+      "requirement": "FLD-003",
+      "kind": "folder",
+      "pathStyle": "unix",
+      "allowed": [{ "path": "/home/user/Study", "includeSubfolders": true }],
+      "input": "/home/user/Study\\Math",
+      "expected": "deny",
+      "note": "On Unix, '\\' is a filename character, so Study\\Math is a sibling entry, not a child of Study."
+    },
+    {
+      "id": "unix-root-without-subfolders-allows-root",
+      "requirement": "FLD-003",
+      "kind": "folder",
+      "pathStyle": "unix",
+      "allowed": [{ "path": "/", "includeSubfolders": false }],
+      "input": "/",
+      "expected": "allow"
+    },
+    {
+      "id": "unix-root-without-subfolders-denies-child",
+      "requirement": "FLD-003",
+      "kind": "folder",
+      "pathStyle": "unix",
+      "allowed": [{ "path": "/", "includeSubfolders": false }],
+      "input": "/home/user",
+      "expected": "deny"
+    },
+    {
+      "id": "unix-root-with-subfolders-allows-child",
+      "requirement": "FLD-003",
+      "kind": "folder",
+      "pathStyle": "unix",
+      "allowed": [{ "path": "/", "includeSubfolders": true }],
+      "input": "/home/user/Study",
+      "expected": "allow"
+    },
+    {
+      "id": "unix-dotdot-escape-denied",
+      "requirement": "FLD-003",
+      "kind": "folder",
+      "pathStyle": "unix",
+      "allowed": [{ "path": "/home/user/Study", "includeSubfolders": true }],
+      "input": "/home/user/Study/../Games",
+      "expected": "deny"
+    },
+    {
+      "id": "unix-dotdot-inside-allowed-tree-allowed",
+      "requirement": "FLD-003",
+      "kind": "folder",
+      "pathStyle": "unix",
+      "allowed": [{ "path": "/home/user/Study", "includeSubfolders": true }],
+      "input": "/home/user/Study/Math/../Physics",
+      "expected": "allow"
+    }
+  ]
+}

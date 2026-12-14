@@ -87,8 +87,8 @@ public sealed class WindowsCompatibilityRegressionTests
     [InlineData(@"C:\Apps\Code.exe.", true)]
     [InlineData(@"C:\Apps\Code.exe ", true)]
     [InlineData(@"c:/apps/CODE.EXE", true)]
-    [InlineData(@"Code.exe", true)] // retained file-name fallback (T012 owns changing it)
-    [InlineData(@"C:Code.exe", true)] // drive prefix colon is still a boundary (Path.GetFileName on Windows)
+    [InlineData(@"Code.exe", false)] // file-name fallback removed (T012 / decision I1)
+    [InlineData(@"C:Code.exe", false)] // full path only; drive-relative name does not match C:\Apps\Code.exe (T012 / decision I1)
     [InlineData(@"C:\Apps\Code.exe:Zone.Identifier", false)]
     [InlineData(@"C:\Apps\evil.exe:Code.exe", false)]
     [InlineData(@"evil.exe:Code.exe", false)]

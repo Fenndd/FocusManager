@@ -20,7 +20,7 @@ started at logon are subject to the active rules. The separate default-off setti
 session on application launch does not disable restoration of an already-active session.
 
 Platforms: Android — planned · Windows — partial (session flag persists; required service-recovery sweep is planned) · Linux — planned · iOS — deferred
-> ❓ Question (T058): define safe bounded behavior when process ownership is temporarily unavailable; the service must not guess another user's rules. The startup/recovery protocol remains unimplemented.
+> ❓ Question (T058): define safe bounded behavior when process ownership is temporarily unavailable; the service must not guess another user's rules. Proposed in [ADR-0009 D5/D8.1](../architecture/decisions/0009-windows-service-and-user-session-boundary.md#d81-active-rule-recovery-sweep-versus-initial-session-start-k1-q5-sm-002-sm-003) (bounded retry, no speculative termination, `unavailable` reported); the startup/recovery protocol remains Proposed and unimplemented.
 
 ### SM-003 Already open items are not blocked
 A snapshot is taken when a session starts. Applications launched before the start continue running.
@@ -30,14 +30,16 @@ Platforms: Android — planned · Windows — done · Linux — planned · iOS �
 Android clarification ([K2](decisions.md#k2-android-protection-and-validation), owner 2026-11-18): desktop
 snapshot exemptions do not automatically apply to background Android applications. Use explicit allowed/essential
 applications; a special foreground-at-start exception remains an open prototype-backed choice.
+> ❓ Question (T031 / T111): Per [K2](decisions.md#k2-android-protection-and-validation), background Android applications do not receive a desktop-style startup snapshot. When an Android session starts while a forbidden application is already in the foreground, should FocusManager (a) block it immediately upon session start, or (b) grant a one-time foreground-only exemption until the user leaves that application?
 
 Windows clarification (K1 Q5): the existing initial-session behavior above does not authorize recovery to
 exempt forbidden applications. Service startup/recovery must check them under SM-002, rather than recapture
-an exemption snapshot. T058 must map the initial-session and recovery paths explicitly before implementation.
+an exemption snapshot. [ADR-0009 D8.1](../architecture/decisions/0009-windows-service-and-user-session-boundary.md#d81-active-rule-recovery-sweep-versus-initial-session-start-k1-q5-sm-002-sm-003)
+maps the fresh initial-session (`SM-003`) and service startup/recovery (`SM-002`/`K1 Q5`) paths explicitly (Proposed; pending owner confirmation and ADR-0009 acceptance).
 
 ### SM-004 Ending a session removes its restrictions
 When a session ends, all its restrictions are removed (including browser policies), and the snapshot is cleared.
-Restrictions from other active profiles remain in effect (PRF-005).
+Restrictions from other active profiles remain in effect and are recomputed without the ended session's contribution ([PRF-005](profiles.md#prf-005-multiple-active-profiles), [shared examples](../../test-vectors/profile-composition.json)).
 
 Windows service clarification (K1 Q16): controlled stop after the allowed-exit checks removes all ongoing
 restrictions; a separate mechanism must also remove them after service crash/forced termination. This is
@@ -48,6 +50,7 @@ Platforms: Android — planned · Windows — partial (session-end cleanup exist
 
 ### SM-005 Editing a profile during a session
 Profile rules can be changed during a session; changes apply without restarting the session.
+When multiple profiles are active, permitted live edits immediately recompute the combined restrictions ([PRF-005](profiles.md#prf-005-multiple-active-profiles), [shared examples](../../test-vectors/profile-composition.json)).
 
 Platforms: Android — planned · Windows — done · Linux — planned · iOS — deferred
 Restrictions: rules cannot be changed at the strict level (PROT-004); weakening protection follows PROT-006.

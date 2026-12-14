@@ -1,0 +1,267 @@
+{
+  "version": 1,
+  "suite": "site-matching",
+  "description": "Shared cross-platform website host-pattern matching examples (SITE-002, decision I3). Independent of OS path style.",
+  "cases": [
+    {
+      "id": "plain-domain-matches-apex",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "example.com" }],
+      "input": "example.com",
+      "expected": "allow"
+    },
+    {
+      "id": "plain-domain-matches-subdomain",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "example.com" }],
+      "input": "sub.example.com",
+      "expected": "allow",
+      "note": "Plain domain matches subdomains identically to *.example.com (decision I3)."
+    },
+    {
+      "id": "plain-domain-matches-nested-subdomain",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "example.com" }],
+      "input": "a.b.c.example.com",
+      "expected": "allow"
+    },
+    {
+      "id": "wildcard-domain-matches-apex",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "*.example.com" }],
+      "input": "example.com",
+      "expected": "allow"
+    },
+    {
+      "id": "wildcard-domain-matches-subdomain",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "*.example.com" }],
+      "input": "docs.example.com",
+      "expected": "allow"
+    },
+    {
+      "id": "wildcard-domain-matches-nested-subdomain",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "*.example.com" }],
+      "input": "a.b.example.com",
+      "expected": "allow"
+    },
+    {
+      "id": "star-wildcard-matches-any-valid-host",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "*" }],
+      "input": "wikipedia.org",
+      "expected": "allow"
+    },
+    {
+      "id": "star-wildcard-matches-url-with-subdomain",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "*" }],
+      "input": "https://en.wikipedia.org/wiki/Focus",
+      "expected": "allow"
+    },
+    {
+      "id": "star-wildcard-denies-invalid-host",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "*" }],
+      "input": "invalid host value",
+      "expected": "deny",
+      "note": "Candidate host must still be parseable even when '*' is allowed."
+    },
+    {
+      "id": "star-wildcard-denies-empty-input",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "*" }],
+      "input": "",
+      "expected": "deny"
+    },
+    {
+      "id": "case-insensitive-plain-domain",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "Example.Com" }],
+      "input": "SUB.EXAMPLE.COM",
+      "expected": "allow"
+    },
+    {
+      "id": "case-insensitive-wildcard-domain",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "*.Example.Com" }],
+      "input": "DOCS.EXAMPLE.COM",
+      "expected": "allow"
+    },
+    {
+      "id": "fqdn-trailing-dot-on-input-apex",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "example.com" }],
+      "input": "https://example.com./article",
+      "expected": "allow"
+    },
+    {
+      "id": "fqdn-trailing-dot-on-input-subdomain",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "example.com" }],
+      "input": "sub.example.com.",
+      "expected": "allow"
+    },
+    {
+      "id": "fqdn-trailing-dot-on-pattern",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "example.com." }],
+      "input": "sub.example.com",
+      "expected": "allow"
+    },
+    {
+      "id": "fqdn-trailing-dot-denies-non-subdomain-suffix",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "example.com" }],
+      "input": "notexample.com.",
+      "expected": "deny"
+    },
+    {
+      "id": "input-url-scheme-port-path-query-stripped",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "example.com" }],
+      "input": "https://SUB.EXAMPLE.COM:8443/path/to/page?q=1#top",
+      "expected": "allow"
+    },
+    {
+      "id": "pattern-url-scheme-port-path-stripped",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "https://example.com:8443/path/to/page" }],
+      "input": "sub.example.com",
+      "expected": "allow",
+      "note": "Scheme, path, and port are ignored in host patterns (SITE-002)."
+    },
+    {
+      "id": "pattern-path-only-stripped",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "example.com/docs/intro" }],
+      "input": "example.com",
+      "expected": "allow"
+    },
+    {
+      "id": "pattern-port-only-stripped",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "example.com:8080" }],
+      "input": "api.example.com",
+      "expected": "allow"
+    },
+    {
+      "id": "plain-domain-denies-non-subdomain-suffix",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "example.com" }],
+      "input": "notexample.com",
+      "expected": "deny",
+      "note": "Must match on a dot boundary, not an arbitrary suffix."
+    },
+    {
+      "id": "wildcard-domain-denies-non-subdomain-suffix",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "*.example.com" }],
+      "input": "notexample.com",
+      "expected": "deny"
+    },
+    {
+      "id": "plain-domain-denies-prefix-in-other-domain",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "example.com" }],
+      "input": "example.com.evil.org",
+      "expected": "deny"
+    },
+    {
+      "id": "wildcard-domain-denies-prefix-in-other-domain",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "*.example.com" }],
+      "input": "example.com.evil.org",
+      "expected": "deny"
+    },
+    {
+      "id": "unrelated-host-denied",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "wikipedia.org" }],
+      "input": "github.com",
+      "expected": "deny"
+    },
+    {
+      "id": "invalid-host-input-denied",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "wikipedia.org" }],
+      "input": "invalid host value",
+      "expected": "deny"
+    },
+    {
+      "id": "blank-input-denied",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "wikipedia.org" }],
+      "input": "   ",
+      "expected": "deny"
+    },
+    {
+      "id": "empty-pattern-denied",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "" }],
+      "input": "example.com",
+      "expected": "deny"
+    },
+    {
+      "id": "blank-pattern-denied",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "   " }],
+      "input": "example.com",
+      "expected": "deny"
+    },
+    {
+      "id": "bare-wildcard-dot-pattern-denied",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "*." }],
+      "input": "example.com",
+      "expected": "deny"
+    },
+    {
+      "id": "wildcard-dot-with-spaces-pattern-denied",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "*.   " }],
+      "input": "example.com",
+      "expected": "deny"
+    },
+    {
+      "id": "multiple-allowed-patterns-matches-second",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "wikipedia.org" }, { "pattern": "docs.python.org" }],
+      "input": "https://docs.python.org/3/library/",
+      "expected": "allow"
+    }
+  ]
+}

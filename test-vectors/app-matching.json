@@ -1,0 +1,196 @@
+{
+  "version": 1,
+  "suite": "app-matching",
+  "description": "Shared cross-platform application matching examples (APP-002; APP-003 filename fallback removed under decision I1). Covers Windows and Unix path styles.",
+  "cases": [
+    {
+      "id": "windows-exact-full-path-match",
+      "requirement": "APP-002",
+      "kind": "app",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\Program Files\\Microsoft VS Code\\Code.exe" }],
+      "input": "C:\\Program Files\\Microsoft VS Code\\Code.exe",
+      "expected": "allow"
+    },
+    {
+      "id": "windows-case-insensitive-match",
+      "requirement": "APP-002",
+      "kind": "app",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\Program Files\\Microsoft VS Code\\Code.exe" }],
+      "input": "c:\\program files\\microsoft vs code\\CODE.EXE",
+      "expected": "allow"
+    },
+    {
+      "id": "windows-forward-slashes-and-quotes-normalized",
+      "requirement": "APP-002",
+      "kind": "app",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\Apps\\Code.exe" }],
+      "input": "\"C:/Apps/Code.exe\"",
+      "expected": "allow"
+    },
+    {
+      "id": "windows-dot-and-dotdot-normalized-to-allowed",
+      "requirement": "APP-002",
+      "kind": "app",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\Apps\\Code.exe" }],
+      "input": "C:/Apps/./Tools/../Code.exe",
+      "expected": "allow"
+    },
+    {
+      "id": "windows-dotdot-escape-to-other-directory-denied",
+      "requirement": "APP-002",
+      "kind": "app",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\Apps\\Code.exe" }],
+      "input": "C:\\Apps\\..\\Other\\Code.exe",
+      "expected": "deny"
+    },
+    {
+      "id": "windows-filename-only-denied",
+      "requirement": "APP-003",
+      "kind": "app",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\Windows\\System32\\notepad.exe" }],
+      "input": "notepad.exe",
+      "expected": "deny",
+      "note": "Filename fallback removed (decision I1); full path only (APP-002)."
+    },
+    {
+      "id": "windows-same-filename-different-directory-denied",
+      "requirement": "APP-003",
+      "kind": "app",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\Windows\\System32\\notepad.exe" }],
+      "input": "C:\\Other\\notepad.exe",
+      "expected": "deny",
+      "note": "Same executable name in a different directory must not match (decision I1)."
+    },
+    {
+      "id": "windows-different-app-denied",
+      "requirement": "APP-002",
+      "kind": "app",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\Apps\\Code.exe" }],
+      "input": "C:\\Apps\\Discord.exe",
+      "expected": "deny"
+    },
+    {
+      "id": "windows-empty-candidate-denied",
+      "requirement": "APP-002",
+      "kind": "app",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\Apps\\Code.exe" }],
+      "input": "",
+      "expected": "deny"
+    },
+    {
+      "id": "windows-blank-candidate-denied-even-with-blank-entry",
+      "requirement": "APP-002",
+      "kind": "app",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "   " }],
+      "input": "   ",
+      "expected": "deny"
+    },
+    {
+      "id": "windows-multiple-allowed-matches-second",
+      "requirement": "APP-002",
+      "kind": "app",
+      "pathStyle": "windows",
+      "allowed": [
+        { "path": "C:\\Apps\\Code.exe" },
+        { "path": "C:\\Windows\\System32\\calc.exe" }
+      ],
+      "input": "c:\\windows\\system32\\CALC.EXE",
+      "expected": "allow"
+    },
+    {
+      "id": "unix-exact-full-path-match",
+      "requirement": "APP-002",
+      "kind": "app",
+      "pathStyle": "unix",
+      "allowed": [{ "path": "/opt/code/Code" }],
+      "input": "/opt/code/Code",
+      "expected": "allow"
+    },
+    {
+      "id": "unix-case-sensitive-mismatch-denied",
+      "requirement": "APP-002",
+      "kind": "app",
+      "pathStyle": "unix",
+      "allowed": [{ "path": "/opt/code/Code" }],
+      "input": "/opt/code/code",
+      "expected": "deny"
+    },
+    {
+      "id": "unix-case-sensitive-directory-mismatch-denied",
+      "requirement": "APP-002",
+      "kind": "app",
+      "pathStyle": "unix",
+      "allowed": [{ "path": "/opt/code/Code" }],
+      "input": "/OPT/code/Code",
+      "expected": "deny"
+    },
+    {
+      "id": "unix-dot-and-dotdot-normalized-to-allowed",
+      "requirement": "APP-002",
+      "kind": "app",
+      "pathStyle": "unix",
+      "allowed": [{ "path": "/opt/code/Code" }],
+      "input": "/opt/code/./tools/../Code",
+      "expected": "allow"
+    },
+    {
+      "id": "unix-dotdot-escape-to-other-directory-denied",
+      "requirement": "APP-002",
+      "kind": "app",
+      "pathStyle": "unix",
+      "allowed": [{ "path": "/opt/code/Code" }],
+      "input": "/opt/code/../other/Code",
+      "expected": "deny"
+    },
+    {
+      "id": "unix-filename-only-denied",
+      "requirement": "APP-003",
+      "kind": "app",
+      "pathStyle": "unix",
+      "allowed": [{ "path": "/usr/bin/code" }],
+      "input": "code",
+      "expected": "deny",
+      "note": "Filename fallback removed (decision I1); full path only (APP-002)."
+    },
+    {
+      "id": "unix-same-filename-different-directory-denied",
+      "requirement": "APP-003",
+      "kind": "app",
+      "pathStyle": "unix",
+      "allowed": [{ "path": "/usr/bin/code" }],
+      "input": "/tmp/code",
+      "expected": "deny"
+    },
+    {
+      "id": "unix-blank-candidate-denied",
+      "requirement": "APP-002",
+      "kind": "app",
+      "pathStyle": "unix",
+      "allowed": [{ "path": "/usr/bin/code" }],
+      "input": "   ",
+      "expected": "deny"
+    },
+    {
+      "id": "unix-multiple-allowed-matches-second",
+      "requirement": "APP-002",
+      "kind": "app",
+      "pathStyle": "unix",
+      "allowed": [
+        { "path": "/usr/bin/code" },
+        { "path": "/usr/bin/python3" }
+      ],
+      "input": "/usr/bin/python3",
+      "expected": "allow"
+    }
+  ]
+}

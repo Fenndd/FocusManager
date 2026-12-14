@@ -1,0 +1,221 @@
+{
+  "version": 1,
+  "suite": "site-normalization",
+  "description": "Shared cross-platform website host-pattern input normalization and duplicate-rejection examples (SITE-003).",
+  "cases": [
+    {
+      "id": "trim-leading-and-trailing-whitespace",
+      "requirement": "SITE-003",
+      "kind": "normalize",
+      "input": "  example.com  ",
+      "expectedValid": true,
+      "expectedNormalized": "example.com"
+    },
+    {
+      "id": "trim-leading-and-trailing-slashes",
+      "requirement": "SITE-003",
+      "kind": "normalize",
+      "input": "///example.com///",
+      "expectedValid": true,
+      "expectedNormalized": "example.com"
+    },
+    {
+      "id": "trim-whitespace-and-slashes-combined",
+      "requirement": "SITE-003",
+      "kind": "normalize",
+      "input": "  /example.com/  ",
+      "expectedValid": true,
+      "expectedNormalized": "example.com"
+    },
+    {
+      "id": "lowercase-plain-domain",
+      "requirement": "SITE-003",
+      "kind": "normalize",
+      "input": "Example.COM",
+      "expectedValid": true,
+      "expectedNormalized": "example.com"
+    },
+    {
+      "id": "lowercase-wildcard-domain",
+      "requirement": "SITE-003",
+      "kind": "normalize",
+      "input": "  /*.Example.COM/  ",
+      "expectedValid": true,
+      "expectedNormalized": "*.example.com"
+    },
+    {
+      "id": "preserve-star-wildcard",
+      "requirement": "SITE-003",
+      "kind": "normalize",
+      "input": "  *  ",
+      "expectedValid": true,
+      "expectedNormalized": "*"
+    },
+    {
+      "id": "strip-scheme-port-and-path-from-url",
+      "requirement": "SITE-003",
+      "kind": "normalize",
+      "input": "https://Docs.Example.Com:8443/guide/start?lang=en",
+      "expectedValid": true,
+      "expectedNormalized": "docs.example.com"
+    },
+    {
+      "id": "strip-path-without-scheme",
+      "requirement": "SITE-003",
+      "kind": "normalize",
+      "input": "example.com/wiki/Focus",
+      "expectedValid": true,
+      "expectedNormalized": "example.com"
+    },
+    {
+      "id": "strip-port-without-scheme",
+      "requirement": "SITE-003",
+      "kind": "normalize",
+      "input": "example.com:8080",
+      "expectedValid": true,
+      "expectedNormalized": "example.com"
+    },
+    {
+      "id": "reject-empty-string",
+      "requirement": "SITE-003",
+      "kind": "normalize",
+      "input": "",
+      "expectedValid": false,
+      "expectedNormalized": null
+    },
+    {
+      "id": "reject-whitespace-only",
+      "requirement": "SITE-003",
+      "kind": "normalize",
+      "input": "   \t  ",
+      "expectedValid": false,
+      "expectedNormalized": null
+    },
+    {
+      "id": "reject-slashes-only",
+      "requirement": "SITE-003",
+      "kind": "normalize",
+      "input": "///",
+      "expectedValid": false,
+      "expectedNormalized": null
+    },
+    {
+      "id": "reject-internal-space",
+      "requirement": "SITE-003",
+      "kind": "normalize",
+      "input": "exa mple.com",
+      "expectedValid": false,
+      "expectedNormalized": null,
+      "note": "Input containing internal whitespace must be rejected (SITE-003)."
+    },
+    {
+      "id": "reject-internal-tab",
+      "requirement": "SITE-003",
+      "kind": "normalize",
+      "input": "example.com\tfoo",
+      "expectedValid": false,
+      "expectedNormalized": null,
+      "note": "Any internal whitespace character must be rejected (SITE-003)."
+    },
+    {
+      "id": "reject-internal-space-in-wildcard",
+      "requirement": "SITE-003",
+      "kind": "normalize",
+      "input": "*.exam ple.com",
+      "expectedValid": false,
+      "expectedNormalized": null
+    },
+    {
+      "id": "reject-bare-wildcard-dot",
+      "requirement": "SITE-003",
+      "kind": "normalize",
+      "input": "*.",
+      "expectedValid": false,
+      "expectedNormalized": null
+    },
+    {
+      "id": "reject-double-wildcard",
+      "requirement": "SITE-003",
+      "kind": "normalize",
+      "input": "*.*.example.com",
+      "expectedValid": false,
+      "expectedNormalized": null
+    },
+    {
+      "id": "reject-mid-host-wildcard",
+      "requirement": "SITE-003",
+      "kind": "normalize",
+      "input": "sub.*.example.com",
+      "expectedValid": false,
+      "expectedNormalized": null
+    },
+    {
+      "id": "reject-scheme-without-host",
+      "requirement": "SITE-003",
+      "kind": "normalize",
+      "input": "https://",
+      "expectedValid": false,
+      "expectedNormalized": null
+    },
+    {
+      "id": "duplicate-exact-rejected",
+      "requirement": "SITE-003",
+      "kind": "deduplicate",
+      "existing": ["example.com"],
+      "candidate": "example.com",
+      "expectedNormalized": "example.com",
+      "expectedDuplicate": true,
+      "expectedAccepted": false
+    },
+    {
+      "id": "duplicate-case-insensitive-rejected",
+      "requirement": "SITE-003",
+      "kind": "deduplicate",
+      "existing": ["example.com"],
+      "candidate": "EXAMPLE.COM",
+      "expectedNormalized": "example.com",
+      "expectedDuplicate": true,
+      "expectedAccepted": false
+    },
+    {
+      "id": "duplicate-after-trim-and-url-stripping-rejected",
+      "requirement": "SITE-003",
+      "kind": "deduplicate",
+      "existing": ["example.com"],
+      "candidate": "  https://Example.Com:443/path/  ",
+      "expectedNormalized": "example.com",
+      "expectedDuplicate": true,
+      "expectedAccepted": false
+    },
+    {
+      "id": "duplicate-wildcard-case-insensitive-rejected",
+      "requirement": "SITE-003",
+      "kind": "deduplicate",
+      "existing": ["*.example.com"],
+      "candidate": "  /*.EXAMPLE.COM/  ",
+      "expectedNormalized": "*.example.com",
+      "expectedDuplicate": true,
+      "expectedAccepted": false
+    },
+    {
+      "id": "distinct-valid-pattern-accepted",
+      "requirement": "SITE-003",
+      "kind": "deduplicate",
+      "existing": ["example.com"],
+      "candidate": "  Wikipedia.Org/  ",
+      "expectedNormalized": "wikipedia.org",
+      "expectedDuplicate": false,
+      "expectedAccepted": true
+    },
+    {
+      "id": "invalid-candidate-rejected-not-duplicate",
+      "requirement": "SITE-003",
+      "kind": "deduplicate",
+      "existing": ["example.com"],
+      "candidate": "bad host",
+      "expectedNormalized": null,
+      "expectedDuplicate": false,
+      "expectedAccepted": false
+    }
+  ]
+}

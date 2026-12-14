@@ -18,24 +18,24 @@ public sealed class RuleEvaluator
     {
         if (config.AllowedApps.Count == 0)
         {
-            return RuleDecision.Deny("Applications whitelist is empty.");
+            return RuleDecision.Allow();
         }
 
         var candidatePath = _pathRules.Normalize(executablePath);
-        var candidateFileName = _pathRules.GetFileName(candidatePath);
+        if (string.IsNullOrEmpty(candidatePath))
+        {
+            return RuleDecision.Deny("Application path is empty.");
+        }
 
         foreach (var app in config.AllowedApps)
         {
             var allowedPath = _pathRules.Normalize(app.ExecutablePath);
-
-            if (_pathRules.AreEqual(candidatePath, allowedPath))
+            if (string.IsNullOrEmpty(allowedPath))
             {
-                return RuleDecision.Allow();
+                continue;
             }
 
-            // Fallback for events where only process name is available.
-            if (!string.IsNullOrWhiteSpace(candidateFileName) &&
-                _pathRules.AreEqual(candidateFileName, _pathRules.GetFileName(allowedPath)))
+            if (_pathRules.AreEqual(candidatePath, allowedPath))
             {
                 return RuleDecision.Allow();
             }
@@ -48,7 +48,7 @@ public sealed class RuleEvaluator
     {
         if (config.AllowedFolders.Count == 0)
         {
-            return RuleDecision.Deny("Folders whitelist is empty.");
+            return RuleDecision.Allow();
         }
 
         var candidatePath = _pathRules.Normalize(folderPath);
@@ -70,11 +70,21 @@ public sealed class RuleEvaluator
         return RuleDecision.Deny("Folder is not present in whitelist.");
     }
 
+    public bool AreFolderPathsEquivalent(string leftPath, string rightPath)
+    {
+        var normalizedLeft = _pathRules.Normalize(leftPath);
+        var normalizedRight = _pathRules.Normalize(rightPath);
+
+        return !string.IsNullOrEmpty(normalizedLeft)
+            && !string.IsNullOrEmpty(normalizedRight)
+            && _pathRules.AreEqual(normalizedLeft, normalizedRight);
+    }
+
     public RuleDecision EvaluateSiteOpen(string urlOrHost, WhitelistConfig config)
     {
         if (config.AllowedSites.Count == 0)
         {
-            return RuleDecision.Deny("Sites whitelist is empty.");
+            return RuleDecision.Allow();
         }
 
         var host = ExtractHost(urlOrHost);
@@ -114,7 +124,12 @@ public sealed class RuleEvaluator
 
     private static bool HostMatchesPattern(string host, string pattern)
     {
-        var normalizedHost = host.Trim().ToLowerInvariant();
+        var normalizedHost = host.Trim().TrimEnd('.').ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(normalizedHost))
+        {
+            return false;
+        }
+
         var normalizedPattern = (pattern ?? string.Empty).Trim().ToLower(CultureInfo.InvariantCulture);
 
         if (string.IsNullOrWhiteSpace(normalizedPattern))
@@ -127,12 +142,25 @@ public sealed class RuleEvaluator
             return true;
         }
 
-        if (normalizedPattern.StartsWith("*.", StringComparison.Ordinal))
+        var domain = normalizedPattern.StartsWith("*.", StringComparison.Ordinal)
+            ? normalizedPattern[2..].Trim()
+            : normalizedPattern;
+
+        if (domain.Contains("://", StringComparison.Ordinal)
+            || domain.Contains('/', StringComparison.Ordinal)
+            || domain.Contains(':', StringComparison.Ordinal))
         {
-            var suffix = normalizedPattern[2..];
-            return normalizedHost == suffix || normalizedHost.EndsWith('.' + suffix, StringComparison.Ordinal);
+            domain = ExtractHost(domain).ToLowerInvariant();
         }
 
-        return string.Equals(normalizedHost, normalizedPattern, StringComparison.Ordinal);
+        domain = domain.Trim().TrimEnd('.');
+
+        if (string.IsNullOrWhiteSpace(domain))
+        {
+            return false;
+        }
+
+        return string.Equals(normalizedHost, domain, StringComparison.Ordinal)
+            || normalizedHost.EndsWith('.' + domain, StringComparison.Ordinal);
     }
 }

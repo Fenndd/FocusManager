@@ -1,0 +1,159 @@
+{
+  "version": 1,
+  "suite": "core-rules-spec",
+  "description": "Shared rule matching examples for T012 owner decisions: full-path-only application matching (APP-002 / APP-003 removed, I1), empty-list no-restriction semantics (APP-004 / SITE-004 / PRF-004, E7), and domain-plus-subdomains host matching (SITE-002, I3).",
+  "cases": [
+    {
+      "id": "app-empty-list-allows-windows",
+      "requirement": "APP-004",
+      "kind": "app",
+      "pathStyle": "windows",
+      "allowed": [],
+      "input": "C:\\Apps\\Code.exe",
+      "expected": "allow",
+      "note": "Empty application allowlist imposes no restriction (PRF-004, decision E7)."
+    },
+    {
+      "id": "app-empty-list-allows-unix",
+      "requirement": "APP-004",
+      "kind": "app",
+      "pathStyle": "unix",
+      "allowed": [],
+      "input": "/opt/code/Code",
+      "expected": "allow",
+      "note": "Empty application allowlist imposes no restriction (PRF-004, decision E7)."
+    },
+    {
+      "id": "app-full-path-match-windows",
+      "requirement": "APP-002",
+      "kind": "app",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\Apps\\Code.exe" }],
+      "input": "c:\\apps\\CODE.EXE",
+      "expected": "allow"
+    },
+    {
+      "id": "app-filename-only-denied-windows",
+      "requirement": "APP-003",
+      "kind": "app",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\Windows\\System32\\notepad.exe" }],
+      "input": "notepad.exe",
+      "expected": "deny",
+      "note": "Filename fallback removed (decision I1); full path only (APP-002)."
+    },
+    {
+      "id": "app-same-filename-different-directory-denied-windows",
+      "requirement": "APP-003",
+      "kind": "app",
+      "pathStyle": "windows",
+      "allowed": [{ "path": "C:\\Windows\\System32\\notepad.exe" }],
+      "input": "C:\\Other\\notepad.exe",
+      "expected": "deny",
+      "note": "Same filename in another directory must not match (decision I1)."
+    },
+    {
+      "id": "app-filename-only-denied-unix",
+      "requirement": "APP-003",
+      "kind": "app",
+      "pathStyle": "unix",
+      "allowed": [{ "path": "/usr/bin/code" }],
+      "input": "code",
+      "expected": "deny",
+      "note": "Filename fallback removed (decision I1); full path only (APP-002)."
+    },
+    {
+      "id": "app-same-filename-different-directory-denied-unix",
+      "requirement": "APP-003",
+      "kind": "app",
+      "pathStyle": "unix",
+      "allowed": [{ "path": "/usr/bin/code" }],
+      "input": "/tmp/code",
+      "expected": "deny",
+      "note": "Same filename in another directory must not match (decision I1)."
+    },
+    {
+      "id": "site-empty-list-allows",
+      "requirement": "SITE-004",
+      "kind": "site",
+      "allowed": [],
+      "input": "example.com",
+      "expected": "allow",
+      "note": "Empty website allowlist imposes no restriction (PRF-004, decision E7)."
+    },
+    {
+      "id": "site-plain-domain-matches-apex",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "example.com" }],
+      "input": "example.com",
+      "expected": "allow"
+    },
+    {
+      "id": "site-plain-domain-matches-subdomain",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "example.com" }],
+      "input": "sub.example.com",
+      "expected": "allow",
+      "note": "Plain domain pattern matches subdomains identically to *.example.com (decision I3)."
+    },
+    {
+      "id": "site-plain-domain-matches-nested-subdomain-case-insensitive",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "Example.Com" }],
+      "input": "https://A.B.EXAMPLE.COM:8443/path",
+      "expected": "allow"
+    },
+    {
+      "id": "site-plain-domain-denies-non-subdomain-suffix",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "example.com" }],
+      "input": "notexample.com",
+      "expected": "deny",
+      "note": "Must match only on a dot boundary, never an arbitrary string suffix."
+    },
+    {
+      "id": "site-plain-domain-denies-prefix-domain",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "example.com" }],
+      "input": "example.com.evil.org",
+      "expected": "deny"
+    },
+    {
+      "id": "site-wildcard-matches-apex",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "*.example.com" }],
+      "input": "example.com",
+      "expected": "allow"
+    },
+    {
+      "id": "site-wildcard-matches-subdomain",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "*.example.com" }],
+      "input": "sub.example.com",
+      "expected": "allow"
+    },
+    {
+      "id": "site-wildcard-denies-non-subdomain-suffix",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "*.example.com" }],
+      "input": "notexample.com",
+      "expected": "deny"
+    },
+    {
+      "id": "site-star-wildcard-matches-any-host",
+      "requirement": "SITE-002",
+      "kind": "site",
+      "allowed": [{ "pattern": "*" }],
+      "input": "wikipedia.org",
+      "expected": "allow"
+    }
+  ]
+}
