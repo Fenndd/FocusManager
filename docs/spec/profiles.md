@@ -9,6 +9,10 @@ edit, and delete them. Profiles are created by the user; no predefined or seeded
 
 Platforms: Android — planned · Windows — planned (currently one implicit rule set) · Linux — planned · iOS — deferred
 
+> ❓ Question (T029): When upgrading a populated legacy desktop database, should the user
+> name and confirm an import, or should existing data be converted automatically to an imported
+> profile? Preserve user data under K1 Q11. New installations start without profiles under L1.
+
 ### PRF-002 Profile mode
 A profile has a mode (decision A2):
 - **allowlist** (default) — only items in the profile's lists are allowed, plus basic
@@ -33,9 +37,9 @@ Platforms: Android — planned · Windows — partial (application/website/folde
 If a category's list in a profile is empty, that category is **not restricted** — in either mode
 (decision E7). For example, an allowlist profile containing only a website list restricts websites but not applications.
 
-> ❓ Question (raised by the 2026-12-12 independent re-review of T087): on Windows the persisted folder list always contains the FLD-004 default `C:\` (no subfolders), so the folder list is never empty and a profile with only websites still blocks every folder except `C:\`. Should a list containing only the FLD-004 default count as "empty" for PRF-004? Unanswered; behavior unchanged.
+The implicit Windows root alone does not activate folder restrictions ([N2](decisions.md#n2-windows-folder-activation)). A sites-only profile leaves all folders accessible.
 
-Platforms: Android — planned · Windows — done (allowlist mode for websites and applications; folders retain `C:\` under FLD-004) · Linux — planned · iOS — deferred
+Platforms: Android — planned · Windows — partial (T119 covers the implicit root under FLD-004) · Linux — planned · iOS — deferred
 
 ### PRF-005 Multiple active profiles
 Multiple profiles can be active simultaneously (for example, a “Sleep” schedule and a manual “Study” session).

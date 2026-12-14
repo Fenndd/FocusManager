@@ -32,7 +32,7 @@ implementation or preparation owner. K3 now permits cloud from the first version
 zero/minimal expense priority; T037 retains detailed account/synchronization/release semantics and T060
 estimates costs before any paid activation. The previous mandatory no-cloud boundary is superseded.
 
-Current review closeout: read the [2026-11-19 rereview](docs/reviews/2026-11-19-uncommitted.md) (including its 2026-12-11 T063 follow-up), retained by T062, before the historical [2026-11-18 report](docs/reviews/2026-11-18-uncommitted.md). T054, T056, and T063 are submitted in `review`; T055 (isolated Windows SQLite startup/restart verification) remains `blocked`. T005, T028, T060, T035 (`T066–T071, T116–T117`), T039 (`T072–T077`), T041 (`T078–T085`), T011 (`ADR-0011`, `T086`), T008 (`ADR-0010`), Wave 5 (`T012`, `T021`, `T058`, `T009`), M6/M7/M9 planning (`T033`/`T088–T095`, `T034`/`T096–T103`, `T036`/`T104–T108`), Wave 6 (`T003`, `T022`/`T109`, `T087`, `T044`/`ADR-0012`), and Wave 7 (`T109`, `T031`/`T110–T115`, `T099`/`ADR-0013`, `T007` Windows/Shared .NET 10, `T030`/`ADR-0014`, `T116`/`ADR-0015`, `T117`/`ADR-0016`, `T078`) were completed into `review` under owner-authorized autonomous continuation without accepting `ADR-0009`–`ADR-0016`. Completing these tasks does not complete M1–M3: `T006`/`T029`/`T013`/`T086`/`T047–T052`/`T016`/`T018`/`T110–T115` and owner acceptance remain separate gates. Linux criteria remain deferred and unverified; the hold does not silently waive them or change milestone exit criteria.
+Current review closeout: read the [2026-11-19 rereview](docs/reviews/2026-11-19-uncommitted.md) (including its 2026-12-11 T063 follow-up), retained by T062, before the historical [2026-11-18 report](docs/reviews/2026-11-18-uncommitted.md). T054, T056, and T063 are submitted in `review`; T055 requires isolated Windows startup checks. T013 follows the N1 backup and restoration decision. T005, T028, T060, T035 (`T066–T071, T116–T117`), T039 (`T072–T077`), T041 (`T078–T085`), T011 (`ADR-0011`, `T086`), T008 (`ADR-0010`), Wave 5 (`T012`, `T021`, `T058`, `T009`), M6/M7/M9 planning (`T033`/`T088–T095`, `T034`/`T096–T103`, `T036`/`T104–T108`), Wave 6 (`T003`, `T022`/`T109`, `T087`, `T044`/`ADR-0012`), and Wave 7 (`T109`, `T031`/`T110–T115`, `T099`/`ADR-0013`, `T007` Windows/Shared .NET 10, `T030`/`ADR-0014`, `T116`/`ADR-0015`, `T117`/`ADR-0016`, `T078`) were completed into `review` under owner-authorized autonomous continuation without accepting `ADR-0009`–`ADR-0016`. Completing these tasks does not complete M1–M3: `T006`/`T029`/`T013`/`T086`/`T047–T052`/`T016`/`T018`/`T110–T115` and owner acceptance remain separate gates. Linux criteria remain deferred and unverified; the hold does not silently waive them or change milestone exit criteria.
 
 ## M0 — Development foundation
 
@@ -54,6 +54,7 @@ Exit criteria:
 | [T062](tasks/T062-record-uncommitted-rereview-and-handoff.md) | Record the uncommitted rereview and correction handoff | — | review |
 | [T064](tasks/T064-update-provider-orchestration-infrastructure.md) | Update provider orchestration infrastructure | — | review |
 | [T065](tasks/T065-track-shared-codex-infrastructure.md) | Track shared Codex infrastructure | — | review |
+| [T118](tasks/T118-reconcile-owner-gates.md) | Reconcile owner decisions and implementation gates | — | review |
 
 ## M1 — PC storage rules and repeatable checks
 
@@ -76,6 +77,7 @@ Exit criteria:
 | [T012](tasks/T012-align-core-rules-with-spec.md) | Align Core rules with the new specification | T001 | review |
 | [T022](tasks/T022-add-shared-test-vectors.md) | Create shared rule test vectors for all platforms | T012 | review |
 | [T087](tasks/T087-align-empty-folder-evaluation-with-prf-004.md) | Align empty folder evaluation with PRF-004 | T012, T022 | review |
+| [T119](tasks/T119-ignore-implicit-root-for-folder-activation.md) | Ignore the implicit Windows root when activating folder restrictions | — | in_progress |
 | [T109](tasks/T109-share-site-input-normalizer-in-core.md) | Share the SITE-003 site input normalizer in Core and run its vectors against the real implementation | T022 | review |
 | [T006](tasks/T006-add-ci-workflow.md) | Add GitHub Actions CI | T001, T002, T007 | planned |
 | [T045](tasks/T045-make-app-enforcer-kill-test-path-independent.md) | Make the AppEnforcer termination test independent of PATH | — | review |
@@ -108,7 +110,7 @@ Exit criteria:
 | [T051](tasks/T051-harden-agent-ipc-authorization.md) | Harden the agent IPC with token-based caller authorization | T047, T048, T050, T027 | planned |
 | [T052](tasks/T052-host-windows-agent-as-service.md) | Host the Windows agent as a LocalSystem service with session supervision | T049, T050, T051, T027 | planned |
 | [T018](tasks/T018-migrate-screens-and-remove-winui.md) | Migrate screens to Tauri and remove the WinUI application | T017, T016, T012, T022 | planned |
-| [T013](tasks/T013-support-major-browsers-on-windows.md) | Support major Windows browsers and block unsupported browsers | T012 | planned |
+| [T013](tasks/T013-support-major-browsers-on-windows.md) | Support major Windows browsers and block unsupported browsers | T012 | in_progress |
 | [T011](tasks/T011-research-opera-site-filtering.md) | Find a site-filtering mechanism for Opera | — | review |
 | [T086](tasks/T086-implement-windows-opera-site-policy.md) | Implement Windows Opera and Opera GX site-policy enforcement | T011, T013 | planned |
 | [T014](tasks/T014-enable-block-notifications-with-setting.md) | Enable configurable blocking notifications | T016, T017 | planned |

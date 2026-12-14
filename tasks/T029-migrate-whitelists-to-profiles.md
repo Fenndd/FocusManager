@@ -19,12 +19,12 @@ Apply the agreed versioned profile schema to desktop storage without losing curr
 
 ## Scope
 
-In scope: C# model mapping, versioned SQLite migration into the initial Study profile, compatibility/error handling and fixture-based data comparisons.
+In scope: C# model mapping, versioned SQLite migration of existing data under PRF-001 and K1 Q11, compatibility/error handling and fixture-based data comparisons.
 Out of scope: profile UI, triggers, cloud connection or changing approved schema semantics.
 
 ## Acceptance Criteria
 
-1. Current whitelist data and options survive migration into the initial profile and reopening.
+1. Current whitelist data and options survive migration and reopening without a seeded Study profile. New installations start without profiles.
 2. Tests cover old/new schema, repeated open, failed/interrupted migration and explicit incompatible-version handling.
 
 ## Checks
@@ -34,7 +34,7 @@ Out of scope: profile UI, triggers, cloud connection or changing approved schema
 
 ## Open Questions
 
-None
+[PRF-001](../docs/spec/profiles.md#prf-001-multiple-profiles) still needs an upgrade flow for populated databases. The owner requested an explanation on 2026-12-14. No import mode has been selected. Preserve the source data until a successful migration. T032 owns any required editor flow.
 
 ## Result
 

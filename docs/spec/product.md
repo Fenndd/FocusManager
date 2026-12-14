@@ -81,11 +81,10 @@ Specific minimum versions are in `platforms/*.md`.
 Platforms: Android — planned · Windows — done · Linux — research · iOS — deferred
 
 ### GEN-005 Offline operation
-All local client functions work offline, and local blocking works without an account. Login/registration,
-cloud synchronization and store purchases inherently require network access. No live cloud check is
-required for each blocking action. The offline paid-entitlement policy is deferred; no grace period is
-chosen here (see [sync.md](sync.md), [L2](decisions.md#l2-account-synchronization-offline-operation-and-cloud-cost)
-and [L3](decisions.md#l3-billing-channels-and-owner-controlled-commercial-decisions)).
+All local client functions work offline, and local blocking works without an account. Sign-in, registration
+and cloud synchronization require a network connection. Blocking works without a live cloud
+check ([L2](decisions.md#l2-account-synchronization-offline-operation-and-cloud-cost)).
+The product is free under [M1](decisions.md#m1-completely-free-product-data-monetization-planning-deferred).
 
 Platforms: Android — planned · Windows — partial (local SQLite storage, no database server — see WIN-006) · Linux — planned · iOS — deferred
 
@@ -122,7 +121,7 @@ Platforms: Android — planned · Windows — planned · Linux — planned · iO
 | Account and synchronization | [sync.md](sync.md) | planned | planned | planned | deferred |
 | Technical analytics | [telemetry.md](telemetry.md) | planned | planned | planned | deferred |
 | Protection against circumvention | [protection.md](protection.md) | planned | planned | planned | deferred |
-| Monetization | [monetization.md](monetization.md) | planned | planned | planned | deferred |
+| Data monetization | [monetization.md](monetization.md) | deferred | deferred | deferred | deferred |
 
 Platform details: [Windows](platforms/windows.md), [Linux](platforms/linux.md),
 [Android](platforms/android.md), [iOS](platforms/ios.md).

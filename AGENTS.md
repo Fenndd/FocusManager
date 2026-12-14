@@ -91,11 +91,11 @@ Product decisions belong to the owner: [decisions](docs/spec/decisions.md).
 The dated K1–K3 owner answers from 2026-11-18 supersede conflicting earlier snapshot-recovery,
 machine-wide strict-policy and cloud-free-first-version proposals. They are product decisions, not
 acceptance of ADR-0009 or permission to implement its pending tasks. T058 owns service-design reconciliation;
-preserve other agents' active T054/T055/T056 work and the J1 Linux hold.
-The subsequent L1–L5 owner answers remove seeded profiles and shared cross-device blocking sessions,
-set daily emergency defaults and the cloud budget, select store/Stripe payment channels, and place
-prices/free-paid choices and visible-text analysis on owner-controlled hold. Implement only in separately
-eligible tasks; do not restore superseded behavior or interpret account sync as remote session control.
+preserve unfinished work and the J1 Linux hold.
+L1–L6 remove seeded profiles and shared cross-device blocking sessions, set daily emergency defaults
+and the cloud budget, and defer visible-text analysis. M1 supersedes subscription and payment plans.
+The product is completely free. Data monetization requires separate owner planning.
+Implement only in separately eligible tasks; do not restore superseded behavior or interpret account sync as remote session control.
 If the specification is silent, ask the owner or record `> ❓ Question:` in the relevant specification.
 Do not make product decisions on the owner's behalf.
 

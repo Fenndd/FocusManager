@@ -1,14 +1,47 @@
 # Current Status
 
-Updated: 2026-12-12.
+Updated: 2026-12-14.
 
-## Current Autonomous Orchestration State — 2026-12-12
+## Current Focus
+
+- [T118](tasks/T118-reconcile-owner-gates.md) is in review. The owner decisions and planning gaps are listed below.
+- [T013](tasks/T013-support-major-browsers-on-windows.md) is in progress under [N1](docs/spec/decisions.md#n1-temporary-replacement-and-restoration). Back up existing browser policies before temporary replacement and restore on release.
+- [T119](tasks/T119-ignore-implicit-root-for-folder-activation.md) is in progress under [N2](docs/spec/decisions.md#n2-windows-folder-activation). The implicit Windows root cannot activate folder restrictions.
+
+## Waiting on the User
+
+| Priority | Material to review | Decision and affected work |
+| --- | --- | --- |
+| 1. Desktop data | [PRF-001](docs/spec/profiles.md#prf-001-multiple-profiles), [T029](tasks/T029-migrate-whitelists-to-profiles.md), T002 and T021 | Decide how to import populated legacy lists. No seeded Study profile. Review persistence and the profile contract before migration. T032 still needs to split runtime and editor work. T088, T090, T098 and T104 consume the migration. |
+| 2. Windows service | [ADR-0009 open gates](docs/architecture/decisions/0009-windows-service-and-user-session-boundary.md#remaining-unresolved-design-gates-for-owner), T027, T056, T058 | Decide Q17 repair and enforcement while storage is unavailable, Q18 administrator access, simultaneous sessions under one account, crash cleanup and administrator stop semantics, and fresh-start exemptions versus recovery. Acceptance gates T047–T052 and service integration. Review T005 IPC and T003 session behavior alongside this design. |
+| 3. Android | [Architecture proposals](docs/architecture/decisions/README.md) 0010 and 0012, T008, T009, T044, T031 | Choose how to handle an already foreground app, the initial site filtering method and DNS bypass warnings ([study mode](docs/spec/study-mode.md), [Android](docs/spec/platforms/android.md), [sites](docs/spec/sites.md)). T110–T115 require staged device validation under K2. |
+| 4. Browser and protection limits | ADR-0011 / T011 and ADR-0013 / T099, [protection](docs/spec/protection.md) | Review Opera support before T086 and strict-mode limitations before protection implementation. |
+| 5. Content and notifications | ADR-0014–0016, T030, T116, T117, [content](docs/spec/content.md) | Decide initial app sections, extension scope, inbox retention and whether delayed Windows dismissal is acceptable. Keep visible-text analysis deferred. |
+| 6. Distribution | [Support matrix](docs/release/support-matrix.md), T078 | Confirm brand, minimum versions, supported browsers, release regions and channels. Recheck T078 and T116 against T013 after live validation. Their research does not prove browser enforcement. |
+
+## Obstacles
+
+- [T055](tasks/T055-verify-windows-sqlite-startup-and-restarts.md) requires a disposable Windows VM or isolated test machine with synthetic databases. A second account alone is insufficient. Use an isolated desktop for T013 live checks too.
+- T006 can separate Windows CI preparation from remote main-branch evidence. No push is authorized. Linux development and validation remain on J1 hold.
+- No review or proposed ADR is accepted by this update. The [roadmap](ROADMAP.md) lists individual review states.
+
+## Next Step
+
+Validate T013 and T119 independently. Resolve the upgrade flow before scheduling T029.
+For subsequent planning, [triggers](docs/spec/triggers.md) still need timer, schedule and usage-limit semantics,
+[protection](docs/spec/protection.md) needs pause and emergency rules, and [statistics](docs/spec/stats.md)
+needs measurement, retention and sharing boundaries. T037 owns sync rollout, tie handling, deletion and reconnect
+before T038 decomposition. [M1](docs/spec/decisions.md#m1-completely-free-product-data-monetization-planning-deferred)
+cancels subscriptions and defers data monetization. Earlier handoffs below are historical.
+
+## Historical Autonomous Orchestration State — 2026-12-12
 
 Owner decision [M1](docs/spec/decisions.md#m1-completely-free-product-data-monetization-planning-deferred) (2026-12-11) recorded: no subscriptions, completely free product; data-monetization (StayFree-like model with possible extensions) is deferred to a separate planning session. `T024` and `T040` are `cancelled`.
 
 No task is currently `in_progress` (paused after Wave 7 Batch B integration & verification, before Batch C, per coordinator reporting instruction; critical ADR acceptances `ADR-0009`–`ADR-0016`, `review` -> `done` transitions, `T013` conflict-policy decision, service implementation `T047–T052`/`T016`/`T018`, external publication/billing, commits/pushes, and `J1` Linux hold remain reserved for the owner).
 
-`[T055]` remains `blocked`.
+Blocked (`2026-12-12`):
+- [T013](tasks/T013-support-major-browsers-on-windows.md) (`blocked`): `ChromePolicyRegistry.ClearWhitelistAsync` (`lines 77-78`) and `FirefoxPolicyRegistry.ClearWhitelistAsync` (`line 99`) delete entire `URLAllowlist`/`URLBlocklist` and `WebsiteFilter` subkey trees even during empty-site `ClearWhitelistAsync` / `SiteEnforcer.ApplyAsync([])`, and `ApplyWhitelistAsync` clears values unconditionally without tracking FocusManager ownership (`WIN-005`). Coordinator isolated temporary xUnit probe `UnownedPoliciesSurviveClear` (seeding `42=other.example` under each scoped `URLBlocklist` or `WebsiteFilter\Block` in `HKCU\Software\FocusManager.Tests\<guid>` and calling `ForRegistryPrefix(scope.RootPath).ClearWhitelistAsync()`) **FAILED** (`6` expected surviving -> `0` actual). Added persistent isolated regression-evidence tests `WindowsBrowserPolicyRegistry_EmptySiteClear_DeletesPreexistingUnownedPolicies_DefectEvidenceT013` and `SiteEnforcer_EmptyWhitelistApply_DeletesPreexistingUnownedPolicies_DefectEvidenceT013` (`6` seeded -> `0` surviving; zero live enforcement, zero real `HKCU\Software\Policies` modifications, zero tool installs, and zero user data edits); owner asked in [WIN-005](docs/spec/platforms/windows.md#win-005-website-blocking-method) for preexisting-policy conflict behavior. `[T055]` also remains `blocked`.
 
 Completed into `review` on 2026-12-12 (Wave 7 Batch B; `.NET 10.0.201` Windows/Shared scope only, `ADR-0014`–`ADR-0016` remain `Proposed`):
 - [T007](tasks/T007-migrate-to-dotnet-10.md) (`review`): migrated Shared and Windows desktop solutions, projects, `global.json` (`10.0.103`, `latestFeature` resolving to `10.0.201`), NuGet packages (`Microsoft.Data.Sqlite` / `Extensions.*` / `System.Management` `10.0.16`, `Microsoft.WindowsAppSDK` `1.8.260921001`, test SDK `18.13.0` / xunit `2.9.3`), `scripts/windows/Start-FocusManager.ps1`, and `docs/architecture/README.md` from .NET 8 to .NET 10 LTS (strictly Windows/Shared only; zero Linux edits and zero Linux validation under `J1`; interactive `Start-FocusManager.cmd` remains unverified pending `T055`).
@@ -122,7 +155,7 @@ its resolved product rule. T021/T032/T034/T035/T037/T038/T039/T040/T060 carry th
 Existing Windows service reconciliation and J1 Linux hold remain in force; no old platform/control feature
 is reactivated by account synchronization or this documentation change.
 
-## Active Work
+## Historical work
 
 ### Closeout package state — 2026-11-19 (after the session pause and automatic continuation)
 
@@ -211,7 +244,7 @@ implementation children; T053 records the review handoff and T054–T056 define 
 coverage is not implementation. Earlier implementation/research used delegated tier-2 workers and independent
 review as recorded in its tasks. Wave 6 recovery and continuation use Gemini 4 Hydrogen High per explicit owner model override.
 
-## Next Agent — Current Handoff
+## Historical handoff
 
 1. **Pending owner acceptance (`review`, 37 tasks):** `T025`, `T026`, `T046`, `T053`, `T057`, `T061`, `T062`, `T001`, `T002`, `T045`, `T054`, `T063`, `T027`, `T056`, `T058`, `T005`, `T028`, `T060`, `T035`, `T039`, `T041`, `T011`, `T008`, `T012`, `T021`, `T009`, `T033`, `T034`, `T036`, `T003`, `T022`, `T087`, `T044`, `T109`, `T013`, `T031`, `T099`. Do not restart completed work wholesale or mark tasks `done` without owner acceptance.
 2. **Remaining `ready` tasks:** **none (0 `ready` tasks)**.

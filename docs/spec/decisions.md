@@ -669,3 +669,17 @@ Supersession and boundaries:
 - No data-collection, aggregation, profiling, or data-sale mechanisms are authorized or designed by recording this decision; all such work waits for the dedicated owner planning session.
 - Existing offline local blocking (`GEN-005`, `L2`) and the `L4`/`TEL-001–TEL-004` technical-telemetry/consent rules remain in effect until the separate data-monetization session updates them.
 - In [T060](../../tasks/T060-estimate-cloud-costs-before-enabling-paid-services.md), the subscription-webhook driver for Option B (Blaze + Cloud Functions) is superseded; cloud cost assumptions will be revisited if the future data-monetization architecture introduces new backend workloads.
+
+## N. Windows policies — 2026-12-14
+
+### N1. Temporary replacement and restoration
+
+The owner selected backup and restoration for pre-existing user or administrator site policies.
+Before temporarily replacing them, save the original policies. Restore them when the restriction ends.
+See [WIN-005](platforms/windows.md#win-005-website-blocking-method). This decision does not accept ADR-0009.
+
+### N2. Windows folder activation
+
+The owner confirmed that a sites-only profile leaves every folder accessible. The mandatory
+nonrecursive system drive root does not activate folder restrictions. When folder rules apply,
+the root itself remains accessible. Child folders follow the configured rules.

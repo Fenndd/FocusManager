@@ -74,7 +74,8 @@ For Opera GX (`141.0.6089.72`), [T011](../../../tasks/T011-research-opera-site-f
 Restrictions are removed at session end, allowed service stop and service failure under WIN-010/SM-004;
 only policies owned by FocusManager may be restored/removed.
 
-Platforms: Windows — partial (Chrome HKCU enforcement exists; required session isolation and cleanup are not verified)
+Platforms: Windows — partial (T013 covers Chrome, Edge, Brave, Vivaldi, Chromium and Firefox. Live enforcement and same-user session isolation remain unverified.)
+[N1](../decisions.md#n1-temporary-replacement-and-restoration) requires backing up existing site policies before temporary replacement and restoring them on release. Reapplying restrictions must preserve the original backup. Clearing without a previous replacement must leave existing policies intact.
 
 ### WIN-006 Storage
 Settings, profiles and statistics are stored locally in SQLite (C6); synchronization uses Firebase when

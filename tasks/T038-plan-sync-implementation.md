@@ -15,7 +15,7 @@ Produce a bounded, source-linked implementation backlog and identify the decisio
 
 ## Sources
 
-[sync.md](../docs/spec/sync.md), [stats.md](../docs/spec/stats.md), [monetization.md](../docs/spec/monetization.md). Requirement coverage: SYNC-001–SYNC-006, STAT-005, PAY-005.
+[sync.md](../docs/spec/sync.md), [stats.md](../docs/spec/stats.md), [monetization.md](../docs/spec/monetization.md). Requirement coverage: SYNC-001–SYNC-003, SYNC-005–SYNC-006, STAT-005 (M1 excludes subscriptions).
 
 ## Scope
 

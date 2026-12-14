@@ -44,7 +44,9 @@ Platforms: Android — n/a · Windows — done · Linux — research · iOS — 
 
 ### FLD-004 The system drive root is always allowed
 The system drive root (`C:\`, without subfolders) is always present in the allowlist
-and cannot be removed.
+and cannot be removed. This entry alone leaves every folder accessible. With user folder
+rules, the root stays accessible and does not automatically grant access to subfolders
+([N2](decisions.md#n2-windows-folder-activation)).
 
 Platforms: Android — n/a · Windows — done · Linux — n/a · iOS — n/a
 Note: confirmed by decision I2.

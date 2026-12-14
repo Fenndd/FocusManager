@@ -7,36 +7,33 @@ sets Google and email sign-in, latest-change-wins conflicts, independent local s
 operating budget below. These decisions do not schedule every synchronization feature for the first release.
 
 [T037](../../tasks/T037-resolve-account-and-sync-contract.md) still owns the versioned technical
-contract, account/subscription binding, deletion and reconnect details. [T060](../../tasks/T060-estimate-cloud-costs-before-enabling-paid-services.md)
-will estimate costs: target EUR 0/month, with EUR 5/month accepted as the operating-budget ceiling. Blaze is acceptable if
+contract, account and device association, deletion and reconnect details. [T060](../../tasks/T060-estimate-cloud-costs-before-enabling-paid-services.md)
+estimates costs against a EUR 0/month target and a EUR 5/month operating budget. Blaze is acceptable if
 needed; this is an operating budget and plan permission, not an actual billing upgrade, enforceable technical spending
 cap or authorization to change external resources. Costs above EUR 5/month need a new owner decision.
 
 ### SYNC-001 Local first
 All data is stored on the device. All local client functions work offline; local blocking does not
-require an account or a live cloud check for each action (GEN-005, L2). Login/registration, cloud
-synchronization and store purchases inherently require network access. The offline paid-entitlement
-policy remains deferred under [L3](decisions.md#l3-billing-channels-and-owner-controlled-commercial-decisions);
-no entitlement grace period or permanent offline grant is selected here.
+require an account or a live cloud check for each action (GEN-005, L2). Sign-in, registration and
+cloud synchronization require a network connection.
 
 Platforms: Android — planned · Windows — partial (local SQLite storage, no database server — WIN-006) · Linux — planned · iOS — deferred
 
 ### SYNC-002 Optional account
-Local functionality is available without an account. An account enables synchronization and a
-subscription shared across platforms (PAY-005). Sign-in uses **Google and email** (L2). Apple sign-in
+Local functionality is available without an account. An account enables free synchronization
+across devices ([M1](decisions.md#m1-completely-free-product-data-monetization-planning-deferred)). Sign-in uses **Google and email** (L2). Apple sign-in
 is not added as a requirement by this decision; iOS remains deferred.
 
 Platforms: Android — planned · Windows — planned · Linux — planned · iOS — deferred
 
 ### SYNC-003 Free synchronization
 Synchronizing profiles, settings, and statistics between the user's devices is part of the free
-basic functionality (D3). Synchronization conflicts use **the latest change wins** (L2). This product
+product (M1). Synchronization conflicts use **the latest change wins** (L2). This product
 rule still needs a versioned technical contract for ordering/ties, deletion, offline/reconnect and
 statistics merging in T037. Shared history does not control another device's active blocking session.
 
 Platforms: Android — planned · Windows — planned · Linux — planned · iOS — deferred
-Note: costs depend on services and usage. T060 must estimate authentication, documents, traffic and
-any trusted entitlement backend, including quotas and cost controls. The EUR 0 target and EUR 5/month
+Note: costs depend on services and usage. T060 covers authentication, documents and traffic, including quotas and cost controls. The EUR 0 target and EUR 5/month
 accepted operating-budget ceiling do not establish free operation at scale or an enforceable technical spending cap.
 
 ### SYNC-004 Removed: one session across all devices

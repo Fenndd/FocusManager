@@ -19,6 +19,8 @@ Produce a bounded, source-linked implementation backlog and identify the decisio
 
 ## Scope
 
+Include the user-facing upgrade flow if the T029 decision requires one. Do not rely on a seeded profile.
+
 In scope: Create separate tasks for shared multi-profile/mode evaluation; desktop profile CRUD/editor and agent contract integration; Android profile CRUD/Room integration; platform enforcement integration, system/essential exceptions, installed-app discovery on desktop, all folder behaviors (block action, virtual folders and multiple tabs) and parity checks. Separate UI work from runtime work. Preserve initial-session snapshot and empty-list behavior, and the separate K1 recovery rules.
 Apply the L1 owner answers: user-created profiles without seeded profiles; combined active-profile
 restrictions under PRF-005; last-used automatic-blocking profile selection with an explicit-selection
