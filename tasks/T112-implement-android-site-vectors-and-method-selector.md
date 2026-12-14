@@ -2,9 +2,9 @@
 id: T112
 title: Implement Android site matching vectors and website editor
 milestone: M3
-status: planned
+status: review
 depends_on: ["T009", "T044"]
-area: ["tasks/T112-implement-android-site-vectors-and-method-selector.md", "src/Android/app/src/main/java/com/focusmanager/android/sites/**", "src/Android/app/src/main/java/com/focusmanager/android/data/FocusManagerDatabase.kt", "src/Android/app/src/main/java/com/focusmanager/android/ui/sites/**", "src/Android/app/build.gradle.kts", "src/Android/app/src/main/res/values/strings.xml", "src/Android/app/src/main/res/values-ru/strings.xml", "src/Android/app/src/test/java/com/focusmanager/android/sites/**"]
+area: ["tasks/T112-implement-android-site-vectors-and-method-selector.md", "src/Android/app/src/main/java/com/focusmanager/android/sites/**", "src/Android/app/src/main/java/com/focusmanager/android/data/FocusManagerDatabase.kt", "src/Android/app/src/main/java/com/focusmanager/android/ui/sites/**", "src/Android/app/build.gradle.kts", "src/Android/app/src/main/res/values/strings.xml", "src/Android/app/src/main/res/values-ru/strings.xml", "src/Android/app/src/test/java/com/focusmanager/android/sites/**", "src/Android/app/schemas/**", "src/Android/app/src/main/java/com/focusmanager/android/MainActivity.kt", "src/Android/app/src/main/java/com/focusmanager/android/FocusManagerApplication.kt", "src/Android/app/src/main/java/com/focusmanager/android/ui/FocusSessionScreen.kt", "src/Android/README.md"]
 ---
 
 # T112 — Implement Android site matching vectors and website editor
@@ -22,6 +22,8 @@ Implement Kotlin SITE-002 through SITE-004 matching and normalization with share
 - Proposed [ADR-0012](../docs/architecture/decisions/0012-android-website-filtering.md) (`T044` trailing-dot FQDN stripping and URL host extraction), [test-vectors/README.md](../test-vectors/README.md), [T009](T009-bootstrap-android-projects.md), [T044](T044-research-android-site-filtering.md)
 
 ## Scope
+
+On 2026-12-14 the owner authorized this editor, storage and matching work under D3 before the ADR-0012 revision. T009 and T044 are accepted. No VPN or enforcement. ADR acceptance stays separate.
 
 In scope:
 1. Gradle unit-test wiring in `src/Android/app/build.gradle.kts` to read `../../test-vectors/` directly without copying JSON suites into `src/Android/`.
@@ -50,4 +52,20 @@ Out of scope: browser enforcement (T114), onboarding (T115) and publication.
 
 ## Result
 
-Not started. Created by T031 as a planned child; no implementation or checks have been completed.
+AC1 to AC4 verified on Windows with the Android SDK and a synthetic emulator. Requested Claude Opus 5.5 medium for implementation and Gemini 4 Neon medium for independent review. Runtime settings unverified.
+
+Implemented:
+- `sites/HostParser.kt`, `SiteInputNormalizer.kt`, `SiteRuleMatcher.kt`: pure-Kotlin ports of the C# reference semantics (`SiteInputNormalizer`, `RuleEvaluator.EvaluateSiteOpen`), including trailing-dot FQDN stripping in matching, without Android URI APIs.
+- `SiteListMode`, `SitePatternEntity` (unique normalized `pattern`), `SiteRuleSettingsEntity` (singleton `mode`, default `allowlist` per PRF-002), `SiteRuleDao`, `SiteRuleRepository`. Every mutation checks the session state inside the same Room transaction and returns `RejectedActive` while the session is active (SM-005/B1 enforcement boundary, independent of the editor).
+- `FocusManagerDatabase` version 2, `MIGRATION_1_2`, schema export to `app/schemas/`.
+- `ui/sites/SiteRulesScreen.kt` and `SiteRulesViewModel.kt`: list mode, input with invalid/duplicate/read-only feedback, pattern list with removal, SM-006 empty-list warning, read-only notice, truthful readiness card (website blocking not active; Accessibility address-bar protection not yet implemented). No VPN or method selector (D3).
+- Minimal navigation: `MainActivity` destination state, **Website rules** button on `FocusSessionScreen`, repository in `FocusManagerApplication`. 21 EN/RU strings. `src/Android/README.md` updated with vector wiring and emulator steps.
+- `app/build.gradle.kts`: unit tests receive `focusmanager.testVectorsDir` pointing at `../../test-vectors` (declared as a task input); no vector copies.
+
+Checks:
+- Verified: `Push-Location src/Android; .\gradlew.bat build testDebugUnitTest --no-daemon --max-workers=2; Pop-Location` -> BUILD SUCCESSFUL. 14/14 unit tests passed: `SharedSiteVectorsTest` (all cases in `site-matching.json`, `site-normalization.json` and the website cases of `empty-lists.json`, with missing-file, version and suite checks), `SiteRuleRepositoryTest` (6: defaults, normalization/invalid/duplicate, active rejection of add/remove/mode and post-deactivation editing, file-database persistence across reopen, migration 1 -> 2 preserving session state with Room schema validation), `SiteRulesResourcesTest` (EN/RU localization of all editor strings, no VPN service, permission or text), existing tests. Lint reported no new warnings.
+- Verified by review: no hardcoded UI strings in the new or changed Compose files.
+- The supervisor installed the debug APK on a dedicated API 29 AVD and followed Android README step 5 using adb and UI Automator. Empty-list and inactive filtering messages appeared. A URL normalized to `docs.example.com`, the uppercase duplicate and an internal space were rejected, and the blocklist and entry survived force-stop and relaunch. Active mode disabled editing, mode changes and removal. Ending the session restored editing and removing the entry restored the warning.
+- The independent review's locale concern was ruled out. `javap -p -c` showed `Locale.ROOT` in the compiled matcher.
+
+The Android bootstrap has one local website rule set and no seeded profile. Multi-profile integration and browser enforcement remain separate. No physical device or live filtering claim. ADR-0012 revision and owner acceptance remain open before done.

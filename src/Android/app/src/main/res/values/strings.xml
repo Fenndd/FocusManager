@@ -18,4 +18,29 @@
     <string name="notification_channel_description">Persistent status notification while a focus session is active.</string>
     <string name="notification_title">Focus session active</string>
     <string name="notification_text">FocusManager is running in the background.</string>
+
+    <string name="navigation_back">Back</string>
+    <string name="session_open_sites">Website rules</string>
+
+    <string name="sites_screen_title">Website rules</string>
+    <string name="sites_readiness_title">Website blocking status</string>
+    <string name="sites_readiness_not_available">Not active. This version saves website rules but does not block websites yet. Browser address-bar protection through Accessibility, with your consent, will be added in a later version.</string>
+    <string name="sites_read_only_title">Rules are read-only</string>
+    <string name="sites_read_only_body">The focus session is active. End the session to change website rules.</string>
+    <string name="sites_mode_title">List mode</string>
+    <string name="sites_mode_allowlist">Allowlist</string>
+    <string name="sites_mode_allowlist_description">Only websites in the list are allowed.</string>
+    <string name="sites_mode_blocklist">Blocklist</string>
+    <string name="sites_mode_blocklist_description">Only websites in the list are blocked.</string>
+    <string name="sites_input_label">Website</string>
+    <string name="sites_input_hint">For example: example.com (includes subdomains), *.example.com or *</string>
+    <string name="sites_add_button">Add</string>
+    <string name="sites_feedback_added">Added %1$s</string>
+    <string name="sites_feedback_invalid">Enter a valid website address without spaces.</string>
+    <string name="sites_feedback_duplicate">%1$s is already in the list.</string>
+    <string name="sites_feedback_rejected_active">Website rules cannot be changed while the session is active.</string>
+    <string name="sites_empty_title">The website list is empty</string>
+    <string name="sites_empty_warning">Websites will not be restricted until you add at least one website.</string>
+    <string name="sites_list_title">Websites (%1$d)</string>
+    <string name="sites_remove_description">Remove %1$s</string>
 </resources>

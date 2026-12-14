@@ -17,4 +17,29 @@
     <string name="notification_channel_description">Постоянное уведомление о состоянии во время активного сеанса фокусировки.</string>
     <string name="notification_title">Сеанс фокусировки активен</string>
     <string name="notification_text">FocusManager работает в фоновом режиме.</string>
+
+    <string name="navigation_back">Назад</string>
+    <string name="session_open_sites">Правила для сайтов</string>
+
+    <string name="sites_screen_title">Правила для сайтов</string>
+    <string name="sites_readiness_title">Состояние блокировки сайтов</string>
+    <string name="sites_readiness_not_available">Не активна. Эта версия сохраняет правила для сайтов, но пока не блокирует сайты. Защита адресной строки браузера через специальные возможности (с вашего согласия) появится в следующей версии.</string>
+    <string name="sites_read_only_title">Правила доступны только для чтения</string>
+    <string name="sites_read_only_body">Сеанс фокусировки активен. Завершите сеанс, чтобы изменить правила для сайтов.</string>
+    <string name="sites_mode_title">Режим списка</string>
+    <string name="sites_mode_allowlist">Белый список</string>
+    <string name="sites_mode_allowlist_description">Разрешены только сайты из списка.</string>
+    <string name="sites_mode_blocklist">Чёрный список</string>
+    <string name="sites_mode_blocklist_description">Заблокированы только сайты из списка.</string>
+    <string name="sites_input_label">Сайт</string>
+    <string name="sites_input_hint">Например: example.com (включая поддомены), *.example.com или *</string>
+    <string name="sites_add_button">Добавить</string>
+    <string name="sites_feedback_added">Добавлено: %1$s</string>
+    <string name="sites_feedback_invalid">Введите корректный адрес сайта без пробелов.</string>
+    <string name="sites_feedback_duplicate">%1$s уже есть в списке.</string>
+    <string name="sites_feedback_rejected_active">Правила для сайтов нельзя изменить во время активного сеанса.</string>
+    <string name="sites_empty_title">Список сайтов пуст</string>
+    <string name="sites_empty_warning">Сайты не будут ограничены, пока вы не добавите хотя бы один сайт.</string>
+    <string name="sites_list_title">Сайты (%1$d)</string>
+    <string name="sites_remove_description">Удалить %1$s</string>
 </resources>

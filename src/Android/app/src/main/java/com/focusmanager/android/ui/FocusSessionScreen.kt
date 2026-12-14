@@ -12,6 +12,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -34,6 +35,7 @@ import java.util.Date
 fun FocusSessionScreen(
     state: FocusSessionUiState,
     onToggleSession: (Boolean) -> Unit,
+    onOpenWebsiteRules: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val toggleDescription = stringResource(R.string.session_toggle_description)
@@ -144,6 +146,15 @@ fun FocusSessionScreen(
                         style = MaterialTheme.typography.labelMedium,
                     )
                 }
+            }
+
+            OutlinedButton(
+                onClick = onOpenWebsiteRules,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("open_website_rules"),
+            ) {
+                Text(text = stringResource(R.string.session_open_sites))
             }
         }
     }

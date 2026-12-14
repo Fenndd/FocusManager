@@ -5,6 +5,9 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Shared cross-platform rule vectors (ADR-0005) are read in place, never copied into src/Android.
+val sharedTestVectorsDir = rootProject.layout.projectDirectory.dir("../../test-vectors").asFile
+
 android {
     namespace = "com.focusmanager.android"
     compileSdk = 36
@@ -45,8 +48,18 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            all { test ->
+                test.systemProperty("focusmanager.testVectorsDir", sharedTestVectorsDir.absolutePath)
+                test.inputs.dir(sharedTestVectorsDir)
+                    .withPropertyName("sharedTestVectors")
+                    .withPathSensitivity(PathSensitivity.RELATIVE)
+            }
         }
     }
+}
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {

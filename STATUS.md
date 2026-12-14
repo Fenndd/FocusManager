@@ -4,6 +4,8 @@ Updated: 2026-12-14.
 
 ## Current Focus
 
+[T112](tasks/T112-implement-android-site-vectors-and-method-selector.md) is `review`. Android website rules passed the shared vectors, Room migration and API 29 editor checks. Website enforcement remains with T114. ADR-0012 and owner acceptance are pending.
+
 [T029](tasks/T029-migrate-whitelists-to-profiles.md) is `review`. The versioned SQLite profile store starts empty under N3 and preserves new profile documents on upgrade. The current agent still uses the legacy store. Owner acceptance is pending.
 
 [T006](tasks/T006-add-ci-workflow.md) is `partial`. Windows CI is configured and passed local checks. A hosted run needs an authorized push. The shared job is deferred under J1.
