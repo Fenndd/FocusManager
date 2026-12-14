@@ -2,7 +2,7 @@
 id: T046
 title: Update the shared AI agent infrastructure
 milestone: M0
-status: review
+status: done
 depends_on: []
 area:
   - AGENTS.md
@@ -65,3 +65,5 @@ Verified in staging: four canonical skill/adapter metadata pairs; four Claude pr
 A real T046 maintenance task, one M0 row and a dated status note were recorded to honor the project's task-first rule. Existing product records are preserved; no product feature completion or other task acceptance is claimed.
 
 Destination application, final scoped Git diff/whitespace checks and preservation audit passed; evidence is recorded in the provenance receipt. Client loading, effective model execution, routing behavior, quota savings and product runtime tests are not verified. No acceptance or permission to start dependent product work is inferred.
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

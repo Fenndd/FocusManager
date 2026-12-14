@@ -2,7 +2,7 @@
 id: T027
 title: Design the Windows service and user-session boundary
 milestone: M2
-status: review
+status: partial
 depends_on: []
 area: ["docs/architecture/decisions/**", "tasks/T016*", "tasks/T003*", "tasks/T005*", "tasks/T014*", "tasks/T017*", "tasks/T04[7-9]-*", "tasks/T05[0-2]-*", "docs/spec/**", "contracts/**"]
 ---
@@ -65,3 +65,5 @@ Limitations:
 - The task ordering is a proposal for the main agent to integrate; for example, putting T013 before T048 is a choice, not a requirement.
 
 Delegation: the ADR was drafted by a delegated tier-2 executor, reviewed independently, and revised in a second tier-2 round (this record). The main agent owns integration, the decision-record status and acceptance.
+
+Supervisor disposition on 2026-12-14 under T120. Acceptance withheld. AC3 requires an explicit ADR-0009 decision after the remaining owner questions. T056 and T058 clarify the proposal only.

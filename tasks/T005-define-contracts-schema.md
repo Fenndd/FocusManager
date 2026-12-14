@@ -2,7 +2,7 @@
 id: T005
 title: Define UI-agent JSON Schema contracts and generate types
 milestone: M2
-status: review
+status: done
 depends_on: []
 area: ["contracts/**", "src/Windows/FocusManager.Contracts/**", "src/Windows/FocusManager.App/Services/AgentClient.cs", "src/Windows/FocusManager.Agent/Services/AgentHostedService.cs", "tests/Windows/**", "AGENTS.md"]
 ---
@@ -89,3 +89,5 @@ Implemented at tier 2 (`model: inherit`).
 
 - TypeScript type-checking (`tsc`) was not run because the Tauri UI workspace (`src/Desktop/`, T017) does not exist yet.
 - Live named-pipe end-to-end IPC between running `FocusManager.App` and `FocusManager.Agent` processes was not executed; tests verify real `AgentHostedService` request deserialization, dispatch, and JSON response serialization in-process against the JSON Schema without starting live OS monitors.
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

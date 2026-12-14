@@ -2,7 +2,7 @@
 id: T003
 title: Extract session orchestration from the Windows agent into Shared
 milestone: M2
-status: review
+status: partial
 depends_on: ["T001"]
 area: ["src/Shared/FocusManager.Core/**", "src/Shared/FocusManager.Application/**", "src/Windows/FocusManager.Agent/**", "tests/Shared/**", "docs/architecture/decisions/**", "FocusManager.sln", "*.slnf"]
 ---
@@ -87,3 +87,5 @@ An independent read-only tier-2 review (Codex worker `ctx_badf5965a58f`, verdict
 - VS `MSBuild.exe src/Windows/FocusManager.App/FocusManager.App.csproj` (`/p:Configuration=Debug /p:Platform=x64`, 2026-12-12): **verified** (`MSBUILD_EXIT=0`).
 - Linux-host execution of `dotnet test FocusManager.Shared.slnf`: **not verified** (deferred under owner Linux hold `J1`; AC 2 "pass on Linux" is therefore not met/verified, not waived).
 - Interactive Windows live-host launch via `Start-FocusManager.cmd` (AC 3): **not verified** — requires an interactive desktop/tray and the isolated environment tracked by T055; the live owner database/pipes were not touched.
+
+Supervisor disposition on 2026-12-14 under T120. Acceptance withheld. AC2 requires a Linux run after J1. AC3 needs an isolated Windows session lifecycle check.

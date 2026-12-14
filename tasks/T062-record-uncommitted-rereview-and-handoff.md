@@ -2,7 +2,7 @@
 id: T062
 title: Record the uncommitted rereview and correction handoff
 milestone: M0
-status: review
+status: done
 depends_on: []
 area: ["docs/reviews/2026-11-19-uncommitted.md", "docs/reviews/evidence/2026-11-19/**", "tasks/T062-record-uncommitted-rereview-and-handoff.md", "tasks/T063-resolve-uncommitted-rereview-findings.md", "docs/engineering/REQUIREMENT_COVERAGE.md"]
 ---
@@ -67,3 +67,5 @@ Recording checks (not a rerun of the preceding implementation review):
 - Verified: external STOP marker exists, no matching watcher process, and the normal-start guard exits without polling or continuing the chat.
 
 Not verified by recording: real future quota failure/recovery; real application startup/restart; service runtime assumptions; Linux; effective client loading or quota savings. No .NET rerun, real agent/UI launch, database/registry/pipe/service access, commit or push was performed. Earlier executed test/build results belong to the completed review and are retained as evidence, not relabeled as T062 executions. T055 remains blocked, the Linux hold remains in force, and ADR-0009 remains Proposed.
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

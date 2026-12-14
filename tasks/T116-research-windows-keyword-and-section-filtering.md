@@ -2,7 +2,7 @@
 id: T116
 title: Research Windows keyword and website section filtering
 milestone: M8
-status: review
+status: partial
 depends_on: ["T013", "T011"]
 area: ["tasks/T116-research-windows-keyword-and-section-filtering.md", "docs/research/windows-content-filtering.md", "docs/architecture/decisions/**", "docs/spec/content.md"]
 ---
@@ -71,3 +71,5 @@ None
 - **Proposed coordination updates integrated (orchestrator)**:
   - Registered `ADR-0015` row (`Status: Proposed`) in `docs/architecture/decisions/README.md`.
   - Recorded `T116` status pointers and `> ❓ Question:` items in `docs/spec/content.md` (`CNT-001`, `CNT-002`) gating `T066`.
+
+Supervisor disposition on 2026-12-14 under T120. Acceptance withheld. AC1 needs live browser observations for keywords, section navigation and bypasses in isolated Windows. Reconcile with T013.

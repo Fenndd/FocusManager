@@ -2,7 +2,7 @@
 id: T002
 title: Restore local SQLite storage without Windows defaults
 milestone: M1
-status: review
+status: partial
 depends_on: []
 area: ["src/Shared/FocusManager.Persistence.Sqlite/**", "src/Shared/FocusManager.Persistence.Postgres/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/**", "tests/Shared/FocusManager.Persistence.Postgres.Tests/**", "src/Windows/FocusManager.Agent/**", "FocusManager.sln", "*.slnf", "README.md", "AGENTS.md"]
 ---
@@ -88,3 +88,5 @@ constraint, so `SaveAsync` throws and rolls back (previous data kept). Correctio
 `AgentHostedService.HandleClientAsync` returns a failed response, `AgentClient` surfaces the error and
 UI save handlers display it in `StatusText`; the earlier claim of no user-facing message was inaccurate.
 Validation/de-duplication remains separate future work, not an introduced storage defect.
+
+Supervisor disposition on 2026-12-14 under T120. Acceptance withheld. AC1 needs the real launcher, synthetic database and restart checks in T055. N3 governs the later profile transition separately.

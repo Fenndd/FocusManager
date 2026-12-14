@@ -2,7 +2,7 @@
 id: T034
 title: Plan protection levels and bypass handling
 milestone: M7
-status: review
+status: done
 depends_on: ["T021"]
 area: ["tasks/**", "ROADMAP.md", "docs/spec/**", "docs/architecture/**"]
 ---
@@ -92,3 +92,5 @@ Coverage decisions and boundaries:
 - Contract observation for the orchestrator: `ActiveLocalSession` in the T021 schema carries no started-with protection or timer anchor; T034 children keep that data device-local in their own stores rather than changing the schema.
 
 Checks: task front matter, section order, `depends_on` existence, dependency cycles and relative links (including heading anchors) in T096-T103 and the protection.md additions were validated with a local script and passed (verified). Area comparison against all non-final tasks found these true overlaps needing sequential execution or orchestrator ordering: `test-vectors/README.md` (T089, T090, T104; T088 is ordered by dependency), `contracts/ui-agent-ipc.schema.json`, `contracts/generated/**` and `src/Windows/FocusManager.Contracts/**` (T073, T092, T106), `AgentHostedService.cs` (T016), `src/Shared/FocusManager.Persistence.Sqlite/**` (T050, T067), `FocusManagerDatabase.kt` and `app/build.gradle.kts` (T107), and `docs/spec/protection.md` plus `docs/architecture/decisions/**` between T099 and T059 (the other broad globs only contain these narrower paths). `src/Desktop/**/protection/**` must be refined to the real tree once T017 exists. No test or build command was run because no production code changed; the UI test and Android instrumented commands do not exist yet and the tasks say so.
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

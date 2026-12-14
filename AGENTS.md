@@ -142,6 +142,12 @@ ADR numbers remain unchanged. ADR-0008 records the adoption of this workflow.
 
 ### Build and Tests
 
+Use an isolated Windows environment for Windows verification. AI agents should perform all checks
+they can, including interactive checks, without owner involvement. For live launcher, browser,
+registry and service tests use synthetic data in a disposable Windows VM or dedicated isolated
+test machine. A second account on the owner machine alone is insufficient (T055). Escalate only
+a concrete access or device blocker, or a decision that requires the owner.
+
 ```powershell
 # Regenerate C# and TypeScript IPC contracts from contracts/ui-agent-ipc.schema.json (or check for drift).
 node contracts/generate.mjs

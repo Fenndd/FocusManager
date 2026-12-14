@@ -2,7 +2,7 @@
 id: T025
 title: Adopt the shared AI development infrastructure
 milestone: M0
-status: review
+status: done
 depends_on: []
 area: ["AGENTS.md", "CLAUDE.md", "GEMINI.md", ".agents/**", ".claude/**", ".editorconfig", ".gitattributes", ".gitignore", "docs/**", "tasks/**", "ROADMAP.md", "STATUS.md", "README.md", "src/**/README.md"]
 ---
@@ -118,3 +118,5 @@ not exposed by the collaboration tool; the values above are the requested routin
 Not verified: .NET tests (not applicable to this documentation-only change), loading by every AI
 client, or actual execution of every copied preset. No clients were installed, permissions changed,
 external resources modified, or commits/pushes made. No remaining implementation blocker is known.
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

@@ -2,7 +2,7 @@
 id: T012
 title: Align Core rules with the new specification
 milestone: M1
-status: review
+status: done
 depends_on: ["T001"]
 area: ["src/Shared/FocusManager.Core/Rules/RuleEvaluator.cs", "tests/Shared/FocusManager.Core.Tests/**", "tests/Windows/FocusManager.Agent.Tests/**", "test-vectors/**", "docs/spec/apps.md", "docs/spec/profiles.md", "docs/spec/sites.md"]
 ---
@@ -89,3 +89,5 @@ Implemented the owner-approved Core rule semantics and updated tests, shared tes
   - `FocusManager.Platform.Windows.Tests.dll`: 96 passed, 0 failed, 0 skipped
   - `FocusManager.Agent.Tests.dll`: 55 passed, 0 failed, 0 skipped
 - `EvaluateFolderOpen` empty-list behavior was intentionally left unchanged (out of scope for T012; Windows retains `C:\` under `FLD-004`). WinUI warning text (`SM-006`) remains out of scope (moves to Tauri in T018).
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

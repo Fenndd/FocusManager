@@ -2,7 +2,7 @@
 id: T065
 title: Track shared Codex infrastructure
 milestone: M0
-status: review
+status: done
 depends_on: []
 area:
   - .gitignore
@@ -46,3 +46,5 @@ None. Owner acceptance remains pending.
 ## Result
 
 Verified: twelve shared Codex files match canonical source bytes; eleven TOML files and hooks JSON parse; destination routing/hook checks and ignore checks pass. Staged scope and whitespace are checked before commit. No product files changed. Client loading and effective execution remain unverified. Implementation is in review; owner acceptance is pending.
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

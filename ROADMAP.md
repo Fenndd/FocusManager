@@ -14,8 +14,7 @@ Their numeric order is the default development sequence; actual task dependencie
 Windows/shared and Android work follow the task and orchestration gates. Linux development, research,
 setup and Linux-host validation are on owner hold from 2026-11-18 until explicit owner resumption;
 preserve existing materials and defer Linux-only portions of mixed tasks. See
-[decision J1](docs/spec/decisions.md#j1-linux-development-hold). Infrastructure adoption T025 and
-roadmap preparation T026 await acceptance.
+[decision J1](docs/spec/decisions.md#j1-linux-development-hold). T025 and T026 were accepted under T120.
 
 T001–T025 retain their legacy numeric identities. T026 audits planning; T027–T044 split oversized work
 and add missing decision/research/decomposition gates. T047–T052 were added on 2026-11-18 by T027 as proposed children of T016 (blocked on acceptance of ADR-0009). Milestones were refined at the owner's request
@@ -32,7 +31,7 @@ implementation or preparation owner. K3 now permits cloud from the first version
 zero/minimal expense priority; T037 retains detailed account/synchronization/release semantics and T060
 estimates costs before any paid activation. The previous mandatory no-cloud boundary is superseded.
 
-Current review closeout: read the [2026-11-19 rereview](docs/reviews/2026-11-19-uncommitted.md) (including its 2026-12-11 T063 follow-up), retained by T062, before the historical [2026-11-18 report](docs/reviews/2026-11-18-uncommitted.md). T054, T056, and T063 are submitted in `review`; T055 requires isolated Windows startup checks. T013 follows the N1 backup and restoration decision. T005, T028, T060, T035 (`T066–T071, T116–T117`), T039 (`T072–T077`), T041 (`T078–T085`), T011 (`ADR-0011`, `T086`), T008 (`ADR-0010`), Wave 5 (`T012`, `T021`, `T058`, `T009`), M6/M7/M9 planning (`T033`/`T088–T095`, `T034`/`T096–T103`, `T036`/`T104–T108`), Wave 6 (`T003`, `T022`/`T109`, `T087`, `T044`/`ADR-0012`), and Wave 7 (`T109`, `T031`/`T110–T115`, `T099`/`ADR-0013`, `T007` Windows/Shared .NET 10, `T030`/`ADR-0014`, `T116`/`ADR-0015`, `T117`/`ADR-0016`, `T078`) were completed into `review` under owner-authorized autonomous continuation without accepting `ADR-0009`–`ADR-0016`. Completing these tasks does not complete M1–M3: `T006`/`T029`/`T013`/`T086`/`T047–T052`/`T016`/`T018`/`T110–T115` and owner acceptance remain separate gates. Linux criteria remain deferred and unverified; the hold does not silently waive them or change milestone exit criteria.
+Acceptance on 2026-12-14 is recorded in [T120](tasks/T120-record-delegated-acceptance.md). The task index separates accepted deliverables from outstanding checks. ADR-0009 through ADR-0016 remain proposed. No implementation or milestone sign-off is authorized by this pass.
 
 ## M0 — Development foundation
 
@@ -45,16 +44,17 @@ Exit criteria:
 
 | Task | Title | Depends on | Status |
 | --- | --- | --- | --- |
-| [T025](tasks/T025-install-ai-development-infrastructure.md) | Adopt the shared AI development infrastructure | — | review |
-| [T026](tasks/T026-review-roadmap-and-orchestration.md) | Prepare the roadmap and agent orchestration for development | — | review |
-| [T046](tasks/T046-update-shared-ai-agent-infrastructure.md) | Update the shared AI agent infrastructure | — | review |
-| [T053](tasks/T053-record-review-and-conserve-linux-work.md) | Record the review handoff and conserve Linux work | — | review |
-| [T057](tasks/T057-record-owner-service-android-and-cloud-decisions.md) | Record owner service Android and cloud decisions | — | review |
-| [T061](tasks/T061-record-profile-offline-billing-and-default-decisions.md) | Record profile offline billing and default decisions | — | review |
-| [T062](tasks/T062-record-uncommitted-rereview-and-handoff.md) | Record the uncommitted rereview and correction handoff | — | review |
-| [T064](tasks/T064-update-provider-orchestration-infrastructure.md) | Update provider orchestration infrastructure | — | review |
-| [T065](tasks/T065-track-shared-codex-infrastructure.md) | Track shared Codex infrastructure | — | review |
-| [T118](tasks/T118-reconcile-owner-gates.md) | Reconcile owner decisions and implementation gates | — | review |
+| [T025](tasks/T025-install-ai-development-infrastructure.md) | Adopt the shared AI development infrastructure | — | done |
+| [T026](tasks/T026-review-roadmap-and-orchestration.md) | Prepare the roadmap and agent orchestration for development | — | done |
+| [T046](tasks/T046-update-shared-ai-agent-infrastructure.md) | Update the shared AI agent infrastructure | — | done |
+| [T053](tasks/T053-record-review-and-conserve-linux-work.md) | Record the review handoff and conserve Linux work | — | done |
+| [T057](tasks/T057-record-owner-service-android-and-cloud-decisions.md) | Record owner service Android and cloud decisions | — | done |
+| [T061](tasks/T061-record-profile-offline-billing-and-default-decisions.md) | Record profile offline billing and default decisions | — | done |
+| [T062](tasks/T062-record-uncommitted-rereview-and-handoff.md) | Record the uncommitted rereview and correction handoff | — | done |
+| [T064](tasks/T064-update-provider-orchestration-infrastructure.md) | Update provider orchestration infrastructure | — | done |
+| [T065](tasks/T065-track-shared-codex-infrastructure.md) | Track shared Codex infrastructure | — | done |
+| [T118](tasks/T118-reconcile-owner-gates.md) | Reconcile owner decisions and implementation gates | — | done |
+| [T120](tasks/T120-record-delegated-acceptance.md) | Record delegated acceptance and outstanding decisions | — | done |
 
 ## M1 — PC storage rules and repeatable checks
 
@@ -68,19 +68,19 @@ Exit criteria:
 
 | Task | Title | Depends on | Status |
 | --- | --- | --- | --- |
-| [T002](tasks/T002-restore-sqlite-storage.md) | Restore local SQLite storage without Windows defaults | — | review |
-| [T054](tasks/T054-fix-windows-path-compatibility-after-review.md) | Fix Windows path compatibility after review | — | review |
-| [T063](tasks/T063-resolve-uncommitted-rereview-findings.md) | Resolve the uncommitted rereview findings | — | review |
+| [T002](tasks/T002-restore-sqlite-storage.md) | Restore local SQLite storage without Windows defaults | — | partial |
+| [T054](tasks/T054-fix-windows-path-compatibility-after-review.md) | Fix Windows path compatibility after review | — | done |
+| [T063](tasks/T063-resolve-uncommitted-rereview-findings.md) | Resolve the uncommitted rereview findings | — | done |
 | [T055](tasks/T055-verify-windows-sqlite-startup-and-restarts.md) | Verify Windows SQLite startup and restarts | — | blocked |
-| [T007](tasks/T007-migrate-to-dotnet-10.md) | Migrate to .NET 10 LTS | T002 | review |
-| [T001](tasks/T001-make-core-path-rules-os-independent.md) | Make Core path rules independent of the host OS | — | review |
-| [T012](tasks/T012-align-core-rules-with-spec.md) | Align Core rules with the new specification | T001 | review |
-| [T022](tasks/T022-add-shared-test-vectors.md) | Create shared rule test vectors for all platforms | T012 | review |
-| [T087](tasks/T087-align-empty-folder-evaluation-with-prf-004.md) | Align empty folder evaluation with PRF-004 | T012, T022 | review |
-| [T119](tasks/T119-ignore-implicit-root-for-folder-activation.md) | Ignore the implicit Windows root when activating folder restrictions | — | review |
-| [T109](tasks/T109-share-site-input-normalizer-in-core.md) | Share the SITE-003 site input normalizer in Core and run its vectors against the real implementation | T022 | review |
+| [T007](tasks/T007-migrate-to-dotnet-10.md) | Migrate to .NET 10 LTS | T002 | partial |
+| [T001](tasks/T001-make-core-path-rules-os-independent.md) | Make Core path rules independent of the host OS | — | partial |
+| [T012](tasks/T012-align-core-rules-with-spec.md) | Align Core rules with the new specification | T001 | done |
+| [T022](tasks/T022-add-shared-test-vectors.md) | Create shared rule test vectors for all platforms | T012 | partial |
+| [T087](tasks/T087-align-empty-folder-evaluation-with-prf-004.md) | Align empty folder evaluation with PRF-004 | T012, T022 | done |
+| [T119](tasks/T119-ignore-implicit-root-for-folder-activation.md) | Ignore the implicit Windows root when activating folder restrictions | — | done |
+| [T109](tasks/T109-share-site-input-normalizer-in-core.md) | Share the SITE-003 site input normalizer in Core and run its vectors against the real implementation | T022 | done |
 | [T006](tasks/T006-add-ci-workflow.md) | Add GitHub Actions CI | T001, T002, T007 | planned |
-| [T045](tasks/T045-make-app-enforcer-kill-test-path-independent.md) | Make the AppEnforcer termination test independent of PATH | — | review |
+| [T045](tasks/T045-make-app-enforcer-kill-test-path-independent.md) | Make the AppEnforcer termination test independent of PATH | — | done |
 | [T004](tasks/T004-extract-whitelist-editing-logic-to-shared.md) | Extract whitelist input validation from WinUI into Shared | T001 | cancelled |
 | [T010](tasks/T010-migrate-data-from-sqlite.md) | Migrate legacy SQLite data to PostgreSQL | — | cancelled |
 
@@ -96,11 +96,11 @@ Exit criteria:
 
 | Task | Title | Depends on | Status |
 | --- | --- | --- | --- |
-| [T005](tasks/T005-define-contracts-schema.md) | Define UI-agent JSON Schema contracts and generate types | — | review |
-| [T027](tasks/T027-design-windows-service-session-boundary.md) | Design the Windows service and user-session boundary | — | review |
-| [T056](tasks/T056-clarify-proposed-service-design-after-review.md) | Clarify the proposed service design after review | — | review |
-| [T058](tasks/T058-reconcile-service-design-with-owner-decisions.md) | Reconcile the service design with confirmed owner decisions | T056 | review |
-| [T003](tasks/T003-extract-study-mode-orchestration-to-shared.md) | Extract session orchestration from the Windows agent into Shared | T001 | review |
+| [T005](tasks/T005-define-contracts-schema.md) | Define UI-agent JSON Schema contracts and generate types | — | done |
+| [T027](tasks/T027-design-windows-service-session-boundary.md) | Design the Windows service and user-session boundary | — | partial |
+| [T056](tasks/T056-clarify-proposed-service-design-after-review.md) | Clarify the proposed service design after review | — | done |
+| [T058](tasks/T058-reconcile-service-design-with-owner-decisions.md) | Reconcile the service design with confirmed owner decisions | T056 | done |
+| [T003](tasks/T003-extract-study-mode-orchestration-to-shared.md) | Extract session orchestration from the Windows agent into Shared | T001 | partial |
 | [T017](tasks/T017-bootstrap-tauri-desktop-ui.md) | Bootstrap the Tauri 2 and React desktop UI | T005, T047 | planned |
 | [T016](tasks/T016-run-agent-as-windows-service.md) | Run the Windows agent as a service without its own UI | T027, T003, T017, T047–T052 | planned |
 | [T047](tasks/T047-add-contract-versioning-and-agent-info.md) | Add protocol versioning, GetAgentInfo and error codes to the UI-agent contract | T005, T027 | planned |
@@ -111,7 +111,7 @@ Exit criteria:
 | [T052](tasks/T052-host-windows-agent-as-service.md) | Host the Windows agent as a LocalSystem service with session supervision | T049, T050, T051, T027 | planned |
 | [T018](tasks/T018-migrate-screens-and-remove-winui.md) | Migrate screens to Tauri and remove the WinUI application | T017, T016, T012, T022 | planned |
 | [T013](tasks/T013-support-major-browsers-on-windows.md) | Support major Windows browsers and block unsupported browsers | T012 | partial |
-| [T011](tasks/T011-research-opera-site-filtering.md) | Find a site-filtering mechanism for Opera | — | review |
+| [T011](tasks/T011-research-opera-site-filtering.md) | Find a site-filtering mechanism for Opera | — | partial |
 | [T086](tasks/T086-implement-windows-opera-site-policy.md) | Implement Windows Opera and Opera GX site-policy enforcement | T011, T013 | planned |
 | [T014](tasks/T014-enable-block-notifications-with-setting.md) | Enable configurable blocking notifications | T016, T017 | planned |
 
@@ -127,17 +127,17 @@ Exit criteria:
 
 | Task | Title | Depends on | Status |
 | --- | --- | --- | --- |
-| [T008](tasks/T008-research-android-enforcement-and-ui.md) | Research Android blocking mechanisms | — | review |
-| [T044](tasks/T044-research-android-site-filtering.md) | Research Android website filtering methods | T008 | review |
-| [T009](tasks/T009-bootstrap-android-projects.md) | Bootstrap the Kotlin and Compose Android application | T008 | review |
-| [T031](tasks/T031-plan-android-enforcement.md) | Plan Android application and website enforcement | T008, T009, T044 | review |
+| [T008](tasks/T008-research-android-enforcement-and-ui.md) | Research Android blocking mechanisms | — | partial |
+| [T044](tasks/T044-research-android-site-filtering.md) | Research Android website filtering methods | T008 | done |
+| [T009](tasks/T009-bootstrap-android-projects.md) | Bootstrap the Kotlin and Compose Android application | T008 | done |
+| [T031](tasks/T031-plan-android-enforcement.md) | Plan Android application and website enforcement | T008, T009, T044 | done |
 | [T110](tasks/T110-implement-android-installed-app-picker-and-exceptions.md) | Implement Android installed-app picker and essential exceptions | T008, T009 | planned |
 | [T111](tasks/T111-implement-android-baseline-app-enforcement-and-recovery.md) | Implement Android baseline app enforcement and session recovery | T008, T009, T110 | planned |
 | [T112](tasks/T112-implement-android-site-vectors-and-method-selector.md) | Implement Android site matching vectors and method selector | T009, T044 | planned |
 | [T113](tasks/T113-implement-android-local-dns-vpn-site-filtering.md) | Implement Android local DNS VpnService website filtering | T009, T044, T111, T112 | planned |
 | [T114](tasks/T114-implement-android-browser-accessibility-site-filtering.md) | Implement Android browser Accessibility site filtering and SITE-006 | T009, T044, T111, T112 | planned |
 | [T115](tasks/T115-implement-android-permission-onboarding-and-battery-guide.md) | Implement Android permission onboarding and battery guidance | T008, T009, T111, T113, T114 | planned |
-| [T030](tasks/T030-research-android-advanced-capabilities.md) | Research Android content triggers and protection | T008 | review |
+| [T030](tasks/T030-research-android-advanced-capabilities.md) | Research Android content triggers and protection | T008 | partial |
 
 ## M4 — Linux service and enforcement foundation
 
@@ -172,8 +172,8 @@ Exit criteria:
 
 | Task | Title | Depends on | Status |
 | --- | --- | --- | --- |
-| [T028](tasks/T028-resolve-profile-composition.md) | Resolve simultaneous-profile rule composition | — | review |
-| [T021](tasks/T021-define-profile-data-model.md) | Define the profile data model and synchronization format | T005, T028 | review |
+| [T028](tasks/T028-resolve-profile-composition.md) | Resolve simultaneous-profile rule composition | — | done |
+| [T021](tasks/T021-define-profile-data-model.md) | Define the profile data model and synchronization format | T005, T028 | done |
 | [T029](tasks/T029-migrate-whitelists-to-profiles.md) | Initialize versioned desktop profile storage | T002, T021 | planned |
 | [T032](tasks/T032-plan-profile-runtime-and-editors.md) | Plan profile runtime and platform editors | T021, T029 | planned |
 
@@ -189,7 +189,7 @@ Exit criteria:
 
 | Task | Title | Depends on | Status |
 | --- | --- | --- | --- |
-| [T033](tasks/T033-plan-triggers-and-timers.md) | Plan launch methods and resilient session timers | T021 | review |
+| [T033](tasks/T033-plan-triggers-and-timers.md) | Plan launch methods and resilient session timers | T021 | done |
 | [T088](tasks/T088-implement-shared-protected-clock-and-session-timers.md) | Implement the shared protected clock and timed session timers | T003, T021, T022, T029 | planned |
 | [T089](tasks/T089-implement-shared-schedule-network-and-trigger-combination.md) | Implement shared schedules, network matching and trigger combination | T088, T021, T028 | planned |
 | [T090](tasks/T090-implement-shared-time-budget-and-launch-limit-engines.md) | Implement shared daily time-budget and launch-limit engines | T088, T089, T029 | planned |
@@ -211,11 +211,11 @@ Exit criteria:
 
 | Task | Title | Depends on | Status |
 | --- | --- | --- | --- |
-| [T034](tasks/T034-plan-protection-levels.md) | Plan protection levels and bypass handling | T021 | review |
+| [T034](tasks/T034-plan-protection-levels.md) | Plan protection levels and bypass handling | T021 | done |
 | [T096](tasks/T096-implement-shared-protection-levels-and-exit-challenges.md) | Implement shared protection levels, weakening rules and exit challenges | T021, T088 | planned |
 | [T097](tasks/T097-implement-shared-emergency-exit-allowance.md) | Implement the shared strict-level emergency exit allowance and wait | T021, T088, T096 | planned |
 | [T098](tasks/T098-implement-shared-sqlite-protection-state-store.md) | Implement the shared SQLite protection state store | T029, T088, T096, T097 | planned |
-| [T099](tasks/T099-research-windows-strict-circumvention-paths.md) | Research Windows strict-level uninstall, process and settings protection | T027, T058 | review |
+| [T099](tasks/T099-research-windows-strict-circumvention-paths.md) | Research Windows strict-level uninstall, process and settings protection | T027, T058 | done |
 | [T100](tasks/T100-integrate-protection-runtime-into-windows-agent.md) | Integrate the protection runtime into the Windows agent and IPC contract | T096, T097, T098, T099, T088, T091, T003, T047, T048, T050, T051, T052 | planned |
 | [T101](tasks/T101-implement-desktop-protection-settings-and-exit-screens.md) | Implement desktop protection settings, exit screens and warnings | T100, T017, T018 | planned |
 | [T102](tasks/T102-implement-android-protection-domain-logic.md) | Implement the Android protection domain logic against shared vectors | T009, T021, T093, T096, T097 | planned |
@@ -234,9 +234,9 @@ Exit criteria:
 
 | Task | Title | Depends on | Status |
 | --- | --- | --- | --- |
-| [T035](tasks/T035-plan-content-controls.md) | Plan content filtering and notification controls | — | review |
-| [T116](tasks/T116-research-windows-keyword-and-section-filtering.md) | Research Windows keyword and website section filtering | T013, T011 | review |
-| [T117](tasks/T117-research-windows-blocked-notification-suppression.md) | Research Windows blocked-app notification suppression and capture | T058 | review |
+| [T035](tasks/T035-plan-content-controls.md) | Plan content filtering and notification controls | — | done |
+| [T116](tasks/T116-research-windows-keyword-and-section-filtering.md) | Research Windows keyword and website section filtering | T013, T011 | partial |
+| [T117](tasks/T117-research-windows-blocked-notification-suppression.md) | Research Windows blocked-app notification suppression and capture | T058 | partial |
 | [T066](tasks/T066-implement-shared-content-rules-and-windows-filtering.md) | Implement shared keyword and section rules on Windows | T116, T021, T018, T022 | planned |
 | [T067](tasks/T067-implement-windows-blocked-notifications-inbox.md) | Implement Windows blocked-app notification hiding and inbox tab | T117, T021, T018, T050 | planned |
 | [T068](tasks/T068-implement-windows-closed-ui-blocking-notifications.md) | Deliver Windows FocusManager blocking notifications when UI is closed | T014, T049, T058 | planned |
@@ -256,7 +256,7 @@ Exit criteria:
 
 | Task | Title | Depends on | Status |
 | --- | --- | --- | --- |
-| [T036](tasks/T036-plan-statistics-and-progress.md) | Plan local statistics and progress views | T021 | review |
+| [T036](tasks/T036-plan-statistics-and-progress.md) | Plan local statistics and progress views | T021 | done |
 | [T104](tasks/T104-implement-shared-local-statistics-store-and-aggregation.md) | Implement shared local statistics store and aggregation rules | T021, T022, T029 | planned |
 | [T105](tasks/T105-collect-windows-usage-session-and-blocked-attempt-statistics.md) | Collect Windows application usage, session and blocked-attempt statistics | T104, T003, T048, T049, T050 | planned |
 | [T106](tasks/T106-implement-desktop-statistics-ipc-and-screens.md) | Implement desktop statistics IPC and Tauri screens | T104, T105, T017, T018, T047 | planned |
@@ -276,8 +276,8 @@ Exit criteria:
 | Task | Title | Depends on | Status |
 | --- | --- | --- | --- |
 | [T037](tasks/T037-resolve-account-and-sync-contract.md) | Resolve account and synchronization contracts | T021 | planned |
-| [T060](tasks/T060-estimate-cloud-costs-before-enabling-paid-services.md) | Estimate cloud costs before enabling paid services | — | review |
-| [T039](tasks/T039-plan-privacy-and-telemetry.md) | Plan consent privacy and technical telemetry | — | review |
+| [T060](tasks/T060-estimate-cloud-costs-before-enabling-paid-services.md) | Estimate cloud costs before enabling paid services | — | done |
+| [T039](tasks/T039-plan-privacy-and-telemetry.md) | Plan consent privacy and technical telemetry | — | done |
 | [T072](tasks/T072-define-telemetry-inventory-and-privacy-boundaries.md) | Define telemetry inventory and privacy boundaries | T039, T037 | planned |
 | [T073](tasks/T073-implement-desktop-telemetry-consent-and-withdrawal.md) | Implement Desktop telemetry consent and withdrawal | T072, T017, T038 | planned |
 | [T074](tasks/T074-implement-android-telemetry-consent-and-withdrawal.md) | Implement Android telemetry consent and withdrawal | T072, T009, T038 | planned |
@@ -309,9 +309,9 @@ Exit criteria:
 
 | Task | Title | Depends on | Status |
 | --- | --- | --- | --- |
-| [T041](tasks/T041-plan-release-and-platform-parity.md) | Plan release packaging and platform acceptance | — | review |
+| [T041](tasks/T041-plan-release-and-platform-parity.md) | Plan release packaging and platform acceptance | — | done |
 | [T015](tasks/T015-create-product-site.md) | Create a product website with a privacy policy | T039, T041 | planned |
-| [T078](tasks/T078-define-os-browser-and-region-support-matrix.md) | Define OS, browser, and region support matrix | T041, T011, T013, T044, T058 | review |
+| [T078](tasks/T078-define-os-browser-and-region-support-matrix.md) | Define OS, browser, and region support matrix | T041, T011, T013, T044, T058 | done |
 | [T079](tasks/T079-build-windows-service-installer-and-uninstall.md) | Build Windows service installer, upgrade, and uninstall flow | T041, T016, T018, T058 | planned |
 | [T080](tasks/T080-verify-microsoft-store-windows-packaging.md) | Verify Microsoft Store packaging and Windows service compatibility | T041, T078, T079 | planned |
 | [T081](tasks/T081-package-linux-service-and-ui.md) | Package Linux service and desktop UI for approved distributions | T041, T020, T042, T043 | planned |

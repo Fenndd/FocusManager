@@ -2,7 +2,7 @@
 id: T028
 title: Resolve simultaneous-profile rule composition
 milestone: M5
-status: review
+status: done
 depends_on: []
 area: ["docs/spec/profiles.md", "docs/spec/study-mode.md", "test-vectors/**"]
 ---
@@ -51,3 +51,5 @@ Checks:
 - Relative markdown link and heading-anchor check across all 5 edited markdown files — **verified**.
 - `git diff --check` — **verified** (clean, no whitespace errors).
 - Runtime test-vector loader execution — **not verified** (`test-vectors/profile-composition.json` is a specification-level shared vector set; wiring into a runtime loader and profile runtime belongs to T022/T032, and no C# code was modified).
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

@@ -2,7 +2,7 @@
 id: T036
 title: Plan local statistics and progress views
 milestone: M9
-status: review
+status: done
 depends_on: ["T021"]
 area: ["tasks/**", "ROADMAP.md", "docs/spec/**", "docs/architecture/**"]
 ---
@@ -68,3 +68,5 @@ Checks (run on the final files):
 - Area conflicts: T104–T108 do not overlap one another except through dependency ancestry (T105→T104, T106→T104/T105, T108→T107). Their narrow paths still match broader areas of other planned tasks (T014, T066–T070, T086, T051/T052, T073–T077, T003/T048/T050/T109), so schedule them sequentially against those tasks; the orchestrator should recheck after T033/T034/T088–T103 are published.
 - Commands named in the tasks exist: `dotnet test FocusManager.Shared.slnf`, `dotnet test FocusManager.Windows.slnf`, `node contracts/generate.mjs --check`, `node contracts/validate-profile-model.mjs`, `.\gradlew.bat build testDebugUnitTest --no-daemon` in `src/Android`. Desktop UI test/build commands and Android instrumented-test commands do not exist and are marked unavailable in the tasks. None of these commands were run (planning only).
 - Integrated in `ROADMAP.md`, `REQUIREMENT_COVERAGE.md`, and `STATUS.md` and moved to `review` on 2026-12-12; implementation and runtime checks remain not started.
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

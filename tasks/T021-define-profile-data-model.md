@@ -2,7 +2,7 @@
 id: T021
 title: Define the profile data model and synchronization format
 milestone: M5
-status: review
+status: done
 depends_on: ["T005", "T028"]
 area: ["contracts/**", "docs/architecture/**"]
 ---
@@ -75,3 +75,5 @@ Completed schema, examples, validator, and architecture documentation on 2026-12
 - `node contracts/validate-profile-model.mjs` — **verified (exit 0)**: Draft 2020-12 schema structure valid (38 definitions), 8/8 valid examples accepted, 8/8 invalid examples rejected with expected reasons, and 17/17 cases in `test-vectors/profile-composition.json` checked with overlap case verified against `profile-study-allowlist.json`, `profile-sleep-blocklist.json`, and `device-local-sessions.json`.
 - `node contracts/generate.mjs --check` — **verified (exit 0)**: existing IPC contract artifacts are up to date (no drift).
 - Local SQLite/Room migration tests: **not applicable here** (owned by `T029`). Linux-host validation: **not verified** (on `J1` hold).
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

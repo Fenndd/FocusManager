@@ -2,7 +2,7 @@
 id: T009
 title: Bootstrap the Kotlin and Compose Android application
 milestone: M3
-status: review
+status: done
 depends_on: ["T008"]
 area: ["src/Android/**", ".github/workflows/ci.yml", "AGENTS.md", "docs/architecture/README.md"]
 ---
@@ -96,3 +96,5 @@ Implemented the single-module Kotlin + Jetpack Compose Android bootstrap applica
 - **Android CI job (`.github/workflows/ci.yml`):** Deferred (`not verified` / not added) because `T006` CI infrastructure does not exist yet.
 - **Root docs (`AGENTS.md`, `docs/architecture/README.md`):** Updated separately by the orchestrator outside this worker's file boundary.
 - **Physical device & older API emulator testing:** Verified on API 36 emulator and Robolectric SDK 34; physical Android devices and API 26–35 emulators were not run in `T009`.
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

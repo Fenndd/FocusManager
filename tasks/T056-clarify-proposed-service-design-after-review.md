@@ -2,7 +2,7 @@
 id: T056
 title: Clarify the proposed service design after review
 milestone: M2
-status: review
+status: done
 depends_on: []
 area: ["docs/architecture/decisions/0009-windows-service-and-user-session-boundary.md", "tasks/T016-*", "tasks/T027-*", "tasks/T050-*", "tasks/T051-*", "tasks/T052-*", "tasks/T056-*"]
 ---
@@ -111,3 +111,5 @@ Limitations and items for the main agent and T058:
 - Sequencing observation, not a decision: T052 does not depend on T017, so a service-mode agent has no tray between T052 and T016 (D10, item 6). The main agent may want T017 ordered before the service is used for anything but development.
 - New owner questions: Q17 and Q18 (ADR-0009). No other new product choice was found.
 - Completion enters `review` for owner acceptance; this record does not claim it.
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

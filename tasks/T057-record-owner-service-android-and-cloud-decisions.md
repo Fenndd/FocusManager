@@ -2,7 +2,7 @@
 id: T057
 title: Record owner service Android and cloud decisions
 milestone: M0
-status: review
+status: done
 depends_on: []
 area: ["docs/spec/decisions.md", "docs/spec/study-mode.md", "docs/spec/platforms/windows.md", "docs/spec/platforms/android.md", "docs/spec/protection.md", "docs/spec/notifications.md", "docs/spec/sync.md", "docs/engineering/REQUIREMENT_COVERAGE.md", "AGENTS.md", "tasks/T008-*", "tasks/T011-*", "tasks/T034-*", "tasks/T037-*", "tasks/T057-*", "tasks/T058-*", "tasks/T059-*", "tasks/T060-*"]
 ---
@@ -75,3 +75,5 @@ decisions and Windows specifications and integrated/checked the shared indexes.
 Not performed: implementation, .NET/device/browser/Linux runs, cloud/billing/resource changes, database
 deletion, service installation, commit or push. Actual service/crash/session behavior and Opera capability
 remain unverified. These documentation changes do not accept ADR-0009 or the running review-closeout tasks.
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

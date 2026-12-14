@@ -2,7 +2,7 @@
 id: T044
 title: Research Android website filtering methods
 milestone: M3
-status: review
+status: done
 depends_on: ["T008"]
 area: ["docs/architecture/decisions/**", "docs/spec/**", "tasks/**", "ROADMAP.md"]
 ---
@@ -67,3 +67,5 @@ Environment: `google/sdk_gphone64_x86_64/emu64xa:16/BE2A.250530.026.F3/13894323:
 - Temporary AVD cleanup (`adb -s emulator-5554 emu kill`, `avdmanager delete avd -n fm_t044_api36`, `emulator -list-avds` -> only `MedicalTests_API36` present, `adb devices` empty): **verified**.
 - Documentation checks (`git diff --check`, relative links): verified after Wave 6 integration.
 - **Unverified / Deferred:** Samsung Internet, Android Opera, and Firefox address-bar node IDs/behavior (absent on stock image); Chrome Custom Tabs / in-app WebViews; physical Android devices (`K2` real-device gate); Play Console declaration review outcomes.
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

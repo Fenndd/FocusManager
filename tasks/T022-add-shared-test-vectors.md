@@ -2,7 +2,7 @@
 id: T022
 title: Create shared rule test vectors for all platforms
 milestone: M1
-status: review
+status: partial
 depends_on: ["T012"]
 area: ["test-vectors/**", "tests/Shared/FocusManager.Core.Tests/**", "AGENTS.md"]
 ---
@@ -77,3 +77,5 @@ Checks:
 - `dotnet test FocusManager.Shared.slnf` on Linux host: **not verified** (deferred under owner Linux hold J1, not waived; pure-string `PathRules.Unix` cases ran on Windows). Acceptance criterion 2 therefore remains partly unmet.
 - AC 1 (all rule branches covered): reviewed by the earlier executor and the independent reviewer; residual gaps are limited to the SITE-003 platform-consumer note above.
 - `AGENTS.md`: the existing Code Conventions bullet already requires shared examples in `test-vectors/` for rule changes and that every platform implementation run the applicable vector files; verified present.
+
+Supervisor disposition on 2026-12-14 under T120. Acceptance withheld. AC2 requires a Linux host run after J1. Windows execution of Unix fixtures is insufficient.

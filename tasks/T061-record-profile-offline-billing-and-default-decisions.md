@@ -2,7 +2,7 @@
 id: T061
 title: Record profile offline billing and default decisions
 milestone: M0
-status: review
+status: done
 depends_on: []
 area: ["AGENTS.md", "docs/spec/**", "docs/engineering/REQUIREMENT_COVERAGE.md", "tasks/T021-*", "tasks/T023-*", "tasks/T024-*", "tasks/T028-*", "tasks/T030-*", "tasks/T031-*", "tasks/T032-*", "tasks/T034-*", "tasks/T035-*", "tasks/T037-*", "tasks/T038-*", "tasks/T039-*", "tasks/T040-*", "tasks/T058-*", "tasks/T059-*", "tasks/T060-*", "tasks/T061-*"]
 ---
@@ -105,3 +105,5 @@ main agent, without claiming a second independent review or executing implementa
 
 Next action: owner acceptance of T061 remains separate. Eligible development tasks consume the recorded
 decisions through their normal gates; no additional product answer is needed to complete this handoff.
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

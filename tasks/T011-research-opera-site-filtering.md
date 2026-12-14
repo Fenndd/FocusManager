@@ -2,7 +2,7 @@
 id: T011
 title: Find a site-filtering mechanism for Opera
 milestone: M2
-status: review
+status: partial
 depends_on: []
 area: ["docs/architecture/decisions/**", "docs/spec/sites.md", "docs/spec/platforms/*.md", "tasks/**", "ROADMAP.md"]
 ---
@@ -195,3 +195,5 @@ Network and system filtering:
 Accessibility / address-bar reading (anecdotal):
 - https://chromium.googlesource.com/chromium/src/+/HEAD/docs/accessibility/overview.md and https://chromium.googlesource.com/chromium/src/+/HEAD/docs/accessibility/browser/uiautomation.md; https://www.macscripter.net/t/what-appears-in-opera-address-field-is-different-than-actual-url/70014 (macOS displayed-URL quirk); https://kiwix.lema.org/stackoverflow.com_en_all_2023-11/questions/3579649/get-url-from-browser-to-c-application (Opera/Firefox DDE route; unverified for current Opera; cited in the researcher's option D evidence, not in its source list)
 - The researcher's source list also named "kiwix.lim.org" as "not used"; no URL was given and none was consulted.
+
+Supervisor disposition on 2026-12-14 under T120. Acceptance withheld. The per-platform criteria remain open under J1. Verify standard Opera separately from GX and request the Windows ADR-0011 decision independently.

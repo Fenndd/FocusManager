@@ -2,7 +2,7 @@
 id: T033
 title: Plan launch methods and resilient session timers
 milestone: M6
-status: review
+status: done
 depends_on: ["T021"]
 area: ["tasks/**", "ROADMAP.md", "docs/spec/**", "docs/architecture/**"]
 ---
@@ -64,3 +64,5 @@ Open-question and decision notes: TRG-Q3 shares its day-boundary rule with the o
 Checks: task front matter, dependency graph (acyclic), area conflicts and link targets were validated by script; see the delegated return for output. Not verified: any implementation, platform clock/Wi-Fi/geofence behavior, and area paths under `src/Desktop`, Persistence.Sqlite migrations and Android editors, which must be confirmed against T017, T029 and T032 outputs when the tasks become `ready`.
 
 Size note: T091, T093 and T094 are the largest children and carry explicit size guards; finer splits would need new task IDs beyond T088–T095.
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

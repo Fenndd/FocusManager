@@ -2,7 +2,7 @@
 id: T063
 title: Resolve the uncommitted rereview findings
 milestone: M1
-status: review
+status: done
 depends_on: []
 area: ["src/Shared/FocusManager.Core/Rules/PathRules.cs", "src/Windows/FocusManager.Platform.Windows/WindowsHostPathRules.cs", "tests/Shared/FocusManager.Core.Tests/**", "tests/Windows/FocusManager.Platform.Windows.Tests/**", "test-vectors/windows-path-compat.json", "docs/spec/folders.md", "docs/reviews/2026-11-19-uncommitted.md", "docs/reviews/evidence/T063/**", "tasks/T001-make-core-path-rules-os-independent.md", "tasks/T054-fix-windows-path-compatibility-after-review.md", "tasks/T063-resolve-uncommitted-rereview-findings.md"]
 ---
@@ -68,3 +68,5 @@ None for the two bounded corrections. If a real product interpretation is needed
   - `dotnet test FocusManager.Windows.slnf --nologo`: **verified** (Core 284 + SQLite 36 + Agent 29 + Platform.Windows 96 = 445 passed, 0 failed).
   - Pre-fix red run on this checkout: **not verified** (fix was already committed in `a3862c6` and `docs/reviews/evidence/2026-11-19/evaluator-probes.log` is absent from the checkout; committed code was not artificially broken to fabricate a red run).
 - **Limitations & gates:** T001's Linux-host AC1 stays deferred/unverified under J1, T055 stays `blocked` on an isolated Windows environment, ADR-0009 stays `Proposed`, and owner acceptance remains separate. Status set to `review`.
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

@@ -2,7 +2,7 @@
 id: T054
 title: Fix Windows path compatibility after review
 milestone: M1
-status: review
+status: done
 depends_on: []
 area: ["src/Shared/FocusManager.Core/Abstractions/IPathRules.cs", "src/Shared/FocusManager.Core/Rules/PathRules.cs", "src/Shared/FocusManager.Core/Rules/RuleEvaluator.cs", "src/Windows/FocusManager.Agent/Program.cs", "src/Windows/FocusManager.Platform.Windows/**", "src/Windows/FocusManager.App/Views/FoldersWhitelistPage.xaml.cs", "tests/Shared/FocusManager.Core.Tests/**", "tests/Windows/FocusManager.Agent.Tests/**", "tests/Windows/FocusManager.Platform.Windows.Tests/**", "test-vectors/**", "docs/spec/apps.md", "docs/spec/folders.md", "tasks/T054-fix-windows-path-compatibility-after-review.md"]
 ---
@@ -108,3 +108,5 @@ Known remaining divergences from HEAD (factual list of the lexical rules and ada
 Main-agent verification 2026-11-19 (after all edits, Windows 11, SDK 8.0.419): dotnet test FocusManager.Shared.slnf passed (Core 261, SQLite 36); dotnet test FocusManager.Windows.slnf passed (Core 261, SQLite 36, Agent 29, Platform.Windows 85); 0 failures. Status set to review; owner acceptance is pending.
 
 2026-12-11 pointer: the documented F2 divergence above (three or more leading separators) was subsequently closed and verified under [T063](T063-resolve-uncommitted-rereview-findings.md) (fix committed in `a3862c6`). Remaining edge divergences F3–F5 stay as documented; T054 remains in `review` awaiting owner acceptance.
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

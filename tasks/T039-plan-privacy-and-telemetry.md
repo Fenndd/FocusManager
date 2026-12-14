@@ -2,7 +2,7 @@
 id: T039
 title: Plan consent privacy and technical telemetry
 milestone: M10
-status: review
+status: done
 depends_on: []
 area: ["tasks/**", "ROADMAP.md", "docs/spec/**", "docs/architecture/**"]
 ---
@@ -88,4 +88,5 @@ Completed planning decomposition on 2026-12-11 (main-agent integration into `ROA
 - `git diff --check` on edited/created files: **verified**.
 - `ROADMAP.md`, `docs/engineering/REQUIREMENT_COVERAGE.md`, and `STATUS.md` integration: **verified** by main agent (completing `T039` does not implement telemetry or close `M10`).
 - Delegated execution: Tier 2 (working default).
-- Acceptance: Pending owner acceptance (`review`).
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

@@ -2,7 +2,7 @@
 id: T035
 title: Plan content filtering and notification controls
 milestone: M8
-status: review
+status: done
 depends_on: []
 area: ["tasks/**", "ROADMAP.md", "docs/spec/**", "docs/architecture/**"]
 ---
@@ -74,3 +74,5 @@ Checks:
 - `git diff --check`: verified.
 - Delegation: Tier 2 (working default).
 - Acceptance: pending user review; completing `T035` does not implement any `CNT` or `NTF` capability or close M8.
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

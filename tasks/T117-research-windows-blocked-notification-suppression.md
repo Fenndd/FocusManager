@@ -2,7 +2,7 @@
 id: T117
 title: Research Windows blocked-app notification suppression and capture
 milestone: M8
-status: review
+status: partial
 depends_on: ["T058"]
 area: ["tasks/T117-research-windows-blocked-notification-suppression.md", "docs/research/windows-notification-suppression.md", "docs/architecture/decisions/**", "docs/spec/content.md"]
 ---
@@ -71,3 +71,5 @@ Research documented on 2026-12-12 under owner-authorized safe scoped continuatio
 - **Microsoft Learn documentation (`learn.microsoft.com` via `search_web`):** `verified` — checked `UserNotificationListener`, `RemoveNotification`, `UserNotification`, `AppInfo`, `NotificationBinding.GetTextElements`, `AllowExternalContent` sparse packages (min build `19041`), `AppUserModelIDs`, `FocusSessionManager`, and `ms-settings:privacy-notifications` without modifying any host Windows settings, Action Center items, or registry keys.
 - **Live WinRT `UserNotificationListener` runtime prototype:** `not verified` — no C# prototype binary was built, signed, or executed on build `26300.10251` (documentation-only research boundary; live toast dismissal flash latency, multi-binary sparse-package sharing with `FocusManager.SessionHelper`, and third-party Win32 AUMID resolution remain `not verified` pending bounded prototype/implementation verification in `T067`/`T079`/`T080`).
 - **Markdown link check and `git diff --check`:** `verified` (checked after final edits).
+
+Supervisor disposition on 2026-12-14 under T120. Acceptance withheld. AC1 needs an isolated Windows prototype covering package identity, consent, app matching, banner behavior and notification removal.

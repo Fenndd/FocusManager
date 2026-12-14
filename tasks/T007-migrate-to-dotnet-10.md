@@ -2,7 +2,7 @@
 id: T007
 title: Migrate to .NET 10 LTS
 milestone: M1
-status: review
+status: partial
 depends_on: ["T002"]
 area: ["global.json", "Directory.Build.props", "tests/Directory.Build.props", "src/**/*.csproj", "tests/**/*.csproj", "scripts/windows/Start-FocusManager.ps1", "docs/architecture/README.md", "AGENTS.md"]
 ---
@@ -82,3 +82,5 @@ Execution tier/model note: Tier 2 (working default; owner explicitly overrode su
 - `MSBuild.exe FocusManager.Windows.slnf /t:Build /p:Configuration=Debug /v:minimal /nologo`: **verified** (exit code 0; produced `src\Windows\FocusManager.Agent\bin\Debug\net10.0-windows\FocusManager.Agent.exe` and `src\Windows\FocusManager.App\bin\Debug\net10.0-windows10.0.19041.0\win-x64\FocusManager.App.exe` matching `scripts/windows/Start-FocusManager.ps1` paths).
 - Interactive `Start-FocusManager.cmd` live blocking verification (AC 2): **not verified** (requires an interactive desktop / isolated test environment under `T055`; live user DB, named pipes, and processes were not touched).
 - Linux build/validation: **not run / deferred** under the J1 owner hold.
+
+Supervisor disposition on 2026-12-14 under T120. Acceptance withheld. AC2 needs live launcher and application, folder and website blocking checks in isolated Windows.

@@ -2,7 +2,7 @@
 id: T041
 title: Plan release packaging and platform acceptance
 milestone: M12
-status: review
+status: done
 depends_on: []
 area: ["tasks/**", "ROADMAP.md", "docs/spec/**", "docs/architecture/**"]
 ---
@@ -67,3 +67,5 @@ Checks:
 - Packaging/store/device build commands: **not verified** (planning task only; future commands explicitly marked unavailable in child tasks).
 
 Delegation: Tier 2 (working default subagent). Main-agent integration complete; status moved to `review` awaiting owner acceptance.
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

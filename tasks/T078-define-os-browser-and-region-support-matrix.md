@@ -2,7 +2,7 @@
 id: T078
 title: Define OS, browser, and region support matrix
 milestone: M12
-status: review
+status: done
 depends_on: ["T041", "T011", "T013", "T044", "T058"]
 area: ["docs/release/support-matrix.md", "tasks/T078-*"]
 ---
@@ -63,3 +63,5 @@ Out of scope: changing approved product requirements or `WIN-009` without packag
   - Relative Markdown links and `#anchor` targets in `docs/release/support-matrix.md` (92 links checked via PowerShell): **verified** (all valid).
   - `git diff --check` and scoped status check: **verified**.
   - Automated release-matrix validation command: **not verified** (none exists in this repository). Linux host checks: **not run** (`J1` owner hold).
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

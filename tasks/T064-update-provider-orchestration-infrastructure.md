@@ -2,7 +2,7 @@
 id: T064
 title: Update provider orchestration infrastructure
 milestone: M0
-status: review
+status: done
 depends_on: []
 area:
   - AGENTS.md
@@ -56,3 +56,5 @@ None for the authorized transfer. Owner acceptance remains pending.
 ## Result
 
 Verified on 2026-12-13: all four criteria have implementation evidence in the provenance receipt and ignored transfer manifest. Shared payload consistency, parsed configuration, installed offline inspection, synthetic hooks, links, preservation hashes and scoped whitespace checks passed. The FocusManager Context, adapted workflow and existing product records were preserved. Codex files remain locally ignored under the existing project policy. Product runtime tests, client loading, hook trust and live provider execution were not verified. Implementation is in review; owner acceptance has not been inferred.
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

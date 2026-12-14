@@ -2,7 +2,7 @@
 id: T008
 title: Research Android blocking mechanisms
 milestone: M3
-status: review
+status: partial
 depends_on: []
 area: ["docs/architecture/decisions/**", "docs/spec/platforms/android.md", "tasks/**", "ROADMAP.md"]
 ---
@@ -203,3 +203,5 @@ Cited in the researcher's evidence but not in its source list (read only partly)
 - https://developer.android.com/reference/android/Manifest.permission (`HIDE_OVERLAY_WINDOWS`; the `SYSTEM_ALERT_WINDOW` reference was read only partly)
 
 Repository files read: this task; [T009](T009-bootstrap-android-projects.md); [T030](T030-research-android-advanced-capabilities.md); [T031](T031-plan-android-enforcement.md); [T044](T044-research-android-site-filtering.md); [android.md](../docs/spec/platforms/android.md); [protection.md](../docs/spec/protection.md); [decisions.md](../docs/spec/decisions.md) (H1: Google Play only); [ADR-0005](../docs/architecture/decisions/0005-native-stack-per-platform.md); [ADR README](../docs/architecture/decisions/README.md); [AI_ORCHESTRATION.md](../docs/engineering/AI_ORCHESTRATION.md).
+
+Supervisor disposition on 2026-12-14 under T120. Acceptance withheld. AC1 requires explicit ADR-0010 acceptance after K2 physical-device evidence. Emulator research is retained.

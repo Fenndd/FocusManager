@@ -2,7 +2,7 @@
 id: T045
 title: Make the AppEnforcer termination test independent of PATH
 milestone: M1
-status: review
+status: done
 depends_on: []
 area: ["tests/Windows/FocusManager.Agent.Tests/AppEnforcerTests.cs"]
 ---
@@ -52,3 +52,5 @@ Checks:
 - Acceptance criterion 3: this task made no edits under `src/**`. `git status` shows `src/**` modifications that pre-date this task (T002 SQLite work); none touch `AppEnforcer`.
 
 Limitations: the test still relies on `ping.exe` being present in the Windows system directory (standard on Windows). Status is left for the main agent to move to `review`.
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

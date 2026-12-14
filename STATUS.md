@@ -4,38 +4,35 @@ Updated: 2026-12-14.
 
 ## Current Focus
 
-- [T118](tasks/T118-reconcile-owner-gates.md) is in review. The owner decisions and planning gaps are listed below.
-- [T013](tasks/T013-support-major-browsers-on-windows.md) is partial under [N1](docs/spec/decisions.md#n1-temporary-replacement-and-restoration). Isolated tests verified backup and restoration for six browsers. Live checks remain open.
-- [T119](tasks/T119-ignore-implicit-root-for-folder-activation.md) is in progress under [N2](docs/spec/decisions.md#n2-windows-folder-activation). The implicit Windows root cannot activate folder restrictions.
-
-On 2026-12-14 the combined Shared and Windows test runs passed 501/501 and 730/730 respectively.
-IPC generation and profile schema checks passed. Independent review verified the T013 corrections and T119.
+Implementation is paused by the owner. [T120](tasks/T120-record-delegated-acceptance.md) resolved
+45 review records using existing evidence. The supervisor accepted 34 scoped results and returned
+11 to partial. No ADR, release or implementation beyond the named results was approved.
+[T119](tasks/T119-ignore-implicit-root-for-folder-activation.md) is accepted. T013 remains partial.
+[N1 through N3](docs/spec/decisions.md#n1-temporary-replacement-and-restoration) settle browser
+policy restoration, folder activation and the clean profile start. T029 needs no test-data decision.
 
 ## Waiting on the User
 
-| Priority | Material to review | Decision and affected work |
-| --- | --- | --- |
-| 1. Desktop data | [PRF-001](docs/spec/profiles.md#prf-001-multiple-profiles), [T029](tasks/T029-migrate-whitelists-to-profiles.md), T002 and T021 | The owner resolved test data handling in [N3](docs/spec/decisions.md#n3-start-profiles-from-scratch). Review persistence and the profile contract for versioned storage. T032 still needs to split runtime and editor work. T088, T090, T098 and T104 consume the storage mechanism. |
-| 2. Windows service | [ADR-0009 open gates](docs/architecture/decisions/0009-windows-service-and-user-session-boundary.md#remaining-unresolved-design-gates-for-owner), T027, T056, T058 | Decide Q17 repair and enforcement while storage is unavailable, Q18 administrator access, simultaneous sessions under one account, crash cleanup and administrator stop semantics, and fresh-start exemptions versus recovery. Acceptance gates T047–T052 and service integration. Review T005 IPC and T003 session behavior alongside this design. |
-| 3. Android | [Architecture proposals](docs/architecture/decisions/README.md) 0010 and 0012, T008, T009, T044, T031 | Choose how to handle an already foreground app, the initial site filtering method and DNS bypass warnings ([study mode](docs/spec/study-mode.md), [Android](docs/spec/platforms/android.md), [sites](docs/spec/sites.md)). T110–T115 require staged device validation under K2. |
-| 4. Browser and protection limits | ADR-0011 / T011 and ADR-0013 / T099, [protection](docs/spec/protection.md) | Review Opera support before T086 and strict-mode limitations before protection implementation. |
-| 5. Content and notifications | ADR-0014–0016, T030, T116, T117, [content](docs/spec/content.md) | Decide initial app sections, extension scope, inbox retention and whether delayed Windows dismissal is acceptable. Keep visible-text analysis deferred. |
-| 6. Distribution | [Support matrix](docs/release/support-matrix.md), T078 | Confirm brand, minimum versions, supported browsers, release regions and channels. Recheck T078 and T116 against T013 after live validation. Their research does not prove browser enforcement. |
+- [Windows service](docs/architecture/decisions/0009-windows-service-and-user-session-boundary.md#remaining-unresolved-design-gates-for-owner), T027. Decide unsafe storage repair and in-memory enforcement, administrator file access, concurrent sessions under one account, independent crash cleanup, controlled stop and initial launch exemptions versus recovery. Resolve [strict protection](docs/spec/protection.md) and account switching within the same isolation boundary.
+- [Android](docs/spec/platforms/android.md), [study mode](docs/spec/study-mode.md) and [sites](docs/spec/sites.md). Decide foreground-at-start, site-filter selection and DNS limitations. ADR-0010, 0012 and 0014 need K2 evidence. ADR-0011 concerns Opera restart and support on Windows. ADR-0013 concerns Windows strict-mode limits.
+- [Triggers](docs/spec/triggers.md) Q1-Q14 and [protection](docs/spec/protection.md) P1-P9. Resolve timers, schedules, combined triggers, usage, location, exit checks and emergency quotas.
+- [Content](docs/spec/content.md), ADR-0014 through 0016. Decide extension and private browsing behavior, keyword and section scope, catalog updates, Windows notification limitations and local inbox retention.
+- [Statistics](docs/spec/stats.md) S1-S10, [sync](docs/spec/sync.md) T037 and [privacy](docs/spec/telemetry.md). Resolve measurement, retention, sensitive fields, device linking, rollout, conflicts, deletion and reconnect. M1 and L4 holds remain in force.
+- [Release matrix](docs/release/support-matrix.md). Decide brand, website versus Store fallback, installer retention default and final platform/browser coverage once evidence exists.
 
-## Obstacles
+## Verification assigned to agents
 
-- [T055](tasks/T055-verify-windows-sqlite-startup-and-restarts.md) requires a disposable Windows VM or isolated test machine with synthetic databases. A second account alone is insufficient. Use an isolated desktop for T013 live checks too.
-- T006 can separate Windows CI preparation from remote main-branch evidence. No push is authorized. Linux development and validation remain on J1 hold.
-- No review or proposed ADR is accepted by this update. The [roadmap](ROADMAP.md) lists individual review states.
+Use isolated Windows and synthetic data under [AGENTS.md](AGENTS.md). Agent-operated checks include
+T055 (blocked pending isolation, covers T002), T003 and T007 (launcher and enforcement), T013
+(live browsers and restoration), T011 (standard Opera), T116 and T117 (live prototypes).
+Recheck T078 and T116 after T013. A second account on the owner's machine alone is insufficient.
+T008 and T030 need Android evidence. K2 still applies before mechanism approval.
+T001, T003, T011 and T022 retain J1-deferred Linux criteria. No Linux work is authorized.
 
 ## Next Step
 
-Complete isolated live Windows verification of T013. T029 should start from zero profiles and verify that later updates preserve user data.
-For subsequent planning, [triggers](docs/spec/triggers.md) still need timer, schedule and usage-limit semantics,
-[protection](docs/spec/protection.md) needs pause and emergency rules, and [statistics](docs/spec/stats.md)
-needs measurement, retention and sharing boundaries. T037 owns sync rollout, tie handling, deletion and reconnect
-before T038 decomposition. [M1](docs/spec/decisions.md#m1-completely-free-product-data-monetization-planning-deferred)
-cancels subscriptions and defers data monetization. Earlier handoffs below are historical.
+Record owner choices before starting further work. No implementation, live tests, publication or push
+in this acceptance pass. Earlier status reports below are historical.
 
 ## Historical Autonomous Orchestration State — 2026-12-12
 

@@ -2,7 +2,7 @@
 id: T001
 title: Make Core path rules independent of the host OS
 milestone: M1
-status: review
+status: partial
 depends_on: []
 area: ["src/Shared/FocusManager.Core/Rules/**", "src/Shared/FocusManager.Core/Abstractions/**", "src/Windows/FocusManager.Agent/Program.cs", "tests/Shared/FocusManager.Core.Tests/**", "AGENTS.md"]
 ---
@@ -94,3 +94,5 @@ Checks (Windows host, final state after the constructor removal):
 2026-11-19 pointer: the Windows compatibility remediation for the review's P1/P2 findings is recorded in [T054](T054-fix-windows-path-compatibility-after-review.md) (awaiting review and acceptance). This result is not rewritten; T001 remains pending owner acceptance and AC1 stays deferred under the Linux hold.
 
 2026-12-11 pointer: the subsequent F1 extra-leading-separator UNC compatibility finding from the 2026-11-19 rereview is closed and verified in [T063](T063-resolve-uncommitted-rereview-findings.md) (`review`). T001 remains in `review` awaiting owner acceptance, with AC1 deferred under the J1 Linux hold.
+
+Supervisor disposition on 2026-12-14 under T120. Acceptance withheld. AC1 needs a Linux host run after the owner lifts J1. T054 and T063 cover the Windows corrections.

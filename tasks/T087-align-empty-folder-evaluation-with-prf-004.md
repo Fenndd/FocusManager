@@ -2,7 +2,7 @@
 id: T087
 title: Align empty folder evaluation with PRF-004
 milestone: M1
-status: review
+status: done
 depends_on: ["T012", "T022"]
 area: ["src/Shared/FocusManager.Core/Rules/RuleEvaluator.cs", "tests/Shared/FocusManager.Core.Tests/RuleEvaluatorTests.cs", "tests/Windows/FocusManager.Agent.Tests/FolderEnforcerTests.cs", "tasks/T087-align-empty-folder-evaluation-with-prf-004.md"]
 ---
@@ -52,3 +52,5 @@ Checks:
 - `dotnet test FocusManager.Shared.slnf --nologo` and `dotnet test FocusManager.Windows.slnf --nologo` (Windows host, 2026-12-12): **verified** — Shared 481 passed, Windows 636 passed, 0 failed, 0 skipped (Core 445, SQLite 36, Agent 59, Platform.Windows 96).
 - Inspected T022 empty-list vectors and the evaluator diff: **verified**.
 - Linux host: **not verified** (J1 hold).
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

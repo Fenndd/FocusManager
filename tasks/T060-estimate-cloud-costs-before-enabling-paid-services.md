@@ -2,7 +2,7 @@
 id: T060
 title: Estimate cloud costs before enabling paid services
 milestone: M10
-status: review
+status: done
 depends_on: []
 area: ["tasks/T060-estimate-cloud-costs-before-enabling-paid-services.md", "docs/research/cloud-costs.md"]
 ---
@@ -120,3 +120,5 @@ Completed research report in [docs/research/cloud-costs.md](../docs/research/clo
 - Historical record: Created by T057 on 2026-11-18 as a `ready`, research-only follow-up to K3; scope reconciled with L2 by T061 on 2026-11-18.
 - Independent read-only review (2026-12-11): verdict **Accept** (all S1–S5 and break-even figures independently recomputed in Python).
 - Subsequent owner decision [M1](../docs/spec/decisions.md#m1-completely-free-product-data-monetization-planning-deferred) (2026-12-11): subscriptions are cancelled (`T024`/`T040` cancelled), so Option B's subscription-webhook driver is superseded; Option A (Spark-eligible Auth + Firestore sync) remains the relevant baseline until the separate data-monetization planning session defines any future backend workloads.
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

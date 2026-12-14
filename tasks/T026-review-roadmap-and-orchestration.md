@@ -2,7 +2,7 @@
 id: T026
 title: Prepare the roadmap and agent orchestration for development
 milestone: M0
-status: review
+status: done
 depends_on: []
 area: ["tasks/**", "ROADMAP.md", "STATUS.md", "docs/engineering/**", "docs/architecture/decisions/0008-adopt-ai-development-infrastructure.md", "AGENTS.md", "docs/spec/sync.md"]
 ---
@@ -93,3 +93,4 @@ client loading or execution of every preset. No application source/dependency/bu
 resource changes, commits or pushes were made. Existing uncommitted T025 work was preserved. Later feature
 implementation still requires the bounded child tasks identified by the planning gates and owner decisions.
 
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

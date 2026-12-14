@@ -2,7 +2,7 @@
 id: T119
 title: Ignore the implicit Windows root when activating folder restrictions
 milestone: M1
-status: review
+status: done
 depends_on: []
 area: ["src/Shared/FocusManager.Core/Rules/**", "src/Windows/FocusManager.Platform.Windows/*PathRules*", "tests/Shared/**", "tests/Windows/**/FolderEnforcerTests.cs", "test-vectors/**"]
 ---
@@ -46,3 +46,5 @@ Verified on Windows, 2026-12-14. Awaiting owner acceptance.
 Combined with T013, dotnet test FocusManager.Shared.slnf passed 501/501 and dotnet test FocusManager.Windows.slnf passed 730/730. git diff --check passed. Independent review found no issues. Linux execution remains on hold.
 
 Syndicate requested Gemini 4 Neon medium for L2, Gemini 4 Hydrogen medium for L3 implementation and GPT-6.1 Sol high for independent L3 review. Runtime model settings were not independently verified.
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

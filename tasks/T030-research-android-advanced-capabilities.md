@@ -2,7 +2,7 @@
 id: T030
 title: Research Android content triggers and protection
 milestone: M3
-status: review
+status: partial
 depends_on: ["T008"]
 area: ["docs/spec/platforms/android.md", "docs/architecture/decisions/**", "tasks/**", "ROADMAP.md"]
 ---
@@ -59,3 +59,5 @@ Primary-source feasibility and Google Play policy research completed on `2026-12
   - Primary-source Android/Play documentation: **verified** (`2026-12-12`).
   - Emulator & physical-device runtime validation (`K2`): **not verified** in `T030` (documentation-only pass; no emulator APK or physical-device execution was run here). Runtime/device verification remains required in `T069`, `T070`, `T093`, `T094`, and `T103`.
   - Relative Markdown link validation and `git diff --check` on the three touched files: **verified** (see final check output).
+
+Supervisor disposition on 2026-12-14 under T120. Acceptance withheld. The documentation research is usable. The prototype check lacks device commands and observations. Collect the evidence via T069, T070, T093, T094 and T103 before claiming runtime support.

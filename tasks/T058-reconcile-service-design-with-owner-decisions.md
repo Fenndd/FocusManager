@@ -2,7 +2,7 @@
 id: T058
 title: Reconcile the service design with confirmed owner decisions
 milestone: M2
-status: review
+status: done
 depends_on: ["T056"]
 area: ["docs/architecture/decisions/0009-windows-service-and-user-session-boundary.md", "docs/architecture/decisions/README.md", "tasks/T003-*", "tasks/T014-*", "tasks/T016-*", "tasks/T027-*", "tasks/T047-*", "tasks/T048-*", "tasks/T049-*", "tasks/T050-*", "tasks/T051-*", "tasks/T052-*", "tasks/T058-*", "docs/spec/study-mode.md", "docs/spec/platforms/windows.md", "docs/spec/protection.md"]
 ---
@@ -88,3 +88,5 @@ Bounded proof checks for unverified assumptions `A31`/`A32` (`V17`, `M18`) and `
 - Automated relative Markdown link, anchor, and `ADR-0009` `Status: Proposed` check across all 14 touched files: **verified** (0 broken links or anchors; `ADR-0009` remains `Status: Proposed`).
 - Independent read-only architecture review (Acceptance Criterion 5): **verified** (`Accept with fixes` on 2026-12-11; all findings applied, including D10 `T068` reference and status prose sync).
 - Runtime / Windows VM verification of `A31–A34`, `V16–V17`, `M17–M19`: **not verified** (out of scope for this documentation-only reconciliation task).
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

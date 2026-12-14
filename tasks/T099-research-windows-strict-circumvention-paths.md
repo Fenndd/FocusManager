@@ -2,7 +2,7 @@
 id: T099
 title: Research Windows strict-level uninstall, process and settings protection
 milestone: M7
-status: review
+status: done
 depends_on: ["T027", "T058"]
 area: ["tasks/T099-research-windows-strict-circumvention-paths.md", "docs/research/windows-strict-protection.md", "docs/architecture/decisions/**", "docs/spec/protection.md"]
 ---
@@ -64,3 +64,5 @@ Checks:
 - Relative Markdown links and `git diff --check` verified cleanly (`verified`).
 - Contradiction review against `K1`, `PROT-001`/`007`/`008`/`009`, and proposed `ADR-0009` completed (`verified`).
 - Runtime prototype / Windows VM enforcement checks: `not verified` (unavailable — no isolated Windows VM test harness exists in this documentation-only task; unimplemented/untested mechanisms remain marked `unverified` in the capability table).
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

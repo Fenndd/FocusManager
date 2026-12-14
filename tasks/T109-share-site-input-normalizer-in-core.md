@@ -2,7 +2,7 @@
 id: T109
 title: Share the SITE-003 site input normalizer in Core and run its vectors against the real implementation
 milestone: M1
-status: review
+status: done
 depends_on: ["T022"]
 area: ["src/Shared/FocusManager.Core/**", "src/Windows/FocusManager.App/Views/SitesWhitelistPage.xaml.cs", "tests/Shared/FocusManager.Core.Tests/**", "test-vectors/site-normalization.json", "tasks/T109-share-site-input-normalizer-in-core.md"]
 ---
@@ -49,3 +49,5 @@ Executed under Tier 2 (working default; owner explicitly overrode model to Gemin
 Checks:
 - `dotnet test FocusManager.Shared.slnf --nologo` (482 passed: `Core` 446, `Sqlite` 36, 0 failed/skipped), `dotnet test FocusManager.Windows.slnf --nologo` (676 passed: `Core` 446, `Sqlite` 36, `Platform.Windows` 126, `Agent` 68, 0 failed/skipped), and VS `MSBuild.exe src/Windows/FocusManager.App/FocusManager.App.csproj /p:Configuration=Debug /p:Platform=x64` (`MSBUILD_EXIT=0`): **verified** (2026-12-12).
 - `git diff --check`: **verified** (`exit 0`).
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.

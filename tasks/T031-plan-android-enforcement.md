@@ -2,7 +2,7 @@
 id: T031
 title: Plan Android application and website enforcement
 milestone: M3
-status: review
+status: done
 depends_on: ["T008", "T009", "T044"]
 area: ["tasks/**", "ROADMAP.md", "docs/spec/platforms/android.md", "docs/spec/study-mode.md", "docs/spec/apps.md"]
 ---
@@ -72,3 +72,5 @@ Existing M6–M12 tasks currently reference `T031` as a planning placeholder and
 
 - Static validation script (PowerShell): verified YAML front matter (`id`, `title`, `milestone: M3`, `status: planned`, `depends_on`, `area`), 7-section `TASK_FORMAT.md` structure, acyclic dependency graph (`T110`–`T115`), existing relative Markdown link targets, and `git diff --check` after final edits (recorded in orchestrator return).
 - Shared files outside `T031` scope (`ROADMAP.md`, `STATUS.md`, `docs/engineering/REQUIREMENT_COVERAGE.md`, `docs/spec/**`, `src/**`) were intentionally NOT modified; exact proposed updates for `ROADMAP.md`, `REQUIREMENT_COVERAGE.md`, and `docs/spec/` `> ❓ Question:` entries are returned to the orchestrator.
+
+Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.
