@@ -6,8 +6,8 @@ Updated: 2026-12-15.
 
 **Resumed on owner instruction on 2026-12-15** (run `fm1214-dev`, L2-1216): finish the open tasks, then continue with eligible prepared tasks; owner-only parts remain deferred in the owning specs and task Open Questions.
 
-- T088 (`review`, 31bcb82), T032 (`review`), T129 (`review`), T131 (`review`), T096 (`review`, 8c2770c), and T130 (`review`, integrated on `main` after Neon round-2 review NO FINDINGS): all verified and awaiting owner acceptance.
-- T089 (`fm1214/t089`, round-1 review fix committed) and T097 (`fm1214/t097`, Codex round-2 review NO FINDINGS) are being integrated into `main` next.
+- T088 (`review`, 31bcb82), T032 (`review`), T129 (`review`), T131 (`review`), T096 (`review`, 8c2770c), and T130 (`review`, 8dfecca): all verified and awaiting owner acceptance.
+- T089 (`partial`, integrated on `main` after round-1 review fix; IANA minimum Windows build check open; confirmation of metadata fix queued for next Neon review batch) and T097 (`fm1214/t097`, Codex round-2 review NO FINDINGS, integrating next).
 - T110 (`partial`, c9cafb9: AC3 API 36 restart persistence verified and temp AVDs cleaned up; AC6 K2 physical device and ADR-0010 owner-only; independent batch review pending). T055 (`in_progress`, VM toolchain install and runbook G4+ at 950d842) and T139 (`in_progress`, Android profile composition and edit guard in worktree `fm1214-t139`) are active.
 
 [T110](tasks/T110-implement-android-installed-app-picker-and-exceptions.md) is `partial`: AC1–AC5 including API 36 restart persistence are verified and temp AVDs cleaned up; AC6 (K2 physical device), ADR-0010 acceptance, and independent batch review remain open. T112 is integrated at 8d53021. Use the existing Room v2 schema. AND-003 technical mapping uses public package resolution with API-specific fallbacks and no hardcoded utility packages.

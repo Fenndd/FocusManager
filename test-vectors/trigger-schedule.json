@@ -1,0 +1,476 @@
+{
+  "version": 1,
+  "suite": "trigger-schedule",
+  "description": "Weekly schedule windows (TRG-002; C3, C3.1, C4, PROT-010): pure occurrence queries at UTC instants in named zones, and scripted-clock evaluation of a schedule source. See test-vectors/README.md for the step format.",
+  "cases": [
+    {
+      "id": "weekday-0900-1300",
+      "requirements": ["TRG-002", "C3"],
+      "description": "Weekdays 09:00-13:00 in Europe/Bratislava: start and end instants in winter (UTC+1) and summer (UTC+2); the weekend is closed.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "w1", "days": ["mon", "tue", "wed", "thu", "fri"], "start": "09:00", "end": "13:00"}],
+      "steps": [
+        {"op": "query", "atUtc": "2026-12-14T07:59:59Z", "expect": {"open": false, "nextStartUtc": "2026-12-14T08:00:00Z", "nextTransitionUtc": "2026-12-14T08:00:00Z"}},
+        {"op": "query", "atUtc": "2026-12-14T08:00:00Z", "expect": {"open": true, "key": "2026-12-14T08:00:00Z", "startUtc": "2026-12-14T08:00:00Z", "endUtc": "2026-12-14T12:00:00Z", "windowIds": ["w1"], "nextStartUtc": "2026-12-15T08:00:00Z", "nextTransitionUtc": "2026-12-14T12:00:00Z"}},
+        {"op": "query", "atUtc": "2026-12-14T11:59:59Z", "expect": {"open": true, "key": "2026-12-14T08:00:00Z", "startUtc": "2026-12-14T08:00:00Z", "endUtc": "2026-12-14T12:00:00Z"}},
+        {"op": "query", "atUtc": "2026-12-14T12:00:00Z", "expect": {"open": false, "nextStartUtc": "2026-12-15T08:00:00Z"}},
+        {"op": "query", "atUtc": "2026-12-18T12:00:00Z", "expect": {"open": false, "nextStartUtc": "2026-12-21T08:00:00Z"}},
+        {"op": "query", "atUtc": "2026-12-19T09:00:00Z", "expect": {"open": false, "nextStartUtc": "2026-12-21T08:00:00Z"}},
+        {"op": "query", "atUtc": "2027-07-05T06:59:59Z", "expect": {"open": false, "nextStartUtc": "2027-07-05T07:00:00Z"}},
+        {"op": "query", "atUtc": "2027-07-05T07:00:00Z", "expect": {"open": true, "key": "2027-07-05T07:00:00Z", "startUtc": "2027-07-05T07:00:00Z", "endUtc": "2027-07-05T11:00:00Z"}},
+        {"op": "query", "atUtc": "2027-07-05T11:00:00Z", "expect": {"open": false}}
+      ]
+    },
+    {
+      "id": "overnight-window-owned-by-start-day",
+      "requirements": ["TRG-002", "C3.1"],
+      "description": "Monday 22:00-06:00 runs into Tuesday morning and belongs to Monday: Tuesday 22:00 and Monday 05:00 are closed.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "w1", "days": ["mon"], "start": "22:00", "end": "06:00"}],
+      "steps": [
+        {"op": "query", "atUtc": "2026-12-14T04:00:00Z", "expect": {"open": false, "nextStartUtc": "2026-12-14T21:00:00Z"}},
+        {"op": "query", "atUtc": "2026-12-14T20:59:59Z", "expect": {"open": false, "nextStartUtc": "2026-12-14T21:00:00Z"}},
+        {"op": "query", "atUtc": "2026-12-14T21:00:00Z", "expect": {"open": true, "key": "2026-12-14T21:00:00Z", "startUtc": "2026-12-14T21:00:00Z", "endUtc": "2026-12-15T05:00:00Z", "windowIds": ["w1"], "nextStartUtc": "2026-12-21T21:00:00Z", "nextTransitionUtc": "2026-12-15T05:00:00Z"}},
+        {"op": "query", "atUtc": "2026-12-15T04:59:59Z", "expect": {"open": true, "key": "2026-12-14T21:00:00Z", "startUtc": "2026-12-14T21:00:00Z", "endUtc": "2026-12-15T05:00:00Z"}},
+        {"op": "query", "atUtc": "2026-12-15T05:00:00Z", "expect": {"open": false, "nextStartUtc": "2026-12-21T21:00:00Z"}},
+        {"op": "query", "atUtc": "2026-12-15T21:30:00Z", "expect": {"open": false, "nextStartUtc": "2026-12-21T21:00:00Z"}}
+      ]
+    },
+    {
+      "id": "overnight-sunday-into-monday",
+      "requirements": ["TRG-002", "C3.1"],
+      "description": "Sunday 22:00-06:00 crosses the week boundary and ends Monday morning.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "w1", "days": ["sun"], "start": "22:00", "end": "06:00"}],
+      "steps": [
+        {"op": "query", "atUtc": "2026-12-20T21:00:00Z", "expect": {"open": true, "key": "2026-12-20T21:00:00Z", "startUtc": "2026-12-20T21:00:00Z", "endUtc": "2026-12-21T05:00:00Z"}},
+        {"op": "query", "atUtc": "2026-12-21T04:59:59Z", "expect": {"open": true, "key": "2026-12-20T21:00:00Z", "startUtc": "2026-12-20T21:00:00Z", "endUtc": "2026-12-21T05:00:00Z"}},
+        {"op": "query", "atUtc": "2026-12-21T05:00:00Z", "expect": {"open": false, "nextStartUtc": "2026-12-27T21:00:00Z"}}
+      ]
+    },
+    {
+      "id": "overnight-two-days-has-daytime-gap",
+      "requirements": ["TRG-002", "C3.1"],
+      "description": "Monday and Tuesday 22:00-06:00: each night belongs to its start day and the daytime between is closed.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "w1", "days": ["mon", "tue"], "start": "22:00", "end": "06:00"}],
+      "steps": [
+        {"op": "query", "atUtc": "2026-12-15T04:00:00Z", "expect": {"open": true, "key": "2026-12-14T21:00:00Z", "startUtc": "2026-12-14T21:00:00Z", "endUtc": "2026-12-15T05:00:00Z"}},
+        {"op": "query", "atUtc": "2026-12-15T10:00:00Z", "expect": {"open": false, "nextStartUtc": "2026-12-15T21:00:00Z"}},
+        {"op": "query", "atUtc": "2026-12-15T21:00:00Z", "expect": {"open": true, "key": "2026-12-15T21:00:00Z", "startUtc": "2026-12-15T21:00:00Z", "endUtc": "2026-12-16T05:00:00Z"}},
+        {"op": "query", "atUtc": "2026-12-16T05:00:00Z", "expect": {"open": false, "nextStartUtc": "2026-12-21T21:00:00Z"}}
+      ]
+    },
+    {
+      "id": "all-day-option",
+      "requirements": ["TRG-002", "C3.1"],
+      "description": "The explicit all-day option covers the local day from 00:00 to 24:00 and ignores the start and end times.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "w1", "days": ["sat"], "start": "10:00", "end": "12:00", "allDay": true}],
+      "steps": [
+        {"op": "query", "atUtc": "2026-12-18T22:59:59Z", "expect": {"open": false, "nextStartUtc": "2026-12-18T23:00:00Z"}},
+        {"op": "query", "atUtc": "2026-12-18T23:00:00Z", "expect": {"open": true, "key": "2026-12-18T23:00:00Z", "startUtc": "2026-12-18T23:00:00Z", "endUtc": "2026-12-19T23:00:00Z", "windowIds": ["w1"], "nextStartUtc": "2026-12-25T23:00:00Z", "nextTransitionUtc": "2026-12-19T23:00:00Z"}},
+        {"op": "query", "atUtc": "2026-12-19T22:59:59Z", "expect": {"open": true, "key": "2026-12-18T23:00:00Z", "startUtc": "2026-12-18T23:00:00Z", "endUtc": "2026-12-19T23:00:00Z"}},
+        {"op": "query", "atUtc": "2026-12-19T23:00:00Z", "expect": {"open": false, "nextStartUtc": "2026-12-25T23:00:00Z"}}
+      ]
+    },
+    {
+      "id": "equal-endpoints-without-all-day-are-empty",
+      "requirements": ["TRG-002", "C3.1"],
+      "description": "Equal start and end without the all-day option describe no window; disabled windows and windows without days contribute nothing.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "w1", "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "start": "09:00", "end": "09:00"}, {"id": "w2", "days": ["mon"], "start": "09:00", "end": "13:00", "enabled": false}, {"id": "w3", "days": [], "start": "09:00", "end": "13:00"}],
+      "steps": [
+        {"op": "query", "atUtc": "2026-12-14T08:30:00Z", "expect": {"open": false, "nextStartUtc": null, "nextTransitionUtc": null}},
+        {"op": "query", "atUtc": "2026-12-14T09:00:00Z", "expect": {"open": false, "nextStartUtc": null, "nextTransitionUtc": null}}
+      ]
+    },
+    {
+      "id": "overlapping-windows-united",
+      "requirements": ["TRG-002", "C3.1"],
+      "description": "Overlapping windows of one profile are united into one occurrence with one identity and the later end.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "a", "days": ["mon"], "start": "09:00", "end": "12:00"}, {"id": "b", "days": ["mon"], "start": "11:00", "end": "14:00"}],
+      "steps": [
+        {"op": "query", "atUtc": "2026-12-14T07:59:59Z", "expect": {"open": false, "nextStartUtc": "2026-12-14T08:00:00Z"}},
+        {"op": "query", "atUtc": "2026-12-14T08:00:00Z", "expect": {"open": true, "key": "2026-12-14T08:00:00Z", "startUtc": "2026-12-14T08:00:00Z", "endUtc": "2026-12-14T13:00:00Z", "windowIds": ["a", "b"], "nextStartUtc": "2026-12-21T08:00:00Z", "nextTransitionUtc": "2026-12-14T13:00:00Z"}},
+        {"op": "query", "atUtc": "2026-12-14T10:30:00Z", "expect": {"open": true, "key": "2026-12-14T08:00:00Z", "startUtc": "2026-12-14T08:00:00Z", "endUtc": "2026-12-14T13:00:00Z", "windowIds": ["a", "b"]}},
+        {"op": "query", "atUtc": "2026-12-14T12:59:59Z", "expect": {"open": true, "key": "2026-12-14T08:00:00Z", "startUtc": "2026-12-14T08:00:00Z", "endUtc": "2026-12-14T13:00:00Z"}},
+        {"op": "query", "atUtc": "2026-12-14T13:00:00Z", "expect": {"open": false, "nextStartUtc": "2026-12-21T08:00:00Z"}}
+      ]
+    },
+    {
+      "id": "touching-windows-united",
+      "requirements": ["TRG-002", "C3.1"],
+      "description": "Windows that touch (one ends when the next starts) form one occurrence, so no session ends and restarts at the seam.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "a", "days": ["mon"], "start": "09:00", "end": "12:00"}, {"id": "b", "days": ["mon"], "start": "12:00", "end": "14:00"}],
+      "steps": [
+        {"op": "query", "atUtc": "2026-12-14T11:00:00Z", "expect": {"open": true, "key": "2026-12-14T08:00:00Z", "startUtc": "2026-12-14T08:00:00Z", "endUtc": "2026-12-14T13:00:00Z", "windowIds": ["a", "b"]}},
+        {"op": "query", "atUtc": "2026-12-14T12:59:59Z", "expect": {"open": true, "key": "2026-12-14T08:00:00Z", "startUtc": "2026-12-14T08:00:00Z", "endUtc": "2026-12-14T13:00:00Z"}}
+      ]
+    },
+    {
+      "id": "overnight-overlaps-next-day-window",
+      "requirements": ["TRG-002", "C3.1"],
+      "description": "A Monday overnight window and an overlapping Tuesday morning window form one occurrence from Monday 22:00 to Tuesday 08:00.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "a", "days": ["mon"], "start": "22:00", "end": "06:00"}, {"id": "b", "days": ["tue"], "start": "05:00", "end": "08:00"}],
+      "steps": [
+        {"op": "query", "atUtc": "2026-12-15T04:30:00Z", "expect": {"open": true, "key": "2026-12-14T21:00:00Z", "startUtc": "2026-12-14T21:00:00Z", "endUtc": "2026-12-15T07:00:00Z", "windowIds": ["a", "b"]}},
+        {"op": "query", "atUtc": "2026-12-15T06:59:59Z", "expect": {"open": true, "key": "2026-12-14T21:00:00Z", "startUtc": "2026-12-14T21:00:00Z", "endUtc": "2026-12-15T07:00:00Z"}},
+        {"op": "query", "atUtc": "2026-12-15T07:00:00Z", "expect": {"open": false}}
+      ]
+    },
+    {
+      "id": "windows-covering-the-whole-week-never-close",
+      "requirements": ["TRG-002", "C3.1"],
+      "description": "All-day windows on every day are one continuous occurrence that never closes and keeps one identity.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "w1", "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "start": "00:00", "end": "00:00", "allDay": true}],
+      "steps": [
+        {"op": "query", "atUtc": "2026-12-14T10:00:00Z", "expect": {"open": true, "key": "continuous", "continuous": true, "endUtc": null, "nextStartUtc": null, "nextTransitionUtc": null}},
+        {"op": "query", "atUtc": "2027-03-28T10:00:00Z", "expect": {"open": true, "key": "continuous", "continuous": true}}
+      ]
+    },
+    {
+      "id": "spring-forward-start-in-gap",
+      "requirements": ["TRG-002", "C3.1"],
+      "description": "Europe/Bratislava 2027-03-28: 02:30 does not exist. A window 02:30-06:00 starts when the clock skips past 02:30 (03:00 local = 01:00Z) because it is still open then.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "w1", "days": ["sun"], "start": "02:30", "end": "06:00"}],
+      "steps": [
+        {"op": "query", "atUtc": "2027-03-21T01:30:00Z", "expect": {"open": true, "key": "2027-03-21T01:30:00Z", "startUtc": "2027-03-21T01:30:00Z", "endUtc": "2027-03-21T05:00:00Z"}},
+        {"op": "query", "atUtc": "2027-03-28T00:59:59Z", "expect": {"open": false, "nextStartUtc": "2027-03-28T01:00:00Z", "nextTransitionUtc": "2027-03-28T01:00:00Z"}},
+        {"op": "query", "atUtc": "2027-03-28T01:00:00Z", "expect": {"open": true, "key": "2027-03-28T01:00:00Z", "startUtc": "2027-03-28T01:00:00Z", "endUtc": "2027-03-28T04:00:00Z", "nextStartUtc": "2027-04-04T00:30:00Z", "nextTransitionUtc": "2027-03-28T04:00:00Z"}},
+        {"op": "query", "atUtc": "2027-03-28T03:59:59Z", "expect": {"open": true, "key": "2027-03-28T01:00:00Z", "startUtc": "2027-03-28T01:00:00Z", "endUtc": "2027-03-28T04:00:00Z"}},
+        {"op": "query", "atUtc": "2027-03-28T04:00:00Z", "expect": {"open": false, "nextStartUtc": "2027-04-04T00:30:00Z"}}
+      ]
+    },
+    {
+      "id": "spring-forward-window-inside-gap-never-starts",
+      "requirements": ["TRG-002", "C3.1"],
+      "description": "A window 02:15-02:45 lies entirely inside the skipped hour on 2027-03-28, so it never opens that day.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "w1", "days": ["sun"], "start": "02:15", "end": "02:45"}],
+      "steps": [
+        {"op": "query", "atUtc": "2027-03-28T00:30:00Z", "expect": {"open": false, "nextStartUtc": "2027-04-04T00:15:00Z"}},
+        {"op": "query", "atUtc": "2027-03-28T01:00:00Z", "expect": {"open": false, "nextStartUtc": "2027-04-04T00:15:00Z"}},
+        {"op": "query", "atUtc": "2027-03-28T01:30:00Z", "expect": {"open": false, "nextStartUtc": "2027-04-04T00:15:00Z"}},
+        {"op": "query", "atUtc": "2027-04-04T00:15:00Z", "expect": {"open": true, "key": "2027-04-04T00:15:00Z", "startUtc": "2027-04-04T00:15:00Z", "endUtc": "2027-04-04T00:45:00Z"}}
+      ]
+    },
+    {
+      "id": "spring-forward-end-in-gap",
+      "provisional": true,
+      "provisionalReason": "Pending owner question in docs/spec/triggers.md (T089, repeated and skipped hours): skipped end-of-window rule is a provisional interpretation.",
+      "requirements": ["TRG-002", "C3.1"],
+      "description": "A window 00:00-02:30 on 2027-03-28 ends when the clock skips past 02:30 (01:00Z), so it lasts two real hours.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "w1", "days": ["sun"], "start": "00:00", "end": "02:30"}],
+      "steps": [
+        {"op": "query", "atUtc": "2027-03-27T22:59:59Z", "expect": {"open": false, "nextStartUtc": "2027-03-27T23:00:00Z"}},
+        {"op": "query", "atUtc": "2027-03-27T23:00:00Z", "expect": {"open": true, "key": "2027-03-27T23:00:00Z", "startUtc": "2027-03-27T23:00:00Z", "endUtc": "2027-03-28T01:00:00Z"}},
+        {"op": "query", "atUtc": "2027-03-28T00:59:59Z", "expect": {"open": true, "key": "2027-03-27T23:00:00Z", "startUtc": "2027-03-27T23:00:00Z", "endUtc": "2027-03-28T01:00:00Z"}},
+        {"op": "query", "atUtc": "2027-03-28T01:00:00Z", "expect": {"open": false, "nextStartUtc": "2027-04-03T22:00:00Z"}}
+      ]
+    },
+    {
+      "id": "spring-forward-overnight-new-york",
+      "requirements": ["TRG-002", "C3.1"],
+      "description": "America/New_York: Saturday 22:00-06:00 across the 2026-03-08 spring-forward change lasts seven real hours (03:00Z-10:00Z).",
+      "zone": "America/New_York",
+      "windows": [{"id": "w1", "days": ["sat"], "start": "22:00", "end": "06:00"}],
+      "steps": [
+        {"op": "query", "atUtc": "2026-03-08T02:59:59Z", "expect": {"open": false, "nextStartUtc": "2026-03-08T03:00:00Z"}},
+        {"op": "query", "atUtc": "2026-03-08T03:00:00Z", "expect": {"open": true, "key": "2026-03-08T03:00:00Z", "startUtc": "2026-03-08T03:00:00Z", "endUtc": "2026-03-08T10:00:00Z"}},
+        {"op": "query", "atUtc": "2026-03-08T09:59:59Z", "expect": {"open": true, "key": "2026-03-08T03:00:00Z", "startUtc": "2026-03-08T03:00:00Z", "endUtc": "2026-03-08T10:00:00Z"}},
+        {"op": "query", "atUtc": "2026-03-08T10:00:00Z", "expect": {"open": false}}
+      ]
+    },
+    {
+      "id": "spring-forward-start-in-gap-new-york",
+      "requirements": ["TRG-002", "C3.1"],
+      "description": "America/New_York 2026-03-08: a window 02:30-04:00 starts at 03:00 EDT (07:00Z) and ends 04:00 EDT (08:00Z).",
+      "zone": "America/New_York",
+      "windows": [{"id": "w1", "days": ["sun"], "start": "02:30", "end": "04:00"}],
+      "steps": [
+        {"op": "query", "atUtc": "2026-03-08T06:59:59Z", "expect": {"open": false, "nextStartUtc": "2026-03-08T07:00:00Z"}},
+        {"op": "query", "atUtc": "2026-03-08T07:00:00Z", "expect": {"open": true, "key": "2026-03-08T07:00:00Z", "startUtc": "2026-03-08T07:00:00Z", "endUtc": "2026-03-08T08:00:00Z"}},
+        {"op": "query", "atUtc": "2026-03-08T07:59:59Z", "expect": {"open": true, "key": "2026-03-08T07:00:00Z", "startUtc": "2026-03-08T07:00:00Z", "endUtc": "2026-03-08T08:00:00Z"}},
+        {"op": "query", "atUtc": "2026-03-08T08:00:00Z", "expect": {"open": false}}
+      ]
+    },
+    {
+      "id": "fall-back-repeated-hour-does-not-reopen-ended-window",
+      "provisional": true,
+      "provisionalReason": "Pending owner question in docs/spec/triggers.md (T089, repeated and skipped hours): repeated end-of-window using first occurrence is a provisional interpretation.",
+      "requirements": ["TRG-002", "C3.1"],
+      "description": "Europe/Bratislava 2026-10-25: 02:00-03:00 occurs twice. A window 01:00-02:30 ends at the first 02:30 (00:30Z); the repeated 02:00-02:30 (01:00Z-01:30Z) does not open it again.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "w1", "days": ["sun"], "start": "01:00", "end": "02:30"}],
+      "steps": [
+        {"op": "query", "atUtc": "2026-10-24T22:59:59Z", "expect": {"open": false, "nextStartUtc": "2026-10-24T23:00:00Z"}},
+        {"op": "query", "atUtc": "2026-10-24T23:00:00Z", "expect": {"open": true, "key": "2026-10-24T23:00:00Z", "startUtc": "2026-10-24T23:00:00Z", "endUtc": "2026-10-25T00:30:00Z"}},
+        {"op": "query", "atUtc": "2026-10-25T00:29:59Z", "expect": {"open": true, "key": "2026-10-24T23:00:00Z", "startUtc": "2026-10-24T23:00:00Z", "endUtc": "2026-10-25T00:30:00Z"}},
+        {"op": "query", "atUtc": "2026-10-25T00:30:00Z", "expect": {"open": false, "nextStartUtc": "2026-11-01T00:00:00Z"}},
+        {"op": "query", "atUtc": "2026-10-25T01:10:00Z", "expect": {"open": false}},
+        {"op": "query", "atUtc": "2026-10-25T01:40:00Z", "expect": {"open": false}}
+      ]
+    },
+    {
+      "id": "fall-back-window-spanning-repeated-hour-is-one-occurrence",
+      "requirements": ["TRG-002", "C3.1"],
+      "description": "A window 01:30-04:00 on 2026-10-25 stays one continuous occurrence (one identity) through the repeated hour and lasts three and a half real hours.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "w1", "days": ["sun"], "start": "01:30", "end": "04:00"}],
+      "steps": [
+        {"op": "query", "atUtc": "2026-10-24T23:30:00Z", "expect": {"open": true, "key": "2026-10-24T23:30:00Z", "startUtc": "2026-10-24T23:30:00Z", "endUtc": "2026-10-25T03:00:00Z"}},
+        {"op": "query", "atUtc": "2026-10-25T00:30:00Z", "expect": {"open": true, "key": "2026-10-24T23:30:00Z", "startUtc": "2026-10-24T23:30:00Z", "endUtc": "2026-10-25T03:00:00Z"}},
+        {"op": "query", "atUtc": "2026-10-25T01:10:00Z", "expect": {"open": true, "key": "2026-10-24T23:30:00Z", "startUtc": "2026-10-24T23:30:00Z", "endUtc": "2026-10-25T03:00:00Z"}},
+        {"op": "query", "atUtc": "2026-10-25T02:59:59Z", "expect": {"open": true, "key": "2026-10-24T23:30:00Z", "startUtc": "2026-10-24T23:30:00Z", "endUtc": "2026-10-25T03:00:00Z"}},
+        {"op": "query", "atUtc": "2026-10-25T03:00:00Z", "expect": {"open": false}}
+      ]
+    },
+    {
+      "id": "fall-back-start-in-repeated-hour-uses-first-occurrence",
+      "requirements": ["TRG-002", "C3.1"],
+      "description": "A window 02:30-05:00 on 2026-10-25 starts at the first 02:30 (00:30Z); the second 02:30 (01:30Z) is inside the same occurrence, not a new start.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "w1", "days": ["sun"], "start": "02:30", "end": "05:00"}],
+      "steps": [
+        {"op": "query", "atUtc": "2026-10-25T00:29:59Z", "expect": {"open": false, "nextStartUtc": "2026-10-25T00:30:00Z"}},
+        {"op": "query", "atUtc": "2026-10-25T00:30:00Z", "expect": {"open": true, "key": "2026-10-25T00:30:00Z", "startUtc": "2026-10-25T00:30:00Z", "endUtc": "2026-10-25T04:00:00Z"}},
+        {"op": "query", "atUtc": "2026-10-25T01:30:00Z", "expect": {"open": true, "key": "2026-10-25T00:30:00Z", "startUtc": "2026-10-25T00:30:00Z", "endUtc": "2026-10-25T04:00:00Z"}},
+        {"op": "query", "atUtc": "2026-10-25T04:00:00Z", "expect": {"open": false}}
+      ]
+    },
+    {
+      "id": "fall-back-repeated-hour-new-york",
+      "provisional": true,
+      "provisionalReason": "Pending owner question in docs/spec/triggers.md (T089, repeated and skipped hours): repeated end-of-window using first occurrence is a provisional interpretation.",
+      "requirements": ["TRG-002", "C3.1"],
+      "description": "America/New_York 2026-11-01: 01:00-02:00 occurs twice. A window 00:30-01:30 ends at the first 01:30 EDT (05:30Z); the repeated 01:00-01:30 EST (06:00Z-06:30Z) is closed.",
+      "zone": "America/New_York",
+      "windows": [{"id": "w1", "days": ["sun"], "start": "00:30", "end": "01:30"}],
+      "steps": [
+        {"op": "query", "atUtc": "2026-11-01T04:30:00Z", "expect": {"open": true, "key": "2026-11-01T04:30:00Z", "startUtc": "2026-11-01T04:30:00Z", "endUtc": "2026-11-01T05:30:00Z"}},
+        {"op": "query", "atUtc": "2026-11-01T05:29:59Z", "expect": {"open": true, "key": "2026-11-01T04:30:00Z", "startUtc": "2026-11-01T04:30:00Z", "endUtc": "2026-11-01T05:30:00Z"}},
+        {"op": "query", "atUtc": "2026-11-01T05:30:00Z", "expect": {"open": false}},
+        {"op": "query", "atUtc": "2026-11-01T06:10:00Z", "expect": {"open": false}},
+        {"op": "query", "atUtc": "2026-11-01T06:30:00Z", "expect": {"open": false}}
+      ]
+    },
+    {
+      "id": "started-session-keeps-remaining-when-wall-clock-moves",
+      "requirements": ["PROT-010", "TRG-002", "C3"],
+      "description": "After a scheduled session starts at 09:00 local, moving the wall clock back, forward or by days leaves its remaining duration unchanged. It ends after the protected time, and the same window does not start again even though the wall clock is inside it.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "w1", "days": ["mon", "tue", "wed", "thu", "fri"], "start": "09:00", "end": "13:00"}],
+      "clock": {"bootId": "boot-1", "monotonicSeconds": 1000, "wallClockUtc": "2026-12-14T08:00:00Z"},
+      "steps": [
+        {"op": "evaluate", "expect": {"state": "active", "reason": "scheduleWindowOpen", "occurrence": "2026-12-14T08:00:00Z", "remainingSeconds": 14400, "elapsedUnverified": false}},
+        {"op": "advance", "seconds": 1800},
+        {"op": "evaluate", "expect": {"state": "active", "reason": "scheduleWindowOpen", "occurrence": "2026-12-14T08:00:00Z", "remainingSeconds": 12600}},
+        {"op": "setWallClock", "deltaSeconds": -7200},
+        {"op": "evaluate", "expect": {"state": "active", "reason": "scheduleWindowOpen", "occurrence": "2026-12-14T08:00:00Z", "remainingSeconds": 12600}},
+        {"op": "setWallClock", "deltaSeconds": 172800},
+        {"op": "evaluate", "expect": {"state": "active", "reason": "scheduleWindowOpen", "occurrence": "2026-12-14T08:00:00Z", "remainingSeconds": 12600}},
+        {"op": "setWallClock", "deltaSeconds": -172800},
+        {"op": "advance", "seconds": 12599},
+        {"op": "evaluate", "expect": {"state": "active", "reason": "scheduleWindowOpen", "occurrence": "2026-12-14T08:00:00Z", "remainingSeconds": 1}},
+        {"op": "advance", "seconds": 1},
+        {"op": "evaluate", "expect": {"state": "inactive", "reason": "scheduleAlreadyRan", "occurrence": "2026-12-14T08:00:00Z"}},
+        {"op": "advance", "seconds": 3600},
+        {"op": "evaluate", "expect": {"state": "inactive", "reason": "scheduleAlreadyRan", "occurrence": "2026-12-14T08:00:00Z"}},
+        {"op": "advance", "seconds": 7200},
+        {"op": "evaluate", "expect": {"state": "inactive", "reason": "scheduleClosed"}}
+      ]
+    },
+    {
+      "id": "wall-clock-forward-past-window-does-not-end-session",
+      "requirements": ["PROT-010", "TRG-002"],
+      "description": "Setting the wall clock forward past the window end after the session started does not end it; it ends when its protected remaining time has passed.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "w1", "days": ["mon", "tue", "wed", "thu", "fri"], "start": "09:00", "end": "13:00"}],
+      "clock": {"bootId": "boot-1", "monotonicSeconds": 1000, "wallClockUtc": "2026-12-14T08:00:00Z"},
+      "steps": [
+        {"op": "evaluate", "expect": {"state": "active", "reason": "scheduleWindowOpen", "occurrence": "2026-12-14T08:00:00Z", "remainingSeconds": 14400}},
+        {"op": "setWallClock", "deltaSeconds": 36000},
+        {"op": "evaluate", "expect": {"state": "active", "reason": "scheduleWindowOpen", "occurrence": "2026-12-14T08:00:00Z", "remainingSeconds": 14400}},
+        {"op": "advance", "seconds": 14399},
+        {"op": "evaluate", "expect": {"state": "active", "reason": "scheduleWindowOpen", "occurrence": "2026-12-14T08:00:00Z", "remainingSeconds": 1}},
+        {"op": "advance", "seconds": 1},
+        {"op": "evaluate", "expect": {"state": "inactive", "reason": "scheduleClosed"}}
+      ]
+    },
+    {
+      "id": "clock-set-into-window-starts-the-remaining-part",
+      "requirements": ["TRG-002", "C3", "C3.1"],
+      "description": "A session starts after a clock jump only when the new time is inside an open window, and then runs only the remaining part of it; a jump over the whole window starts nothing.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "w1", "days": ["mon", "tue", "wed", "thu", "fri"], "start": "09:00", "end": "13:00"}],
+      "clock": {"bootId": "boot-1", "monotonicSeconds": 1000, "wallClockUtc": "2026-12-14T08:00:00Z"},
+      "steps": [
+        {"op": "setWallClock", "deltaSeconds": -7200},
+        {"op": "evaluate", "expect": {"state": "inactive", "reason": "scheduleClosed"}},
+        {"op": "setWallClock", "deltaSeconds": 7200},
+        {"op": "setWallClock", "deltaSeconds": 7200},
+        {"op": "evaluate", "expect": {"state": "active", "reason": "scheduleWindowOpen", "occurrence": "2026-12-14T08:00:00Z", "remainingSeconds": 7200}},
+        {"op": "advance", "seconds": 7200},
+        {"op": "evaluate", "expect": {"state": "inactive", "reason": "scheduleClosed"}},
+        {"op": "setWallClock", "deltaSeconds": -86400},
+        {"op": "evaluate", "expect": {"state": "inactive", "reason": "scheduleClosed"}}
+      ]
+    },
+    {
+      "id": "clock-jump-over-the-whole-window-starts-nothing",
+      "requirements": ["TRG-002", "C3.1"],
+      "description": "A clock jump that skips from before the window to after it starts no session.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "w1", "days": ["mon", "tue", "wed", "thu", "fri"], "start": "09:00", "end": "13:00"}],
+      "clock": {"bootId": "boot-1", "monotonicSeconds": 1000, "wallClockUtc": "2026-12-14T08:00:00Z"},
+      "steps": [
+        {"op": "setWallClock", "deltaSeconds": -7200},
+        {"op": "evaluate", "expect": {"state": "inactive", "reason": "scheduleClosed"}},
+        {"op": "setWallClock", "deltaSeconds": 28800},
+        {"op": "evaluate", "expect": {"state": "inactive", "reason": "scheduleClosed"}}
+      ]
+    },
+    {
+      "id": "missed-start-runs-only-the-open-remainder",
+      "requirements": ["TRG-002", "C4"],
+      "description": "The device or process was not running at 09:00. When evaluation resumes at 11:30 local the window is still open, so it starts with the 1.5 hours that remain.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "w1", "days": ["mon", "tue", "wed", "thu", "fri"], "start": "09:00", "end": "13:00"}],
+      "clock": {"bootId": "boot-1", "monotonicSeconds": 1000, "wallClockUtc": "2026-12-14T08:00:00Z"},
+      "steps": [
+        {"op": "setWallClock", "deltaSeconds": 9000},
+        {"op": "evaluate", "expect": {"state": "active", "reason": "scheduleWindowOpen", "occurrence": "2026-12-14T08:00:00Z", "remainingSeconds": 5400}},
+        {"op": "advance", "seconds": 5400},
+        {"op": "evaluate", "expect": {"state": "inactive", "reason": "scheduleClosed"}}
+      ]
+    },
+    {
+      "id": "missed-window-that-already-ended-is-skipped",
+      "requirements": ["TRG-002", "C4"],
+      "description": "When evaluation resumes after the window ended, nothing starts.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "w1", "days": ["mon", "tue", "wed", "thu", "fri"], "start": "09:00", "end": "13:00"}],
+      "clock": {"bootId": "boot-1", "monotonicSeconds": 1000, "wallClockUtc": "2026-12-14T08:00:00Z"},
+      "steps": [
+        {"op": "setWallClock", "deltaSeconds": 19800},
+        {"op": "evaluate", "expect": {"state": "inactive", "reason": "scheduleClosed"}},
+        {"op": "advance", "seconds": 60},
+        {"op": "evaluate", "expect": {"state": "inactive", "reason": "scheduleClosed"}}
+      ]
+    },
+    {
+      "id": "process-restart-inside-window-runs-the-open-remainder",
+      "requirements": ["TRG-002", "C4"],
+      "description": "After the process restarts inside an open window, evaluation starts a run for the part of the window that remains.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "w1", "days": ["mon", "tue", "wed", "thu", "fri"], "start": "09:00", "end": "13:00"}],
+      "clock": {"bootId": "boot-1", "monotonicSeconds": 1000, "wallClockUtc": "2026-12-14T08:00:00Z"},
+      "steps": [
+        {"op": "evaluate", "expect": {"state": "active", "reason": "scheduleWindowOpen", "occurrence": "2026-12-14T08:00:00Z", "remainingSeconds": 14400}},
+        {"op": "advance", "seconds": 3600},
+        {"op": "restart"},
+        {"op": "evaluate", "expect": {"state": "active", "reason": "scheduleWindowOpen", "occurrence": "2026-12-14T08:00:00Z", "remainingSeconds": 10800}},
+        {"op": "advance", "seconds": 10800},
+        {"op": "evaluate", "expect": {"state": "inactive", "reason": "scheduleClosed"}},
+        {"op": "advance", "seconds": 1},
+        {"op": "evaluate", "expect": {"state": "inactive", "reason": "scheduleClosed"}}
+      ]
+    },
+    {
+      "id": "device-zone-change-before-start",
+      "requirements": ["TRG-002", "C3"],
+      "description": "The schedule follows the device zone: at 08:30Z on 2026-12-14 the window 09:00-13:00 is closed in New York (03:30) and open in Bratislava (09:30).",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "w1", "days": ["mon", "tue", "wed", "thu", "fri"], "start": "09:00", "end": "13:00"}],
+      "clock": {"bootId": "boot-1", "monotonicSeconds": 1000, "wallClockUtc": "2026-12-14T08:30:00Z"},
+      "steps": [
+        {"op": "setZone", "zone": "America/New_York"},
+        {"op": "evaluate", "expect": {"state": "inactive", "reason": "scheduleClosed"}},
+        {"op": "setZone", "zone": "Europe/Bratislava"},
+        {"op": "evaluate", "expect": {"state": "active", "reason": "scheduleWindowOpen", "occurrence": "2026-12-14T08:00:00Z", "remainingSeconds": 12600}}
+      ]
+    },
+    {
+      "id": "device-zone-change-after-start-keeps-remaining",
+      "requirements": ["PROT-010", "TRG-002", "C3"],
+      "description": "Changing the device zone after a scheduled session started does not change its remaining duration.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "w1", "days": ["mon", "tue", "wed", "thu", "fri"], "start": "09:00", "end": "13:00"}],
+      "clock": {"bootId": "boot-1", "monotonicSeconds": 1000, "wallClockUtc": "2026-12-14T08:00:00Z"},
+      "steps": [
+        {"op": "evaluate", "expect": {"state": "active", "reason": "scheduleWindowOpen", "occurrence": "2026-12-14T08:00:00Z", "remainingSeconds": 14400}},
+        {"op": "advance", "seconds": 3600},
+        {"op": "setZone", "zone": "America/New_York"},
+        {"op": "evaluate", "expect": {"state": "active", "reason": "scheduleWindowOpen", "occurrence": "2026-12-14T08:00:00Z", "remainingSeconds": 10800}},
+        {"op": "setZone", "zone": "Asia/Tokyo"},
+        {"op": "advance", "seconds": 10799},
+        {"op": "evaluate", "expect": {"state": "active", "reason": "scheduleWindowOpen", "occurrence": "2026-12-14T08:00:00Z", "remainingSeconds": 1}},
+        {"op": "advance", "seconds": 1},
+        {"op": "evaluate", "expect": {"state": "inactive", "reason": "scheduleClosed"}}
+      ]
+    },
+    {
+      "id": "device-zone-change-opens-window",
+      "requirements": ["TRG-002", "C3"],
+      "description": "Moving the device from Bratislava to New York at 14:30Z opens the 09:00-13:00 window there (09:30 local) with 3.5 hours remaining.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "w1", "days": ["mon", "tue", "wed", "thu", "fri"], "start": "09:00", "end": "13:00"}],
+      "clock": {"bootId": "boot-1", "monotonicSeconds": 1000, "wallClockUtc": "2026-12-14T14:30:00Z"},
+      "steps": [
+        {"op": "evaluate", "expect": {"state": "inactive", "reason": "scheduleClosed"}},
+        {"op": "setZone", "zone": "America/New_York"},
+        {"op": "evaluate", "expect": {"state": "active", "reason": "scheduleWindowOpen", "occurrence": "2026-12-14T14:00:00Z", "remainingSeconds": 12600}}
+      ]
+    },
+    {
+      "id": "overlapping-windows-run-as-one-session",
+      "requirements": ["TRG-002", "C3.1"],
+      "description": "Overlapping windows start one run that lasts until the later end (08:00Z-13:00Z).",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "a", "days": ["mon"], "start": "09:00", "end": "12:00"}, {"id": "b", "days": ["mon"], "start": "11:00", "end": "14:00"}],
+      "clock": {"bootId": "boot-1", "monotonicSeconds": 1000, "wallClockUtc": "2026-12-14T08:00:00Z"},
+      "steps": [
+        {"op": "evaluate", "expect": {"state": "active", "reason": "scheduleWindowOpen", "occurrence": "2026-12-14T08:00:00Z", "remainingSeconds": 18000}},
+        {"op": "advance", "seconds": 10800},
+        {"op": "evaluate", "expect": {"state": "active", "reason": "scheduleWindowOpen", "occurrence": "2026-12-14T08:00:00Z", "remainingSeconds": 7200}},
+        {"op": "advance", "seconds": 7200},
+        {"op": "evaluate", "expect": {"state": "inactive", "reason": "scheduleClosed"}}
+      ]
+    },
+    {
+      "id": "daylight-saving-change-during-a-run",
+      "requirements": ["TRG-002", "PROT-010", "C3.1"],
+      "description": "A run from Saturday 22:00 to Sunday 06:00 across the 2027-03-28 spring-forward change has seven real hours; the remaining duration is the real difference.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "w1", "days": ["sat"], "start": "22:00", "end": "06:00"}],
+      "clock": {"bootId": "boot-1", "monotonicSeconds": 1000, "wallClockUtc": "2027-03-27T21:00:00Z"},
+      "steps": [
+        {"op": "evaluate", "expect": {"state": "active", "reason": "scheduleWindowOpen", "occurrence": "2027-03-27T21:00:00Z", "remainingSeconds": 25200}},
+        {"op": "advance", "seconds": 25199},
+        {"op": "evaluate", "expect": {"state": "active", "reason": "scheduleWindowOpen", "occurrence": "2027-03-27T21:00:00Z", "remainingSeconds": 1}},
+        {"op": "advance", "seconds": 1},
+        {"op": "evaluate", "expect": {"state": "inactive", "reason": "scheduleClosed"}}
+      ]
+    },
+    {
+      "id": "continuous-schedule-has-no-protected-end",
+      "requirements": ["TRG-002", "C3.1"],
+      "description": "A schedule that never closes keeps one identity and reports no remaining duration.",
+      "zone": "Europe/Bratislava",
+      "windows": [{"id": "w1", "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "start": "00:00", "end": "00:00", "allDay": true}],
+      "clock": {"bootId": "boot-1", "monotonicSeconds": 1000, "wallClockUtc": "2026-12-14T08:00:00Z"},
+      "steps": [
+        {"op": "evaluate", "expect": {"state": "active", "reason": "scheduleWindowOpen", "occurrence": "continuous", "remainingSeconds": null}},
+        {"op": "advance", "seconds": 2000000},
+        {"op": "evaluate", "expect": {"state": "active", "reason": "scheduleWindowOpen", "occurrence": "continuous", "remainingSeconds": null}}
+      ]
+    }
+  ]
+}

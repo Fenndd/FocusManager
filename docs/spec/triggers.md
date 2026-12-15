@@ -65,6 +65,48 @@ Platforms: Android — planned · Windows — planned · Linux — planned · iO
 C6. One profile, concurrent activation reasons. Continue while any remains. Show remaining reasons. Losing Wi-Fi leaves an unexpired timer active and timer expiry leaves connected Wi-Fi active. A manual end covers the current occurrences. B5 still bounds strict sessions.
 Active profiles are read-only under SM-005. A timer action changes a session only.
 
+## Schedule, network and combination behavior (T089)
+
+This section records how the shared evaluators and `test-vectors/trigger-schedule.json`, `trigger-network.json` and `trigger-combination.json` apply the owner answers. The original planning questions map to the answers as follows: TRG-Q4 to C3/C3.1, TRG-Q5 to C4, TRG-Q6 to C5/C6, TRG-Q7 to C6/B5, TRG-Q11 to B1/C10 and TRG-Q12 to C11. Each rule below is a direct reading of those answers unless it is listed under "Open questions (T089)".
+
+### Schedules (TRG-002; C3, C3.1, C4)
+
+- A schedule window has days of the week, a start and an end wall-clock time, and an explicit all-day option. Times are read in the device time zone that applies when the window is evaluated. A time zone stored on a schedule is not used (C3: no fixed profile time-zone selector).
+- A window belongs to the day it starts on. Monday 22:00-06:00 runs from Monday 22:00 to Tuesday 06:00 and does not apply on Monday between 00:00 and 06:00.
+- Equal start and end times describe no window. The all-day option covers the whole local day, 00:00 to 24:00, and is the only way to select a full day.
+- A disabled schedule contributes nothing. All enabled windows of one profile are united: windows that overlap or touch form one continuous occurrence, which has one identity (its start instant) and one end.
+- Local times convert to instants with one rule, "the earliest instant at which the device clock reads the time or later". A start that does not exist on a spring-forward day therefore begins when the clock skips past it, and only if the window is still open then; a window that lies entirely inside the skipped hour never starts. Provisional (pending owner question below): an end that does not exist ends when the clock skips past it, and a repeated end time uses its first occurrence. A repeated start time on a fall-back day uses its first occurrence, so the repeated hour never starts a second session and a window that already ended does not reopen.
+- Whether a window is open is decided from the current device time alone. A window is entered only while it is open: if the clock, the process or the device skipped its start, it starts late and runs only for the part that remains. A window that is already over is skipped (C4). Moving the clock does not need extra defenses (C3), so setting it into an open window starts that window.
+- A session that a window started keeps its remaining duration from that moment. The remaining wall-clock length (end instant minus start instant) becomes a protected duration and later wall-clock changes, daylight-saving changes and device time-zone changes do not change it (PROT-010). The window occurrence that ran does not start again, even if the clock is set back into it.
+- After an authorized manual end, the current occurrence stays suppressed until the next occurrence begins (C5).
+- A session that was lost with the process restarts only inside an open window, with the remaining part of that window. Persisting the remaining duration across restart and reboot is owned by the platform runtimes (T091, T093).
+
+### Wi-Fi matching (TRG-005; C11)
+
+- A network matches when its name equals the configured name exactly: the comparison is ordinal, so case, spaces and Unicode forms all matter. If an access-point list is configured, the connected access point must also be in the list (hardware addresses compare ignoring case and the `:` or `-` separator). Without a list any access point of the network matches, and roaming between access points does not interrupt the match.
+- Provisional (pending owner question below): a connection that is not Wi-Fi (wired, mobile data, VPN only) or no connection means no match.
+- When a match is lost, the session reason stays active for the grace period of 60 seconds and is then inactive (confirmed departure). Reconnecting inside the grace period continues the same connection. After a confirmed departure, connecting again is a new connection and starts a new occurrence, which lifts a C5 suppression.
+- If the connection cannot be observed (location permission missing, observation lost, not supported) or the network name cannot be read, the result is unavailable. It is neither a match nor a departure. The grace period does not run while the observation is unavailable; it starts at the first observation that shows the network is no longer matched.
+- The geofence evaluation (C12) belongs to the Android adapter (T094); it reports through the same activation contract.
+
+### Combining activation reasons (TRG-006; C5, C6, B1, B5, C11)
+
+- A profile has at most one session at a time. Every enabled trigger is an activation source. The profile starts a session when the first source becomes active and ends it only when no source is active any more, whatever the order of events. The session keeps its identity while sources join and leave.
+- The trigger kind recorded on the session is the kind of the reason that started it. If several reasons become active together, manual comes before schedule, schedule before network or location and these before limits. The same inputs always give the same result, whatever the order in which sources report.
+- A timer that ends leaves other active reasons running, and losing the Wi-Fi network leaves a timer running (C6). The remaining reasons are available to be shown.
+- An authorized early end, including an emergency exit, ends the session and suppresses every reason that was active at that moment, until its next occurrence (C5): the next window, a new Wi-Fi connection after confirmed departure, or a new manual start.
+- Reasons that cannot be observed never start a session. Under strict protection, a session whose reason becomes unavailable keeps that reason until departure is confirmed or the deadline passes (C11). Provisional (pending owner question below): below strict protection, an unavailable reason does not keep the session. A strict session still needs a finite deadline (B5); the combiner does not set it.
+- Active profiles are read-only (B1). Removing, disabling or editing a trigger while the profile has a session is refused and changes nothing, at every protection level. After the session ends the new trigger set applies, and sources that were removed no longer count. Usage counters survive edits (C10, owned by T090).
+- Several profiles whose triggers are active together are composed only by PRF-005. The combiner reports per-profile results and does not read profile rules.
+
+### Open questions (T089)
+
+> ❓ Question (T089, schedule time zone): the profile data model stores an optional IANA `timeZone` on each schedule trigger, while C3 says there is no fixed profile time-zone selector. The shared evaluator ignores the stored value and uses the device zone. Should the field be removed from the data model, or does it keep a meaning?
+> ❓ Question (T089, all-day): P1 C3.1 requires a distinct all-day option for equal endpoints, but `ScheduleTrigger` has no such field. The evaluator takes an all-day flag in its own model and treats equal endpoints without it as an empty window. The data model needs the option, and the stored form of equal endpoints needs a decision, before the editors (T092, T095) are built.
+> ❓ Question (T089, repeated and skipped hours — provisional): C3.1 says a repeated hour must not duplicate a session and a skipped start activates only when still inside the window. The rule above for a skipped or repeated end (the clock skipping past it, or its first occurrence) is a provisional worker interpretation pending owner confirmation. Is it the intended behavior, or should a repeated end use its second occurrence?
+> ❓ Question (T089, unavailable below strict — provisional): C11 keeps a strict session while a network reason is unavailable. For normal, friction and password protection the combiner provisionally treats an unavailable reason as not contributing, so the session ends if it was the only reason. Should those levels also keep the session, so that revoking a permission cannot end it?
+> ❓ Question (T089, wired and VPN — provisional): C11 selects a Wi-Fi network by name. A device that is connected only by wired Ethernet, mobile data or VPN is provisionally treated as not connected to the Wi-Fi network. Confirm, or decide whether a wired connection can satisfy a Wi-Fi trigger.
+
 ## Planning ownership (T033)
 
 [T033](../../tasks/T033-plan-triggers-and-timers.md) decomposed this file into bounded tasks. This is a navigation map, not a statement of implementation status; the questions above gate the listed tasks, and Linux adapters stay on the [J1 hold](decisions.md#j1-linux-development-hold) (shared code keeps no OS APIs, no Linux task is created).

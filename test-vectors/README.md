@@ -23,6 +23,9 @@ TypeScript desktop UI, Kotlin Android app), equivalent rule behavior is verified
 | `trigger-timers.json` | `TRG-001`, `PROT-010` | Scripted protected-clock steps for timed manual session timers (C1/C2): wall-clock changes, daylight saving, suspend, reboot with and without trusted time, restarts, expiry while down, duration range and the 7-day whole-duration cap, extension/pause/shorten rules, corrupt, newer-version and missing stored state (T088) | `FocusManager.Core.Tests` (`TriggerTimerVectorTests`, in-memory store) & `FocusManager.Persistence.Sqlite.Tests` (`SqliteSessionTimerStoreTests`, SQLite store); Android T093 |
 | `protection-policy.json` | `PROT-001`, `PROT-002`, `PROT-003`, `PROT-004`, `PROT-006`, `PROT-010`, `SM-005` | Protection decision matrix by level and action (end, pause, shorten, extend, controlled service stop, active-profile edit, strict start), weakening classification, friction and recovery wait timelines on the protected clock, phrase checks, and PBKDF2-SHA256 code known answers, verification and unsupported/malformed cases (T096) | `FocusManager.Core.Tests` (`ProtectionPolicyVectorTests`, `ExitChallengeVectorTests`, `PasswordCodeVectorTests`) against `ProtectionPolicy`, `ProtectionConfigComparer`, `ExitChallenge` and `PasswordCodeHasher`; Android T102 (not verified before then) |
 | `startup-selection.json` | `PRF-007`, `SM-002` | Startup profile selection: off by default, last-used and explicit modes, skipped missing or deleted profiles, and the last-used profiles after manual starts (T130; the last-used cases are provisional, see the format section) | `FocusManager.Core.Tests` (`StartupSelectionVectorTests`); Android T139 |
+| `trigger-schedule.json` | `TRG-002`, `PROT-010` | Weekly schedule windows (C3, C3.1, C4): weekday window instants, overnight day ownership, all-day option, overlap and touching union, spring-forward and fall-back changes in Europe/Bratislava and America/New_York, device zone change, missed start and expired window, and a started session keeping its remaining duration when the wall clock moves (T089) | `FocusManager.Core.Tests` (`ScheduleVectorTests`) against `ScheduleEvaluator` and `ScheduleActivationSource`; Android T093 |
+| `trigger-network.json` | `TRG-005` | Wi-Fi matching (C11): exact name, comparison edge cases, access-point binding and roaming, the 60-second grace period, new occurrence after confirmed departure, and unavailable observations (T089) | `FocusManager.Core.Tests` (`NetworkVectorTests`) against `WifiMatcher`; Android T093/T094 |
+| `trigger-combination.json` | `TRG-006`, `TRG-002`, `TRG-005`, `PRF-005` | One session per profile from several activation reasons (C5, C6, C11, B1): manual and schedule overlap in either order, ending one reason, early end and suppression of the current occurrence, trigger edits refused during a session, unavailable reasons at strict, recovery of a stored session, order independence of report batches (T089) | `FocusManager.Core.Tests` (`CombinationVectorTests`) against `TriggerCombiner`; Android T093 |
 
 ---
 
@@ -154,6 +157,52 @@ Top-level fields: `version` (`1`), `suite`, `description`, `cases`. Each case ha
 | `resolve` | `selection` (`autoStartBlockingOnLaunch`, `selectionMode` `lastUsed` or `explicit`, `explicitProfileIds`, `lastUsedProfileIds`), `expectedStart`, `expectedSkipped` | The profiles an automatic start begins, in the listed order, and the selected IDs skipped because their profile is missing or deleted. With the setting off both results are empty. Resolution never ends or replaces an active session. |
 | `lastUsed` | `manualStarts` (ordered requests, each an array of profile IDs), `expectedLastUsed` | Each request is made after all sessions ended. After the requests, the last-used list is the profiles that became active in the most recent request that activated at least one; a request that activates none (missing or deleted profiles) leaves it unchanged. |
 
+## Format for `trigger-schedule.json`
+
+Top-level fields: `version`, `suite`, `description`, `cases`. Each case has `id`, `requirements`, `description`, `zone` (an IANA time-zone identifier, the device zone at the start), `windows` and ordered `steps`; cases that use `evaluate` also have a `clock` (as for `trigger-timers.json`: `bootId`, `monotonicSeconds`, `wallClockUtc`). The behavior rules are in [triggers.md](../docs/spec/triggers.md#schedules-trg-002-c3-c31-c4).
+
+`windows`: objects with `id`, `days` (`mon` to `sun`), `start` and `end` (`HH:MM` local times), optional `enabled` (default `true`) and optional `allDay` (default `false`; ignores `start` and `end`).
+
+| Step `op` | Fields | Meaning |
+| --- | --- | --- |
+| `query` | `atUtc`, `expect` | Pure evaluation of the windows at an instant in the current zone. `expect.open` says whether an occurrence is open. For an open occurrence `key`, `startUtc`, `endUtc` (`null` when it never closes), `continuous` and `windowIds` (sorted) are checked when present. `nextStartUtc` (the first occurrence that starts after the open one ends, or after the instant) and `nextTransitionUtc` (the next change of the open or closed state) are checked when present; `null` means none. |
+| `advance` | `seconds` | Real time passes: monotonic and wall clock both move. |
+| `setWallClock` | `deltaSeconds` | The user moves the wall clock only. |
+| `setZone` | `zone` | The device time zone changes. |
+| `restart` | none | The process restarts: a new schedule source with no memory of earlier runs. |
+| `evaluate` | `expect` | Evaluates the schedule source at the clock. `expect.state` (`active`, `inactive`), `reason` (`scheduleWindowOpen`, `scheduleClosed`, `scheduleAlreadyRan`), and when present `occurrence` (the occurrence key), `remainingSeconds` (protected time left, `null` for an occurrence that never closes) and `elapsedUnverified`. |
+
+An occurrence key is the start instant of the united occurrence in UTC (`2026-12-14T08:00:00Z`), or `continuous`. Local times convert to instants by one rule, "the earliest instant at which the zone's clock reads the time or later"; the cases in the daylight-saving group specify its results (cases with `"provisional": true` encode provisional T089 interpretations for skipped/repeated window ends pending the owner question in [triggers.md](../docs/spec/triggers.md#open-questions-t089)). Implementations must not use a library default for ambiguous or nonexistent local times (for example `java.time.ZonedDateTime.ofLocal` moves a skipped time forward by the gap and picks the earlier offset for a repeated one; that differs from this rule for skipped times).
+
+## Format for `trigger-network.json`
+
+Top-level fields: `version`, `suite`, `description`, `cases`. Each case has `id`, `requirements`, `description`, `config` and ordered `steps`. The behavior rules are in [triggers.md](../docs/spec/triggers.md#wi-fi-matching-trg-005-c11).
+
+`config`: `ssid` (compared exactly), optional `accessPointIds` (hardware addresses; matching ignores case and `:` or `-`) and optional `graceSeconds` (default 60). Time starts at an arbitrary monotonic origin and moves only with `advance`.
+
+| Step `op` | Fields | Meaning |
+| --- | --- | --- |
+| `advance` | `seconds` | Protected monotonic time passes. |
+| `observe` | `observation`, `expect` | A new observation: `{ "kind": "connected", "ssid", "accessPointId"? }` (`ssid` may be `null` or empty when unreadable), `{ "kind": "notConnected" }` (no connection, or provisionally wired, mobile or VPN only; cases with `"provisional": true` await the owner question in [triggers.md](../docs/spec/triggers.md#open-questions-t089)), or `{ "kind": "unavailable", "cause": "permissionMissing" \| "observationLost" \| "notSupported" }`; then the result is checked. |
+| `evaluate` | `expect` | Evaluates the last observation at the current time. |
+
+`expect`: `state` (`active`, `inactive`, `unavailable`), `reason` (`networkMatched`, `networkNotMatching`, `networkGraceHold`, `networkPermissionMissing`, `networkObservationLost`, `networkNameUnreadable`, `networkNotSupported`), `occurrence` (`wifi-connection-<n>` or `null`; `n` counts confirmed connections from 1) and optionally `graceRemainingSeconds`.
+
+## Format for `trigger-combination.json`
+
+Top-level fields: `version`, `suite`, `description`, `cases`. Each case has `id`, `requirements`, `description`, `profiles` and ordered `steps` (cases with `"provisional": true` encode provisional T089 interpretations pending the owner questions in [triggers.md](../docs/spec/triggers.md#open-questions-t089)). The behavior rules are in [triggers.md](../docs/spec/triggers.md#combining-activation-reasons-trg-006-c5-c6-b1-b5-c11). Session identifiers are `s1`, `s2`, ... in the order sessions are requested within the case.
+
+`profiles`: objects with `id`, `revision`, `keepSessionWhenUnavailable` and `sources` (`{ "id", "kind" }` with `kind` `manual`, `schedule` or `networkOrLocation`). Steps use the profile `p1` unless they name another with `profile`.
+
+| Step `op` | Fields | Meaning |
+| --- | --- | --- |
+| `report` | `reports`, `expect` | One batch of reports: `{ "source", "state": "active" \| "inactive" \| "unavailable", "occurrence"?, "remainingSeconds"?, "profile"? }`. The batch is applied together; implementations must give the same result in any order of `reports`. `kindOverride` sends a report with a different trigger kind (it must be ignored). |
+| `endByUser` | `expect` | The user ends the session after the early-exit check. `expect.result`: `ended`, `noActiveSession`, `unknownProfile`. |
+| `configure` | `revision`, `sources`, `keepSessionWhenUnavailable`, `expect` | A trigger edit. `expect.result`: `applied`, `unchanged`, `rejectedActiveProfile`. |
+| `restoreSession` | `session`, `kind`, `expect` | Adopts a recovered session without a start request. `expect.result` is `true` or `false`. |
+
+`expect`: `calls` (every step: the session start and end requests made by the step, in order: `{ "call": "start", "session", "kind", "reasons", "remainingSeconds"?, "profile"? }` and `{ "call": "end", "session", "reason": "allReasonsCleared" \| "endedByUser", "profile"? }`), optional `ignored` (reports for unknown sources or profiles or with a wrong kind), and optional `state` (`session`, `kind`, `reasons`, `suppressed`, `unavailable`, `remainingSeconds`, `profile`). `reasons` lists contributing sources ordered manual, schedule, then network or location, and by identifier within a kind.
+
 ---
 
 ## How Platform Consumers Run These Vectors
@@ -165,6 +214,7 @@ Top-level fields: `version` (`1`), `suite`, `description`, `cases`. Each case ha
 - `TriggerTimerVectorTests` runs `trigger-timers.json` against `SessionTimerEngine` with an in-memory store and `FakeProtectedClock`; `SqliteSessionTimerStoreTests` runs the same file through `SqliteSessionTimerStore`, with a new store for every simulated process.
 - `ProtectionPolicyVectorTests`, `ExitChallengeVectorTests` and `PasswordCodeVectorTests` run `protection-policy.json` against `ProtectionPolicy`, `ProtectionConfigComparer`, `ExitChallenge` and `PasswordCodeHasher` with `FakeProtectedClock`.
 - `StartupSelectionVectorTests` runs `startup-selection.json` against `StartupSelectionResolver` and `ActiveSessionService`.
+- `ScheduleVectorTests`, `NetworkVectorTests` and `CombinationVectorTests` run `trigger-schedule.json`, `trigger-network.json` and `trigger-combination.json` against `ScheduleEvaluator` and `ScheduleActivationSource`, `WifiMatcher`, and `TriggerCombiner` with `FakeProtectedClock`; the combination suite also runs every case with each report batch reversed, rotated and shuffled.
 - Command: `dotnet test FocusManager.Shared.slnf` (and `dotnet test FocusManager.Windows.slnf` on Windows).
 
 ### TypeScript (Tauri 2 Desktop UI — T018)
@@ -175,5 +225,5 @@ Top-level fields: `version` (`1`), `suite`, `description`, `cases`. Each case ha
 - Load `test-vectors/site-matching.json`, `test-vectors/site-normalization.json`, and the website/app empty-list cases in `test-vectors/empty-lists.json` from JUnit unit tests (Gradle `testDebugUnitTest`).
 - Desktop folder suites (`folder-matching.json`, `windows-path-compat.json`) and desktop file-path `app-matching.json` cases are desktop-specific (`FLD-*` is `n/a` on Android; Android apps are matched by package name).
 - When multi-profile composition is implemented on Android, consume `profile-composition.json` as well.
-- The Android trigger runtime (T093) runs `trigger-timers.json` with its own fake clock and Room store.
+- The Android trigger runtime (T093) runs `trigger-timers.json` with its own fake clock and Room store, and `trigger-schedule.json`, `trigger-network.json` and `trigger-combination.json` with its own schedule, Wi-Fi and combiner implementations (the geofence adapter, T094, reports through the same activation contract).
 - The Android protection code (T102) runs `protection-policy.json`: PBKDF2 with `PBKDF2WithHmacSHA256` over the UTF-8 code, and the visible-wait timelines with its own fake clock. Until then it is not verified.
