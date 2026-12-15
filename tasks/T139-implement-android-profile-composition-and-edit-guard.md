@@ -2,7 +2,7 @@
 id: T139
 title: Implement Android profile composition and active profile edit guard
 milestone: M5
-status: in_progress
+status: review
 depends_on: ["T009", "T112", "T128", "T129"]
 area: ["src/Android/app/src/main/java/com/focusmanager/android/profiles/composition/**", "src/Android/app/src/test/java/com/focusmanager/android/profiles/**", "tasks/T139-implement-android-profile-composition-and-edit-guard.md"]
 ---
@@ -49,4 +49,14 @@ Start check (2026-12-15, L2-1216): all dependencies (`T009` done, `T112` review,
 
 ## Result
 
-Not started.
+Implemented the Android application and website profile-composition evaluator with exact package-name matching, T112 host matching, Protected System Component priority, and ordinary Default Exception supplementation that does not cancel blocks. Added the active-profile mutation guard for writes, replacement, and deletion at all four protection levels.
+
+- `profile-composition.json`: all 18 cases pass; the three protection-parameterized cases run at each of four levels (27 total case executions), with 77 rule-decision assertions.
+- Android-applicable `profile-modes.json`: all 9 cases pass, covering 29 rule-decision assertions.
+- Active-profile guard: all 12 active profile mutation combinations are rejected (3 mutation kinds × 4 levels); all 12 corresponding inactive-profile combinations are accepted. Exact profile-ID comparison is covered.
+- JUnit vector loaders read directly from the shared `test-vectors/` directory; missing files, unsupported versions, and unknown composition case kinds fail instead of being skipped.
+- JUnit: `testReleaseUnitTest` passed 50/50 tests and `testDebugUnitTest` passed 50/50 tests; both had 0 failures, errors, or skipped tests.
+- Requested Gradle command completed successfully. `node contracts/validate-profile-model.mjs` passed: 8 valid examples accepted and 8 invalid examples rejected, with all 18 composition vectors aligned. `git diff --check` passed.
+- The first Gradle run exposed an incorrect expectation in the new exact-ID test; the expectation was corrected and the complete requested command then passed.
+
+Independent batch review pending.

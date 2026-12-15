@@ -6,9 +6,9 @@ Updated: 2026-12-15.
 
 **Resumed on owner instruction on 2026-12-15** (run `fm1214-dev`, L2-1216): finish the open tasks, then continue with eligible prepared tasks; owner-only parts remain deferred in the owning specs and task Open Questions.
 
-- T088 (`review`, 31bcb82), T032 (`review`), T129 (`review`), T131 (`review`), T096 (`review`, 8c2770c), T130 (`review`, 8dfecca), and T097 (`review`, integrated on `main` after Codex round-2 review NO FINDINGS): all verified and awaiting owner acceptance.
+- T088 (`review`, 31bcb82), T032 (`review`), T129 (`review`), T131 (`review`), T096 (`review`, 8c2770c), T130 (`review`, 8dfecca), T097 (`review`, f4dc498), and T139 (`review`, integrated on `main`, queued for Neon Batch Review #2): all verified and awaiting owner acceptance.
 - T089 (`partial`, cbe1445: IANA minimum Windows build check open; round-1 metadata fix confirmation queued for Neon Batch Review #2).
-- T110 (`partial`, c9cafb9: AC3 API 36 restart persistence verified and temp AVDs cleaned up; AC6 K2 physical device and ADR-0010 owner-only; queued for Neon Batch Review #2). T139 (`fm1214/t139`, 8e616ac, integrating into `main` next and queued for Neon Batch Review #2). T055 (`in_progress`, VM toolchain install and runbook G4+ at 950d842) is active.
+- T110 (`partial`, c9cafb9: AC3 API 36 restart persistence verified and temp AVDs cleaned up; AC6 K2 physical device and ADR-0010 owner-only; queued for Neon Batch Review #2). T055 (`in_progress`, VM toolchain install and runbook G4+ at 950d842) is active.
 
 [T110](tasks/T110-implement-android-installed-app-picker-and-exceptions.md) is `partial`: AC1–AC5 including API 36 restart persistence are verified and temp AVDs cleaned up; AC6 (K2 physical device), ADR-0010 acceptance, and independent batch review remain open. T112 is integrated at 8d53021. Use the existing Room v2 schema. AND-003 technical mapping uses public package resolution with API-specific fallbacks and no hardcoded utility packages.
 
