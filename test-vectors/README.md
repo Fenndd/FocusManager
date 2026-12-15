@@ -22,6 +22,7 @@ TypeScript desktop UI, Kotlin Android app), equivalent rule behavior is verified
 | `profile-modes.json` | `PRF-002`, `PRF-004`, `PRF-005`, `APP-001`, `APP-005`, `APP-007`, `SITE-001`, `SITE-004`, `SITE-006`, `FLD-001`, `FLD-004`, `SM-004` | Concrete-identifier composition of active profiles in both modes: Windows/Unix paths, Android package names, host patterns and non-root folders; mixed modes, ending one of two sessions, Protected System Components, ordinary Default Exceptions and the website-restriction query (T129) | `FocusManager.Core.Tests` (`ProfileModesVectorTests`); Android T139 |
 | `trigger-timers.json` | `TRG-001`, `PROT-010` | Scripted protected-clock steps for timed manual session timers (C1/C2): wall-clock changes, daylight saving, suspend, reboot with and without trusted time, restarts, expiry while down, duration range and the 7-day whole-duration cap, extension/pause/shorten rules, corrupt, newer-version and missing stored state (T088) | `FocusManager.Core.Tests` (`TriggerTimerVectorTests`, in-memory store) & `FocusManager.Persistence.Sqlite.Tests` (`SqliteSessionTimerStoreTests`, SQLite store); Android T093 |
 | `protection-policy.json` | `PROT-001`, `PROT-002`, `PROT-003`, `PROT-004`, `PROT-006`, `PROT-010`, `SM-005` | Protection decision matrix by level and action (end, pause, shorten, extend, controlled service stop, active-profile edit, strict start), weakening classification, friction and recovery wait timelines on the protected clock, phrase checks, and PBKDF2-SHA256 code known answers, verification and unsupported/malformed cases (T096) | `FocusManager.Core.Tests` (`ProtectionPolicyVectorTests`, `ExitChallengeVectorTests`, `PasswordCodeVectorTests`) against `ProtectionPolicy`, `ProtectionConfigComparer`, `ExitChallenge` and `PasswordCodeHasher`; Android T102 (not verified before then) |
+| `startup-selection.json` | `PRF-007`, `SM-002` | Startup profile selection: off by default, last-used and explicit modes, skipped missing or deleted profiles, and the last-used profiles after manual starts (T130; the last-used cases are provisional, see the format section) | `FocusManager.Core.Tests` (`StartupSelectionVectorTests`); Android T139 |
 
 ---
 
@@ -144,6 +145,15 @@ Top-level fields: `version` (`1`), `suite`, `provenance`, `description`, and the
 
 Timeline `steps` (`op`): `advance` (`seconds`); `setWallClock`, `monotonicJump` (`deltaSeconds`); `report` (`state`: `visible`, `hidden`, `deviceLocked`, `displayOff`); `burst` (`state`, `count` reports at one instant); `heartbeats` (`state`, `seconds`, `intervalSeconds`: a report now, then advance one interval and report again until `seconds` have elapsed); `phrase` (`text`, `method`, `expect`: `accepted`, `waitNotComplete`, `pasteNotAllowed`, `mismatch`, `noPhraseRequired`, `cancelled`); `restart` (`downSeconds`, `savedState`: `kept`, `missing`, `corrupt`; optional `reboot` with `monotonicAfterSeconds`: save the wait, let the time pass, create the challenge again); `cancel`; `check` (`creditedSeconds` exact, and optional `waitComplete`, `complete`, `phraseRequired`, `cancelled`, `stateLost`, `timeUnverified`). A "visible" report vouches for the freshness window that follows it; the credited time is the overlap of the elapsed monotonic interval with that window, and the wall clock is never read.
 
+## Format for `startup-selection.json`
+
+Top-level fields: `version` (`1`), `suite`, `description`, `cases`. Each case has `id`, `requirement`, `kind` and `profiles` (the profiles that exist: `id` and optional `deleted`, a tombstone). A consumer fails on an unknown `version`, `suite` or `kind`. A case with `"provisional": true` (and the file-level `provisionalNote`) encodes a T130 interpretation that the owner has not confirmed (the PRF-007 question in `docs/spec/profiles.md`); it is not a settled requirement and may change.
+
+| `kind` | Fields | Meaning |
+| --- | --- | --- |
+| `resolve` | `selection` (`autoStartBlockingOnLaunch`, `selectionMode` `lastUsed` or `explicit`, `explicitProfileIds`, `lastUsedProfileIds`), `expectedStart`, `expectedSkipped` | The profiles an automatic start begins, in the listed order, and the selected IDs skipped because their profile is missing or deleted. With the setting off both results are empty. Resolution never ends or replaces an active session. |
+| `lastUsed` | `manualStarts` (ordered requests, each an array of profile IDs), `expectedLastUsed` | Each request is made after all sessions ended. After the requests, the last-used list is the profiles that became active in the most recent request that activated at least one; a request that activates none (missing or deleted profiles) leaves it unchanged. |
+
 ---
 
 ## How Platform Consumers Run These Vectors
@@ -154,6 +164,7 @@ Timeline `steps` (`op`): `advance` (`seconds`); `setWallClock`, `monotonicJump` 
 - `CoreRulesSpecVectorTests` runs `core-rules-spec.json`; `WindowsPathCompatVectorTests` runs the pure-string cases in `windows-path-compat.json`, and `FocusManager.Platform.Windows.Tests` runs all `windows-path-compat.json` cases including `hostContext`.
 - `TriggerTimerVectorTests` runs `trigger-timers.json` against `SessionTimerEngine` with an in-memory store and `FakeProtectedClock`; `SqliteSessionTimerStoreTests` runs the same file through `SqliteSessionTimerStore`, with a new store for every simulated process.
 - `ProtectionPolicyVectorTests`, `ExitChallengeVectorTests` and `PasswordCodeVectorTests` run `protection-policy.json` against `ProtectionPolicy`, `ProtectionConfigComparer`, `ExitChallenge` and `PasswordCodeHasher` with `FakeProtectedClock`.
+- `StartupSelectionVectorTests` runs `startup-selection.json` against `StartupSelectionResolver` and `ActiveSessionService`.
 - Command: `dotnet test FocusManager.Shared.slnf` (and `dotnet test FocusManager.Windows.slnf` on Windows).
 
 ### TypeScript (Tauri 2 Desktop UI — T018)

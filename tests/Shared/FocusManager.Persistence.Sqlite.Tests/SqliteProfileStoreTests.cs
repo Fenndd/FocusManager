@@ -15,6 +15,14 @@ public sealed class SqliteProfileStoreTests
     // The shipped schema version; synthetic later steps start after it (T088 added version 2).
     private static readonly int Latest = SqliteProfileStoreMigrations.All.Count;
 
+    // Tables created by schema version 3 (T130); they are empty on a legacy or fresh database.
+    private static readonly string[] DeviceLocalStateTables = ["active_sessions", "default_exception_overrides", "startup_selection"];
+
+    private static bool IsSchemaOf(string snapshotLine, string table) =>
+        snapshotLine.StartsWith($"table {table}:", StringComparison.Ordinal)
+        || snapshotLine.StartsWith($"index sqlite_autoindex_{table}_", StringComparison.Ordinal)
+        || snapshotLine.StartsWith($"index ix_{table}_", StringComparison.Ordinal);
+
     private static List<string> TableNames(TempDatabase database) =>
         database.Snapshot()
             .Where(line => line.StartsWith("table ", StringComparison.Ordinal))
@@ -39,9 +47,11 @@ public sealed class SqliteProfileStoreTests
 
         Assert.Equal(Latest, database.UserVersion());
 
-        // Only the profile schema exists: no seeded profile and no legacy whitelist tables.
+        // Only the profile and device-local state schemas exist: no seeded profile and no legacy whitelist tables.
         Assert.Equal(0, database.QueryLong("SELECT COUNT(*) FROM profiles;"));
-        Assert.Equal(["profiles", "session_timers"], TableNames(database));
+        Assert.Equal(
+            ["active_sessions", "default_exception_overrides", "profiles", "session_timers", "startup_selection"],
+            TableNames(database));
     }
 
     [Theory]
@@ -72,13 +82,14 @@ public sealed class SqliteProfileStoreTests
         Assert.Equal(0, database.QueryLong("SELECT COUNT(*) FROM profiles;"));
 
         // The legacy tables, rows and study mode flag are exactly as before; only the empty profiles
-        // table and the version were added.
+        // table, the empty timer and device-local state tables and the version were added.
         var legacyAfter = after
             .Where(line => !line.StartsWith("user_version=", StringComparison.Ordinal))
             .Where(line => !line.StartsWith("table profiles:", StringComparison.Ordinal))
             .Where(line => !line.StartsWith("index sqlite_autoindex_profiles_", StringComparison.Ordinal))
             .Where(line => !line.StartsWith("table session_timers:", StringComparison.Ordinal))
             .Where(line => !line.StartsWith("index sqlite_autoindex_session_timers_", StringComparison.Ordinal))
+            .Where(line => !DeviceLocalStateTables.Any(table => IsSchemaOf(line, table)))
             .ToList();
         Assert.Equal(legacyBefore.Skip(1), legacyAfter);
         Assert.Equal("user_version=0", legacyBefore[0]);
@@ -320,10 +331,11 @@ public sealed class SqliteProfileStoreTests
     }
 
     [Theory]
-    [InlineData(3)]
-    [InlineData(99)]
-    public async Task NewerSchemaVersion_IsRefused_WithoutChanges(int version)
+    [InlineData(1)]
+    [InlineData(96)]
+    public async Task NewerSchemaVersion_IsRefused_WithoutChanges(int versionsAhead)
     {
+        var version = Latest + versionsAhead;
         using var database = new TempDatabase();
         using (var store = database.CreateProfileStore())
         {

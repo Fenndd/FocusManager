@@ -20,7 +20,9 @@ internal sealed record SqliteProfileStoreMigration(
 /// Add later schema versions (for example for T090, T098 or T104) by appending a step with the next
 /// version. Never edit a released step: databases already at its version do not run it again. Steps
 /// must keep existing profile rows; version 1 deliberately leaves the legacy whitelist tables and the
-/// legacy study mode flag untouched and unread (N3). Version 2 adds device-local timer state (T088).
+/// legacy study mode flag untouched and unread (N3). Version 2 adds device-local timer state (T088). Version 3
+/// adds device-local session, Default Exceptions override and startup selection state (T130); it creates
+/// empty tables and never derives a session, override or selection from legacy data (N3).
 /// </remarks>
 internal static class SqliteProfileStoreMigrations
 {
@@ -55,12 +57,43 @@ CREATE TABLE session_timers (
     expiry_reported INTEGER NOT NULL
 );";
 
+    // Device-local state of the shared session set (T130): active sessions (PRF-005, SM-002), ordinary
+    // Default Exceptions overrides keyed by the platform's stable entry key (APP-007) and the startup profile
+    // selection as a single row (PRF-007). None of it is synchronized. Columns are validated on read by
+    // SqliteDeviceLocalStateStore, so a damaged row is reported instead of failing the whole table. The tables
+    // start empty: no row is created from legacy tables or the legacy study mode flag (N3).
+    private const string CreateDeviceLocalSessionStateTablesSql = @"
+CREATE TABLE active_sessions (
+    session_id TEXT PRIMARY KEY NOT NULL,
+    state_version INTEGER NOT NULL,
+    profile_id TEXT NOT NULL,
+    trigger_kind TEXT NOT NULL,
+    started_at_utc_ticks INTEGER NOT NULL,
+    planned_end_at_utc_ticks INTEGER NULL
+);
+CREATE INDEX ix_active_sessions_profile_id ON active_sessions(profile_id);
+CREATE TABLE default_exception_overrides (
+    entry_key TEXT PRIMARY KEY NOT NULL,
+    state_version INTEGER NOT NULL,
+    enabled INTEGER NOT NULL
+);
+CREATE TABLE startup_selection (
+    selection_id INTEGER PRIMARY KEY NOT NULL CHECK (selection_id = 1),
+    state_version INTEGER NOT NULL,
+    auto_start_on_launch INTEGER NOT NULL,
+    selection_mode TEXT NOT NULL,
+    explicit_profile_ids TEXT NOT NULL,
+    last_used_profile_ids TEXT NOT NULL
+);";
+
     public static IReadOnlyList<SqliteProfileStoreMigration> All { get; } =
     [
         new(1, "Create the profiles table", (connection, transaction, cancellationToken) =>
             ExecuteAsync(connection, transaction, CreateProfilesTableSql, cancellationToken)),
         new(2, "Create the session timers table", (connection, transaction, cancellationToken) =>
-            ExecuteAsync(connection, transaction, CreateSessionTimersTableSql, cancellationToken))
+            ExecuteAsync(connection, transaction, CreateSessionTimersTableSql, cancellationToken)),
+        new(3, "Create the device-local session, override and startup selection tables", (connection, transaction, cancellationToken) =>
+            ExecuteAsync(connection, transaction, CreateDeviceLocalSessionStateTablesSql, cancellationToken))
     ];
 
     private static async Task ExecuteAsync(

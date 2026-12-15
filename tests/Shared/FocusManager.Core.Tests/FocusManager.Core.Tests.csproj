@@ -12,5 +12,7 @@
     <None Include="..\..\..\test-vectors\**\*.json" Link="test-vectors\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- T021 profile contract examples, for the storage mapping tests (T029). -->
     <None Include="..\..\..\contracts\examples\profile-model\**\*.json" Link="profile-model\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- T130: the sync boundary test reads the T021 schema to show device-local state is not in a synchronized document. -->
+    <None Include="..\..\..\contracts\profile-data-model.schema.json" Link="profile-model\profile-data-model.schema.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

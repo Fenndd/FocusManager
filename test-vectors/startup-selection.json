@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "suite": "startup-selection",
+  "provisionalNote": "Cases marked provisional encode a T130 interpretation of last-used semantics that the owner has not confirmed (see the PRF-007 question in docs/spec/profiles.md). A consumer must not treat them as settled requirements.",
+  "description": "PRF-007 startup profile selection (T130): which profiles an automatic start on launch begins, from the stored selection and the profiles that currently exist, and what 'last used' records after manual starts. Resolution only chooses profiles; it never ends, replaces or restarts an active or recovered session (SM-002).",
+  "cases": [
+    {
+      "id": "off-by-default-starts-nothing",
+      "requirement": "PRF-007",
+      "kind": "resolve",
+      "selection": { "autoStartBlockingOnLaunch": false, "selectionMode": "lastUsed", "explicitProfileIds": [], "lastUsedProfileIds": [] },
+      "profiles": [{ "id": "study" }],
+      "expectedStart": [],
+      "expectedSkipped": []
+    },
+    {
+      "id": "off-ignores-filled-lists",
+      "requirement": "PRF-007",
+      "kind": "resolve",
+      "selection": { "autoStartBlockingOnLaunch": false, "selectionMode": "explicit", "explicitProfileIds": ["study"], "lastUsedProfileIds": ["sleep"] },
+      "profiles": [{ "id": "study" }, { "id": "sleep" }],
+      "expectedStart": [],
+      "expectedSkipped": []
+    },
+    {
+      "id": "last-used-uses-last-used-ids",
+      "requirement": "PRF-007",
+      "kind": "resolve",
+      "selection": { "autoStartBlockingOnLaunch": true, "selectionMode": "lastUsed", "explicitProfileIds": ["work"], "lastUsedProfileIds": ["sleep", "study"] },
+      "profiles": [{ "id": "study" }, { "id": "sleep" }, { "id": "work" }],
+      "expectedStart": ["sleep", "study"],
+      "expectedSkipped": []
+    },
+    {
+      "id": "explicit-uses-explicit-ids",
+      "requirement": "PRF-007",
+      "kind": "resolve",
+      "selection": { "autoStartBlockingOnLaunch": true, "selectionMode": "explicit", "explicitProfileIds": ["work", "study"], "lastUsedProfileIds": ["sleep"] },
+      "profiles": [{ "id": "study" }, { "id": "sleep" }, { "id": "work" }],
+      "expectedStart": ["work", "study"],
+      "expectedSkipped": []
+    },
+    {
+      "id": "missing-and-deleted-profiles-are-skipped",
+      "requirement": "PRF-007",
+      "kind": "resolve",
+      "selection": { "autoStartBlockingOnLaunch": true, "selectionMode": "explicit", "explicitProfileIds": ["never-existed", "study", "removed", "sleep"], "lastUsedProfileIds": [] },
+      "profiles": [{ "id": "study" }, { "id": "sleep" }, { "id": "removed", "deleted": true }],
+      "expectedStart": ["study", "sleep"],
+      "expectedSkipped": ["never-existed", "removed"]
+    },
+    {
+      "id": "all-selected-profiles-deleted-starts-nothing",
+      "requirement": "PRF-007",
+      "kind": "resolve",
+      "selection": { "autoStartBlockingOnLaunch": true, "selectionMode": "lastUsed", "explicitProfileIds": [], "lastUsedProfileIds": ["removed"] },
+      "profiles": [{ "id": "removed", "deleted": true }],
+      "expectedStart": [],
+      "expectedSkipped": ["removed"]
+    },
+    {
+      "id": "last-used-after-two-manual-starts",
+      "requirement": "PRF-007",
+      "kind": "lastUsed",
+      "provisional": true,
+      "provisionalReason": "T130 interpretation pending the PRF-007 question in docs/spec/profiles.md: whether a manual start replaces last-used while earlier manually started profiles stay active, and whether an automatic start leaves it unchanged. Not a settled requirement.",
+      "profiles": [{ "id": "study" }, { "id": "sleep" }, { "id": "work" }],
+      "manualStarts": [["study"], ["sleep", "work"]],
+      "expectedLastUsed": ["sleep", "work"]
+    },
+    {
+      "id": "rejected-manual-start-keeps-previous-last-used",
+      "requirement": "PRF-007",
+      "kind": "lastUsed",
+      "provisional": true,
+      "provisionalReason": "T130 interpretation pending the PRF-007 question in docs/spec/profiles.md: whether a manual start replaces last-used while earlier manually started profiles stay active, and whether an automatic start leaves it unchanged. Not a settled requirement.",
+      "profiles": [{ "id": "study" }, { "id": "removed", "deleted": true }],
+      "manualStarts": [["study"], ["removed", "never-existed"]],
+      "expectedLastUsed": ["study"]
+    },
+    {
+      "id": "manual-start-records-only-profiles-that-became-active",
+      "requirement": "PRF-007",
+      "kind": "lastUsed",
+      "provisional": true,
+      "provisionalReason": "T130 interpretation pending the PRF-007 question in docs/spec/profiles.md: whether a manual start replaces last-used while earlier manually started profiles stay active, and whether an automatic start leaves it unchanged. Not a settled requirement.",
+      "profiles": [{ "id": "study" }, { "id": "sleep" }, { "id": "removed", "deleted": true }],
+      "manualStarts": [["study", "removed", "sleep"]],
+      "expectedLastUsed": ["study", "sleep"]
+    }
+  ]
+}

@@ -65,6 +65,11 @@ Under the owner's explicit delegation, T061 selects these ordinary starting defa
 | Android | Contacts; Messages (default SMS handler); Clock (alarms/timers); Calculator | Resolve one installed application per function; no duplicate Contacts entry if integrated into Phone, and no assumption of Google/OEM package names |
 | Windows | File Explorer; Clock; Calculator | Resolve actual installed identity/path; do not grant every executable in Windows or WindowsApps a default app permission |
 
+Desktop override state (T130): which ordinary default entries the user removed or re-enabled is stored on the device,
+keyed by the stable entry key that the platform resolver gives each default. An entry with no stored override is
+enabled. Stored overrides are not part of a synchronized document.
+Implementation note, not a requirement: T130 keeps a stored override when the resolver does not currently return the entry.
+
 Do not automatically add browsers, maps, general messengers/social apps, email, media apps, Settings,
 stores, installers, command shells or Task Manager. Users may configure other profile permissions themselves.
 Do not install a missing utility or silently allow every installed app in a category. Allowing a utility

@@ -95,9 +95,22 @@ users/{uid}/
 
 The following data must **never** be synchronized to Firestore:
 - **Active blocking sessions (`DeviceLocalSessionState`):** Local-only in SQLite/Room. Starting, pausing, or ending a session on one device never starts or ends a session on another device (`L2`, removed `SYNC-004`).
+- **Default Exceptions overrides (`APP-007`, `T130`):** Which ordinary default entries the user removed or re-enabled, keyed by the platform resolver's stable entry key. They are stored in the device-local database and are not part of `ProfileDocument` or `UserPreferencesDocument`.
 - **Blocked notifications inbox content (`L5`):** Captured notifications from blocked apps stay strictly on the local device.
 - **Anti-tamper monotonic timer state (`PROT-010`):** Local monotonic/boot-time anchors used to prevent clock-adjustment bypasses.
 - **Subscription/entitlement or data-monetization records (`M1`):** Not part of the product or deferred to a separate owner planning session.
+
+### Desktop Device-Local Tables (`T130`)
+
+The desktop profile database (`SqliteProfileStoreMigrations`, schema version 3) holds the device-local state of the shared session set in three tables that no synchronized document references:
+
+| Table | Content |
+| --- | --- |
+| `active_sessions` | One row per `ActiveLocalSession` (session ID, profile ID, trigger kind, start and optional planned end in UTC ticks). Several rows may exist for one profile (one per activation reason, C6; T089 to T091 add the further reasons). T130 provisionally starts no second session for a profile that already has one (see the PRF-005 question). Ending a session deletes its row only. |
+| `default_exception_overrides` | One row per ordinary Default Exceptions entry the user changed (`entry_key`, `enabled`). No row means the default, enabled. |
+| `startup_selection` | A single row with the device's working copy of `StartupProfileSelection` (`PRF-007`). Synchronizing the preference is owned by `T038`. |
+
+The tables start empty on a new or upgraded database: no profile, session, override or selection is derived from the legacy whitelist tables or study mode flag (`N3`). A row with a newer `state_version` or unreadable values is reported and left unchanged.
 
 ## Sync Metadata Carried for `T037`
 
