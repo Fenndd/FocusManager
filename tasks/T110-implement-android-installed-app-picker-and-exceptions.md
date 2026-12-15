@@ -40,7 +40,7 @@ Out of scope: multi-profile CRUD and `PRF-005` simultaneous profile composition 
 
 1. Installed-app discovery returns launchable applications with icons, display names, and exact package names on API 26, API 29, and API 36 without `QUERY_ALL_PACKAGES` in `AndroidManifest.xml`; adding a duplicate or nonexistent package is rejected (`APP-006`).
 2. **Protected System Components** resolves FocusManager, the active launcher, `com.android.systemui`, dialer/emergency dialer, and enabled IMEs, displays them separately under the exact `L6` English/Russian label, and prevents user removal.
-3. **Default Exceptions** resolves Contacts, default SMS, Clock, and Calculator (omitting absent utilities and avoiding duplicate Phone/Contacts rows) on both API 26–28 (without `RoleManager`) and API 29–36, allows removing/re-enabling ordinary entries, and persists overrides in Room across restarts.
+3. **Default Exceptions** resolves Contacts, default SMS, Clock, and Calculator (omitting absent utilities and avoiding duplicate Phone/Contacts rows) on both API 26–28 (without `RoleManager`) and API 29–36, allows removing/re-enabling ordinary entries, and persists overrides in Room across restarts. **API 36 restart persistence verified 2026-12-15; see Result evidence.**
 4. No Settings, Google Play Store, or package-installer package is automatically added to ordinary defaults or protected components (`K2`, `L6`).
 5. `.\gradlew.bat build testDebugUnitTest --no-daemon` passes from `src/Android/`, with unit tests covering package-list deduplication, Room migration from `T009`, API 26–28 vs API 29+ exception resolution, and EN/RU string parity (`GEN-002`).
 6. Physical-device (`K2`) verification of OEM emergency dialer, default SMS, Contacts, Clock, and Calculator package resolution is recorded, or marked `not verified` if no physical device is attached.
@@ -55,26 +55,26 @@ Out of scope: multi-profile CRUD and `PRF-005` simultaneous profile composition 
 ## Open Questions
 
 1. **Owner gate (`ADR-0010`):** Proposed [ADR-0010](../docs/architecture/decisions/0010-android-app-blocking-mechanisms.md) must be accepted by the owner (including `K2` real-device evidence) before implementation moves to `done`.
-2. **Technical resolution (`AND-003`):** Resolve exact Android 8–9 (`API 26–28`) fallback intent/role mappings and OEM emergency-dialer package resolution tracked in [android.md](../docs/spec/platforms/android.md#and-003-system-applications) (`> ❓ Question:`) before implementation starts.
+2. **Technical resolution (`AND-003`):** Resolved for the T110 implementation on 2026-12-14; see the technical mapping in [android.md](../docs/spec/platforms/android.md#and-003-system-applications). Physical-device OEM confirmation remains open under AC6.
 
 ## Result
 
-Status `partial`: implementation and checks below are complete except the open items listed at the end. Requested route claude / claude-sonnet-5-5 / high; runtime settings not verified. No independent review was performed.
+Status `partial`: implementation and checks below are complete except owner-only AC6 K2 physical-device verification, owner acceptance of ADR-0010, and independent batch review. The implementation route was reported as claude / claude-sonnet-5-5 / high; runtime settings were not verified. This API 36 check requested gpt-6-luna / max; actual execution settings were not independently verified.
 
 Implemented (`src/Android/app/src/main/java/com/focusmanager/android/`):
 - `apps/`: `InstalledApp`/`InstalledAppSource` (launcher discovery via `ACTION_MAIN`/`CATEGORY_LAUNCHER`, one entry per exact package, sorted, with label and icon); `AppRuleRepository` (exact-package storage, duplicate/nonexistent/blank rejection, list mode, read-only while a session is active per SM-005/B1 inside each Room transaction); `SystemComponentResolver` with `SystemPackageQueries` and the `AndroidSystemPackageQueries` implementation of the AND-003 technical mapping (public package resolution, no `RoleManager`, `getSystemDialerPackage()` only on API 29+, chooser results omitted, K2 guard excluding Settings/Play/installer handlers from emergency, launcher-fallback and ordinary defaults, Contacts not repeated when already protected). The only fixed package is `com.android.systemui`.
 - Room database version 3 with `MIGRATION_2_3` (`app_packages`, `app_rule_settings`, `default_exception_states`; overrides are keyed by function, not package) and exported schema `3.json`.
 - `ui/apps/`: `AppRulesScreen`, `AppPickerScreen`, `DefaultExceptionsScreen` (separate **Protected System Components** / **Защищённые компоненты системы** section without controls; four ordinary defaults with removed/enabled switch) and view models.
 - Manifest `<queries>` extended for contacts, calculator, `SHOW_ALARMS`, `SMS_DELIVER` and the K2 guard intents; no `QUERY_ALL_PACKAGES`.
-- 53 EN/RU strings. Minimal wiring: `MainActivity` destinations, an **Applications** button in `FocusSessionScreen`, repository in `FocusManagerApplication`. `src/Android/README.md` was not updated.
+- 53 EN/RU strings. Minimal wiring: `MainActivity` destinations, an **Applications** button in `FocusSessionScreen`, repository in `FocusManagerApplication`. `src/Android/README.md` records the API 36 restart-persistence result.
 
 Checks:
 - Verified: `Push-Location src/Android; .\gradlew.bat build testDebugUnitTest --no-daemon; Pop-Location` -> BUILD SUCCESSFUL, 42/42 unit tests, no lint findings in new files. New tests: `SystemComponentResolverTest` (API 26/27/28 vs 29/33/36, merged reasons, K2, omitted absent utilities, unconfirmed SMS, Phone/Contacts dedup, failing query), `AndroidSystemPackageQueriesTest`, `InstalledAppSourceTest`, `AppRuleRepositoryTest` (duplicates, nonexistent, active-session rejection, persistence across reopen, migrations 2->3 and 1->3), `AppsResourcesTest` (EN/RU parity of keys and placeholders, exact L6 labels, no `QUERY_ALL_PACKAGES`, no hardcoded vendor/utility packages).
 - Verified on synthetic emulators (google_apis x86_64, headless, AVDs `t110_api26/29/36`; steps via adb and UI Automator, logs in `.agent-local/t110/`): picker with icons, names and exact package names on API 26, 29 and 36; adding an app and listing it; Protected System Components (FocusManager, launcher, systemui, dialer, phone services/emergency, IMEs) shown separately from the removable defaults; API 26 resolved Contacts, Messages, Clock and Calculator; API 29 and 36 omitted Calculator (absent on API 29) or resolved the present ones; removing Clock (API 29) and Calculator (API 26) survived force-stop and relaunch; active session made the application list and exceptions read-only; Russian UI verified on API 36.
-- Emulator-run apps were stopped; `adb kill-server` run.
+- **AC3 API 36 restart persistence — verified 2026-12-15:** On `t110_api36` (API 36), installed `app-debug.apk`, opened Applications → Default Exceptions, re-enabled then removed the default Messages SMS entry (`com.google.android.apps.messaging`), ran `adb shell am force-stop com.focusmanager.android`, relaunched `MainActivity`, and returned to the same entry. Its switch remained off and the row still displayed **Removed**. Before/after screenshots and UI hierarchies: `.agent-local/t110/api36_sms_removed_before_restart.png`, `.agent-local/t110/api36_sms_removed_before_restart.xml`, `.agent-local/t110/api36_sms_removed_after_restart.png`, `.agent-local/t110/api36_after_restart_exceptions.xml`.
+- Emulator cleanup — verified: shut down `t110_api36` with `adb -s emulator-5554 emu kill`; deleted temporary AVDs `t110_api26`, `t110_api29`, and `t110_api36`. `adb devices -l` showed no devices and both AVD listing commands were empty afterward. `MedicalTests_API36` was not in the active SDK AVD inventory and was not targeted.
 
 Open items:
-- Not verified: removal persistence after restart on API 36 (a removal was made and displayed; the restart check was interrupted by a handover).
 - Not verified: AC6 physical-device (K2) resolution of OEM dialer, emergency dialer, SMS, Contacts, Clock and Calculator. Owner-only.
-- Not performed: independent review; ADR-0010 acceptance (owner gate).
-- No runtime blocking (T111).
+- Pending owner-only acceptance: ADR-0010.
+- Independent batch review pending.

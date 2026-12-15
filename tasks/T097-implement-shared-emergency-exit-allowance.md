@@ -2,7 +2,7 @@
 id: T097
 title: Implement the shared strict-level emergency exit allowance and wait
 milestone: M7
-status: planned
+status: in_progress
 depends_on: ["T021", "T088", "T096"]
 area: ["tasks/T097-implement-shared-emergency-exit-allowance.md", "src/Shared/FocusManager.Core/Protection/Emergency/**", "tests/Shared/FocusManager.Core.Tests/Protection/Emergency/**", "test-vectors/emergency-exit.json", "test-vectors/README.md"]
 ---
@@ -52,6 +52,8 @@ Out of scope: the clock and timed-session timers (T088); level decisions and cha
 ## Open Questions
 
 B3, B6 and C9 resolve wait, charge, sharing and date handling. Verify against the updated contract.
+
+Start check (2026-12-15, L2-1216): all dependencies (`T021` done, `T088` review, `T096` review — none with `accept_before_dependents`) are satisfied. Open questions on wait, charge, allowance sharing, period reset and date handling are settled by owner decisions B3, B6 and C9 (in `docs/spec/decisions.md` OB/OC and L1). Any uncovered product detail must be stopped or marked provisional with a `> ❓ Question:` in `docs/spec/protection.md` and Open Questions. Ready and transitioned to `in_progress` under TASK_FORMAT.
 
 ## Result
 

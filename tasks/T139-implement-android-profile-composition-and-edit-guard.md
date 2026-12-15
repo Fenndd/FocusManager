@@ -2,7 +2,7 @@
 id: T139
 title: Implement Android profile composition and active profile edit guard
 milestone: M5
-status: planned
+status: in_progress
 depends_on: ["T009", "T112", "T128", "T129"]
 area: ["src/Android/app/src/main/java/com/focusmanager/android/profiles/composition/**", "src/Android/app/src/test/java/com/focusmanager/android/profiles/**", "tasks/T139-implement-android-profile-composition-and-edit-guard.md"]
 ---
@@ -44,6 +44,8 @@ Out of scope: Room storage and sessions (T140), UI (T141), enforcement adoption 
 ## Open Questions
 
 None.
+
+Start check (2026-12-15, L2-1216): all dependencies (`T009` done, `T112` review, `T128` review, `T129` review — none with `accept_before_dependents`) are satisfied and there are no open questions. Ready and transitioned to `in_progress` under TASK_FORMAT.
 
 ## Result
 

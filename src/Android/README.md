@@ -4,6 +4,8 @@ Single-module Kotlin + Jetpack Compose Android application (`com.focusmanager.an
 
 > **Scope note (T009 bootstrap):** This project provides the buildable Android skeleton, Room-persisted session state, English (`values`) and Russian (`values-ru`) string resources, and the `FocusSessionService` foreground-service scaffold. App/website blocking and Firebase sync are intentionally out of scope until later M3 tasks.
 >
+> **T110 (partial):** The installed-app picker, protected system components, and removable default exceptions are implemented. An API 36 emulator check confirmed that a removed default SMS exception remains removed after `force-stop` and relaunch. Owner-only K2 physical-device verification, ADR-0010 acceptance, and independent batch review remain open; see [T110](../../tasks/T110-implement-android-installed-app-picker-and-exceptions.md).
+>
 > **T112 (in progress):** Adds Kotlin website rule normalization (`SITE-003`) and matching (`SITE-002`, `SITE-004`) verified against the shared `test-vectors/`, Room storage of website patterns and list mode (database version 2 with migration `1 → 2`), and a localized **Website rules** editor reached from the session screen. Rules are read-only while the session is active (`SM-005`, owner decision B1). Websites are **not** blocked yet: browser enforcement belongs to T114. Per owner decision D3 there is no VPN, DNS tunnel or filtering-method selector.
 
 ## Prerequisites

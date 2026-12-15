@@ -140,7 +140,7 @@ Exit criteria:
 | [T044](tasks/T044-research-android-site-filtering.md) | Research Android website filtering methods | T008 | done |
 | [T009](tasks/T009-bootstrap-android-projects.md) | Bootstrap the Kotlin and Compose Android application | T008 | done |
 | [T031](tasks/T031-plan-android-enforcement.md) | Plan Android application and website enforcement | T008, T009, T044 | done |
-| [T110](tasks/T110-implement-android-installed-app-picker-and-exceptions.md) | Implement Android installed-app picker and essential exceptions | T008, T009 | in_progress |
+| [T110](tasks/T110-implement-android-installed-app-picker-and-exceptions.md) | Implement Android installed-app picker and essential exceptions | T008, T009 | partial |
 | [T111](tasks/T111-implement-android-baseline-app-enforcement-and-recovery.md) | Implement Android baseline app enforcement and session recovery | T008, T009, T110 | planned |
 | [T112](tasks/T112-implement-android-site-vectors-and-method-selector.md) | Implement Android site matching vectors and website editor | T009, T044 | review |
 | [T113](tasks/T113-implement-android-local-dns-vpn-site-filtering.md) | Implement Android local DNS VpnService website filtering | T009, T044, T111, T112 | cancelled |
@@ -196,7 +196,7 @@ Exit criteria:
 | [T136](tasks/T136-implement-desktop-profile-list-and-editors.md) | Implement desktop profile management and list editors | T017, T018, T134 | planned |
 | [T137](tasks/T137-implement-desktop-default-exceptions-and-app-picker.md) | Implement the desktop Default Exceptions view, installed-app picker and startup selection | T134, T136 | planned |
 | [T138](tasks/T138-start-windows-automatic-blocking-on-launch.md) | Start Windows automatic blocking on launch with the startup selection | T130, T135 | planned |
-| [T139](tasks/T139-implement-android-profile-composition-and-edit-guard.md) | Implement Android profile composition and active profile edit guard | T009, T112, T128, T129 | planned |
+| [T139](tasks/T139-implement-android-profile-composition-and-edit-guard.md) | Implement Android profile composition and active profile edit guard | T009, T112, T128, T129 | in_progress |
 | [T140](tasks/T140-implement-android-profile-storage-and-session-set.md) | Implement Android profile storage and the active session set | T110, T111, T112, T139 | planned |
 | [T141](tasks/T141-implement-android-profile-screens.md) | Implement Android profile management screens | T140 | planned |
 | [T142](tasks/T142-adopt-profile-composition-in-android-app-enforcement.md) | Adopt profile composition in Android application enforcement | T111, T140 | planned |
@@ -240,7 +240,7 @@ Exit criteria:
 | --- | --- | --- | --- |
 | [T034](tasks/T034-plan-protection-levels.md) | Plan protection levels and bypass handling | T021 | done |
 | [T096](tasks/T096-implement-shared-protection-levels-and-exit-challenges.md) | Implement shared protection levels, weakening rules and exit challenges | T021, T088 | review |
-| [T097](tasks/T097-implement-shared-emergency-exit-allowance.md) | Implement the shared strict-level emergency exit allowance and wait | T021, T088, T096 | planned |
+| [T097](tasks/T097-implement-shared-emergency-exit-allowance.md) | Implement the shared strict-level emergency exit allowance and wait | T021, T088, T096 | in_progress |
 | [T098](tasks/T098-implement-shared-sqlite-protection-state-store.md) | Implement the shared SQLite protection state store | T029, T088, T096, T097 | planned |
 | [T099](tasks/T099-research-windows-strict-circumvention-paths.md) | Research Windows strict-level uninstall, process and settings protection | T027, T058 | done |
 | [T100](tasks/T100-integrate-protection-runtime-into-windows-agent.md) | Integrate the protection runtime into the Windows agent and IPC contract | T096, T097, T098, T099, T088, T091, T003, T047, T048, T050, T051, T052 | planned |
