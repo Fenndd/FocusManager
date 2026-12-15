@@ -209,3 +209,79 @@ What a protected action requires, by the level of the session it affects (PROT-0
 > schema has no field for the recovery wait (1–30 minutes, default five); until one exists, hosts use the default.
 > ❓ Question (T096): the profile schema allows `waitSeconds` up to 3600, but B2 limits the friction wait to 30 minutes. The shared
 > validator follows B2; the schema maximum is owned by T021.
+
+## Shared strict-level emergency exit (T097)
+
+Platform-independent behavior implemented in `FocusManager.Core` (`Protection/Emergency`) and checked by
+[`test-vectors/emergency-exit.json`](../../test-vectors/emergency-exit.json). It applies the owner answers
+[L1](decisions.md#l1-profiles-default-exceptions-and-protection), [OB B3 and B6](decisions.md#ob-protection), and
+[OC C9](decisions.md#oc-triggers) to [PROT-005](#prot-005-emergency-exit); persistence (T098), IPC, Windows/Android
+enforcement and UI belong to other tasks.
+
+### PROT-T4 Emergency exit allowance and validation
+
+- Defaults (L1): `enabled = true`, `1` use per `day`, `5` visible minutes (`delayMinutes = 5`).
+- Valid configuration (B6): `maxUsesPerPeriod` from `1` to `10` inclusive, `period` equal to `day` or `week` (weekly
+  reset on Monday), and `delayMinutes` from `1` to `60` inclusive, or `enabled = false` in advance.
+- Shared ledger by device date (B6, C9): one allowance ledger per OS user per device is shared across profiles and
+  sessions. Each successful emergency exit increments the count for the current device local calendar date (`DateOnly`)
+  at grant time.
+  - For `day`, usage in the current period is the count recorded for today's device date.
+  - For `week`, usage in the current period is the sum of counts recorded across the Monday–Sunday calendar week
+    (`DayOfWeek.Monday` through `DayOfWeek.Sunday`) containing today's device date.
+  - Crossing midnight (or Monday 00:00 for `week`) starts a fresh period count; rolling the device clock back to a
+    previously consumed date or week restores that date's or week's recorded consumption (C9).
+  - Determining the period requires a wall-clock source (`ProtectedTimeSources.WallClock`) and the device local
+    calendar date; if unavailable, emergency-exit requests are denied (`calendarUnavailable`) rather than guessing.
+  - **Provisional (multi-profile differing limits):** because `EmergencyExitConfig` lives on each profile, a request
+    checks the requesting session's profile configuration (`maxUsesPerPeriod`, `period`) against the shared OS-user
+    ledger. Whether a stricter simultaneously active profile or a user-level setting should cap other profiles is open
+    below.
+
+### PROT-T5 Emergency exit state machine and grant
+
+- States: `idle`, `waiting` (with credited visible time), `granted`, `cancelled`, `denied`.
+- Request eligibility (`idle` -> `waiting` or `denied`):
+  - Only a `strict` session can request an emergency exit; other levels are denied (`notStrictSession`).
+  - Missing `strict` configuration or out-of-range parameters are denied (`invalidConfiguration`).
+  - Disabled emergency exit (`enabled = false`) is denied (`disabled`).
+  - An exhausted allowance for the current device period (`used >= maxUsesPerPeriod`) is denied (`allowanceExhausted`).
+  - Otherwise the request enters `waiting` without charging the allowance (B6: charge only on successful exit, never
+    on request or cancellation).
+- Visible wait (`waiting`, B3, PROT-010):
+  - Reuses the T096 `VisibleWaitAccumulator` over the T088 `IProtectedClock` monotonic reading; no second clock or
+    separate accumulator is used.
+  - Only `Visible` (focused, including focused split-screen) reports credit monotonic time up to the freshness window
+    (default 5 seconds). `Hidden`, `DeviceLocked`, `DisplayOff`, stale periods, sleep/shutdown/reboot gaps, and
+    wall-clock shifts credit nothing and preserve previously accrued credit.
+  - Accrued wait time can be saved as a `VisibleWaitSnapshot` and restored across restarts; after a restore nothing is
+    credited until a fresh `Visible` report. A corrupt saved snapshot restarts the wait from zero and reports
+    `StateLost` (B7).
+- Cancellation (`waiting` -> `cancelled`): explicit cancellation (or session end before grant) drops the accrued wait
+  and never charges the allowance (B3, B6).
+- Completion (`waiting` -> `granted` or `denied`):
+  - **Provisional:** when the visible wait reaches `delayMinutes` (`IsComplete`), the state machine re-checks the
+    shared allowance for the current device date/period; if available, it charges `+1` on that device date and
+    transitions to `granted`, producing an `EmergencyExitGrant`. If the allowance was exhausted while waiting (for
+    example by another session or a clock rollback to an exhausted date), it transitions to `denied`
+    (`allowanceExhausted`).
+  - Terminal states (`granted`, `cancelled`, `denied`) do not double-charge on repeated `Evaluate` or `ReportScreen`
+    calls.
+- Grant value (`EmergencyExitGrant`, SM-004, B6, PROT-012):
+  - Names only the requesting `SessionId` and carries no information about other sessions, so hosts remove only that
+    session's restrictions.
+  - Carries explicit flags for hosts to release the session's restrictions, including `ReleaseOtherSessionRestrictions`
+    (`true`) and `ReleaseAccountSwitchRestriction` (`true` when the profile had `WindowsAccountSwitchRestriction`
+    enabled under PROT-012 / L1).
+
+> ❓ Question (T097, schema-bounds): `contracts/profile-data-model.schema.json` allows `maxUsesPerPeriod` up to `100`
+> and `delayMinutes` up to `1440`, whereas OB B6 specifies `1–10` uses and `1–60` minutes. The shared validator follows
+> B6; should `profile-data-model.schema.json` be updated to match `10` and `60`?
+> ❓ Question (T097, multi-profile-limits): B6 sets one shared emergency allowance per OS user per device across
+> profiles, while `EmergencyExitConfig` is currently configured per profile. Implemented provisionally: the shared
+> ledger counts all grants by device date, and each request checks the requesting session's `maxUsesPerPeriod` and
+> `period` against that shared count. When multiple strict profiles with different limits are active, should the
+> strictest active profile cap all of them, or should the allowance move to a single user-level setting?
+> ❓ Question (T097, post-wait-confirmation): Implemented provisionally: `waiting` transitions directly to `granted`
+> and charges the allowance once the visible wait completes (`Credited >= Required`). Should the waiting screen require
+> a final explicit confirm click after the timer reaches zero (allowing cancellation without charge even at 0:00)?

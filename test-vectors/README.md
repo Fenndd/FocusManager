@@ -26,6 +26,7 @@ TypeScript desktop UI, Kotlin Android app), equivalent rule behavior is verified
 | `trigger-schedule.json` | `TRG-002`, `PROT-010` | Weekly schedule windows (C3, C3.1, C4): weekday window instants, overnight day ownership, all-day option, overlap and touching union, spring-forward and fall-back changes in Europe/Bratislava and America/New_York, device zone change, missed start and expired window, and a started session keeping its remaining duration when the wall clock moves (T089) | `FocusManager.Core.Tests` (`ScheduleVectorTests`) against `ScheduleEvaluator` and `ScheduleActivationSource`; Android T093 |
 | `trigger-network.json` | `TRG-005` | Wi-Fi matching (C11): exact name, comparison edge cases, access-point binding and roaming, the 60-second grace period, new occurrence after confirmed departure, and unavailable observations (T089) | `FocusManager.Core.Tests` (`NetworkVectorTests`) against `WifiMatcher`; Android T093/T094 |
 | `trigger-combination.json` | `TRG-006`, `TRG-002`, `TRG-005`, `PRF-005` | One session per profile from several activation reasons (C5, C6, C11, B1): manual and schedule overlap in either order, ending one reason, early end and suppression of the current occurrence, trigger edits refused during a session, unavailable reasons at strict, recovery of a stored session, order independence of report batches (T089) | `FocusManager.Core.Tests` (`CombinationVectorTests`) against `TriggerCombiner`; Android T093 |
+| `emergency-exit.json` | `PROT-005`, `PROT-010`, `PROT-012`, `SM-004`, `L1`, `B3`, `B6`, `C9` | Strict-level emergency exit config validation (B6 bounds), shared allowance accounting (daily/weekly, Monday reset, device-midnight rollover and clock rollback restoration), visible-wait timelines on the protected clock, cancellation/abandonment without charge, and session-scoped grants with optional account-switch release flag (T097) | `FocusManager.Core.Tests` (`EmergencyExitVectorTests`) against `EmergencyExitStateMachine`, `EmergencyExitAllowanceLedger`, and `EmergencyExitConfigValidator`; Android T102 (not verified before then) |
 
 ---
 
@@ -203,6 +204,16 @@ Top-level fields: `version`, `suite`, `description`, `cases`. Each case has `id`
 
 `expect`: `calls` (every step: the session start and end requests made by the step, in order: `{ "call": "start", "session", "kind", "reasons", "remainingSeconds"?, "profile"? }` and `{ "call": "end", "session", "reason": "allReasonsCleared" \| "endedByUser", "profile"? }`), optional `ignored` (reports for unknown sources or profiles or with a wrong kind), and optional `state` (`session`, `kind`, `reasons`, `suppressed`, `unavailable`, `remainingSeconds`, `profile`). `reasons` lists contributing sources ordered manual, schedule, then network or location, and by identifier within a kind.
 
+## Format for `emergency-exit.json`
+
+Top-level fields: `version` (`1`), `suite` (`"emergency-exit"`), `provenance`, `provisionalNote`, `description`, `configValidation`, and `cases`. Rules: [PROT-T4 and PROT-T5](../docs/spec/protection.md#shared-strict-level-emergency-exit-t097). Two aspects encoded in the scenarios are provisional pending the owner questions in `docs/spec/protection.md`: automatic transition `waiting -> granted` at timer completion (`post-wait-confirmation`) and differing-profile limits evaluated against the shared OS-user `DateOnly` ledger (`multi-profile-limits`, marked `"provisional": true` on `shared-allowance-across-profiles-and-session-scoped-grant-flags`). A consumer fails on a missing file, an unknown `version`, or an unknown enum/step name; it does not skip them. All wait times are whole seconds.
+
+- `configValidation`: `{ id, requirements, protection, expectedIssues }` validating `strict.emergencyExit` against B6 (`1–10` uses per `day` or `week`, `1–60` delay minutes, or `strictMissing`).
+- `cases`: scripted multi-session scenarios sharing one OS-user `EmergencyExitAllowanceLedger`:
+  - `clock`: `bootId`, `monotonicSeconds`, `wallClockUtc`, optional `localOffsetMinutes` (default `0`).
+  - Optional `freshnessSeconds` (default `5`), optional `initialLedger` (`{ "YYYY-MM-DD": count }`), and `sessions` (`sessionId -> { protection }`).
+  - `steps` (`op`): `request` (`session`), `report` (`session`, `state`), `burst` (`session`, `state`, `count`), `heartbeats` (`session`, `state`, `seconds`, `intervalSeconds`), `advance` (`seconds`), `suspend` (`seconds`), `setWallClock` (`deltaSeconds`), `shiftLocalOffset` (`deltaMinutes`), `monotonicJump` (`deltaSeconds`), `restart` (`session`, `downSeconds`, `savedState`: `kept`\|`missing`\|`corrupt`, optional `reboot` + `monotonicAfterSeconds`), `cancel` (`session`), `check` (`session`, `expectedState`, optional `expectedDenialReason`, `creditedSeconds`, `requiredSeconds`, `usedInPeriod`, `maxUsesPerPeriod`, `grant` `{ sessionId, releaseOtherSessionRestrictions, releaseAccountSwitchRestriction, grantedOnDeviceDate }` or `null`, `stateLost`, `timeUnverified`), and `checkLedger` (`expectedUsesByDate`).
+
 ---
 
 ## How Platform Consumers Run These Vectors
@@ -215,6 +226,7 @@ Top-level fields: `version`, `suite`, `description`, `cases`. Each case has `id`
 - `ProtectionPolicyVectorTests`, `ExitChallengeVectorTests` and `PasswordCodeVectorTests` run `protection-policy.json` against `ProtectionPolicy`, `ProtectionConfigComparer`, `ExitChallenge` and `PasswordCodeHasher` with `FakeProtectedClock`.
 - `StartupSelectionVectorTests` runs `startup-selection.json` against `StartupSelectionResolver` and `ActiveSessionService`.
 - `ScheduleVectorTests`, `NetworkVectorTests` and `CombinationVectorTests` run `trigger-schedule.json`, `trigger-network.json` and `trigger-combination.json` against `ScheduleEvaluator` and `ScheduleActivationSource`, `WifiMatcher`, and `TriggerCombiner` with `FakeProtectedClock`; the combination suite also runs every case with each report batch reversed, rotated and shuffled.
+- `EmergencyExitVectorTests` runs `emergency-exit.json` against `EmergencyExitStateMachine`, `EmergencyExitAllowanceLedger`, and `EmergencyExitConfigValidator` with `FakeProtectedClock`.
 - Command: `dotnet test FocusManager.Shared.slnf` (and `dotnet test FocusManager.Windows.slnf` on Windows).
 
 ### TypeScript (Tauri 2 Desktop UI — T018)
@@ -226,4 +238,4 @@ Top-level fields: `version`, `suite`, `description`, `cases`. Each case has `id`
 - Desktop folder suites (`folder-matching.json`, `windows-path-compat.json`) and desktop file-path `app-matching.json` cases are desktop-specific (`FLD-*` is `n/a` on Android; Android apps are matched by package name).
 - When multi-profile composition is implemented on Android, consume `profile-composition.json` as well.
 - The Android trigger runtime (T093) runs `trigger-timers.json` with its own fake clock and Room store, and `trigger-schedule.json`, `trigger-network.json` and `trigger-combination.json` with its own schedule, Wi-Fi and combiner implementations (the geofence adapter, T094, reports through the same activation contract).
-- The Android protection code (T102) runs `protection-policy.json`: PBKDF2 with `PBKDF2WithHmacSHA256` over the UTF-8 code, and the visible-wait timelines with its own fake clock. Until then it is not verified.
+- The Android protection code (T102) runs `protection-policy.json` (PBKDF2 with `PBKDF2WithHmacSHA256` over the UTF-8 code, and the visible-wait timelines with its own fake clock) and `emergency-exit.json`. Until then it is not verified.
