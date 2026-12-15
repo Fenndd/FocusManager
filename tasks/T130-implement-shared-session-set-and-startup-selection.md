@@ -2,7 +2,7 @@
 id: T130
 title: Implement the shared active session set, default-exception overrides and startup selection
 milestone: M5
-status: planned
+status: in_progress
 depends_on: ["T029", "T129"]
 area: ["src/Shared/FocusManager.Core/Profiles/Sessions/**", "src/Shared/FocusManager.Persistence.Sqlite/Profiles/**", "src/Shared/FocusManager.Persistence.Sqlite/SqliteProfileStoreMigrations.cs", "tests/Shared/FocusManager.Core.Tests/Profiles/Sessions/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/Profiles/**", "tasks/T130-implement-shared-session-set-and-startup-selection.md"]
 ---
@@ -48,6 +48,8 @@ Out of scope: agent wiring (T132), timer, schedule and other trigger kinds (T088
 ## Open Questions
 
 None for this shared scope. T032 Q3 gates only the platform wiring tasks.
+
+Start check (2026-12-15, L2): no question gates this shared scope; T032 Q3 gates only T138 and T144.
 
 ## Result
 

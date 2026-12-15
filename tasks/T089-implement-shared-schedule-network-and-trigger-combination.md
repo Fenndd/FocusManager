@@ -2,7 +2,7 @@
 id: T089
 title: Implement shared schedules, network matching and trigger combination
 milestone: M6
-status: planned
+status: in_progress
 depends_on: ["T088", "T021", "T028"]
 area: ["src/Shared/FocusManager.Core/Triggers/Abstractions/**", "src/Shared/FocusManager.Core/Triggers/Schedule/**", "src/Shared/FocusManager.Core/Triggers/Network/**", "src/Shared/FocusManager.Core/Triggers/Combination/**", "tests/Shared/FocusManager.Core.Tests/Triggers/Schedule/**", "tests/Shared/FocusManager.Core.Tests/Triggers/Network/**", "tests/Shared/FocusManager.Core.Tests/Triggers/Combination/**", "test-vectors/trigger-schedule.json", "test-vectors/trigger-combination.json", "test-vectors/README.md", "docs/spec/triggers.md", "tasks/T089-*"]
 ---
@@ -51,6 +51,8 @@ Out of scope: platform time-zone/Wi-Fi/location readers (T091, T093, T094), time
 ## Open Questions
 
 Use [OC](../docs/spec/decisions.md#oc-triggers) and [OB](../docs/spec/decisions.md#ob-protection). TRG-Q1/Q2 map to C1/C2, Q3 to C9, Q4–Q7 to C3–C6, Q8–Q10 to C7/C8, Q11 to B1/C10 and Q12–Q14 to C11/C12. Use P1 C3.1 for overnight, overlap, all-day and skipped/repeated hours.
+
+Start check (2026-12-15, L2): the questions above are settled by recorded decisions OC, OB and P1 C3.1 in docs/spec/decisions.md. Any part whose answer is not recorded there or in the specification is stopped and recorded as a `> ❓ Question:`.
 
 ## Result
 

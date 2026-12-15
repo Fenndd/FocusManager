@@ -1,0 +1,601 @@
+{
+  "version": 1,
+  "suite": "profile-modes",
+  "provenance": "docs/spec/decisions.md#l1-profiles-default-exceptions-and-protection (2026-11-18); docs/spec/decisions.md#l6-default-set-selected-under-the-owners-delegation; docs/spec/decisions.md#n2-windows-folder-activation (2026-12-14)",
+  "description": "Concrete-identifier examples of allowlist and blocklist profiles, in both modes and mixed, for applications, websites and folders (PRF-002, PRF-004, PRF-005, APP-001, APP-005, APP-007, SITE-001, SITE-004, SITE-006, FLD-001, FLD-004, SM-004). Applications use Windows paths, Unix paths or Android package names; websites are host patterns shared by all platforms; folders are desktop only. Excluded until the owner answers T032 question Q1: blocklist folder entries that target the system drive root, and the blocklist FLD-005 fallback.",
+  "cases": [
+    {
+      "id": "windows-app-allowlist",
+      "requirements": ["APP-001", "APP-002", "PRF-002"],
+      "platforms": ["windows"],
+      "activeProfiles": [
+        { "id": "study", "mode": "allowlist", "applications": ["C:\\Program Files\\Editor\\editor.exe", "C:\\Tools\\notes.exe"] }
+      ],
+      "assertions": [
+        { "category": "application", "input": "C:\\Program Files\\Editor\\editor.exe", "expected": "allow" },
+        { "category": "application", "input": "c:/program files/editor/EDITOR.EXE", "expected": "allow", "note": "Windows paths are case insensitive and accept forward slashes." },
+        { "category": "application", "input": "C:\\Games\\arcade.exe", "expected": "deny" },
+        { "category": "application", "input": "editor.exe", "expected": "deny", "note": "A file name alone never matches a full path (APP-002)." }
+      ]
+    },
+    {
+      "id": "windows-app-blocklist",
+      "requirements": ["APP-001", "APP-002", "PRF-002"],
+      "platforms": ["windows"],
+      "activeProfiles": [
+        { "id": "focus", "mode": "blocklist", "applications": ["C:\\Games\\arcade.exe", "C:\\Games\\racer.exe"] }
+      ],
+      "assertions": [
+        { "category": "application", "input": "C:\\Games\\arcade.exe", "expected": "deny" },
+        { "category": "application", "input": "c:\\games\\RACER.exe", "expected": "deny" },
+        { "category": "application", "input": "C:\\Program Files\\Editor\\editor.exe", "expected": "allow", "note": "A blocklist denies only what it names." }
+      ]
+    },
+    {
+      "id": "linux-app-allowlist-and-blocklist",
+      "requirements": ["APP-001", "APP-002", "PRF-002", "PRF-005"],
+      "platforms": ["linux"],
+      "activeProfiles": [
+        { "id": "study", "mode": "allowlist", "applications": ["/usr/bin/editor", "/opt/notes/notes"] },
+        { "id": "focus", "mode": "blocklist", "applications": ["/opt/notes/notes", "/usr/games/arcade"] }
+      ],
+      "assertions": [
+        { "category": "application", "input": "/usr/bin/editor", "expected": "allow" },
+        { "category": "application", "input": "/usr/bin/Editor", "expected": "deny", "note": "Unix paths are case sensitive." },
+        { "category": "application", "input": "/opt/notes/notes", "expected": "deny", "note": "Allowed by study but blocked by focus; the block wins." },
+        { "category": "application", "input": "/usr/games/arcade", "expected": "deny" },
+        { "category": "application", "input": "/usr/bin/other", "expected": "deny", "note": "Not in the nonempty allowlist." }
+      ]
+    },
+    {
+      "id": "android-app-allowlist",
+      "requirements": ["APP-001", "APP-002", "PRF-002"],
+      "platforms": ["android"],
+      "activeProfiles": [
+        { "id": "study", "mode": "allowlist", "applications": ["com.example.notes", "com.example.reader"] }
+      ],
+      "assertions": [
+        { "category": "application", "input": "com.example.notes", "expected": "allow" },
+        { "category": "application", "input": "com.example.game", "expected": "deny" },
+        { "category": "application", "input": "com.example.Notes", "expected": "deny", "note": "Package names are compared exactly." }
+      ]
+    },
+    {
+      "id": "android-app-blocklist",
+      "requirements": ["APP-001", "APP-002", "PRF-002"],
+      "platforms": ["android"],
+      "activeProfiles": [
+        { "id": "focus", "mode": "blocklist", "applications": ["com.example.game", "com.example.video"] }
+      ],
+      "assertions": [
+        { "category": "application", "input": "com.example.game", "expected": "deny" },
+        { "category": "application", "input": "com.example.video", "expected": "deny" },
+        { "category": "application", "input": "com.example.notes", "expected": "allow" }
+      ]
+    },
+    {
+      "id": "website-allowlist",
+      "requirements": ["SITE-001", "SITE-002", "PRF-002"],
+      "platforms": ["windows", "linux", "android"],
+      "activeProfiles": [
+        { "id": "study", "mode": "allowlist", "websites": ["docs.example.com", "*.wiki.example.org"] }
+      ],
+      "assertions": [
+        { "category": "website", "input": "docs.example.com", "expected": "allow" },
+        { "category": "website", "input": "https://API.Docs.Example.com/guide?x=1", "expected": "allow", "note": "Subdomains match, case is ignored, scheme and path are stripped." },
+        { "category": "website", "input": "wiki.example.org", "expected": "allow" },
+        { "category": "website", "input": "news.example.net", "expected": "deny" },
+        { "category": "website", "input": "notdocs.example.com", "expected": "deny", "note": "A partial label is not a subdomain." }
+      ]
+    },
+    {
+      "id": "website-blocklist",
+      "requirements": ["SITE-001", "SITE-002", "PRF-002"],
+      "platforms": ["windows", "linux", "android"],
+      "activeProfiles": [
+        { "id": "focus", "mode": "blocklist", "websites": ["video.example.com", "*.social.example.org"] }
+      ],
+      "assertions": [
+        { "category": "website", "input": "video.example.com", "expected": "deny" },
+        { "category": "website", "input": "https://m.video.example.com/watch", "expected": "deny" },
+        { "category": "website", "input": "social.example.org", "expected": "deny" },
+        { "category": "website", "input": "docs.example.com", "expected": "allow" }
+      ]
+    },
+    {
+      "id": "windows-folder-allowlist-keeps-root-accessible",
+      "requirements": ["FLD-001", "FLD-003", "FLD-004", "PRF-002"],
+      "platforms": ["windows"],
+      "activeProfiles": [
+        {
+          "id": "study",
+          "mode": "allowlist",
+          "folders": [
+            { "path": "C:\\Users\\Student\\Study", "includeSubfolders": true },
+            { "path": "D:\\Exams", "includeSubfolders": false }
+          ]
+        }
+      ],
+      "assertions": [
+        { "category": "folder", "input": "C:\\Users\\Student\\Study", "expected": "allow" },
+        { "category": "folder", "input": "c:\\users\\student\\study\\Math\\Week1", "expected": "allow", "note": "includeSubfolders covers the whole subtree." },
+        { "category": "folder", "input": "D:\\Exams", "expected": "allow" },
+        { "category": "folder", "input": "D:\\Exams\\2026", "expected": "deny", "note": "Without includeSubfolders only the folder itself matches." },
+        { "category": "folder", "input": "C:\\Users\\Student\\StudyHall", "expected": "deny", "note": "Sibling-prefix trap." },
+        { "category": "folder", "input": "C:\\Games", "expected": "deny" },
+        { "category": "folder", "input": "C:\\", "expected": "allow", "note": "The nonrecursive system drive root stays accessible when folder rules apply (FLD-004, N2)." }
+      ]
+    },
+    {
+      "id": "windows-folder-allowlist-with-only-the-root-restricts-nothing",
+      "requirements": ["FLD-004", "PRF-004"],
+      "platforms": ["windows"],
+      "activeProfiles": [
+        { "id": "study", "mode": "allowlist", "folders": [ { "path": "C:\\", "includeSubfolders": false } ] }
+      ],
+      "assertions": [
+        { "category": "folder", "input": "C:\\Games", "expected": "allow", "note": "The nonrecursive root alone does not activate folder restrictions (N2)." },
+        { "category": "folder", "input": "D:\\Anything", "expected": "allow" }
+      ]
+    },
+    {
+      "id": "windows-folder-blocklist",
+      "requirements": ["FLD-001", "FLD-003", "PRF-002"],
+      "platforms": ["windows"],
+      "activeProfiles": [
+        {
+          "id": "focus",
+          "mode": "blocklist",
+          "folders": [
+            { "path": "C:\\Users\\Student\\Games", "includeSubfolders": true },
+            { "path": "D:\\Media", "includeSubfolders": false }
+          ]
+        }
+      ],
+      "assertions": [
+        { "category": "folder", "input": "C:\\Users\\Student\\Games", "expected": "deny" },
+        { "category": "folder", "input": "c:/users/student/games/Shooter/saves", "expected": "deny" },
+        { "category": "folder", "input": "D:\\Media", "expected": "deny" },
+        { "category": "folder", "input": "D:\\Media\\Music", "expected": "allow", "note": "Without includeSubfolders only the folder itself is blocked." },
+        { "category": "folder", "input": "C:\\Users\\Student\\GamesArchive", "expected": "allow", "note": "Sibling-prefix trap." },
+        { "category": "folder", "input": "C:\\Users\\Student\\Study", "expected": "allow" }
+      ]
+    },
+    {
+      "id": "linux-folder-allowlist-and-blocklist",
+      "requirements": ["FLD-001", "FLD-003", "PRF-002", "PRF-005"],
+      "platforms": ["linux"],
+      "activeProfiles": [
+        { "id": "study", "mode": "allowlist", "folders": [ { "path": "/home/student/study", "includeSubfolders": true } ] },
+        { "id": "focus", "mode": "blocklist", "folders": [ { "path": "/home/student/study/games", "includeSubfolders": true } ] }
+      ],
+      "assertions": [
+        { "category": "folder", "input": "/home/student/study", "expected": "allow" },
+        { "category": "folder", "input": "/home/student/study/math", "expected": "allow" },
+        { "category": "folder", "input": "/home/student/Study", "expected": "deny", "note": "Unix paths are case sensitive." },
+        { "category": "folder", "input": "/home/student/study/games/saves", "expected": "deny", "note": "Allowed by study's subtree but blocked by focus." },
+        { "category": "folder", "input": "/home/student/downloads", "expected": "deny" },
+        { "category": "folder", "input": "/", "expected": "deny", "note": "Unix has no implicit root exception." }
+      ]
+    },
+    {
+      "id": "allowlist-with-only-websites-leaves-apps-and-folders-unrestricted",
+      "requirements": ["PRF-004", "APP-004", "SITE-004"],
+      "platforms": ["windows"],
+      "activeProfiles": [
+        { "id": "study", "mode": "allowlist", "websites": ["docs.example.com"] }
+      ],
+      "assertions": [
+        { "category": "website", "input": "news.example.net", "expected": "deny" },
+        { "category": "application", "input": "C:\\Games\\arcade.exe", "expected": "allow", "note": "The empty application category imposes no restriction in allowlist mode." },
+        { "category": "folder", "input": "C:\\Games", "expected": "allow" }
+      ]
+    },
+    {
+      "id": "blocklist-with-only-apps-leaves-websites-and-folders-unrestricted",
+      "requirements": ["PRF-004", "SITE-004"],
+      "platforms": ["windows"],
+      "activeProfiles": [
+        { "id": "focus", "mode": "blocklist", "applications": ["C:\\Games\\arcade.exe"] }
+      ],
+      "assertions": [
+        { "category": "application", "input": "C:\\Games\\arcade.exe", "expected": "deny" },
+        { "category": "website", "input": "video.example.com", "expected": "allow", "note": "The empty website category imposes no restriction in blocklist mode." },
+        { "category": "folder", "input": "C:\\Games", "expected": "allow" }
+      ]
+    },
+    {
+      "id": "profiles-with-all-empty-categories-restrict-nothing",
+      "requirements": ["PRF-004"],
+      "platforms": ["windows"],
+      "activeProfiles": [
+        { "id": "empty-allow", "mode": "allowlist" },
+        { "id": "empty-block", "mode": "blocklist" }
+      ],
+      "assertions": [
+        { "category": "application", "input": "C:\\Games\\arcade.exe", "expected": "allow" },
+        { "category": "website", "input": "video.example.com", "expected": "allow" },
+        { "category": "folder", "input": "C:\\Games", "expected": "allow" },
+        { "query": "restrictsWebsites", "expected": false }
+      ]
+    },
+    {
+      "id": "no-active-profile-restricts-nothing",
+      "requirements": ["SM-004", "PRF-004"],
+      "platforms": ["windows", "linux", "android"],
+      "activeProfiles": [],
+      "assertions": [
+        { "category": "website", "input": "video.example.com", "expected": "allow" },
+        { "category": "application", "input": "com.example.game", "expected": "allow" },
+        { "query": "restrictsWebsites", "expected": false }
+      ]
+    },
+    {
+      "id": "windows-allowlist-intersection-for-apps-and-folders",
+      "requirements": ["PRF-005"],
+      "platforms": ["windows"],
+      "activeProfiles": [
+        {
+          "id": "study",
+          "mode": "allowlist",
+          "applications": ["C:\\Tools\\editor.exe", "C:\\Tools\\notes.exe"],
+          "folders": [ { "path": "C:\\Users\\Student\\Study", "includeSubfolders": true } ]
+        },
+        {
+          "id": "exam",
+          "mode": "allowlist",
+          "applications": ["C:\\Tools\\notes.exe", "C:\\Tools\\calc.exe"],
+          "folders": [ { "path": "C:\\Users\\Student\\Study\\Exam", "includeSubfolders": true } ]
+        }
+      ],
+      "assertions": [
+        { "category": "application", "input": "C:\\Tools\\notes.exe", "expected": "allow", "note": "In both allowlists." },
+        { "category": "application", "input": "C:\\Tools\\editor.exe", "expected": "deny", "note": "Allowed by study, restricted by exam." },
+        { "category": "application", "input": "C:\\Tools\\calc.exe", "expected": "deny", "note": "Allowed by exam, restricted by study." },
+        { "category": "folder", "input": "C:\\Users\\Student\\Study\\Exam\\Paper1", "expected": "allow" },
+        { "category": "folder", "input": "C:\\Users\\Student\\Study\\Math", "expected": "deny", "note": "Inside study's folders but outside exam's." },
+        { "category": "folder", "input": "C:\\", "expected": "allow" }
+      ]
+    },
+    {
+      "id": "android-allowlist-intersection-and-blocklist-union",
+      "requirements": ["PRF-005"],
+      "platforms": ["android"],
+      "activeProfiles": [
+        { "id": "study", "mode": "allowlist", "applications": ["com.example.notes", "com.example.reader", "com.example.calc"] },
+        { "id": "exam", "mode": "allowlist", "applications": ["com.example.notes", "com.example.calc"] },
+        { "id": "focus-a", "mode": "blocklist", "applications": ["com.example.calc"] },
+        { "id": "focus-b", "mode": "blocklist", "applications": ["com.example.chat"] }
+      ],
+      "assertions": [
+        { "category": "application", "input": "com.example.notes", "expected": "allow" },
+        { "category": "application", "input": "com.example.reader", "expected": "deny", "note": "Restricted by exam's allowlist." },
+        { "category": "application", "input": "com.example.calc", "expected": "deny", "note": "In both allowlists, but focus-a blocks it." },
+        { "category": "application", "input": "com.example.chat", "expected": "deny", "note": "Blocked by focus-b (union of blocklists) and absent from both allowlists." }
+      ]
+    },
+    {
+      "id": "windows-blocklist-union-for-apps-and-folders",
+      "requirements": ["PRF-005"],
+      "platforms": ["windows"],
+      "activeProfiles": [
+        {
+          "id": "work",
+          "mode": "blocklist",
+          "applications": ["C:\\Games\\arcade.exe"],
+          "folders": [ { "path": "C:\\Users\\Student\\Games", "includeSubfolders": true } ]
+        },
+        {
+          "id": "evening",
+          "mode": "blocklist",
+          "applications": ["C:\\Media\\player.exe"],
+          "folders": [ { "path": "D:\\Media", "includeSubfolders": true } ]
+        }
+      ],
+      "assertions": [
+        { "category": "application", "input": "C:\\Games\\arcade.exe", "expected": "deny" },
+        { "category": "application", "input": "C:\\Media\\player.exe", "expected": "deny" },
+        { "category": "application", "input": "C:\\Tools\\editor.exe", "expected": "allow" },
+        { "category": "folder", "input": "C:\\Users\\Student\\Games\\Saves", "expected": "deny" },
+        { "category": "folder", "input": "D:\\Media\\Music", "expected": "deny" },
+        { "category": "folder", "input": "D:\\Work", "expected": "allow" }
+      ]
+    },
+    {
+      "id": "mixed-modes-block-wins-across-all-categories",
+      "requirements": ["PRF-005", "APP-001", "SITE-001", "FLD-001"],
+      "platforms": ["windows"],
+      "activeProfiles": [
+        {
+          "id": "study",
+          "mode": "allowlist",
+          "applications": ["C:\\Tools\\editor.exe", "C:\\Tools\\chat.exe"],
+          "websites": ["docs.example.com", "forum.example.com"],
+          "folders": [ { "path": "C:\\Users\\Student\\Study", "includeSubfolders": true } ]
+        },
+        {
+          "id": "sleep",
+          "mode": "blocklist",
+          "applications": ["C:\\Tools\\chat.exe"],
+          "websites": ["forum.example.com"],
+          "folders": [ { "path": "C:\\Users\\Student\\Study\\Social", "includeSubfolders": false } ]
+        }
+      ],
+      "assertions": [
+        { "category": "application", "input": "C:\\Tools\\editor.exe", "expected": "allow" },
+        { "category": "application", "input": "C:\\Tools\\chat.exe", "expected": "deny", "note": "Named by both profiles; the block wins." },
+        { "category": "application", "input": "C:\\Tools\\other.exe", "expected": "deny" },
+        { "category": "website", "input": "docs.example.com", "expected": "allow" },
+        { "category": "website", "input": "forum.example.com", "expected": "deny" },
+        { "category": "website", "input": "video.example.com", "expected": "deny" },
+        { "category": "folder", "input": "C:\\Users\\Student\\Study\\Math", "expected": "allow" },
+        { "category": "folder", "input": "C:\\Users\\Student\\Study\\Social", "expected": "deny" },
+        { "category": "folder", "input": "C:\\Users\\Student\\Study\\Social\\Chat", "expected": "allow", "note": "The blocklist entry has no subfolders; the allowlist subtree still permits the child." }
+      ]
+    },
+    {
+      "id": "mixed-modes-each-profile-restricts-different-categories",
+      "requirements": ["PRF-004", "PRF-005"],
+      "platforms": ["windows"],
+      "activeProfiles": [
+        { "id": "web-study", "mode": "allowlist", "websites": ["docs.example.com"] },
+        { "id": "no-games", "mode": "blocklist", "applications": ["C:\\Games\\arcade.exe"] }
+      ],
+      "assertions": [
+        { "category": "website", "input": "docs.example.com", "expected": "allow" },
+        { "category": "website", "input": "news.example.net", "expected": "deny" },
+        { "category": "application", "input": "C:\\Games\\arcade.exe", "expected": "deny" },
+        { "category": "application", "input": "C:\\Tools\\editor.exe", "expected": "allow", "note": "web-study has no application list and no-games names only the arcade." },
+        { "category": "folder", "input": "C:\\Games", "expected": "allow" }
+      ]
+    },
+    {
+      "id": "ending-one-of-two-sessions-keeps-the-other-restrictions",
+      "requirements": ["SM-004", "PRF-005"],
+      "platforms": ["windows"],
+      "activeProfiles": [
+        { "id": "study", "mode": "allowlist", "applications": ["C:\\Tools\\editor.exe"], "websites": ["docs.example.com"] },
+        { "id": "sleep", "mode": "blocklist", "applications": ["C:\\Tools\\editor.exe", "C:\\Games\\arcade.exe"], "websites": ["video.example.com"] }
+      ],
+      "assertions": [
+        { "category": "application", "input": "C:\\Tools\\editor.exe", "expected": "deny" },
+        { "category": "application", "input": "C:\\Games\\arcade.exe", "expected": "deny" },
+        { "category": "website", "input": "docs.example.com", "expected": "allow" },
+        { "category": "website", "input": "news.example.net", "expected": "deny" }
+      ],
+      "steps": [
+        {
+          "endSession": "sleep",
+          "assertions": [
+            { "category": "application", "input": "C:\\Tools\\editor.exe", "expected": "allow", "note": "The block from sleep is gone." },
+            { "category": "application", "input": "C:\\Games\\arcade.exe", "expected": "deny", "note": "Study's allowlist still restricts applications." },
+            { "category": "website", "input": "video.example.com", "expected": "deny", "note": "Study's website allowlist still restricts." },
+            { "category": "website", "input": "docs.example.com", "expected": "allow" },
+            { "query": "restrictsWebsites", "expected": true }
+          ]
+        },
+        {
+          "endSession": "study",
+          "assertions": [
+            { "category": "application", "input": "C:\\Games\\arcade.exe", "expected": "allow", "note": "No active session remains." },
+            { "category": "website", "input": "news.example.net", "expected": "allow" },
+            { "query": "restrictsWebsites", "expected": false }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "windows-protected-system-component-allowed-under-an-allowlist",
+      "requirements": ["APP-005", "APP-001"],
+      "platforms": ["windows"],
+      "essentialExceptions": {
+        "protectedSystemComponents": ["C:\\Windows\\System32\\winlogon.exe"]
+      },
+      "activeProfiles": [
+        { "id": "study", "mode": "allowlist", "applications": ["C:\\Tools\\editor.exe"] }
+      ],
+      "assertions": [
+        { "category": "application", "input": "C:\\Windows\\System32\\winlogon.exe", "expected": "allow", "note": "A Protected System Component is never denied." },
+        { "category": "application", "input": "c:\\windows\\system32\\WINLOGON.EXE", "expected": "allow" },
+        { "category": "application", "input": "C:\\Windows\\System32\\notepad.exe", "expected": "deny", "note": "No blanket exception for the rest of a system directory (L6)." }
+      ]
+    },
+    {
+      "id": "windows-protected-system-component-allowed-when-a-blocklist-names-it",
+      "requirements": ["APP-005", "APP-001", "PRF-005"],
+      "platforms": ["windows"],
+      "essentialExceptions": {
+        "protectedSystemComponents": ["C:\\Windows\\System32\\winlogon.exe"]
+      },
+      "activeProfiles": [
+        { "id": "study", "mode": "allowlist", "applications": ["C:\\Tools\\editor.exe"] },
+        { "id": "focus", "mode": "blocklist", "applications": ["C:\\Windows\\System32\\winlogon.exe", "C:\\Games\\arcade.exe"] }
+      ],
+      "assertions": [
+        { "category": "application", "input": "C:\\Windows\\System32\\winlogon.exe", "expected": "allow", "note": "Protected under both the allowlist that omits it and the blocklist that names it." },
+        { "category": "application", "input": "C:\\Games\\arcade.exe", "expected": "deny" }
+      ]
+    },
+    {
+      "id": "android-protected-system-component-allowed-under-allowlist-and-blocklist",
+      "requirements": ["APP-005", "PRF-005"],
+      "platforms": ["android"],
+      "essentialExceptions": {
+        "protectedSystemComponents": ["com.example.emergencydialer"]
+      },
+      "activeProfiles": [
+        { "id": "study", "mode": "allowlist", "applications": ["com.example.notes"] },
+        { "id": "focus", "mode": "blocklist", "applications": ["com.example.emergencydialer", "com.example.game"] }
+      ],
+      "assertions": [
+        { "category": "application", "input": "com.example.emergencydialer", "expected": "allow" },
+        { "category": "application", "input": "com.example.game", "expected": "deny" }
+      ]
+    },
+    {
+      "id": "windows-enabled-default-exception-supplements-an-allowlist",
+      "requirements": ["APP-007", "PRF-002"],
+      "platforms": ["windows"],
+      "essentialExceptions": {
+        "enabledDefaultExceptions": ["C:\\Windows\\System32\\calc.exe"]
+      },
+      "activeProfiles": [
+        { "id": "study", "mode": "allowlist", "applications": ["C:\\Tools\\editor.exe"] }
+      ],
+      "assertions": [
+        { "category": "application", "input": "C:\\Windows\\System32\\calc.exe", "expected": "allow", "note": "An enabled ordinary default supplements the nonempty allowlist." },
+        { "category": "application", "input": "C:\\Tools\\editor.exe", "expected": "allow" },
+        { "category": "application", "input": "C:\\Games\\arcade.exe", "expected": "deny" }
+      ]
+    },
+    {
+      "id": "windows-enabled-default-exception-supplements-every-allowlist",
+      "requirements": ["APP-007", "PRF-005"],
+      "platforms": ["windows"],
+      "essentialExceptions": {
+        "enabledDefaultExceptions": ["C:\\Windows\\System32\\calc.exe"]
+      },
+      "activeProfiles": [
+        { "id": "study", "mode": "allowlist", "applications": ["C:\\Tools\\editor.exe"] },
+        { "id": "exam", "mode": "allowlist", "applications": ["C:\\Tools\\notes.exe"] }
+      ],
+      "assertions": [
+        { "category": "application", "input": "C:\\Windows\\System32\\calc.exe", "expected": "allow", "note": "Supplements both nonempty allowlists." },
+        { "category": "application", "input": "C:\\Tools\\editor.exe", "expected": "deny", "note": "Restricted by exam; the default does not widen anything else." }
+      ]
+    },
+    {
+      "id": "windows-enabled-default-exception-never-cancels-a-block",
+      "requirements": ["APP-007", "PRF-005"],
+      "platforms": ["windows"],
+      "essentialExceptions": {
+        "enabledDefaultExceptions": ["C:\\Windows\\System32\\calc.exe"]
+      },
+      "activeProfiles": [
+        { "id": "study", "mode": "allowlist", "applications": ["C:\\Tools\\editor.exe"] },
+        { "id": "focus", "mode": "blocklist", "applications": ["C:\\Windows\\System32\\calc.exe"] }
+      ],
+      "assertions": [
+        { "category": "application", "input": "C:\\Windows\\System32\\calc.exe", "expected": "deny", "note": "Allowed under the allowlist by the default, but another active profile blocklists it." },
+        { "category": "application", "input": "C:\\Tools\\editor.exe", "expected": "allow" }
+      ]
+    },
+    {
+      "id": "windows-enabled-default-exception-does-not-override-a-blocklist-alone",
+      "requirements": ["APP-007", "PRF-005"],
+      "platforms": ["windows"],
+      "essentialExceptions": {
+        "enabledDefaultExceptions": ["C:\\Windows\\System32\\calc.exe"]
+      },
+      "activeProfiles": [
+        { "id": "focus", "mode": "blocklist", "applications": ["C:\\Windows\\System32\\calc.exe"] }
+      ],
+      "assertions": [
+        { "category": "application", "input": "C:\\Windows\\System32\\calc.exe", "expected": "deny" }
+      ]
+    },
+    {
+      "id": "windows-disabled-default-exception-denied-under-a-nonempty-allowlist",
+      "requirements": ["APP-007", "PRF-002"],
+      "platforms": ["windows"],
+      "essentialExceptions": {
+        "enabledDefaultExceptions": []
+      },
+      "activeProfiles": [
+        { "id": "study", "mode": "allowlist", "applications": ["C:\\Tools\\editor.exe"] }
+      ],
+      "assertions": [
+        { "category": "application", "input": "C:\\Windows\\System32\\calc.exe", "expected": "deny", "note": "The default was removed, so it is an ordinary application absent from the allowlist." }
+      ]
+    },
+    {
+      "id": "windows-default-exception-has-no-effect-when-the-application-category-is-empty",
+      "requirements": ["APP-007", "PRF-004"],
+      "platforms": ["windows"],
+      "essentialExceptions": {
+        "enabledDefaultExceptions": ["C:\\Windows\\System32\\calc.exe"]
+      },
+      "activeProfiles": [
+        { "id": "web-study", "mode": "allowlist", "websites": ["docs.example.com"] }
+      ],
+      "assertions": [
+        { "category": "application", "input": "C:\\Windows\\System32\\calc.exe", "expected": "allow" },
+        { "category": "application", "input": "C:\\Games\\arcade.exe", "expected": "allow", "note": "An empty application category imposes no restriction; defaults do not create one." }
+      ]
+    },
+    {
+      "id": "android-default-exception-supplements-an-allowlist-and-yields-to-a-block",
+      "requirements": ["APP-007", "PRF-005"],
+      "platforms": ["android"],
+      "essentialExceptions": {
+        "enabledDefaultExceptions": ["com.example.clock", "com.example.calculator"]
+      },
+      "activeProfiles": [
+        { "id": "study", "mode": "allowlist", "applications": ["com.example.notes"] },
+        { "id": "focus", "mode": "blocklist", "applications": ["com.example.calculator"] }
+      ],
+      "assertions": [
+        { "category": "application", "input": "com.example.clock", "expected": "allow" },
+        { "category": "application", "input": "com.example.calculator", "expected": "deny", "note": "The block from focus is not cancelled by the default." },
+        { "category": "application", "input": "com.example.notes", "expected": "allow" },
+        { "category": "application", "input": "com.example.game", "expected": "deny" }
+      ]
+    },
+    {
+      "id": "default-and-protected-exceptions-do-not-affect-websites-or-folders",
+      "requirements": ["APP-005", "APP-007", "SITE-001", "FLD-001"],
+      "platforms": ["windows"],
+      "essentialExceptions": {
+        "protectedSystemComponents": ["C:\\Windows\\System32\\winlogon.exe"],
+        "enabledDefaultExceptions": ["C:\\Windows\\explorer.exe"]
+      },
+      "activeProfiles": [
+        {
+          "id": "study",
+          "mode": "allowlist",
+          "applications": ["C:\\Tools\\editor.exe"],
+          "websites": ["docs.example.com"],
+          "folders": [ { "path": "C:\\Users\\Student\\Study", "includeSubfolders": true } ]
+        }
+      ],
+      "assertions": [
+        { "category": "website", "input": "news.example.net", "expected": "deny" },
+        { "category": "folder", "input": "C:\\Games", "expected": "deny", "note": "Folder rules still apply to Explorer (APP-007)." },
+        { "category": "application", "input": "C:\\Windows\\explorer.exe", "expected": "allow" }
+      ]
+    },
+    {
+      "id": "website-restriction-query-allowlist-blocklist-and-empty",
+      "requirements": ["SITE-006", "SITE-004", "PRF-004"],
+      "platforms": ["windows", "linux", "android"],
+      "activeProfiles": [
+        { "id": "empty-allow", "mode": "allowlist" },
+        { "id": "empty-block", "mode": "blocklist" }
+      ],
+      "assertions": [
+        { "query": "restrictsWebsites", "expected": false, "note": "Empty website lists in both modes restrict nothing." }
+      ],
+      "steps": [
+        {
+          "startSession": { "id": "study", "mode": "allowlist", "websites": ["docs.example.com"] },
+          "assertions": [
+            { "query": "restrictsWebsites", "expected": true, "note": "A nonempty website allowlist restricts websites." }
+          ]
+        },
+        {
+          "endSession": "study",
+          "assertions": [
+            { "query": "restrictsWebsites", "expected": false }
+          ]
+        },
+        {
+          "startSession": { "id": "focus", "mode": "blocklist", "websites": ["video.example.com"] },
+          "assertions": [
+            { "query": "restrictsWebsites", "expected": true, "note": "A nonempty website blocklist restricts websites too (both modes)." },
+            { "category": "website", "input": "video.example.com", "expected": "deny" }
+          ]
+        }
+      ]
+    }
+  ]
+}

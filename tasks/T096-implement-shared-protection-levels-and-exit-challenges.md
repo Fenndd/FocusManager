@@ -2,7 +2,7 @@
 id: T096
 title: Implement shared protection levels, weakening rules and exit challenges
 milestone: M7
-status: planned
+status: in_progress
 depends_on: ["T021", "T088"]
 area: ["tasks/T096-implement-shared-protection-levels-and-exit-challenges.md", "src/Shared/FocusManager.Core/Protection/Levels/**", "src/Shared/FocusManager.Core/Protection/Challenges/**", "tests/Shared/FocusManager.Core.Tests/Protection/Levels/**", "tests/Shared/FocusManager.Core.Tests/Protection/Challenges/**", "test-vectors/protection-policy.json", "test-vectors/README.md"]
 ---
@@ -54,6 +54,8 @@ Out of scope: emergency exit and its allowance (T097); the protected clock and t
 
 - P1 B4.1 settles recovery and credential format. Apply B1, B3, B5 and B7 to active edits, waits, deadlines and loss. Verify persistence across restart and offline use.
 - [P5](../docs/spec/protection.md#prot-004-strict-level) (strict session without a scheduled end) does not change the decision function but gates session-start validation in T100 and T103.
+
+Start check (2026-12-15, L2): the questions above are settled by recorded decisions OB and P1 B4.1 in docs/spec/decisions.md; P5 gates only T100/T103. Any part whose answer is not recorded there or in the specification is stopped and recorded as a `> ❓ Question:`.
 
 ## Result
 

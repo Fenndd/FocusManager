@@ -2,7 +2,7 @@
 id: T129
 title: Implement shared multi-profile composition and active profile edit guard
 milestone: M5
-status: in_progress
+status: review
 depends_on: ["T021", "T028", "T029", "T128"]
 area: ["src/Shared/FocusManager.Core/Profiles/Composition/**", "tests/Shared/FocusManager.Core.Tests/Profiles/**", "test-vectors/profile-modes.json", "test-vectors/README.md", "tasks/T129-implement-shared-profile-composition-and-edit-guard.md"]
 ---
@@ -54,4 +54,31 @@ None. Folder blocklist entries targeting the system drive root and the blocklist
 
 ## Result
 
-Not started.
+Implemented in `FocusManager.Core/Profiles/Composition` (no new reference or package; `FocusManager.Core.csproj` is unchanged) and proven by the vectors on a Windows host.
+
+- `ProfileRulesReader.Read(StoredProfile, ProfilePlatform)` returns a `ProfileRules` (mode plus application, website and folder entries) for `windows`, `linux` or `android`; a tombstone yields empty lists, an omitted platform entry yields empty application and folder lists, and Android has no folders.
+- `ProfileCompositionEvaluator` evaluates applications, websites and folders per category over the active set: empty lists contribute nothing, nonempty allowlists intersect, nonempty blocklists union, any block wins. It reuses `RuleEvaluator` for application, site and allowlist-folder matching (a single-profile test compares it with the existing evaluator; existing evaluator code and results are untouched). Allowlist folders keep the N2 root rule: the nonrecursive implicit root alone restricts nothing and stays accessible when other folder rules apply, whether or not the profile lists it.
+- `EssentialExceptions` carries plain identity sets. A Protected System Component is allowed in every mode, including when an active blocklist names it. Enabled ordinary Default Exceptions supplement every nonempty allowlist application category and never cancel a blocklist match; a disabled default is simply omitted.
+- `ProfileCompositionEvaluator.RestrictsWebsites` reports whether any active profile has a nonempty website list in either mode (SITE-006).
+- `ActiveProfileEditGuard.SaveProfileAsync` rejects a save, replacement or tombstone of an ID in the supplied active set with `ProfileWriteResult(RejectedActiveProfile)`, before the store is called, so the stored document and revision are unchanged; other IDs are written. IDs compare ordinally. Session actions never reach it.
+- Tests are in `tests/Shared/FocusManager.Core.Tests/Profiles/`: `ProfileCompositionVectorTests` (all four case kinds; fails on a missing file, an unknown `version` or an unknown `kind`; the `protectionLevels` parameter expands to all four levels), `ProfileModesVectorTests`, `ActiveProfileEditGuardTests`, `ProfileRulesReaderTests`, `ProfileCompositionEvaluatorTests`, with an in-memory `IProfileStore` and a builder that makes real profile documents through `ProfileDocumentMapper`.
+- `test-vectors/profile-modes.json` has 33 cases with a per-case `platforms` marker; `test-vectors/README.md` has the new suite row, the updated `profile-composition.json` consumer entry and the `profile-modes.json` format section. No other README section was edited.
+
+Acceptance criteria: AC1 verified (18 cases, plus loader failure tests for the missing file, version 2 and an unknown kind). AC2 verified: the suite covers each category in both modes, empty categories, allowlist intersection, blocklist union, mixed-mode block precedence, ending one of two sessions, a Protected System Component under an allowlist and under a blocklist that names it, an enabled default allowed under an allowlist and denied when another profile blocklists it, a disabled default denied under a nonempty allowlist, and the website query. AC3 verified for `normal`, `friction`, `password` and `strict` (rejected save, tombstone and remote-style replacement; accepted after deactivation). AC4 verified: the existing tests pass unchanged and `FocusManager.Core.csproj` has no new reference.
+
+### Checks
+
+- `dotnet test FocusManager.Shared.slnf`: passed (Core.Tests 635, Persistence.Sqlite.Tests 104; the new Profiles tests are 94 of the Core total). Logs: `.agent-local/t129/shared.log`.
+- `dotnet test FocusManager.Windows.slnf`: passed (exit 0; Sqlite 104, Agent 73, Platform.Windows 190, Core.Tests included). Log: `.agent-local/t129/windows.log`.
+- `node contracts/validate-profile-model.mjs`: passed (18 composition cases, 8 valid and 8 invalid examples). `node contracts/generate.mjs --check`: up to date. `git diff --check` on the T129 paths: clean.
+- A temporary mutation (no Protected System Component check, no default supplement) made 8 of the new tests fail; it was reverted.
+- Not verified: Linux host execution (owner hold J1). The `linux` cases are pure string logic and ran on the Windows host with Unix path rules; they do not claim Linux support.
+
+### Limitations and choices the specification does not settle
+
+- Blocklist folder entries that target the system drive root and the blocklist FLD-005 fallback (T032 Q1) are not covered by vectors; such an entry is matched like any other blocklist folder entry.
+- The SITE-006 query counts only the `websites` list. Whether keyword or content-section rules should also count is not decided here.
+- An unparsable website candidate is denied by an allowlist and not blocked by a blocklist. The shared vectors do not cover it.
+- Wiring into `SessionController` and the agent (T132), stored default-exception overrides (T130), Windows identity resolution (T131) and Kotlin consumers (T139) remain with their tasks. ROADMAP.md and STATUS.md were not changed by this work.
+
+Independent review (2026-12-15): antigravity reviewer (Gemini 4 Neon medium, observed) found no findings for cec7ea9 after checking composition semantics, essential exceptions, FLD-004/N2 behaviour, that T032 Q1 is not decided, the edit guard at all four levels, vector portability and loader strictness; Shared suite (Core 635, Persistence 104), validate-profile-model and generate --check passed.

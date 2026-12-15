@@ -8,7 +8,7 @@ Updated: 2026-12-15.
 
 - T088 (`review`, 31bcb82): an independent review found a re-entrancy deadlock in timer expiry reporting and an overflow in elapsed-time credit; both are fixed with regression tests (Shared 645, Windows solution passing).
 - T032 (`review`): independent card review found that T132 kept the superseded snapshot exemption and would disable the working WinUI and tray controls. T132 now depends on T048 and is integrated only together with T134, T135 and the profile-capable desktop UI. Q1–Q4 are recorded in the owning specifications and the M5 roadmap lists T129–T145.
-- T110 Android picker implementation and T055 VM verification are in progress. T131 (Windows app discovery) started; T129 started after T088 released `test-vectors/README.md`.
+- T110 Android picker implementation and T055 VM verification are in progress. T131 (b6da6c1) and T129 (cec7ea9) are implemented and under independent review; T131 review fixes are in progress. T089 (shared schedules and triggers), T096 (shared protection levels) and T130 (shared session set and startup selection) started in separate worktrees; their dependencies T088 and T129 are in review without an acceptance gate.
 
 [T110](tasks/T110-implement-android-installed-app-picker-and-exceptions.md) is in_progress. T112 is integrated at 8d53021. Use the existing Room v2 schema. AND-003 technical mapping uses public package resolution with API-specific fallbacks and no hardcoded utility packages.
 
