@@ -2,7 +2,7 @@
 id: T110
 title: Implement Android installed-app picker and essential exceptions
 milestone: M3
-status: planned
+status: in_progress
 depends_on: ["T008", "T009"]
 area: ["tasks/T110-implement-android-installed-app-picker-and-exceptions.md", "src/Android/app/src/main/java/com/focusmanager/android/apps/**", "src/Android/app/src/main/java/com/focusmanager/android/data/**", "src/Android/app/src/main/java/com/focusmanager/android/ui/apps/**", "src/Android/app/src/main/res/values/strings.xml", "src/Android/app/src/main/res/values-ru/strings.xml", "src/Android/app/src/test/java/com/focusmanager/android/apps/**"]
 ---
@@ -22,6 +22,10 @@ Build the Android installed-application picker, package-name Room storage, and `
 - Proposed [ADR-0010](../docs/architecture/decisions/0010-android-app-blocking-mechanisms.md) (`<queries>` package visibility, no `QUERY_ALL_PACKAGES`), [T008](T008-research-android-enforcement-and-ui.md), [T009](T009-bootstrap-android-projects.md)
 
 ## Scope
+
+T112 is integrated at 8d53021. Use the existing Room v2 schema. AND-003 technical mapping uses public package resolution with API-specific fallbacks and no hardcoded utility packages.
+
+On 2026-12-14 the owner authorized the picker, local storage and exception lists with emulator checks after T112. Partial T008 supplies the emulator evidence. Its pending physical-device verification and ADR-0010 acceptance remain open for final acceptance. T111 enforcement is excluded.
 
 In scope:
 1. Installed-application discovery service using the narrow `<queries>` manifest declarations from `T009`/`ADR-0010` (`ACTION_MAIN`/`CATEGORY_LAUNCHER`, `CATEGORY_HOME`, `ACTION_DIAL`, `android.view.InputMethod`, emergency dialer intents — no `QUERY_ALL_PACKAGES`), returning package names, localized display names, and launcher icons (`AND-002`, `APP-006`).
@@ -54,5 +58,7 @@ Out of scope: multi-profile CRUD and `PRF-005` simultaneous profile composition 
 2. **Technical resolution (`AND-003`):** Resolve exact Android 8–9 (`API 26–28`) fallback intent/role mappings and OEM emergency-dialer package resolution tracked in [android.md](../docs/spec/platforms/android.md#and-003-system-applications) (`> ❓ Question:`) before implementation starts.
 
 ## Result
+
+Owner stop on 2026-12-14. Only the AND-003 technical mapping was drafted. Implementation, review and emulator checks remain pending.
 
 Not started. Created by T031 as a planned child; no implementation or checks have been completed.

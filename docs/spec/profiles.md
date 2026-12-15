@@ -72,4 +72,6 @@ the last-used profile or profiles by default. The user may configure an explicit
 ([L1 owner answers, 2026-11-18](decisions.md#l1-profiles-default-exceptions-and-protection)). The new-session automatic-blocking setting remains **off by default** (K1 Q7).
 This selection does not replace restoration of already-active sessions under SM-002.
 
+> ❓ Question (T032 Q3, PRF-007): Which event counts as "launching FocusManager" for the automatic-blocking toggle: on Windows the service start at boot, user sign-in or opening the desktop UI; on Android opening the app, process start or device boot? Gates T138 and T144.
+
 Platforms: Android — planned · Windows — planned · Linux — planned (on owner hold) · iOS — deferred

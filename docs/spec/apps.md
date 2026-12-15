@@ -49,6 +49,8 @@ and can be removed from the list. Nonexistent applications and duplicates cannot
 Platforms: Android — planned · Windows — done · Linux — planned · iOS — deferred
 Note: on Windows, the path must end in `.exe` and the file must exist.
 
+> ❓ Question (T032 Q2, APP-002/APP-006 on Windows): A packaged (Microsoft Store/MSIX) application's executable path contains a versioned package folder that changes on update. How should a user-picked packaged application be identified so that the entry survives updates? Gates adding packaged applications in T137.
+
 ### APP-007 Basic essential applications
 In allowlist mode, enabled default app exceptions supplement the profile's application list (E6,
 [L1](decisions.md#l1-profiles-default-exceptions-and-protection)). Ordinary default exceptions are
@@ -67,6 +69,8 @@ Do not automatically add browsers, maps, general messengers/social apps, email, 
 stores, installers, command shells or Task Manager. Users may configure other profile permissions themselves.
 Do not install a missing utility or silently allow every installed app in a category. Allowing a utility
 does not allow a separate app/site opened through an integration; folder rules still apply to Explorer.
+
+> ❓ Question (T032 Q4, APP-007 on Windows): Explorer is also the desktop shell and is never terminated. What should removing Explorer's ordinary default do to File Explorer windows? Gates the Explorer part of the Default Exceptions removal test in T133.
 
 The dedicated view is **Default Exceptions** / **«Исключения по умолчанию»**. Show every resolved ordinary
 default entry with its actual name/identifier, reason and current enabled state; users can remove ordinary

@@ -59,7 +59,24 @@ T061's owner-delegated ordinary default set is Contacts, the default SMS applica
 Default Exceptions. The owner confirmed a separate Protected System Components group for the critical
 APP-005/AND-003 functions; these are not removable ordinary exceptions. Phone and emergency paths need
 functional device-specific handling, including the preloaded emergency dialer where applicable.
-> ❓ Question: resolve actual role/default-app packages and device-specific mappings, including Android 8–9 fallbacks. Selection of the ordinary functions is decided; technical mapping is not a new owner choice.
+Technical resolution (2026-12-14, T110; supersedes the earlier mapping question, not an owner choice). Android SDK 36
+`api-versions.xml` and `javap` show that `RoleManager` (API 29+) only reports role availability and whether the
+calling app holds a role; it cannot return another app's holder. The mapping therefore uses one public package
+resolution path on API 26–36, with only the system dialer API gated by level, under narrow `<queries>` and without
+`QUERY_ALL_PACKAGES` or hardcoded utility packages:
+- Protected System Components: FocusManager; the resolved default `MAIN`/`CATEGORY_HOME` launcher, or every
+  `HOME` candidate when no default is set; `com.android.systemui`; `TelecomManager.getDefaultDialerPackage()`
+  (API 23+) and `getSystemDialerPackage()` (API 29+); system or preloaded handlers of the existing narrow emergency
+  dialer intents (`android.intent.action.DIAL_EMERGENCY`, `com.android.phone.EmergencyDialer.DIAL`), resolved
+  without dialing; and enabled IMEs from `InputMethodManager`.
+- Default Exceptions: Contacts from the resolved default `MAIN`/`CATEGORY_APP_CONTACTS` activity, the default SMS
+  application from `Telephony.Sms.getDefaultSmsPackage()` confirmed by an `SMS_DELIVER` receiver query, Clock from
+  the resolved default `AlarmClock.ACTION_SHOW_ALARMS` activity, and Calculator from the resolved default
+  `MAIN`/`CATEGORY_APP_CALCULATOR` activity. A function that resolves only to the system chooser or to nothing is
+  omitted; no chooser candidate is guessed. A Contacts package that is already a protected dialer is not repeated.
+- No resolved package that handles Settings, Play Store `market://` links or package installation is added to either
+  group (K2).
+Emulator evidence is in T008. OEM-specific results still require K2 physical-device verification.
 
 ### AND-004 Permissions
 On first launch, the application guides the user through granting the required permissions (accessibility,

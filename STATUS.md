@@ -1,14 +1,28 @@
 # Current Status
 
-Updated: 2026-12-14.
+Updated: 2026-12-15.
 
 ## Current Focus
 
+**Resumed on owner instruction on 2026-12-15** (run `fm1214-dev`, L2-1215): finish the open tasks, then continue with eligible prepared tasks; owner-only parts are deferred and listed under "Waiting on the User".
+
+- T088: an independent review (2026-12-15) found a re-entrancy deadlock in timer expiry reporting and an overflow in elapsed-time credit; fixes are in progress.
+- T032 (`review`): independent card review found that T132 kept the superseded snapshot exemption and would disable the working WinUI and tray controls. T132 now depends on T048 and is integrated only together with T134, T135 and the profile-capable desktop UI. Q1–Q4 are recorded in the owning specifications and the M5 roadmap lists T129–T145.
+- T110 Android picker implementation and T055 VM verification are in progress. T131 (Windows app discovery) started; T129 starts after T088 releases `test-vectors/README.md`.
+
+[T110](tasks/T110-implement-android-installed-app-picker-and-exceptions.md) is in_progress. T112 is integrated at 8d53021. Use the existing Room v2 schema. AND-003 technical mapping uses public package resolution with API-specific fallbacks and no hardcoded utility packages.
+
+[T032](tasks/T032-plan-profile-runtime-and-editors.md) is `review` after two independent review rounds on 2026-12-15. Its children T129–T145 are in ROADMAP M5; T129 and T131 are `ready`/started under the owner's 2026-12-14 authorization. T132 now depends on T048 and is integrated only in one batch with T134, T135 and the profile-capable desktop UI. Owner acceptance is pending.
+
+[T088](tasks/T088-implement-shared-protected-clock-and-session-timers.md) is in_progress. On 2026-12-14 the owner authorized continuation on verified review dependencies including T029 (292dd9e). The migration list is now in scope. Partial T003 and T022 supply the controller boundary and vector pattern only. Their isolated Windows lifecycle and deferred Linux checks are not needed for fake-clock tests.
+
 [T112](tasks/T112-implement-android-site-vectors-and-method-selector.md) is `review`. Android website rules passed the shared vectors, Room migration and API 29 editor checks. Website enforcement remains with T114. ADR-0012 and owner acceptance are pending.
 
-[T029](tasks/T029-migrate-whitelists-to-profiles.md) is `review`. The versioned SQLite profile store starts empty under N3 and preserves new profile documents on upgrade. The current agent still uses the legacy store. Owner acceptance is pending.
-
 [T006](tasks/T006-add-ci-workflow.md) is `partial`. Windows CI is configured and passed local checks. A hosted run needs an authorized push. The shared job is deferred under J1.
+
+[T055](tasks/T055-verify-windows-sqlite-startup-and-restarts.md) is in_progress. The owner authorized provisioning a disposable Windows VM. Use revision 950d842 for the isolated launcher checks. Concurrent T029 edits and host test files are excluded.
+
+[T029](tasks/T029-migrate-whitelists-to-profiles.md) is `review`. The versioned SQLite profile store starts empty under N3 and preserves new profile documents on upgrade. The current agent still uses the legacy store. Owner acceptance is pending.
 
 [T128](tasks/T128-align-active-profile-edit-vectors.md) is in `review` after independent review and corrections. Shared examples verify rejection of three edit operations at all four protection levels, editing after deactivation and confirmed session extension. Platform enforcement remains separate.
 
@@ -31,6 +45,10 @@ ADR-0009 through ADR-0016 remain proposed, with dated directions for reconciliat
 
 ## Waiting on the User
 
+- T032 Q1 ([folders.md FLD-005](docs/spec/folders.md#fld-005-action-on-blocking)): may a blocklist folder entry target the system drive root, and what is the blocklist fallback instead of "redirect to the first allowed folder"? Gates root-targeting blocklist vectors in T129 and the blocklist fallback in T132.
+- T032 Q2 ([apps.md APP-006](docs/spec/apps.md#app-006-editing-the-list)): how should a user-picked packaged (MSIX/Store) application be identified so the entry survives updates? Gates adding packaged applications in T137.
+- T032 Q3 ([profiles.md PRF-007](docs/spec/profiles.md#prf-007-profile-selection-for-automatic-blocking)): which event counts as launching FocusManager for automatic blocking (Windows: service start, sign-in or UI open; Android: app open, process start or boot)? Gates T138 and T144.
+- T032 Q4 ([apps.md APP-007](docs/spec/apps.md#app-007-basic-essential-applications)): what should removing Explorer's ordinary default do to File Explorer windows, given Explorer is the never-terminated shell? Gates the Explorer part of the removal test in T133.
 - No outstanding G9/H6 decision. Enabled personal sync includes eligible app and domain detail by default with independent exclusions. Personal history and awards have no automatic expiry. The 7/30/90-day limits apply only to diagnostics.
 
 - [Release group I](docs/release/owner-release-questions.md) is parked until the owner decides to pursue public release. Do not request it now. B4.1 and C3.1 are resolved.

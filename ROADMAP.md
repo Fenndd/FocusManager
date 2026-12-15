@@ -79,7 +79,7 @@ Exit criteria:
 | [T002](tasks/T002-restore-sqlite-storage.md) | Restore local SQLite storage without Windows defaults | — | partial |
 | [T054](tasks/T054-fix-windows-path-compatibility-after-review.md) | Fix Windows path compatibility after review | — | done |
 | [T063](tasks/T063-resolve-uncommitted-rereview-findings.md) | Resolve the uncommitted rereview findings | — | done |
-| [T055](tasks/T055-verify-windows-sqlite-startup-and-restarts.md) | Verify Windows SQLite startup and restarts | — | blocked |
+| [T055](tasks/T055-verify-windows-sqlite-startup-and-restarts.md) | Verify Windows SQLite startup and restarts | — | in_progress |
 | [T007](tasks/T007-migrate-to-dotnet-10.md) | Migrate to .NET 10 LTS | T002 | partial |
 | [T001](tasks/T001-make-core-path-rules-os-independent.md) | Make Core path rules independent of the host OS | — | partial |
 | [T012](tasks/T012-align-core-rules-with-spec.md) | Align Core rules with the new specification | T001 | done |
@@ -140,7 +140,7 @@ Exit criteria:
 | [T044](tasks/T044-research-android-site-filtering.md) | Research Android website filtering methods | T008 | done |
 | [T009](tasks/T009-bootstrap-android-projects.md) | Bootstrap the Kotlin and Compose Android application | T008 | done |
 | [T031](tasks/T031-plan-android-enforcement.md) | Plan Android application and website enforcement | T008, T009, T044 | done |
-| [T110](tasks/T110-implement-android-installed-app-picker-and-exceptions.md) | Implement Android installed-app picker and essential exceptions | T008, T009 | planned |
+| [T110](tasks/T110-implement-android-installed-app-picker-and-exceptions.md) | Implement Android installed-app picker and essential exceptions | T008, T009 | in_progress |
 | [T111](tasks/T111-implement-android-baseline-app-enforcement-and-recovery.md) | Implement Android baseline app enforcement and session recovery | T008, T009, T110 | planned |
 | [T112](tasks/T112-implement-android-site-vectors-and-method-selector.md) | Implement Android site matching vectors and website editor | T009, T044 | review |
 | [T113](tasks/T113-implement-android-local-dns-vpn-site-filtering.md) | Implement Android local DNS VpnService website filtering | T009, T044, T111, T112 | cancelled |
@@ -184,8 +184,25 @@ Exit criteria:
 | [T028](tasks/T028-resolve-profile-composition.md) | Resolve simultaneous-profile rule composition | — | done |
 | [T021](tasks/T021-define-profile-data-model.md) | Define the profile data model and synchronization format | T005, T028 | done |
 | [T029](tasks/T029-migrate-whitelists-to-profiles.md) | Initialize versioned desktop profile storage | T002, T021 | review |
-| [T032](tasks/T032-plan-profile-runtime-and-editors.md) | Plan profile runtime and platform editors | T021, T029 | planned |
+| [T032](tasks/T032-plan-profile-runtime-and-editors.md) | Plan profile runtime and platform editors | T021, T029 | review |
 | [T128](tasks/T128-align-active-profile-edit-vectors.md) | Align profile transition examples and validation with active edit rejection | T021, T028 | review |
+| [T129](tasks/T129-implement-shared-profile-composition-and-edit-guard.md) | Implement shared multi-profile composition and active profile edit guard | T021, T028, T029, T128 | ready |
+| [T130](tasks/T130-implement-shared-session-set-and-startup-selection.md) | Implement the shared active session set, default-exception overrides and startup selection | T029, T129 | planned |
+| [T131](tasks/T131-implement-windows-app-discovery-and-exception-resolver.md) | Implement Windows installed-app discovery and essential exception resolution | — | in_progress |
+| [T132](tasks/T132-adopt-multi-profile-runtime-in-windows-agent.md) | Adopt multi-profile sessions in the shared controller and Windows agent | T003, T013, T048, T129, T130 | planned |
+| [T133](tasks/T133-enforce-windows-default-exceptions-without-broad-exemptions.md) | Enforce Windows Default Exceptions without broad directory exemptions | T131, T132 | planned |
+| [T134](tasks/T134-define-profile-and-session-ipc-contract.md) | Define the profile, session and default-exception IPC contract | T021, T047 | planned |
+| [T135](tasks/T135-serve-profile-and-session-ipc-in-windows-agent.md) | Serve profile, session and default-exception IPC in the Windows agent | T051, T130, T131, T132, T134 | planned |
+| [T136](tasks/T136-implement-desktop-profile-list-and-editors.md) | Implement desktop profile management and list editors | T017, T018, T134 | planned |
+| [T137](tasks/T137-implement-desktop-default-exceptions-and-app-picker.md) | Implement the desktop Default Exceptions view, installed-app picker and startup selection | T134, T136 | planned |
+| [T138](tasks/T138-start-windows-automatic-blocking-on-launch.md) | Start Windows automatic blocking on launch with the startup selection | T130, T135 | planned |
+| [T139](tasks/T139-implement-android-profile-composition-and-edit-guard.md) | Implement Android profile composition and active profile edit guard | T009, T112, T128, T129 | planned |
+| [T140](tasks/T140-implement-android-profile-storage-and-session-set.md) | Implement Android profile storage and the active session set | T110, T111, T112, T139 | planned |
+| [T141](tasks/T141-implement-android-profile-screens.md) | Implement Android profile management screens | T140 | planned |
+| [T142](tasks/T142-adopt-profile-composition-in-android-app-enforcement.md) | Adopt profile composition in Android application enforcement | T111, T140 | planned |
+| [T143](tasks/T143-adopt-profile-composition-in-android-website-filtering.md) | Adopt profile composition in Android website filtering | T114, T142 | planned |
+| [T144](tasks/T144-start-android-automatic-blocking-on-launch.md) | Start Android automatic blocking on launch with the startup selection | T140 | planned |
+| [T145](tasks/T145-verify-windows-and-android-profile-parity.md) | Verify Windows and Android profile behavior parity | T133, T135, T136, T137, T141, T142, T143 | planned |
 
 ## M6 — Launch methods and session timers
 
@@ -200,7 +217,7 @@ Exit criteria:
 | Task | Title | Depends on | Status |
 | --- | --- | --- | --- |
 | [T033](tasks/T033-plan-triggers-and-timers.md) | Plan launch methods and resilient session timers | T021 | done |
-| [T088](tasks/T088-implement-shared-protected-clock-and-session-timers.md) | Implement the shared protected clock and timed session timers | T003, T021, T022, T029 | planned |
+| [T088](tasks/T088-implement-shared-protected-clock-and-session-timers.md) | Implement the shared protected clock and timed session timers | T003, T021, T022, T029 | in_progress |
 | [T089](tasks/T089-implement-shared-schedule-network-and-trigger-combination.md) | Implement shared schedules, network matching and trigger combination | T088, T021, T028 | planned |
 | [T090](tasks/T090-implement-shared-time-budget-and-launch-limit-engines.md) | Implement shared daily time-budget and launch-limit engines | T088, T089, T029 | planned |
 | [T091](tasks/T091-implement-windows-trigger-runtime-and-adapters.md) | Implement the Windows trigger runtime and platform adapters | T088–T090, T003, T048, T050, T052 | planned |

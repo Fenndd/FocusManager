@@ -58,6 +58,8 @@ allowed folder.
 
 Platforms: Android — n/a · Windows — done · Linux — research · iOS — n/a
 
+> ❓ Question (T032 Q1): May a blocklist folder entry target the system drive root, with or without subfolders (FLD-004)? In blocklist mode there is no allowed list, so what is the last FLD-005 fallback ("redirect to the first allowed folder")? Gates root-targeting blocklist vectors in T129 and the blocklist fallback in T132.
+
 ### FLD-006 Virtual folders are not blocked
 Virtual shell locations (for example, “This PC”, `shell:` paths) are not blocked.
 

@@ -2,7 +2,7 @@
 id: T055
 title: Verify Windows SQLite startup and restarts
 milestone: M1
-status: blocked
+status: in_progress
 depends_on: []
 area: ["docs/reviews/evidence/T055/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/**", "tasks/T055-verify-windows-sqlite-startup-and-restarts.md"]
 ---
@@ -21,6 +21,8 @@ Close the real Windows lifecycle evidence gap in T002 using synthetic current/le
 - Owner instruction on 2026-11-18: halt all Linux development until explicit owner resumption.
 
 ## Scope
+
+The owner authorized provisioning a disposable Windows VM. Use revision 950d842 for the isolated launcher checks. Concurrent T029 edits and host test files are excluded.
 
 In scope: prepare a verified isolated Windows user/session or VM, use the existing real agent/UI/launcher, and record startup, current-schema persistence, restarts and old-schema migration with synthetic fixtures. Add a focused storage regression test only if the lifecycle investigation exposes a concrete coverage gap. This verifies unaccepted T002 work; it consumes no accepted new feature output, so `depends_on: []` is intentional and does not accept T001/T002. Default handoff order is after T054; if started independently, record which source state was tested and repeat affected scenarios after relevant changes.
 
@@ -52,6 +54,8 @@ before the real launcher runs; otherwise record the missing VM/machine as the ex
 None for the verification scope. Availability of a safe isolated Windows environment is an execution prerequisite to establish before launch; if unavailable, report it as a blocker rather than changing the task's acceptance criteria.
 
 ## Result
+
+Owner stop on 2026-12-14. The supervisor observed the Windows 11 evaluation desktop and saved T055-VM. Guest prerequisites and real launcher checks are still pending.
 
 2026-11-18, executor tier 2. **Blocked at the execution prerequisite: no safe isolated Windows environment exists on the machine that holds the repository.** The real launcher, agent and UI were not started; no application database, process, registry key, named pipe or service was touched; no substitute check was run. Evidence index: [docs/reviews/evidence/T055/README.md](../docs/reviews/evidence/T055/README.md).
 
