@@ -2,7 +2,7 @@
 id: T129
 title: Implement shared multi-profile composition and active profile edit guard
 milestone: M5
-status: ready
+status: in_progress
 depends_on: ["T021", "T028", "T029", "T128"]
 area: ["src/Shared/FocusManager.Core/Profiles/Composition/**", "tests/Shared/FocusManager.Core.Tests/Profiles/**", "test-vectors/profile-modes.json", "test-vectors/README.md", "tasks/T129-implement-shared-profile-composition-and-edit-guard.md"]
 ---

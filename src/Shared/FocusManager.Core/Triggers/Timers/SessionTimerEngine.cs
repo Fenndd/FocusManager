@@ -34,6 +34,10 @@ public sealed class SessionTimerEngine
     // Guarded by _gate.
     private readonly Dictionary<string, TimeSpan> _ownCheckpoints = new(StringComparer.Ordinal);
 
+    // Timers whose expiry report is in progress; keeps overlapping ticks from reporting them twice.
+    // Guarded by its own lock, because reports run outside _gate.
+    private readonly HashSet<string> _reporting = new(StringComparer.Ordinal);
+
     public SessionTimerEngine(IProtectedClock clock, ISessionTimerStore store, ISessionTimerExpiryListener listener)
     {
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
@@ -119,8 +123,16 @@ public sealed class SessionTimerEngine
     /// Brings every readable timer up to date, saves checkpoints and reports each expiry once. Rows
     /// that cannot be read are left unchanged.
     /// </summary>
+    /// <remarks>
+    /// The listener runs without the engine's lock, so it may call back into the engine (for example to
+    /// end the session and remove or query the timer). Another tick that overlaps a report in progress
+    /// skips that timer. If the listener throws or is cancelled, the timer stays unreported and the next
+    /// tick reports it again.
+    /// </remarks>
     public async Task TickAsync(CancellationToken cancellationToken = default)
     {
+        var pending = new List<string>();
+
         await _gate.WaitAsync(cancellationToken);
         try
         {
@@ -135,17 +147,78 @@ public sealed class SessionTimerEngine
                 var state = Reconcile(record.State, now);
                 await SaveAsync(state, cancellationToken);
 
-                if (state.Phase == SessionTimerPhase.Expired && !state.ExpiryReported)
+                if (state.Phase == SessionTimerPhase.Expired && !state.ExpiryReported && TryBeginReport(state.TimerId))
                 {
-                    // Save before and after reporting: a crash in between repeats the report, never loses it.
-                    await _listener.OnTimerExpiredAsync(state.TimerId, cancellationToken);
-                    await SaveAsync(state with { ExpiryReported = true }, cancellationToken);
+                    pending.Add(state.TimerId);
                 }
+            }
+        }
+        catch
+        {
+            EndReports(pending);
+            throw;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        // Expiry is saved above and marked reported below: a crash in between repeats the report, never loses it.
+        for (var i = 0; i < pending.Count; i++)
+        {
+            var timerId = pending[i];
+            try
+            {
+                await _listener.OnTimerExpiredAsync(timerId, cancellationToken);
+                await MarkReportedAsync(timerId, cancellationToken);
+            }
+            catch
+            {
+                EndReports(pending.Skip(i));
+                throw;
+            }
+
+            EndReports([timerId]);
+        }
+    }
+
+    /// <summary>
+    /// Marks the expiry as reported, but only if the row still holds that same expired, unreported timer.
+    /// A timer the listener removed (or replaced) is not written back.
+    /// </summary>
+    private async Task MarkReportedAsync(string timerId, CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            var record = await _store.LoadAsync(timerId, cancellationToken);
+            if (record is { Status: SessionTimerRecordStatus.Valid, State: { Phase: SessionTimerPhase.Expired, ExpiryReported: false } stored })
+            {
+                await SaveAsync(stored with { ExpiryReported = true }, cancellationToken);
             }
         }
         finally
         {
             _gate.Release();
+        }
+    }
+
+    private bool TryBeginReport(string timerId)
+    {
+        lock (_reporting)
+        {
+            return _reporting.Add(timerId);
+        }
+    }
+
+    private void EndReports(IEnumerable<string> timerIds)
+    {
+        lock (_reporting)
+        {
+            foreach (var timerId in timerIds)
+            {
+                _reporting.Remove(timerId);
+            }
         }
     }
 
@@ -345,7 +418,7 @@ public sealed class SessionTimerEngine
         var unverified = state.ElapsedUnverified;
         if (continuous && now.Monotonic >= state.CheckpointMonotonic)
         {
-            credit = now.Monotonic - state.CheckpointMonotonic;
+            credit = SaturatingDifference(now.Monotonic, state.CheckpointMonotonic);
         }
         else if (!continuous && state.CheckpointWallClockTrusted && now.HasTrustedWallClock)
         {
@@ -359,16 +432,25 @@ public sealed class SessionTimerEngine
             unverified = true;
         }
 
-        var consumed = state.Consumed + credit;
-        var expired = consumed >= state.Duration;
+        // Compare against the time left before adding, so an extreme credit expires the timer
+        // instead of overflowing TimeSpan.
+        var expired = credit >= Remaining(state);
         return WithCheckpoint(
             state with
             {
-                Consumed = expired ? state.Duration : consumed,
+                Consumed = expired ? state.Duration : state.Consumed + credit,
                 Phase = expired ? SessionTimerPhase.Expired : SessionTimerPhase.Running,
                 ElapsedUnverified = unverified
             },
             now);
+    }
+
+    /// <summary><paramref name="later"/> minus <paramref name="earlier"/>, capped at <see cref="TimeSpan.MaxValue"/>.</summary>
+    private static TimeSpan SaturatingDifference(TimeSpan later, TimeSpan earlier)
+    {
+        return earlier < TimeSpan.Zero && later.Ticks > long.MaxValue + earlier.Ticks
+            ? TimeSpan.MaxValue
+            : later - earlier;
     }
 
     private static SessionTimerState WithCheckpoint(SessionTimerState state, ProtectedTimeReading now)

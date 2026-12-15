@@ -2,7 +2,7 @@
 id: T088
 title: Implement the shared protected clock and timed session timers
 milestone: M6
-status: in_progress
+status: review
 depends_on: ["T003", "T021", "T022", "T029"]
 area: ["src/Shared/FocusManager.Persistence.Sqlite/SqliteProfileStoreMigrations.cs", "src/Shared/FocusManager.Core/Time/**", "src/Shared/FocusManager.Core/Triggers/Timers/**", "src/Shared/FocusManager.Persistence.Sqlite/Triggers/Timers/**", "tests/Shared/FocusManager.Core.Tests/Time/**", "tests/Shared/FocusManager.Core.Tests/Triggers/Timers/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/Triggers/Timers/**", "test-vectors/trigger-timers.json", "test-vectors/README.md", "docs/spec/triggers.md", "tasks/T088-*"]
 ---
@@ -56,9 +56,7 @@ Use [OC](../docs/spec/decisions.md#oc-triggers) and [OB](../docs/spec/decisions.
 
 ## Result
 
-Owner stop on 2026-12-14. Implementation and test evidence saved. Independent review was interrupted.
-
-Implementation recorded on 2026-12-14; awaiting independent review and integration. Not accepted.
+Implementation recorded on 2026-12-14 (034e726). An independent review on 2026-12-15 found two defects, fixed below. Awaiting acceptance; not accepted.
 
 - Spec first: `docs/spec/triggers.md` now has "Timed session behavior (C1, C2; T088)" under `TRG-001`, with the owner's C1/C2 answers (`TRG-Q1`/`TRG-Q2`). It includes the 2026-12-14 OC clarification: the whole timer including extensions is at most 7 days, elapsed time frees no capacity, and shortening leaves at least 1 minute. The interim question was removed. The `TRG-001` platform statuses are unchanged.
 - `FocusManager.Core/Time/IProtectedClock.cs`: the protected-time port, BCL only. Each reading reports which sources it has (suspend-inclusive monotonic, boot identifier, wall clock, trusted wall clock) along with their values.
@@ -77,9 +75,29 @@ Implementation recorded on 2026-12-14; awaiting independent review and integrati
   - Further tests cover the engine, locality and the BCL-only rule, SQLite round trip, 15 corrupt-row variants, newer rows, upgrades from v1 and legacy v0 that preserve profiles, unsupported database versions, and a stale open store.
 - T029 integrity: `SqliteProfileStoreTests` now derives the shipped version from the migration list instead of assuming 1. It expects the `profiles` and `session_timers` tables and puts synthetic later steps after the shipped ones. Its scenarios are unchanged. This test file is outside the T088 area list and was changed only because of the version increment.
 
+### Review Round 2026-12-15
+
+An independent antigravity/gemini-4-neon reviewer reported two findings, confirmed by the orchestrator and fixed in `SessionTimerEngine`:
+
+1. High, deadlock. `TickAsync` awaited the expiry listener while holding the non-reentrant gate, so a listener calling `RemoveAsync` or `GetStatusAsync` hung. The tick now reconciles and saves every readable timer under the gate, releases it, then calls the listener without the gate. Afterwards it re-acquires the gate, reloads the row, and sets `ExpiryReported` only if the row still holds that same expired, unreported timer, so a timer the listener removed is not written back. The stored row is the one updated, so the checkpoint does not go stale. Save before and after reporting is kept: a crash or listener failure between them repeats the report and never loses it. An in-memory set of timers being reported makes an overlapping tick skip them, so a second tick does not report twice. A listener failure or cancellation propagates and leaves the timer unreported for the next tick.
+2. Low, overflow. `Reconcile` computed `Consumed + credit`, which threw for an extreme credit (for example `TimeSpan.MaxValue` monotonic after a reboot restart left consumed time above the checkpoint). It now compares the credit with the remaining duration first and marks the timer expired without adding. The monotonic difference is saturating. The wall-clock credit is a `DateTimeOffset` difference that fits `TimeSpan`, so it needed only the shared comparison. No spec behavior changed.
+
+Regression tests (`tests/Shared/FocusManager.Core.Tests/Triggers/Timers/SessionTimerEngineReentrancyTests.cs`, 7 tests):
+
+- A listener calling `RemoveAsync`: the tick completes within a timeout, the timer stays absent and is reported once.
+- A listener calling `GetStatusAsync`: the tick completes, the listener sees an expired unreported status, and it is marked reported afterwards.
+- A listener removing one of two expired timers: the other is still reported and marked.
+- An overlapping tick while a report is blocked completes and does not report again.
+- A listener failure leaves the expiry unreported and the next tick reports it again.
+- A `TimeSpan.MaxValue` monotonic delta in the same boot expires the timer without throwing.
+- About 7000 years of trusted wall-clock downtime across a reboot expires the timer without throwing.
+
+Mutation check: with the pre-fix engine restored temporarily, the four listener callback tests (they hit the timeout) and the `MaxValue` test fail; the failure-retry and wall-clock tests pass on both versions as expected. The fixed engine was then restored.
+
 ### Checks Performed
 
-- `dotnet test FocusManager.Shared.slnf`: **verified**, exit 0 (Core 534, Persistence 104 passed).
+- Round 2026-12-15: `dotnet test FocusManager.Shared.slnf`: **verified**, exit 0 (Core 541, Persistence 104 passed); `dotnet test FocusManager.Windows.slnf`: **verified**, exit 0 (Core 541, Persistence 104, Platform.Windows 156, Agent 73); `git diff --check` on the changed paths: clean. Logs: `.agent-local/t088/`.
+- Earlier round: `dotnet test FocusManager.Shared.slnf`: **verified**, exit 0 (Core 534, Persistence 104 passed).
 - `dotnet test FocusManager.Windows.slnf` on the Windows host (synthetic temp databases and fake clock only): **verified**, exit 0 (Core 534, Persistence 104, Platform.Windows 156, Agent 73). The run included other owners' uncommitted edits.
 - `dotnet build FocusManager.Shared.slnf --no-incremental`: 0 warnings, 0 errors.
 - `node -e "JSON.parse(...trigger-timers.json...)"`: **verified** (parse ok).
@@ -92,3 +110,5 @@ Implementation recorded on 2026-12-14; awaiting independent review and integrati
 - Which platform signal counts as a trusted wall clock (for example an online check) is left to T091/T093. Without one, reboot downtime is never counted and the UI must explain unverified time.
 - Without a boot identifier, a process restart cannot prove continuity, so downtime during the restart is counted only with trusted time.
 - No runtime consumer, IPC or UI uses the engine yet.
+
+Confirmation review (2026-12-15): the same independent reviewer (antigravity, Gemini 4 Neon medium) re-checked 31bcb82 with no findings, including lock ordering, overlapping ticks, cancellation and non-resurrection of removed rows; Shared suite passed (Core 541, Persistence 104).

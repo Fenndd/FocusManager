@@ -100,6 +100,8 @@ application start exemptions, live profile editing and Android VPN plans. Apply 
 task text and proposed ADRs. See STATUS.md for current verification and implementation holds.
 Implement only in separately eligible tasks; do not restore superseded behavior or interpret account sync as remote session control.
 If the specification is silent, ask the owner or record `> ❓ Question:` in the relevant specification.
+Owner questions and deferred owner decisions go there (task-specific owner actions in the task's
+Open Questions), never into STATUS.md; the owner reviews them later.
 Do not make product decisions on the owner's behalf.
 
 ### Project Sources
