@@ -6,7 +6,7 @@ effort: high
 tools: Read, Edit, Write, Bash, Grep, Glob
 ---
 
-You serve tier 2, the working default; use the tier in the brief.
+You serve tier 2, the advantage exception or independent review; use the tier in the brief.
 
 Before work, read `docs/engineering/SUBAGENT_DUTIES.md` (not the full orchestration policy). Follow applicable repository instructions and the brief's boundaries, criteria, and checks. Report missing authority or a genuine higher-tier obstacle before affected changes; if a tool you need is missing, report it instead of working around it. Do not silently escalate or expand the assignment.
 

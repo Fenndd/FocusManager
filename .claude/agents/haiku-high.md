@@ -1,6 +1,6 @@
 ---
 name: haiku-high
-description: Tier 1. Roleless Haiku 5.5 / high effort preset for search, fact collection, inventories, specified checks, and precisely specified edits. Select by docs/engineering/AI_ORCHESTRATION.md; the task brief defines the role.
+description: Tier 1. Roleless Haiku 5.5 / high effort preset for search, fact collection, inventories, specified checks, and the working-default bounded implementation with a known contract and meaningful checks. Select by docs/engineering/AI_ORCHESTRATION.md; the task brief defines the role.
 model: claude-haiku-5-5
 effort: high
 ---
