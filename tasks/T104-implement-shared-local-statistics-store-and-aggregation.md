@@ -2,7 +2,7 @@
 id: T104
 title: Implement shared local statistics store and aggregation rules
 milestone: M9
-status: planned
+status: in_progress
 depends_on: ["T021", "T022", "T029"]
 area: ["tasks/T104-implement-shared-local-statistics-store-and-aggregation.md", "docs/spec/stats.md", "test-vectors/statistics-aggregation.json", "test-vectors/README.md", "src/Shared/FocusManager.Core/Statistics/**", "src/Shared/FocusManager.Persistence.Sqlite/Statistics/**", "tests/Shared/FocusManager.Core.Tests/Statistics/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/Statistics/**"]
 ---
@@ -22,6 +22,8 @@ Provide the desktop-shared, offline, device-local statistics model: recorder and
 - Storage and migration mechanism established by [T029](T029-migrate-whitelists-to-profiles.md)
 
 ## Scope
+
+Prerequisite check (`T022` is `partial`): `T104` does not consume `T022`'s deferred Linux-host execution item (J1 hold); all shared vector conventions and Windows/shared checks in `T022` are verified.
 
 In scope:
 1. Record the owner answers to `T036 S4`–`S8` in `docs/spec/stats.md` as clarifications next to the requirements (do not rewrite existing owner text). Add `statistics-aggregation.json` (and its `README.md` suite entry) covering day and week bucketing at the answered boundaries, previous-period comparison (day against the previous day, week against the previous week), session-outcome mapping, blocked-attempt counting, focused time, and streaks (consecutive days, gap, several sessions in one day, midnight crossing).
@@ -58,6 +60,8 @@ T123 update under P2. Test separate session records, union duration for every ou
 1. [G1–G9](../docs/spec/decisions.md#p2-statistics-and-commercial-scope) settle collection outside sessions, outcomes, overlap, attempts and streaks. Apply the settled STAT measurement and retention rules under P5. T126 owns website coverage.
 2. If the vectors need a schema change (for example a new outcome or a retention field), the change goes through a versioned update of the T021 contract rather than being made here.
 3. Which task finally owns session-history `profileId`/`plannedDurationSeconds` inputs depends on the T032 profile-runtime and T033 timer child tasks; add their IDs to `depends_on` when they exist.
+
+Start check (2026-12-15, L2-1216): dependencies `T021` (`done`), `T029` (`review`, no acceptance gate), and `T022` (`partial` solely for J1-deferred Linux-host execution, which `T104` does not consume) are satisfied. Gating questions `S4`–`S8` are settled by owner decisions `G1`–`G9` (`P2`) and `P5`. Any uncovered product detail must be marked provisional with a `> ❓ Question (T104, ...):` in `docs/spec/stats.md` and Open Questions. Ready and transitioned to `in_progress` under TASK_FORMAT.
 
 ## Result
 

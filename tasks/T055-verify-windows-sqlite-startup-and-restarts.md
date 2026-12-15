@@ -2,7 +2,7 @@
 id: T055
 title: Verify Windows SQLite startup and restarts
 milestone: M1
-status: in_progress
+status: partial
 depends_on: []
 area: ["docs/reviews/evidence/T055/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/**", "tasks/T055-verify-windows-sqlite-startup-and-restarts.md"]
 ---
@@ -54,6 +54,20 @@ before the real launcher runs; otherwise record the missing VM/machine as the ex
 None for the verification scope. Availability of a safe isolated Windows environment is an execution prerequisite to establish before launch; if unavailable, report it as a blocker rather than changing the task's acceptance criteria.
 
 ## Result
+
+Partial on owner stop, 2026-12-15. Current continuation evidence: [toolchain-session-2026-12-15.md](../docs/reviews/evidence/T055/toolchain-session-2026-12-15.md); prior environment facts: [vm-session-2026-12-15.md](../docs/reviews/evidence/T055/vm-session-2026-12-15.md). Requested execution role: Tier-2 advanced_executor, gpt-6.1-sol / medium; actual model and effort were not independently verified. No delegation or commit was performed. ROADMAP.md and STATUS.md are reserved for the coordinator and were not edited.
+
+**Verified:** T055-VM was powered off on entry with current snapshot `os-only` (UUID `626f76cf-5ac9-42ea-8821-c62aa50f09dc`). G1/G2/G3/G5 remain supported by the prior environment evidence and current isolation settings. G4 completed inside the guest: no FocusManager processes, matching pipe, data directory or Chrome allow/block policy keys. The prepared setup script installed SDKs 10.0.103 and 10.0.405 plus runtime 8.0.34 and began Visual Studio setup using a valid Microsoft-signed bootstrapper. Default UAC was preserved; visible consent was accepted through VBox keyboard input. Source archive for `950d84290a7cbe6fb21276f83464e12bcf74cab4` and both synthetic fixture hashes matched the handoff on the host.
+
+**Cleanup verified:** guest shutdown was requested on owner stop. VirtualBox reported `poweroff` at 22:59:20Z and `list runningvms` was empty. Current snapshot remains `os-only`; the powered-off working disk retains subsequent toolchain changes. No `toolchain-ready` snapshot exists. No FocusManager launcher, agent or UI was started in this continuation. No owner database, registry policy, named pipe or process was touched.
+
+**AC1 partly verified:** isolation and clean guest state are established; source extraction/revision verification in the guest, effective agent database path and guest fixture hashes are open. **AC2 and AC3 not verified:** no real startup, save, restart or legacy migration scenario ran. **AC4 partly verified:** VM cleanup is recorded; no test suite or UI build ran in this continuation. The coordinator previously reported host suites on 950d842 (Shared 501, Windows 730), but their primary result artifacts were not independently inspected here; this is reported evidence, not a new check. **AC5 open:** evidence and limitations are saved, but unfinished checks require `partial`, not `review`.
+
+Next concrete step after owner resumption: boot the preserved working disk, inspect Visual Studio setup status/logs and complete setup if necessary, verify pinned SDK and VS MSBuild, shut down cleanly and take `toolchain-ready`. Boot that snapshot, repeat G4, transfer/extract the source and fixtures, verify G6 and execute runbook A/B/C with synthetic data. Do not restore `os-only` accidentally, because that would discard the installed toolchain state. T002 AC1 remains partly verified; no task acceptance is established, and Linux remains on hold.
+
+Committed by the L1 supervisor on the owner's stop instruction (2026-12-16) as the record of this continuation; the task stays `partial`. Worker checkpoint: `.agent-local/checkpoints/t055/worker.md`.
+
+### Earlier sessions
 
 2026-12-15 session (worker, handed over mid-task by the coordinator; status deliberately left `in_progress`, ROADMAP/STATUS not edited). Evidence: [vm-session-2026-12-15.md](../docs/reviews/evidence/T055/vm-session-2026-12-15.md). **Verified:** T055-VM is a separate Windows 11 Enterprise LTSC Evaluation 26100 guest (own VDI, NAT, no shared folders, clipboard/drag-drop/USB/audio/serial/VRDE off), guest account is a split-token administrator (G1, G2, G5), a clean `os-only` snapshot exists (G3, taken before any toolchain or FocusManager), and the guest reaches the Internet for guest-side toolchain download. **Not run:** G4 start check, guest toolchain install (.NET SDK 10.0.103, VS 18 MSBuild), source/fixture transfer, scenarios A/B/C, cleanup, so AC1 is partly verified (isolation facts yes; source revision, DB path and fixture hashes in the guest no), AC2 and AC3 are not verified, AC4 host results (Shared 501, Windows 730 on 950d842, reported by the coordinator, not re-run here) are not independently recorded in this task, AC5 is open. No FocusManager process, launcher, database or registry key was touched on host or guest. No new owner question arose; UAC stays at its default and consent is to be given by VBox keyboard input. Next step: install the toolchain in the guest (`.agent-local/fm1214-vm/guest/setup-tools.ps1`), snapshot `toolchain-ready` from a powered-off or saved VM (a live snapshot of the 4 GB guest took about 80 minutes), then follow the runbook from G4 with source revision 950d842.
 

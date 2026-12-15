@@ -2,7 +2,7 @@
 id: T098
 title: Implement the shared SQLite protection state store
 milestone: M7
-status: planned
+status: in_progress
 depends_on: ["T029", "T088", "T096", "T097"]
 area: ["tasks/T098-implement-shared-sqlite-protection-state-store.md", "src/Shared/FocusManager.Persistence.Sqlite/Protection/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/Protection/**"]
 ---
@@ -49,6 +49,8 @@ Out of scope: the protection logic (T096, T097); Windows partition placement and
 ## Open Questions
 
 - P1 B4.1 settles recovery and credential format. Apply B1, B3, B5 and B7 to active edits, waits, deadlines and loss. Verify persistence across restart and offline use.
+
+Start check (2026-12-15, L2-1216): all dependencies (`T029`, `T088`, `T096`, `T097` — all `review`, none `partial`, none with `accept_before_dependents`) are satisfied. Open questions (P1(c), P4(b), P9) are settled by OB B1, B3, B5, B7, P1 B4.1, and OC C9. Any uncovered product detail must be marked provisional with a `> ❓ Question (T098, ...):` in `docs/spec/protection.md` and Open Questions. Ready and transitioned to `in_progress` under TASK_FORMAT.
 
 ## Result
 

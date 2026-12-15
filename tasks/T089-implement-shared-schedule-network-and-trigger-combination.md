@@ -86,7 +86,8 @@ Status `partial`: the implementation, vectors and unit tests are complete and pa
 5. Verified: `test-vectors/README.md` lists the three suites and their step formats; `triggers.md` records the answers.
 
 ### Review
-- Independent review round 1 (2026-12-15, Antigravity Gemini 4 Neon medium, batch review #1): 1 Medium finding — provisional interpretations (items 4–6) were unmarked in the 5 corresponding JSON vector cases and `test-vectors/README.md`. Fixed by adding `"provisional": true` and `"provisionalReason"` to those 5 cases across `trigger-schedule.json`, `trigger-network.json` and `trigger-combination.json` and updating `test-vectors/README.md`. Confirmation of this metadata fix joins the next review batch.
+- Independent review round 1 (2026-12-15, Antigravity Gemini 4 Neon medium, batch review #1): 1 Medium finding — provisional interpretations (items 4–6) were unmarked in the 5 corresponding JSON vector cases and `test-vectors/README.md`. Fixed by adding `"provisional": true` and `"provisionalReason"` to those 5 cases across `trigger-schedule.json`, `trigger-network.json` and `trigger-combination.json` and updating `test-vectors/README.md`.
+- Independent review round 2 (2026-12-15, Antigravity Gemini 4 Neon medium, batch review #2, `c852cd5..0630a5e` preserved in `cbe1445`): NO FINDINGS.
 
 ### Checks
 

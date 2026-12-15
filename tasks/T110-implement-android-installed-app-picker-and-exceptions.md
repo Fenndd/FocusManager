@@ -59,7 +59,7 @@ Out of scope: multi-profile CRUD and `PRF-005` simultaneous profile composition 
 
 ## Result
 
-Status `partial`: implementation and checks below are complete except owner-only AC6 K2 physical-device verification, owner acceptance of ADR-0010, and independent batch review. The implementation route was reported as claude / claude-sonnet-5-5 / high; runtime settings were not verified. This API 36 check requested gpt-6-luna / max; actual execution settings were not independently verified.
+Status `partial`: implementation, independent review (NO FINDINGS), and checks below are complete except owner-only AC6 K2 physical-device verification and owner acceptance of ADR-0010. The implementation route was reported as claude / claude-sonnet-5-5 / high; runtime settings were not verified. This API 36 check requested gpt-6-luna / max; actual execution settings were not independently verified.
 
 Implemented (`src/Android/app/src/main/java/com/focusmanager/android/`):
 - `apps/`: `InstalledApp`/`InstalledAppSource` (launcher discovery via `ACTION_MAIN`/`CATEGORY_LAUNCHER`, one entry per exact package, sorted, with label and icon); `AppRuleRepository` (exact-package storage, duplicate/nonexistent/blank rejection, list mode, read-only while a session is active per SM-005/B1 inside each Room transaction); `SystemComponentResolver` with `SystemPackageQueries` and the `AndroidSystemPackageQueries` implementation of the AND-003 technical mapping (public package resolution, no `RoleManager`, `getSystemDialerPackage()` only on API 29+, chooser results omitted, K2 guard excluding Settings/Play/installer handlers from emergency, launcher-fallback and ordinary defaults, Contacts not repeated when already protected). The only fixed package is `com.android.systemui`.
@@ -74,7 +74,8 @@ Checks:
 - **AC3 API 36 restart persistence — verified 2026-12-15:** On `t110_api36` (API 36), installed `app-debug.apk`, opened Applications → Default Exceptions, re-enabled then removed the default Messages SMS entry (`com.google.android.apps.messaging`), ran `adb shell am force-stop com.focusmanager.android`, relaunched `MainActivity`, and returned to the same entry. Its switch remained off and the row still displayed **Removed**. Before/after screenshots and UI hierarchies: `.agent-local/t110/api36_sms_removed_before_restart.png`, `.agent-local/t110/api36_sms_removed_before_restart.xml`, `.agent-local/t110/api36_sms_removed_after_restart.png`, `.agent-local/t110/api36_after_restart_exceptions.xml`.
 - Emulator cleanup — verified: shut down `t110_api36` with `adb -s emulator-5554 emu kill`; deleted temporary AVDs `t110_api26`, `t110_api29`, and `t110_api36`. `adb devices -l` showed no devices and both AVD listing commands were empty afterward. `MedicalTests_API36` was not in the active SDK AVD inventory and was not targeted.
 
+- Independent review (2026-12-15, Antigravity Gemini 4 Neon medium, Batch Review #2, commits `2d0efe4` and `c9cafb9`): NO FINDINGS.
+
 Open items:
 - Not verified: AC6 physical-device (K2) resolution of OEM dialer, emergency dialer, SMS, Contacts, Clock and Calculator. Owner-only.
 - Pending owner-only acceptance: ADR-0010.
-- Independent batch review pending.

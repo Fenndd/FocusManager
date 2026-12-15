@@ -2,7 +2,7 @@
 id: T090
 title: Implement shared daily time-budget and launch-limit engines
 milestone: M6
-status: planned
+status: in_progress
 depends_on: ["T088", "T089", "T029"]
 area: ["src/Shared/FocusManager.Core/Triggers/Limits/**", "src/Shared/FocusManager.Persistence.Sqlite/Triggers/Limits/**", "tests/Shared/FocusManager.Core.Tests/Triggers/Limits/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/Triggers/Limits/**", "test-vectors/trigger-budgets.json", "test-vectors/trigger-launches.json", "test-vectors/README.md", "docs/spec/triggers.md", "tasks/T090-*"]
 ---
@@ -21,6 +21,8 @@ Provide two independent shared C# engines — a daily time budget (`TRG-003`) an
 - [T088](T088-implement-shared-protected-clock-and-session-timers.md), [T089](T089-implement-shared-schedule-network-and-trigger-combination.md) (activation-source contract), [T029](T029-migrate-whitelists-to-profiles.md)
 
 ## Scope
+
+Prerequisite check (`T089` is `partial`): `T090` consumes only `T089`'s `Triggers/Abstractions` activation-source contract and does not consume any of `T089`'s open items (item 1: minimum Windows build IANA check; item 2: per-schedule `timeZone`; item 3: `ScheduleTrigger` all-day option; item 4: skipped/repeated schedule window ends; items 5–6: Wi-Fi unavailable/wired rules), because `T090` keys daily budgets/launches by device calendar date at device midnight (`IDeviceCalendar`, C9).
 
 In scope:
 1. Key daily consumption by device calendar date. At device midnight use that date’s ledger. On rollback restore prior consumption for the restored date. Keep elapsed usage independent of clock edits.
@@ -52,6 +54,8 @@ Out of scope: platform usage/launch measurement (T091, T094), statistics aggrega
 Use [OC](../docs/spec/decisions.md#oc-triggers) and [OB](../docs/spec/decisions.md#ob-protection). TRG-Q1/Q2 map to C1/C2, Q3 to C9, Q4–Q7 to C3–C6, Q8–Q10 to C7/C8, Q11 to B1/C10 and Q12–Q14 to C11/C12.
 
 Use the same calendar convention as T097.
+
+Start check (2026-12-15, L2-1216): dependencies `T088` (`review`) and `T029` (`review`) have no acceptance gate; `T089` (`partial`) open items checked — `T090` keys budgets and launches by device calendar date at device midnight (`IDeviceCalendar`, C9) and consumes none of `T089` open item 1 (IANA minimum Windows build check), item 2 (per-schedule `timeZone`), item 3 (`ScheduleTrigger` all-day), item 4 (skipped/repeated schedule window ends), or items 5–6 (Wi-Fi rules). Gating questions TRG-Q3/Q8/Q9/Q10/Q11 are settled by C7, C8, C9, C10, and B1. Any uncovered product detail must be marked provisional with a `> ❓ Question (T090, ...):` in `docs/spec/triggers.md` and Open Questions. Ready and transitioned to `in_progress` under TASK_FORMAT.
 
 ## Result
 

@@ -4,11 +4,11 @@ Updated: 2026-12-15.
 
 ## Current Focus
 
-**Resumed on owner instruction on 2026-12-15** (run `fm1214-dev`, L2-1216): finish the open tasks, then continue with eligible prepared tasks; owner-only parts remain deferred in the owning specs and task Open Questions.
+**Paused on owner instruction on 2026-12-16** (run `fm1214-dev` paused; no active writer; resume from `.agent-local/checkpoints/fm1214-L2-1216/orchestrator.md`). Resumed on 2026-12-15: finish the open tasks, then continue with eligible prepared tasks; owner-only parts remain deferred in the owning specs and task Open Questions.
 
-- T088 (`review`, 31bcb82), T032 (`review`), T129 (`review`), T131 (`review`), T096 (`review`, 8c2770c), T130 (`review`, 8dfecca), T097 (`review`, f4dc498), and T139 (`review`, integrated on `main`, queued for Neon Batch Review #2): all verified and awaiting owner acceptance.
-- T089 (`partial`, cbe1445: IANA minimum Windows build check open; round-1 metadata fix confirmation queued for Neon Batch Review #2).
-- T110 (`partial`, c9cafb9: AC3 API 36 restart persistence verified and temp AVDs cleaned up; AC6 K2 physical device and ADR-0010 owner-only; queued for Neon Batch Review #2). T055 (`in_progress`, VM toolchain install and runbook G4+ at 950d842) is active.
+- T088 (`review`, 31bcb82), T032 (`review`), T129 (`review`), T131 (`review`), T096 (`review`, 8c2770c), T130 (`review`, 8dfecca), T097 (`review`, f4dc498), and T139 (`review`, 16cce4f, Neon Batch Review #2 NO FINDINGS): all independently reviewed and awaiting owner acceptance.
+- T089 (`partial`, cbe1445: IANA minimum Windows build check open; Neon Batch Review #2 confirmed round-1 metadata fix NO FINDINGS).
+- T110 (`partial`, c9cafb9: AC3 API 36 restart persistence verified, temp AVDs deleted, Neon Batch Review #2 NO FINDINGS; AC6 K2 physical device and ADR-0010 owner-only). T055 (`partial`: G4 passed, SDKs installed, Visual Studio setup unverified, no `toolchain-ready` snapshot; T055-VM powered off on the preserved working disk, do not restore `os-only`). Wave 2 (`T098`, `T090`, `T104`) was stopped before implementation; branches `fm1214/t098`, `fm1214/t090`, `fm1214/t104` are at afc61bc with no changes.
 
 [T110](tasks/T110-implement-android-installed-app-picker-and-exceptions.md) is `partial`: AC1–AC5 including API 36 restart persistence are verified and temp AVDs cleaned up; AC6 (K2 physical device), ADR-0010 acceptance, and independent batch review remain open. T112 is integrated at 8d53021. Use the existing Room v2 schema. AND-003 technical mapping uses public package resolution with API-specific fallbacks and no hardcoded utility packages.
 
@@ -20,7 +20,7 @@ Updated: 2026-12-15.
 
 [T006](tasks/T006-add-ci-workflow.md) is `partial`. Windows CI is configured and passed local checks. A hosted run needs an authorized push. The shared job is deferred under J1.
 
-[T055](tasks/T055-verify-windows-sqlite-startup-and-restarts.md) is in_progress. The owner authorized provisioning a disposable Windows VM. Use revision 950d842 for the isolated launcher checks. Concurrent T029 edits and host test files are excluded.
+[T055](tasks/T055-verify-windows-sqlite-startup-and-restarts.md) is `partial` (paused 2026-12-16). The owner authorized provisioning a disposable Windows VM. Use revision 950d842 for the isolated launcher checks. Concurrent T029 edits and host test files are excluded.
 
 [T029](tasks/T029-migrate-whitelists-to-profiles.md) is `review`. The versioned SQLite profile store starts empty under N3 and preserves new profile documents on upgrade. The current agent still uses the legacy store. Owner acceptance is pending.
 
