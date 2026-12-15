@@ -6,6 +6,10 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.focusmanager.android.apps.AppPackageEntity
+import com.focusmanager.android.apps.AppRuleDao
+import com.focusmanager.android.apps.AppRuleSettingsEntity
+import com.focusmanager.android.apps.DefaultExceptionStateEntity
 import com.focusmanager.android.sites.SitePatternEntity
 import com.focusmanager.android.sites.SiteRuleDao
 import com.focusmanager.android.sites.SiteRuleSettingsEntity
@@ -15,14 +19,19 @@ import com.focusmanager.android.sites.SiteRuleSettingsEntity
         SessionStateEntity::class,
         SitePatternEntity::class,
         SiteRuleSettingsEntity::class,
+        AppPackageEntity::class,
+        AppRuleSettingsEntity::class,
+        DefaultExceptionStateEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class FocusManagerDatabase : RoomDatabase() {
     abstract fun sessionStateDao(): SessionStateDao
 
     abstract fun siteRuleDao(): SiteRuleDao
+
+    abstract fun appRuleDao(): AppRuleDao
 
     companion object {
         const val DATABASE_NAME = "focus_manager.db"
@@ -46,7 +55,31 @@ abstract class FocusManagerDatabase : RoomDatabase() {
             }
         }
 
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2)
+        /** Version 2 to 3 (T110 application package rules, list mode and Default Exception states). */
+        val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `app_packages` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`package_name` TEXT NOT NULL)",
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_app_packages_package_name` " +
+                        "ON `app_packages` (`package_name`)",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `app_rule_settings` (" +
+                        "`id` INTEGER NOT NULL, `mode` TEXT NOT NULL, PRIMARY KEY(`id`))",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `default_exception_states` (" +
+                        "`function_key` TEXT NOT NULL, `is_removed` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`function_key`))",
+                )
+            }
+        }
+
+        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
 
         fun create(context: Context, name: String = DATABASE_NAME): FocusManagerDatabase =
             Room.databaseBuilder(

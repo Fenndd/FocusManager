@@ -42,4 +42,57 @@
     <string name="sites_empty_warning">Сайты не будут ограничены, пока вы не добавите хотя бы один сайт.</string>
     <string name="sites_list_title">Сайты (%1$d)</string>
     <string name="sites_remove_description">Удалить %1$s</string>
+
+    <string name="session_open_apps">Приложения</string>
+
+    <string name="apps_screen_title">Приложения</string>
+    <string name="apps_readiness_title">Состояние блокировки приложений</string>
+    <string name="apps_readiness_not_available">Не активна. Эта версия сохраняет список приложений, но пока их не блокирует.</string>
+    <string name="apps_read_only_title">Правила только для чтения</string>
+    <string name="apps_read_only_body">Сеанс фокусировки активен. Завершите сеанс, чтобы изменить список приложений.</string>
+    <string name="apps_mode_title">Режим списка</string>
+    <string name="apps_mode_allowlist">Разрешённые</string>
+    <string name="apps_mode_allowlist_description">Разрешены только приложения из списка.</string>
+    <string name="apps_mode_blocklist">Запрещённые</string>
+    <string name="apps_mode_blocklist_description">Блокируются только приложения из списка.</string>
+    <string name="apps_add_button">Добавить приложение</string>
+    <string name="apps_open_exceptions">Исключения по умолчанию</string>
+    <string name="apps_feedback_added">Добавлено: %1$s</string>
+    <string name="apps_feedback_invalid">Выберите приложение из списка.</string>
+    <string name="apps_feedback_not_installed">%1$s не является установленным приложением.</string>
+    <string name="apps_feedback_duplicate">%1$s уже есть в списке.</string>
+    <string name="apps_feedback_rejected_active">Изменения недоступны, пока сеанс активен.</string>
+    <string name="apps_empty_title">Список приложений пуст</string>
+    <string name="apps_empty_warning">Приложения не будут ограничены, пока вы не добавите хотя бы одно приложение.</string>
+    <string name="apps_list_title">Приложения (%1$d)</string>
+    <string name="apps_remove_description">Удалить: %1$s</string>
+    <string name="apps_unavailable_label">Не установлено или не запускается</string>
+    <string name="apps_picker_title">Выбор приложения</string>
+    <string name="apps_picker_search">Поиск по названию или пакету</string>
+    <string name="apps_picker_loading">Загрузка приложений…</string>
+    <string name="apps_picker_empty">Запускаемые приложения не найдены.</string>
+    <string name="apps_picker_no_match">Нет приложений, подходящих под запрос.</string>
+    <string name="apps_picker_already_added">В списке</string>
+
+    <string name="exceptions_screen_title">Исключения по умолчанию</string>
+    <string name="exceptions_protected_title">Защищённые компоненты системы</string>
+    <string name="exceptions_protected_body">Нужны для звонков, экстренного доступа, клавиатуры и системы. Их нельзя удалить.</string>
+    <string name="exceptions_default_title">Удаляемые исключения по умолчанию</string>
+    <string name="exceptions_default_body">Обычные исключения, которые можно удалить и вернуть. Настройки, Google Play и установщики пакетов автоматически не исключаются.</string>
+    <string name="exceptions_default_empty">На этом устройстве не найдено приложений для исключений по умолчанию.</string>
+    <string name="exceptions_read_only_body">Сеанс фокусировки активен. Завершите сеанс, чтобы изменить исключения по умолчанию.</string>
+    <string name="exceptions_package_id">Пакет: %1$s</string>
+    <string name="exceptions_state_enabled">Включено</string>
+    <string name="exceptions_state_removed">Удалено</string>
+    <string name="exceptions_toggle_description">Переключить исключение: %1$s</string>
+    <string name="exceptions_function_contacts">Контакты</string>
+    <string name="exceptions_function_messages">Сообщения (SMS по умолчанию)</string>
+    <string name="exceptions_function_clock">Часы (будильники и таймеры)</string>
+    <string name="exceptions_function_calculator">Калькулятор</string>
+    <string name="exceptions_reason_focusmanager">Сам FocusManager</string>
+    <string name="exceptions_reason_launcher">Главный экран (лаунчер)</string>
+    <string name="exceptions_reason_system_ui">Системный интерфейс</string>
+    <string name="exceptions_reason_dialer">Телефон и звонки</string>
+    <string name="exceptions_reason_emergency">Экстренные вызовы</string>
+    <string name="exceptions_reason_keyboard">Клавиатура (способ ввода)</string>
 </resources>

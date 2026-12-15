@@ -43,4 +43,57 @@
     <string name="sites_empty_warning">Websites will not be restricted until you add at least one website.</string>
     <string name="sites_list_title">Websites (%1$d)</string>
     <string name="sites_remove_description">Remove %1$s</string>
+
+    <string name="session_open_apps">Applications</string>
+
+    <string name="apps_screen_title">Applications</string>
+    <string name="apps_readiness_title">Application blocking status</string>
+    <string name="apps_readiness_not_available">Not active. This version saves the application list but does not block applications yet.</string>
+    <string name="apps_read_only_title">Rules are read-only</string>
+    <string name="apps_read_only_body">The focus session is active. End the session to change the application list.</string>
+    <string name="apps_mode_title">List mode</string>
+    <string name="apps_mode_allowlist">Allowlist</string>
+    <string name="apps_mode_allowlist_description">Only applications in the list are allowed.</string>
+    <string name="apps_mode_blocklist">Blocklist</string>
+    <string name="apps_mode_blocklist_description">Only applications in the list are blocked.</string>
+    <string name="apps_add_button">Add application</string>
+    <string name="apps_open_exceptions">Default exceptions</string>
+    <string name="apps_feedback_added">Added %1$s</string>
+    <string name="apps_feedback_invalid">Choose an application from the list.</string>
+    <string name="apps_feedback_not_installed">%1$s is not an installed application.</string>
+    <string name="apps_feedback_duplicate">%1$s is already in the list.</string>
+    <string name="apps_feedback_rejected_active">Changes are not allowed while the session is active.</string>
+    <string name="apps_empty_title">The application list is empty</string>
+    <string name="apps_empty_warning">Applications will not be restricted until you add at least one application.</string>
+    <string name="apps_list_title">Applications (%1$d)</string>
+    <string name="apps_remove_description">Remove %1$s</string>
+    <string name="apps_unavailable_label">Not installed or not launchable</string>
+    <string name="apps_picker_title">Choose an application</string>
+    <string name="apps_picker_search">Search by name or package</string>
+    <string name="apps_picker_loading">Loading applications…</string>
+    <string name="apps_picker_empty">No launchable applications were found.</string>
+    <string name="apps_picker_no_match">No applications match your search.</string>
+    <string name="apps_picker_already_added">In the list</string>
+
+    <string name="exceptions_screen_title">Default exceptions</string>
+    <string name="exceptions_protected_title">Protected System Components</string>
+    <string name="exceptions_protected_body">Needed for calls, emergency access, the keyboard and the system. They cannot be removed.</string>
+    <string name="exceptions_default_title">Removable default exceptions</string>
+    <string name="exceptions_default_body">Ordinary exceptions that you can remove or turn back on. Settings, Google Play and package installers are not exempt automatically.</string>
+    <string name="exceptions_default_empty">No default exception applications were found on this device.</string>
+    <string name="exceptions_read_only_body">The focus session is active. End the session to change default exceptions.</string>
+    <string name="exceptions_package_id">Package: %1$s</string>
+    <string name="exceptions_state_enabled">Enabled</string>
+    <string name="exceptions_state_removed">Removed</string>
+    <string name="exceptions_toggle_description">Toggle the %1$s exception</string>
+    <string name="exceptions_function_contacts">Contacts</string>
+    <string name="exceptions_function_messages">Messages (default SMS)</string>
+    <string name="exceptions_function_clock">Clock (alarms and timers)</string>
+    <string name="exceptions_function_calculator">Calculator</string>
+    <string name="exceptions_reason_focusmanager">FocusManager itself</string>
+    <string name="exceptions_reason_launcher">Home screen (launcher)</string>
+    <string name="exceptions_reason_system_ui">System interface</string>
+    <string name="exceptions_reason_dialer">Phone and calls</string>
+    <string name="exceptions_reason_emergency">Emergency calls</string>
+    <string name="exceptions_reason_keyboard">Keyboard (input method)</string>
 </resources>

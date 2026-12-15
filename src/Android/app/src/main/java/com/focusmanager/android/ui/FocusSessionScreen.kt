@@ -36,6 +36,7 @@ fun FocusSessionScreen(
     state: FocusSessionUiState,
     onToggleSession: (Boolean) -> Unit,
     onOpenWebsiteRules: () -> Unit,
+    onOpenApps: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val toggleDescription = stringResource(R.string.session_toggle_description)
@@ -146,6 +147,15 @@ fun FocusSessionScreen(
                         style = MaterialTheme.typography.labelMedium,
                     )
                 }
+            }
+
+            OutlinedButton(
+                onClick = onOpenApps,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("open_apps"),
+            ) {
+                Text(text = stringResource(R.string.session_open_apps))
             }
 
             OutlinedButton(

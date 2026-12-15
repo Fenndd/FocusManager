@@ -2,7 +2,7 @@
 id: T110
 title: Implement Android installed-app picker and essential exceptions
 milestone: M3
-status: in_progress
+status: partial
 depends_on: ["T008", "T009"]
 area: ["tasks/T110-implement-android-installed-app-picker-and-exceptions.md", "src/Android/app/src/main/java/com/focusmanager/android/apps/**", "src/Android/app/src/main/java/com/focusmanager/android/data/**", "src/Android/app/src/main/java/com/focusmanager/android/ui/apps/**", "src/Android/app/src/main/res/values/strings.xml", "src/Android/app/src/main/res/values-ru/strings.xml", "src/Android/app/src/test/java/com/focusmanager/android/apps/**"]
 ---
@@ -59,6 +59,22 @@ Out of scope: multi-profile CRUD and `PRF-005` simultaneous profile composition 
 
 ## Result
 
-Owner stop on 2026-12-14. Only the AND-003 technical mapping was drafted. Implementation, review and emulator checks remain pending.
+Status `partial`: implementation and checks below are complete except the open items listed at the end. Requested route claude / claude-sonnet-5-5 / high; runtime settings not verified. No independent review was performed.
 
-Not started. Created by T031 as a planned child; no implementation or checks have been completed.
+Implemented (`src/Android/app/src/main/java/com/focusmanager/android/`):
+- `apps/`: `InstalledApp`/`InstalledAppSource` (launcher discovery via `ACTION_MAIN`/`CATEGORY_LAUNCHER`, one entry per exact package, sorted, with label and icon); `AppRuleRepository` (exact-package storage, duplicate/nonexistent/blank rejection, list mode, read-only while a session is active per SM-005/B1 inside each Room transaction); `SystemComponentResolver` with `SystemPackageQueries` and the `AndroidSystemPackageQueries` implementation of the AND-003 technical mapping (public package resolution, no `RoleManager`, `getSystemDialerPackage()` only on API 29+, chooser results omitted, K2 guard excluding Settings/Play/installer handlers from emergency, launcher-fallback and ordinary defaults, Contacts not repeated when already protected). The only fixed package is `com.android.systemui`.
+- Room database version 3 with `MIGRATION_2_3` (`app_packages`, `app_rule_settings`, `default_exception_states`; overrides are keyed by function, not package) and exported schema `3.json`.
+- `ui/apps/`: `AppRulesScreen`, `AppPickerScreen`, `DefaultExceptionsScreen` (separate **Protected System Components** / **Защищённые компоненты системы** section without controls; four ordinary defaults with removed/enabled switch) and view models.
+- Manifest `<queries>` extended for contacts, calculator, `SHOW_ALARMS`, `SMS_DELIVER` and the K2 guard intents; no `QUERY_ALL_PACKAGES`.
+- 53 EN/RU strings. Minimal wiring: `MainActivity` destinations, an **Applications** button in `FocusSessionScreen`, repository in `FocusManagerApplication`. `src/Android/README.md` was not updated.
+
+Checks:
+- Verified: `Push-Location src/Android; .\gradlew.bat build testDebugUnitTest --no-daemon; Pop-Location` -> BUILD SUCCESSFUL, 42/42 unit tests, no lint findings in new files. New tests: `SystemComponentResolverTest` (API 26/27/28 vs 29/33/36, merged reasons, K2, omitted absent utilities, unconfirmed SMS, Phone/Contacts dedup, failing query), `AndroidSystemPackageQueriesTest`, `InstalledAppSourceTest`, `AppRuleRepositoryTest` (duplicates, nonexistent, active-session rejection, persistence across reopen, migrations 2->3 and 1->3), `AppsResourcesTest` (EN/RU parity of keys and placeholders, exact L6 labels, no `QUERY_ALL_PACKAGES`, no hardcoded vendor/utility packages).
+- Verified on synthetic emulators (google_apis x86_64, headless, AVDs `t110_api26/29/36`; steps via adb and UI Automator, logs in `.agent-local/t110/`): picker with icons, names and exact package names on API 26, 29 and 36; adding an app and listing it; Protected System Components (FocusManager, launcher, systemui, dialer, phone services/emergency, IMEs) shown separately from the removable defaults; API 26 resolved Contacts, Messages, Clock and Calculator; API 29 and 36 omitted Calculator (absent on API 29) or resolved the present ones; removing Clock (API 29) and Calculator (API 26) survived force-stop and relaunch; active session made the application list and exceptions read-only; Russian UI verified on API 36.
+- Emulator-run apps were stopped; `adb kill-server` run.
+
+Open items:
+- Not verified: removal persistence after restart on API 36 (a removal was made and displayed; the restart check was interrupted by a handover).
+- Not verified: AC6 physical-device (K2) resolution of OEM dialer, emergency dialer, SMS, Contacts, Clock and Calculator. Owner-only.
+- Not performed: independent review; ADR-0010 acceptance (owner gate).
+- No runtime blocking (T111).

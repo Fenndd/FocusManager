@@ -14,6 +14,11 @@ import com.focusmanager.android.service.FocusSessionService
 import com.focusmanager.android.ui.FocusSessionScreen
 import com.focusmanager.android.ui.FocusSessionViewModel
 import com.focusmanager.android.ui.SessionServiceController
+import com.focusmanager.android.ui.apps.AppPickerScreen
+import com.focusmanager.android.ui.apps.AppRulesScreen
+import com.focusmanager.android.ui.apps.AppRulesViewModel
+import com.focusmanager.android.ui.apps.DefaultExceptionsScreen
+import com.focusmanager.android.ui.apps.DefaultExceptionsViewModel
 import com.focusmanager.android.ui.sites.SiteRulesScreen
 import com.focusmanager.android.ui.sites.SiteRulesViewModel
 import com.focusmanager.android.ui.theme.FocusManagerTheme
@@ -22,6 +27,9 @@ import com.focusmanager.android.ui.theme.FocusManagerTheme
 private enum class Destination {
     SESSION,
     WEBSITE_RULES,
+    APP_RULES,
+    APP_PICKER,
+    DEFAULT_EXCEPTIONS,
 }
 
 class MainActivity : ComponentActivity() {
@@ -44,6 +52,14 @@ class MainActivity : ComponentActivity() {
         SiteRulesViewModel.Factory((application as FocusManagerApplication).siteRuleRepository)
     }
 
+    private val appRulesViewModel: AppRulesViewModel by viewModels {
+        AppRulesViewModel.Factory((application as FocusManagerApplication).appRuleRepository)
+    }
+
+    private val defaultExceptionsViewModel: DefaultExceptionsViewModel by viewModels {
+        DefaultExceptionsViewModel.Factory((application as FocusManagerApplication).appRuleRepository)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -57,6 +73,7 @@ class MainActivity : ComponentActivity() {
                             state = state,
                             onToggleSession = viewModel::onSessionToggled,
                             onOpenWebsiteRules = { destination = Destination.WEBSITE_RULES },
+                            onOpenApps = { destination = Destination.APP_RULES },
                         )
                     }
                     Destination.WEBSITE_RULES -> {
@@ -70,6 +87,51 @@ class MainActivity : ComponentActivity() {
                             onBack = {
                                 siteRulesViewModel.clearFeedback()
                                 destination = Destination.SESSION
+                            },
+                        )
+                    }
+                    Destination.APP_RULES -> {
+                        val appsState by appRulesViewModel.uiState.collectAsStateWithLifecycle()
+                        AppRulesScreen(
+                            state = appsState,
+                            onOpenPicker = {
+                                appRulesViewModel.clearFeedback()
+                                appRulesViewModel.refreshInstalledApps()
+                                destination = Destination.APP_PICKER
+                            },
+                            onRemovePackage = appRulesViewModel::removePackage,
+                            onModeSelected = appRulesViewModel::setMode,
+                            onOpenDefaultExceptions = {
+                                appRulesViewModel.clearFeedback()
+                                defaultExceptionsViewModel.refresh()
+                                destination = Destination.DEFAULT_EXCEPTIONS
+                            },
+                            onBack = {
+                                appRulesViewModel.clearFeedback()
+                                destination = Destination.SESSION
+                            },
+                        )
+                    }
+                    Destination.APP_PICKER -> {
+                        val appsState by appRulesViewModel.uiState.collectAsStateWithLifecycle()
+                        AppPickerScreen(
+                            state = appsState,
+                            onSelect = appRulesViewModel::addPackage,
+                            onQueryChanged = appRulesViewModel::clearFeedback,
+                            onBack = {
+                                appRulesViewModel.clearFeedback()
+                                destination = Destination.APP_RULES
+                            },
+                        )
+                    }
+                    Destination.DEFAULT_EXCEPTIONS -> {
+                        val exceptionsState by defaultExceptionsViewModel.uiState.collectAsStateWithLifecycle()
+                        DefaultExceptionsScreen(
+                            state = exceptionsState,
+                            onSetRemoved = defaultExceptionsViewModel::setRemoved,
+                            onBack = {
+                                defaultExceptionsViewModel.clearFeedback()
+                                destination = Destination.APP_RULES
                             },
                         )
                     }
