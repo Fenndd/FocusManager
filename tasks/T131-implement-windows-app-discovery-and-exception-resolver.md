@@ -2,7 +2,7 @@
 id: T131
 title: Implement Windows installed-app discovery and essential exception resolution
 milestone: M5
-status: in_progress
+status: review
 depends_on: []
 area: ["src/Windows/FocusManager.Platform.Windows/Apps/**", "tests/Windows/FocusManager.Platform.Windows.Tests/Apps/**", "tasks/T131-implement-windows-app-discovery-and-exception-resolver.md"]
 ---
@@ -49,4 +49,38 @@ None. T032 Q2 affects only how T137 stores user-picked packaged applications.
 
 ## Result
 
-Not started.
+Verdict: implemented and checked on the Windows host; `review`. Acceptance criteria 1–4 are verified by unit tests (1–3) and the read-only host integration test (4). No open criterion remains. Acceptance is pending the owner/orchestrator review.
+
+Host (integration test run, 2026-12-15): Microsoft Windows NT 10.0.26300.0 (Windows 11, build 26300), 64-bit process.
+- File Explorer: present, `C:\WINDOWS\explorer.exe` (not packaged).
+- Clock: present, packaged `Microsoft.WindowsAlarms` 11.2610.8.0, executable `Time.exe` in its package folder.
+- Calculator: present, packaged `Microsoft.WindowsCalculator` 11.2607.0.0, executable `CalculatorApp.exe` in its package folder.
+- Discovery: 226 applications (101 packaged), 0 warnings. Protected inventory: 13 entries, 0 unresolved (ShellExperienceHost, StartMenuExperienceHost and MicrosoftWindows.Client.CBS are present).
+
+Changed (all new, no csproj change, no NuGet):
+- `src/Windows/FocusManager.Platform.Windows/Apps/`: `WindowsAppModels.cs` (records), `IWindowsAppSources.cs` (seams), `WindowsHostEnvironment.cs` (real locations, read-only file probes), `ShellLinkNative.cs` (IPersistFile + IShellLinkW COM, read-only), `StartMenuShortcutReader.cs`, `PowerShellPackageSource.cs` (built-in `Get-AppxPackage`, JSON), `AppxManifestReader.cs`, `InstalledApplicationDiscovery.cs`, `DefaultExceptionResolver.cs`, `ProtectedSystemComponentInventory.cs`.
+- `tests/Windows/FocusManager.Platform.Windows.Tests/Apps/`: `FakeWindowsHost.cs`, `InstalledApplicationDiscoveryTests.cs`, `DefaultExceptionResolverTests.cs`, `ProtectedSystemComponentInventoryTests.cs`, `AppxManifestReaderTests.cs`, `PowerShellPackageSourceParseTests.cs`, `WindowsAppHostIntegrationTests.cs`.
+
+Judgment calls for review:
+1. Packaged listing uses Windows PowerShell `Get-AppxPackage`, not the WinRT `PackageManager`. The WinRT projection does not compile on the `net10.0-windows` TFM of Platform.Windows (probe: CS0246). Changing the TFM was outside this task's ownership, so it was not done. The cost is one `powershell.exe` process per discovery, with a 60 s timeout.
+2. Clock and Calculator are matched by package name (`Microsoft.WindowsAlarms`, `Microsoft.WindowsCalculator`), accepted only when Microsoft-published. Nothing is installed or assumed present; a missing one is reported as absent. Vendor-name matching is a choice the owner should confirm against L6.
+3. The primary executable is the first declared `Application` with `Executable` (`Time.exe`). The `ClockWidgets.exe` helper is secondary and is not chosen. An earlier "prefer full-trust" rule picked that helper and was corrected by the host probe.
+4. Publisher check accepts `CN=Microsoft Corporation` (Store apps) and `CN=Microsoft Windows` (shell and CBS packages), both observed on this host.
+5. `explorer.exe` appears twice on purpose: as the File Explorer default (resolver) and as the desktop shell (protected inventory). The T032 Q4 behavior is not decided here.
+6. The Text Input Host is protected by package identity only (`MicrosoftWindows.Client.CBS`); its executable location was not verified.
+
+Open items (not blocking this task's criteria):
+- Packaged identity survival across updates (T032 Q2) is not decided. `PackageIdentity` records the family name and full name, and nothing persists them. The resolver keys are function-based (`file-explorer`, `clock`, `calculator`).
+- Packaged `DisplayName` falls back to the package name when the manifest uses `ms-resource:` (for example `Microsoft.WindowsAlarms`). T137 should supply localized names.
+- Only `.lnk` shortcuts and packages with a declared executable are discovered. Packaged apps reachable only through the Apps folder without an executable are not listed.
+- Discovery lists the current user's packages. A process running as another account (for example a SYSTEM service) sees different packages; callers must run in the user session.
+- The critical-process list is a curated subset of the Microsoft critical-services reference. Its completeness is not verified; T048 owns FocusManager's own components.
+
+Checks:
+- `dotnet build` of Platform.Windows (errors only): ok.
+- `dotnet test tests/Windows/FocusManager.Platform.Windows.Tests ... --filter FullyQualifiedName~Apps`: 29 passed (includes the host integration test). Log: `.agent-local/t131/test-apps-3.log` (git-ignored).
+- `dotnet test FocusManager.Windows.slnf`: exit 0. Core 541, Platform.Windows 190, Persistence.Sqlite 104, Agent 73, all passed. Log: `.agent-local/t131/full.log` (git-ignored).
+- `git diff --check` on the two Apps paths: clean.
+- `src/Shared` and `tests/Shared`: no reference to the new code. The only name matches are pre-existing Core members (`EssentialExceptions.ProtectedSystemComponents`, `ProfilePlatform.Windows`).
+- Execution settings: requested claude-haiku-5-5 / high; the session model is Haiku 5.5. Effort was not independently verified.
+- Not run: GitHub Actions CI (no push), Linux (out of scope, J1 hold).
