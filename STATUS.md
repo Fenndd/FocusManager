@@ -4,13 +4,13 @@ Updated: 2026-12-15.
 
 ## Current Focus
 
-**Resumed on owner instruction on 2026-12-15** (run `fm1214-dev`, L2-1215): finish the open tasks, then continue with eligible prepared tasks; owner-only parts are deferred and listed under "Waiting on the User".
+**Resumed on owner instruction on 2026-12-15** (run `fm1214-dev`, L2-1216): finish the open tasks, then continue with eligible prepared tasks; owner-only parts remain deferred in the owning specs and task Open Questions.
 
-- T088 (`review`, 31bcb82): an independent review found a re-entrancy deadlock in timer expiry reporting and an overflow in elapsed-time credit; both are fixed with regression tests (Shared 645, Windows solution passing).
-- T032 (`review`): independent card review found that T132 kept the superseded snapshot exemption and would disable the working WinUI and tray controls. T132 now depends on T048 and is integrated only together with T134, T135 and the profile-capable desktop UI. Q1–Q4 are recorded in the owning specifications and the M5 roadmap lists T129–T145.
-- T110 Android picker implementation and T055 VM verification are in progress. T131 (b6da6c1) and T129 (cec7ea9) are implemented and under independent review; T131 review fixes are in progress. T089 (shared schedules and triggers), T096 (shared protection levels) and T130 (shared session set and startup selection) started in separate worktrees; their dependencies T088 and T129 are in review without an acceptance gate.
+- T088 (`review`, 31bcb82), T032 (`review`), T129 (`review`), T131 (`review`), and T096 (`review`, integrated on `main` after independent round 2 review NO FINDINGS): all verified and awaiting owner acceptance.
+- T089 (shared schedules, Wi-Fi matching and trigger combination, `fm1214/t089`) and T130 (shared active session set and startup selection, `fm1214/t130`) are queued for the next independent review batch before merge.
+- T110 (`partial`, Android API 36 restart persistence remaining), T055 (`in_progress`, VM toolchain install and runbook G4+ at 950d842), and newly opened eligible tasks (starting with T139 Android profile composition/edit guard and T097 shared emergency exit allowance) are being dispatched.
 
-[T110](tasks/T110-implement-android-installed-app-picker-and-exceptions.md) is in_progress. T112 is integrated at 8d53021. Use the existing Room v2 schema. AND-003 technical mapping uses public package resolution with API-specific fallbacks and no hardcoded utility packages.
+[T110](tasks/T110-implement-android-installed-app-picker-and-exceptions.md) is `partial` (2d0efe4). API 36 restart persistence and independent review remain; AC6 (K2 physical device) and ADR-0010 acceptance are owner-only. T112 is integrated at 8d53021. Use the existing Room v2 schema. AND-003 technical mapping uses public package resolution with API-specific fallbacks and no hardcoded utility packages.
 
 [T032](tasks/T032-plan-profile-runtime-and-editors.md) is `review` after two independent review rounds on 2026-12-15. Its children T129–T145 are in ROADMAP M5; T129 and T131 are `ready`/started under the owner's 2026-12-14 authorization. T132 now depends on T048 and is integrated only in one batch with T134, T135 and the profile-capable desktop UI. Owner acceptance is pending.
 

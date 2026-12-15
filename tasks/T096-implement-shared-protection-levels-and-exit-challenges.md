@@ -2,7 +2,7 @@
 id: T096
 title: Implement shared protection levels, weakening rules and exit challenges
 milestone: M7
-status: in_progress
+status: review
 depends_on: ["T021", "T088"]
 area: ["tasks/T096-implement-shared-protection-levels-and-exit-challenges.md", "src/Shared/FocusManager.Core/Protection/Levels/**", "src/Shared/FocusManager.Core/Protection/Challenges/**", "tests/Shared/FocusManager.Core.Tests/Protection/Levels/**", "tests/Shared/FocusManager.Core.Tests/Protection/Challenges/**", "test-vectors/protection-policy.json", "test-vectors/README.md"]
 ---
@@ -54,9 +54,38 @@ Out of scope: emergency exit and its allowance (T097); the protected clock and t
 
 - P1 B4.1 settles recovery and credential format. Apply B1, B3, B5 and B7 to active edits, waits, deadlines and loss. Verify persistence across restart and offline use.
 - [P5](../docs/spec/protection.md#prot-004-strict-level) (strict session without a scheduled end) does not change the decision function but gates session-start validation in T100 and T103.
+- > ❓ Question: text password length limits, and whether 13 or more digits may be a password (B4.1 limits only numeric codes to 4-12 digits). The implemented rule is provisional and is not an owner requirement: a text password only needs to be non-empty, and an all-digit entry needs 4-12 digits (the 4-12 digit rule is B4.1). The vectors assert only the clear cases (3 digits rejected; 4 and 12 digits accepted; non-empty text accepted, marked provisional); 13 or more digits and any text length limit are not in the vectors.
+- > ❓ Question: which phrase recovery requires, and where its wait (1-30 minutes, default five) is configured, since the T021 schema has no field. `ExitChallenge.CreateRecovery` takes the phrase and the wait from the caller.
+- > ❓ Question: the T021 schema allows friction `waitSeconds` up to 3600, B2 allows 1800. The shared validator follows B2; the schema is T021's.
+- Persisting the saved wait (`VisibleWaitSnapshot`), requiring the check before ending a session and hosting the waiting screen belong to T098, T100 and T101.
 
 Start check (2026-12-15, L2): the questions above are settled by recorded decisions OB and P1 B4.1 in docs/spec/decisions.md; P5 gates only T100/T103. Any part whose answer is not recorded there or in the specification is stopped and recorded as a `> ❓ Question:`.
 
 ## Result
 
-Not started. Created by T034. No implementation or checks have been completed.
+Implemented 2026-12-15 on branch `fm1214/t096` and integrated into `main` (`--no-ff`). Status `review`: the criteria below are met and the checks pass; owner acceptance is pending.
+
+- `src/Shared/FocusManager.Core/Protection/Levels`: records mirroring the T021 `ProtectionConfig` (`ProtectionConfig.cs`; the password record never prints hash or salt), `ProtectionPolicy` (decision by level and action: end, pause, shorten, extend, controlled service stop, active-profile edit, strict start; aggregate service stop), `ProtectionConfigComparer` (weakened, strengthened, mixed, unchanged) and `ProtectionConfigValidator` with the B2 limits.
+- `src/Shared/FocusManager.Core/Protection/Challenges`: `VisibleWaitAccumulator` (reusable by T097), `ExitChallenge` (friction and recovery: wait, then a typed phrase; completion needs every configured task; save and restore of the accrued wait; cancel) and `PasswordCodeHasher` (PBKDF2-SHA256, per-code salt, parameters inside `codeHash`, fixed-time comparison, distinct unsupported and malformed results, no attempt state).
+- `test-vectors/protection-policy.json` (decision matrix 32, service stops, validation, weakening 28, active edits 11, phrases, 27 timelines, code known answers, creation, 29 verification cases, policy) with its format and suite row in `test-vectors/README.md`. Rules: [PROT-T1 to PROT-T3](../docs/spec/protection.md#shared-protection-decisions-and-challenges-t096), written before the code.
+- Tests: `tests/Shared/FocusManager.Core.Tests/Protection/{Levels,Challenges}`.
+
+Decisions to review:
+
+- AC 4 was written before B1. Under B1 (and the Scope above) every change to an active profile is denied at every level, so "requires the current level's check" is implemented as: the edit is denied, and the way to change it is to end the session first, which needs the level's early-end check (`activeEdits` vectors, checked against `ActiveProfileEditGuard` too). The weakening comparison is informational for inactive profiles.
+- A "visible" report vouches for a freshness window (default 5 seconds, a parameter). This is an engineering choice, not an owner decision; T101 must report at least that often.
+- A strict start without a finite deadline is denied (B5, `ProtectionPolicy.DecideStart`); the hosts' start validation and P5 wiring stay in T100 and T103.
+
+Review round 1 fixes (2026-12-15): `ExitChallenge.SubmitPhrase` now throws `ArgumentOutOfRangeException` for an undefined `PhraseInputMethod` (as `VisibleWaitAccumulator.Report` and `ProtectionPolicy.Decide` do) so it cannot pass the paste guard; every `phrases` and `codePolicy` vector case now cites its requirements (a test checks all groups); the trailing blank line at the end of this file was removed. The first Result reported `git diff --check` as clean while `git diff --check cec7ea9..HEAD` failed on that line; the check below is the corrected one. The text-password length rule stays labelled provisional with its `> ❓ Question:` in `protection.md` and in Open Questions.
+
+Review round 2 (2026-12-15, independent Antigravity Gemini 4 Neon medium reviewer `a22836ed`, `39438d4..531bba9`): NO FINDINGS — all three round 1 items resolved and provisional wording confirmed.
+
+Checks (integrated on `main`, Windows):
+
+- `dotnet test FocusManager.Shared.slnf`: passed (Core 827, Sqlite 104). Verified.
+- `dotnet test FocusManager.Windows.slnf`: passed (Core 827, Sqlite 104, Agent 73, Platform.Windows 218). Verified.
+- `node contracts/validate-profile-model.mjs`: passed. `node contracts/generate.mjs --check`: up to date.
+- `git diff --check cec7ea9..HEAD`: exit 0 (clean) on the fix commit.
+- Mutation check: widening the freshness window made 3 timeline cases fail, so the vectors do exercise the crediting rule.
+- Architecture rule 1: `FocusManager.Core` gained no project reference; only `System.Security.Cryptography` of the base library is used.
+- Not verified: Kotlin consumption (T102), real waiting-screen visibility, persistence of the saved wait, service stop and host session integration (T098, T100, T101, T103), Linux (J1 hold).

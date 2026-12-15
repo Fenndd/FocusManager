@@ -21,6 +21,7 @@ TypeScript desktop UI, Kotlin Android app), equivalent rule behavior is verified
 | `profile-composition.json` | `PRF-004`, `PRF-005`, `SM-004`, `SM-005`, `PROT-004` | Specification-level simultaneous active-profile composition, active edit rejection at every protection level, post-deactivation editing, and session actions (T028, T128) | `FocusManager.Core.Tests` (`ProfileCompositionVectorTests`, T129) against `ProfileCompositionEvaluator` and `ActiveProfileEditGuard`; also validated by `contracts/validate-profile-model.mjs`; Android T139 |
 | `profile-modes.json` | `PRF-002`, `PRF-004`, `PRF-005`, `APP-001`, `APP-005`, `APP-007`, `SITE-001`, `SITE-004`, `SITE-006`, `FLD-001`, `FLD-004`, `SM-004` | Concrete-identifier composition of active profiles in both modes: Windows/Unix paths, Android package names, host patterns and non-root folders; mixed modes, ending one of two sessions, Protected System Components, ordinary Default Exceptions and the website-restriction query (T129) | `FocusManager.Core.Tests` (`ProfileModesVectorTests`); Android T139 |
 | `trigger-timers.json` | `TRG-001`, `PROT-010` | Scripted protected-clock steps for timed manual session timers (C1/C2): wall-clock changes, daylight saving, suspend, reboot with and without trusted time, restarts, expiry while down, duration range and the 7-day whole-duration cap, extension/pause/shorten rules, corrupt, newer-version and missing stored state (T088) | `FocusManager.Core.Tests` (`TriggerTimerVectorTests`, in-memory store) & `FocusManager.Persistence.Sqlite.Tests` (`SqliteSessionTimerStoreTests`, SQLite store); Android T093 |
+| `protection-policy.json` | `PROT-001`, `PROT-002`, `PROT-003`, `PROT-004`, `PROT-006`, `PROT-010`, `SM-005` | Protection decision matrix by level and action (end, pause, shorten, extend, controlled service stop, active-profile edit, strict start), weakening classification, friction and recovery wait timelines on the protected clock, phrase checks, and PBKDF2-SHA256 code known answers, verification and unsupported/malformed cases (T096) | `FocusManager.Core.Tests` (`ProtectionPolicyVectorTests`, `ExitChallengeVectorTests`, `PasswordCodeVectorTests`) against `ProtectionPolicy`, `ProtectionConfigComparer`, `ExitChallenge` and `PasswordCodeHasher`; Android T102 (not verified before then) |
 
 ---
 
@@ -123,6 +124,26 @@ Top-level fields: `version`, `suite`, `description`, `cases`. All times are whol
 
 Command `expect` values: `started`, `extended`, `paused`, `resumed`, `shortened`, `removed`, `invalidDuration`, `confirmationRequired`, `earlyExitCheckRequired`, `notAllowedAtStrict`, `alreadyExists`, `notFound`, `notRunning`, `notPaused`, `expired`, `unavailable`.
 
+## Format for `protection-policy.json`
+
+Top-level fields: `version` (`1`), `suite`, `provenance`, `description`, and the case groups below. Rules: [PROT-T1 to PROT-T3](../docs/spec/protection.md#shared-protection-decisions-and-challenges-t096). A consumer fails on a missing file, an unknown `version`, or an unknown enum name; it does not skip them. Names are camel case. All times are whole seconds. The PBKDF2 known answers were computed with Python `hashlib.pbkdf2_hmac`, independently of the C# code.
+
+| Group | Case fields and meaning |
+| --- | --- |
+| `cases` | Decision matrix. `level`, `action` (`endSession`, `pauseSession`, `shortenSession`, `extendSession`, `controlledServiceStop`, `editActiveProfile`, `startSession`), optional `hasFiniteDeadline` (`startSession`), `expected` = `{ kind: allowed\|checkRequired\|denied, check: none\|confirmation\|frictionChallenge\|passwordOrRecovery, reason: none\|strictNoEarlyExit\|strictBlocksServiceStop\|activeProfileReadOnly\|strictRequiresFiniteDeadline }`. Every level is listed against every action. |
+| `serviceStops` | `levels` (levels of all active sessions) and the ordered list of `expected` decisions for one controlled service stop. |
+| `configValidation` | A `protection` object in the T021 schema shape and the `expectedIssues` the effective level yields (`frictionMissing`, `passwordMissing`, `strictMissing`, `frictionNoTask`, `frictionWaitOutOfRange`, `frictionPhraseInvalid`). |
+| `weakening` | `before` and `after` `protection` objects and `expected`: `unchanged`, `strengthened`, `weakened` or `mixed`. Only the effective level's parameters count. |
+| `activeEdits` | A change to the profile of an active session (`change`: `edit`, `delete`, `remoteReplace`): `expectedDecision` is `denied` / `activeProfileReadOnly` at every level (B1), and `expectedComparison` is its informational classification. |
+| `phrases` | `configured`, `entered`, `method` (`typed`, `pasted`) and `expected` (`match`, `mismatch`, `pasteNotAllowed`): case-insensitive, surrounding spaces ignored, paste rejected. |
+| `frictionTimelines` | `challenge` (`friction` with `waitSeconds` and optional `requiredPhrase`, or `recovery` with `requiredPhrase` and optional `waitSeconds`, default 300), `clock` as in `trigger-timers.json`, optional `freshnessSeconds` (default 5), `steps`, and `expectInvalid` when creating the challenge must be rejected. |
+| `codeDerivation` | `code`, `saltBase64`, `iterations`, `lengthBytes`, `expectedHex`: PBKDF2-HMAC-SHA-256 over the UTF-8 code (includes RFC 7914). |
+| `codeCreation` | `code`, `saltBase64`, `iterations` and the `expectedStored` `{ codeHash, hashAlgorithm, salt }`. `codeHash` is `pbkdf2-sha256$v1$i=<iterations>$<Base64 key>`, `salt` is Base64. |
+| `codeVerification` | `stored`, `entered` and `expected` status: `match`, `mismatch`, `unsupportedAlgorithm`, `malformedStoredHash`. |
+| `codePolicy` | `code` and `expected`: `valid`, `empty`, `numericLength` (an all-digit code needs 4 to 12 digits). Text-password length limits and 13 or more digits are an open question and are not in the file. |
+
+Timeline `steps` (`op`): `advance` (`seconds`); `setWallClock`, `monotonicJump` (`deltaSeconds`); `report` (`state`: `visible`, `hidden`, `deviceLocked`, `displayOff`); `burst` (`state`, `count` reports at one instant); `heartbeats` (`state`, `seconds`, `intervalSeconds`: a report now, then advance one interval and report again until `seconds` have elapsed); `phrase` (`text`, `method`, `expect`: `accepted`, `waitNotComplete`, `pasteNotAllowed`, `mismatch`, `noPhraseRequired`, `cancelled`); `restart` (`downSeconds`, `savedState`: `kept`, `missing`, `corrupt`; optional `reboot` with `monotonicAfterSeconds`: save the wait, let the time pass, create the challenge again); `cancel`; `check` (`creditedSeconds` exact, and optional `waitComplete`, `complete`, `phraseRequired`, `cancelled`, `stateLost`, `timeUnverified`). A "visible" report vouches for the freshness window that follows it; the credited time is the overlap of the elapsed monotonic interval with that window, and the wall clock is never read.
+
 ---
 
 ## How Platform Consumers Run These Vectors
@@ -132,6 +153,7 @@ Command `expect` values: `started`, `extended`, `paused`, `resumed`, `shortened`
 - `SharedRuleVectorsTests` loads `site-matching.json`, `site-normalization.json`, `app-matching.json`, `folder-matching.json`, and `empty-lists.json`, evaluating matching cases through `RuleEvaluator` with `PathRules.Windows` and `PathRules.Unix`. `site-normalization.json` is checked against a test-only reference oracle; it does not test the current Windows UI input component.
 - `CoreRulesSpecVectorTests` runs `core-rules-spec.json`; `WindowsPathCompatVectorTests` runs the pure-string cases in `windows-path-compat.json`, and `FocusManager.Platform.Windows.Tests` runs all `windows-path-compat.json` cases including `hostContext`.
 - `TriggerTimerVectorTests` runs `trigger-timers.json` against `SessionTimerEngine` with an in-memory store and `FakeProtectedClock`; `SqliteSessionTimerStoreTests` runs the same file through `SqliteSessionTimerStore`, with a new store for every simulated process.
+- `ProtectionPolicyVectorTests`, `ExitChallengeVectorTests` and `PasswordCodeVectorTests` run `protection-policy.json` against `ProtectionPolicy`, `ProtectionConfigComparer`, `ExitChallenge` and `PasswordCodeHasher` with `FakeProtectedClock`.
 - Command: `dotnet test FocusManager.Shared.slnf` (and `dotnet test FocusManager.Windows.slnf` on Windows).
 
 ### TypeScript (Tauri 2 Desktop UI — T018)
@@ -143,3 +165,4 @@ Command `expect` values: `started`, `extended`, `paused`, `resumed`, `shortened`
 - Desktop folder suites (`folder-matching.json`, `windows-path-compat.json`) and desktop file-path `app-matching.json` cases are desktop-specific (`FLD-*` is `n/a` on Android; Android apps are matched by package name).
 - When multi-profile composition is implemented on Android, consume `profile-composition.json` as well.
 - The Android trigger runtime (T093) runs `trigger-timers.json` with its own fake clock and Room store.
+- The Android protection code (T102) runs `protection-policy.json`: PBKDF2 with `PBKDF2WithHmacSHA256` over the UTF-8 code, and the visible-wait timelines with its own fake clock. Until then it is not verified.

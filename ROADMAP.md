@@ -239,7 +239,7 @@ Exit criteria:
 | Task | Title | Depends on | Status |
 | --- | --- | --- | --- |
 | [T034](tasks/T034-plan-protection-levels.md) | Plan protection levels and bypass handling | T021 | done |
-| [T096](tasks/T096-implement-shared-protection-levels-and-exit-challenges.md) | Implement shared protection levels, weakening rules and exit challenges | T021, T088 | in_progress |
+| [T096](tasks/T096-implement-shared-protection-levels-and-exit-challenges.md) | Implement shared protection levels, weakening rules and exit challenges | T021, T088 | review |
 | [T097](tasks/T097-implement-shared-emergency-exit-allowance.md) | Implement the shared strict-level emergency exit allowance and wait | T021, T088, T096 | planned |
 | [T098](tasks/T098-implement-shared-sqlite-protection-state-store.md) | Implement the shared SQLite protection state store | T029, T088, T096, T097 | planned |
 | [T099](tasks/T099-research-windows-strict-circumvention-paths.md) | Research Windows strict-level uninstall, process and settings protection | T027, T058 | done |

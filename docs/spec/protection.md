@@ -134,3 +134,78 @@ Note: [T059](../../tasks/T059-research-optional-windows-account-switch-restricti
 consent, emergency/recovery semantics and bounded implementation planning under T034. No switch policy was
 changed or implementation accepted by recording the feature.
 > ❓ Question: which protection levels and supported Windows environments can provide the option while preserving isolation? Report unavailable capabilities rather than claiming an unverified guarantee.
+
+## Shared protection decisions and challenges (T096)
+
+Platform-independent behavior implemented in `FocusManager.Core` (`Protection/Levels`, `Protection/Challenges`) and checked by
+[`test-vectors/protection-policy.json`](../../test-vectors/protection-policy.json). It applies the owner answers
+[OB B1–B5, B7](decisions.md#ob-protection), [C2](decisions.md#oc-triggers) and [P1 B4.1](decisions.md#p1-protection-and-calendar);
+it adds no product behavior. Hosting, persistence, emergency exit (PROT-005) and UI belong to other tasks.
+
+### PROT-T1 Decision by level and action
+
+What a protected action requires, by the level of the session it affects (PROT-001, PROT-004, C2):
+
+| Action | Normal | Friction | Password | Strict |
+| --- | --- | --- | --- | --- |
+| End the session early | allowed | friction challenge | code or recovery | denied |
+| Pause the timer | allowed | friction challenge | code or recovery | denied |
+| Shorten the timer | allowed | friction challenge | code or recovery | denied |
+| Extend the timer | allowed | explicit confirmation | explicit confirmation | explicit confirmation |
+| Controlled service stop | allowed | friction challenge | code or recovery | denied while the session is active (A5) |
+| Edit the active profile (any change, deletion, remote replacement) | denied | denied | denied | denied |
+
+- The challenge "friction challenge" is the pause and/or phrase configured for the profile (PROT-002); "code or recovery" is
+  PROT-003. Neither is a profile edit. An authorized shortening still leaves at least one minute on the timer (C2, T088).
+- A service stop that would end several sessions needs the check of every distinct level among them and is denied if any session is
+  strict. With no active session it needs no check. Emergency exit is a separate path (PROT-005, T097).
+- A strict session must have a finite deadline (B5): starting a strict session without one is denied. Whether a strict session may lack
+  a scheduled end never changes the table above.
+- B1: the profile of an active session is read-only at every level, including strengthening. The decision returns the same denial for
+  every kind of change; the way to change the profile is to end the session first, which needs the early-end check of its level. This
+  decision complements the storage guard (`ActiveProfileEditGuard`) and does not replace it.
+- Classification of a configuration change (informational, for warnings and sync review): a change **weakens** protection when it lowers
+  the level or lowers a parameter of the effective level (shorter friction wait, removed required phrase, emergency exit enabled,
+  more or faster emergency exits, uninstall consent or settings blocking or account-switch restriction turned off); it **strengthens**
+  when it does the opposite; a mix of both is **mixed**. Changing only the phrase text or the stored code is neither. Parameters of a
+  level that is not the effective level are ignored. The classification gates nothing for an inactive profile (PRF-003).
+
+### PROT-T2 Friction and recovery waits
+
+- Valid friction configuration (B2): a wait of 0 (no wait) or 5 seconds to 30 minutes, and/or a phrase of 1 to 200 characters after
+  trimming. A configuration with neither is invalid.
+- The wait credits only protected-clock time (T088 `IProtectedClock`, monotonic reading; the wall clock never counts). The host reports
+  the state of the waiting screen: visible and focused, hidden (closed, minimized, not focused), device locked, or display off. A
+  "visible" report vouches for the following **freshness window** (default 5 seconds) only; the credited time of an evaluation is the
+  overlap of the elapsed monotonic interval with that window. Therefore hidden, locked, display-off and stale periods credit nothing,
+  the credited amount is kept (B3), frequent or forged reports cannot credit more than the real elapsed time, and a forward jump of the
+  monotonic reading credits at most one window. A new boot, a monotonic reading that goes backward or a clock without a monotonic
+  source credits nothing for that gap.
+- The accrued time can be saved and restored (B3: it persists through restarts until explicit cancellation or session end). After a
+  restore nothing is vouched for: crediting resumes with the next fresh "visible" report, and the time while the process was down is
+  not credited. A missing or damaged saved value restores to zero credit (B7: the wait simply starts again).
+- The phrase is accepted only after the wait is complete (B2), is compared ignoring case and surrounding spaces, and is rejected when
+  pasted. A wrong phrase has no penalty and may be retried. Completion needs every configured task.
+- Recovery (PROT-003, B4.1) uses the same wait and phrase rules with a wait of 1 to 30 minutes (default 5) and a required phrase. It
+  cannot be disabled and applies to the password level only.
+
+### PROT-T3 Code storage and verification
+
+- Accepted codes (B4.1): numeric codes of 4 to 12 digits, and text passwords (their length rule is provisional, see the question below). A code is verified locally and never stored in plain
+  text. Wrong entries have no penalty, delay or lockout; the verifier keeps no attempt state. A correct code exits immediately.
+- Stored form: `hashAlgorithm` is `pbkdf2-sha256`; `salt` is the standard Base64 of a random per-code salt (16 bytes); `codeHash` is
+  `pbkdf2-sha256$v1$i=<iterations>$<Base64 of the derived key>` so the schema is unchanged. The key is derived with PBKDF2 using
+  HMAC-SHA-256 over the UTF-8 bytes of the code and has the length of the stored key (32 bytes when created); new codes use 600000
+  iterations; verification accepts 1 to 10000000. Comparison is fixed-time.
+- Verification results: match, mismatch, unsupported algorithm (any other `hashAlgorithm`, including the schema's `argon2id` and
+  `scrypt`, which are not implemented), malformed stored value (the host then offers recovery). The result, its diagnostics and every
+  exception never contain the entered code.
+
+> ❓ Question (T096): the lengths of text passwords are not specified (B4.1 gives 4–12 only for numeric codes). Implemented provisionally:
+> a text password only needs to be non-empty, and an entry made only of digits must have 4–12 digits. Should text passwords have a
+> minimum or maximum length, and may a password of 13 or more digits be used?
+> ❓ Question (T096): which phrase does recovery require (B4.1 says only a "required phrase" entered manually)? The challenge takes
+> the phrase from the caller: a fixed localized sentence, a phrase chosen at password setup, or a generated one. Also, the profile
+> schema has no field for the recovery wait (1–30 minutes, default five); until one exists, hosts use the default.
+> ❓ Question (T096): the profile schema allows `waitSeconds` up to 3600, but B2 limits the friction wait to 30 minutes. The shared
+> validator follows B2; the schema maximum is owned by T021.

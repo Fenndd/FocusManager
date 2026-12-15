@@ -1,0 +1,3928 @@
+{
+  "version": 1,
+  "suite": "protection-policy",
+  "provenance": "T096. Owner answers OB B1-B5/B7, OC C2, P1 B4.1 and the L1 friction clarification; docs/spec/protection.md (PROT-T1 to PROT-T3). PBKDF2 known answers were computed with Python hashlib.pbkdf2_hmac, independently of the .NET implementation.",
+  "description": "Protection levels, weakening classification, friction and recovery timelines, and password code verification. All times are whole seconds. See test-vectors/README.md for the format.",
+  "cases": [
+    {
+      "id": "endSession-normal",
+      "requirements": [
+        "PROT-001",
+        "PROT-004",
+        "C2"
+      ],
+      "level": "normal",
+      "action": "endSession",
+      "expected": {
+        "kind": "allowed",
+        "check": "none",
+        "reason": "none"
+      }
+    },
+    {
+      "id": "endSession-friction",
+      "requirements": [
+        "PROT-001",
+        "PROT-004",
+        "C2"
+      ],
+      "level": "friction",
+      "action": "endSession",
+      "expected": {
+        "kind": "checkRequired",
+        "check": "frictionChallenge",
+        "reason": "none"
+      }
+    },
+    {
+      "id": "endSession-password",
+      "requirements": [
+        "PROT-001",
+        "PROT-004",
+        "C2"
+      ],
+      "level": "password",
+      "action": "endSession",
+      "expected": {
+        "kind": "checkRequired",
+        "check": "passwordOrRecovery",
+        "reason": "none"
+      }
+    },
+    {
+      "id": "endSession-strict",
+      "requirements": [
+        "PROT-001",
+        "PROT-004",
+        "C2"
+      ],
+      "level": "strict",
+      "action": "endSession",
+      "expected": {
+        "kind": "denied",
+        "check": "none",
+        "reason": "strictNoEarlyExit"
+      }
+    },
+    {
+      "id": "pauseSession-normal",
+      "requirements": [
+        "PROT-001",
+        "PROT-004",
+        "TRG-001",
+        "C2"
+      ],
+      "level": "normal",
+      "action": "pauseSession",
+      "expected": {
+        "kind": "allowed",
+        "check": "none",
+        "reason": "none"
+      }
+    },
+    {
+      "id": "pauseSession-friction",
+      "requirements": [
+        "PROT-001",
+        "PROT-004",
+        "TRG-001",
+        "C2"
+      ],
+      "level": "friction",
+      "action": "pauseSession",
+      "expected": {
+        "kind": "checkRequired",
+        "check": "frictionChallenge",
+        "reason": "none"
+      }
+    },
+    {
+      "id": "pauseSession-password",
+      "requirements": [
+        "PROT-001",
+        "PROT-004",
+        "TRG-001",
+        "C2"
+      ],
+      "level": "password",
+      "action": "pauseSession",
+      "expected": {
+        "kind": "checkRequired",
+        "check": "passwordOrRecovery",
+        "reason": "none"
+      }
+    },
+    {
+      "id": "pauseSession-strict",
+      "requirements": [
+        "PROT-001",
+        "PROT-004",
+        "TRG-001",
+        "C2"
+      ],
+      "level": "strict",
+      "action": "pauseSession",
+      "expected": {
+        "kind": "denied",
+        "check": "none",
+        "reason": "strictNoEarlyExit"
+      }
+    },
+    {
+      "id": "shortenSession-normal",
+      "requirements": [
+        "PROT-001",
+        "PROT-004",
+        "TRG-001",
+        "C2"
+      ],
+      "level": "normal",
+      "action": "shortenSession",
+      "expected": {
+        "kind": "allowed",
+        "check": "none",
+        "reason": "none"
+      }
+    },
+    {
+      "id": "shortenSession-friction",
+      "requirements": [
+        "PROT-001",
+        "PROT-004",
+        "TRG-001",
+        "C2"
+      ],
+      "level": "friction",
+      "action": "shortenSession",
+      "expected": {
+        "kind": "checkRequired",
+        "check": "frictionChallenge",
+        "reason": "none"
+      }
+    },
+    {
+      "id": "shortenSession-password",
+      "requirements": [
+        "PROT-001",
+        "PROT-004",
+        "TRG-001",
+        "C2"
+      ],
+      "level": "password",
+      "action": "shortenSession",
+      "expected": {
+        "kind": "checkRequired",
+        "check": "passwordOrRecovery",
+        "reason": "none"
+      }
+    },
+    {
+      "id": "shortenSession-strict",
+      "requirements": [
+        "PROT-001",
+        "PROT-004",
+        "TRG-001",
+        "C2"
+      ],
+      "level": "strict",
+      "action": "shortenSession",
+      "expected": {
+        "kind": "denied",
+        "check": "none",
+        "reason": "strictNoEarlyExit"
+      }
+    },
+    {
+      "id": "extendSession-normal",
+      "requirements": [
+        "TRG-001",
+        "C2"
+      ],
+      "level": "normal",
+      "action": "extendSession",
+      "expected": {
+        "kind": "allowed",
+        "check": "none",
+        "reason": "none"
+      },
+      "note": "Protected sessions, including strict, need explicit confirmation to extend (C2)."
+    },
+    {
+      "id": "extendSession-friction",
+      "requirements": [
+        "TRG-001",
+        "C2"
+      ],
+      "level": "friction",
+      "action": "extendSession",
+      "expected": {
+        "kind": "checkRequired",
+        "check": "confirmation",
+        "reason": "none"
+      },
+      "note": "Protected sessions, including strict, need explicit confirmation to extend (C2)."
+    },
+    {
+      "id": "extendSession-password",
+      "requirements": [
+        "TRG-001",
+        "C2"
+      ],
+      "level": "password",
+      "action": "extendSession",
+      "expected": {
+        "kind": "checkRequired",
+        "check": "confirmation",
+        "reason": "none"
+      },
+      "note": "Protected sessions, including strict, need explicit confirmation to extend (C2)."
+    },
+    {
+      "id": "extendSession-strict",
+      "requirements": [
+        "TRG-001",
+        "C2"
+      ],
+      "level": "strict",
+      "action": "extendSession",
+      "expected": {
+        "kind": "checkRequired",
+        "check": "confirmation",
+        "reason": "none"
+      },
+      "note": "Protected sessions, including strict, need explicit confirmation to extend (C2)."
+    },
+    {
+      "id": "controlledServiceStop-normal",
+      "requirements": [
+        "PROT-001",
+        "A5"
+      ],
+      "level": "normal",
+      "action": "controlledServiceStop",
+      "expected": {
+        "kind": "allowed",
+        "check": "none",
+        "reason": "none"
+      }
+    },
+    {
+      "id": "controlledServiceStop-friction",
+      "requirements": [
+        "PROT-001",
+        "A5"
+      ],
+      "level": "friction",
+      "action": "controlledServiceStop",
+      "expected": {
+        "kind": "checkRequired",
+        "check": "frictionChallenge",
+        "reason": "none"
+      }
+    },
+    {
+      "id": "controlledServiceStop-password",
+      "requirements": [
+        "PROT-001",
+        "A5"
+      ],
+      "level": "password",
+      "action": "controlledServiceStop",
+      "expected": {
+        "kind": "checkRequired",
+        "check": "passwordOrRecovery",
+        "reason": "none"
+      }
+    },
+    {
+      "id": "controlledServiceStop-strict",
+      "requirements": [
+        "PROT-001",
+        "A5"
+      ],
+      "level": "strict",
+      "action": "controlledServiceStop",
+      "expected": {
+        "kind": "denied",
+        "check": "none",
+        "reason": "strictBlocksServiceStop"
+      }
+    },
+    {
+      "id": "editActiveProfile-normal",
+      "requirements": [
+        "PROT-006",
+        "SM-005",
+        "B1"
+      ],
+      "level": "normal",
+      "action": "editActiveProfile",
+      "expected": {
+        "kind": "denied",
+        "check": "none",
+        "reason": "activeProfileReadOnly"
+      },
+      "note": "B1: every active profile is read-only at every level, including strengthening; session actions are not profile edits."
+    },
+    {
+      "id": "editActiveProfile-friction",
+      "requirements": [
+        "PROT-006",
+        "SM-005",
+        "B1"
+      ],
+      "level": "friction",
+      "action": "editActiveProfile",
+      "expected": {
+        "kind": "denied",
+        "check": "none",
+        "reason": "activeProfileReadOnly"
+      },
+      "note": "B1: every active profile is read-only at every level, including strengthening; session actions are not profile edits."
+    },
+    {
+      "id": "editActiveProfile-password",
+      "requirements": [
+        "PROT-006",
+        "SM-005",
+        "B1"
+      ],
+      "level": "password",
+      "action": "editActiveProfile",
+      "expected": {
+        "kind": "denied",
+        "check": "none",
+        "reason": "activeProfileReadOnly"
+      },
+      "note": "B1: every active profile is read-only at every level, including strengthening; session actions are not profile edits."
+    },
+    {
+      "id": "editActiveProfile-strict",
+      "requirements": [
+        "PROT-006",
+        "SM-005",
+        "B1"
+      ],
+      "level": "strict",
+      "action": "editActiveProfile",
+      "expected": {
+        "kind": "denied",
+        "check": "none",
+        "reason": "activeProfileReadOnly"
+      },
+      "note": "B1: every active profile is read-only at every level, including strengthening; session actions are not profile edits."
+    },
+    {
+      "id": "startSession-normal-finite",
+      "requirements": [
+        "PROT-004",
+        "B5"
+      ],
+      "level": "normal",
+      "action": "startSession",
+      "hasFiniteDeadline": true,
+      "expected": {
+        "kind": "allowed",
+        "check": "none",
+        "reason": "none"
+      }
+    },
+    {
+      "id": "startSession-normal-noDeadline",
+      "requirements": [
+        "PROT-004",
+        "B5"
+      ],
+      "level": "normal",
+      "action": "startSession",
+      "hasFiniteDeadline": false,
+      "expected": {
+        "kind": "allowed",
+        "check": "none",
+        "reason": "none"
+      }
+    },
+    {
+      "id": "startSession-friction-finite",
+      "requirements": [
+        "PROT-004",
+        "B5"
+      ],
+      "level": "friction",
+      "action": "startSession",
+      "hasFiniteDeadline": true,
+      "expected": {
+        "kind": "allowed",
+        "check": "none",
+        "reason": "none"
+      }
+    },
+    {
+      "id": "startSession-friction-noDeadline",
+      "requirements": [
+        "PROT-004",
+        "B5"
+      ],
+      "level": "friction",
+      "action": "startSession",
+      "hasFiniteDeadline": false,
+      "expected": {
+        "kind": "allowed",
+        "check": "none",
+        "reason": "none"
+      }
+    },
+    {
+      "id": "startSession-password-finite",
+      "requirements": [
+        "PROT-004",
+        "B5"
+      ],
+      "level": "password",
+      "action": "startSession",
+      "hasFiniteDeadline": true,
+      "expected": {
+        "kind": "allowed",
+        "check": "none",
+        "reason": "none"
+      }
+    },
+    {
+      "id": "startSession-password-noDeadline",
+      "requirements": [
+        "PROT-004",
+        "B5"
+      ],
+      "level": "password",
+      "action": "startSession",
+      "hasFiniteDeadline": false,
+      "expected": {
+        "kind": "allowed",
+        "check": "none",
+        "reason": "none"
+      }
+    },
+    {
+      "id": "startSession-strict-finite",
+      "requirements": [
+        "PROT-004",
+        "B5"
+      ],
+      "level": "strict",
+      "action": "startSession",
+      "hasFiniteDeadline": true,
+      "expected": {
+        "kind": "allowed",
+        "check": "none",
+        "reason": "none"
+      }
+    },
+    {
+      "id": "startSession-strict-noDeadline",
+      "requirements": [
+        "PROT-004",
+        "B5"
+      ],
+      "level": "strict",
+      "action": "startSession",
+      "hasFiniteDeadline": false,
+      "expected": {
+        "kind": "denied",
+        "check": "none",
+        "reason": "strictRequiresFiniteDeadline"
+      }
+    }
+  ],
+  "serviceStops": [
+    {
+      "id": "no-active-session",
+      "requirements": [
+        "PROT-001",
+        "A5"
+      ],
+      "levels": [],
+      "expected": [
+        {
+          "kind": "allowed",
+          "check": "none",
+          "reason": "none"
+        }
+      ]
+    },
+    {
+      "id": "normal-only",
+      "requirements": [
+        "PROT-001"
+      ],
+      "levels": [
+        "normal",
+        "normal"
+      ],
+      "expected": [
+        {
+          "kind": "allowed",
+          "check": "none",
+          "reason": "none"
+        }
+      ]
+    },
+    {
+      "id": "friction-and-password",
+      "requirements": [
+        "PROT-001"
+      ],
+      "levels": [
+        "password",
+        "friction",
+        "friction"
+      ],
+      "expected": [
+        {
+          "kind": "checkRequired",
+          "check": "frictionChallenge",
+          "reason": "none"
+        },
+        {
+          "kind": "checkRequired",
+          "check": "passwordOrRecovery",
+          "reason": "none"
+        }
+      ]
+    },
+    {
+      "id": "normal-and-friction",
+      "requirements": [
+        "PROT-001"
+      ],
+      "levels": [
+        "normal",
+        "friction"
+      ],
+      "expected": [
+        {
+          "kind": "checkRequired",
+          "check": "frictionChallenge",
+          "reason": "none"
+        }
+      ]
+    },
+    {
+      "id": "strict-among-others",
+      "requirements": [
+        "PROT-001",
+        "A5"
+      ],
+      "levels": [
+        "normal",
+        "password",
+        "strict"
+      ],
+      "expected": [
+        {
+          "kind": "denied",
+          "check": "none",
+          "reason": "strictBlocksServiceStop"
+        }
+      ]
+    }
+  ],
+  "configValidation": [
+    {
+      "id": "friction-defaults",
+      "requirements": [
+        "PROT-002",
+        "B2"
+      ],
+      "protection": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 30,
+          "requiredPhrase": null
+        }
+      },
+      "expectedIssues": []
+    },
+    {
+      "id": "friction-wait-min",
+      "requirements": [
+        "B2"
+      ],
+      "protection": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 5,
+          "requiredPhrase": null
+        }
+      },
+      "expectedIssues": []
+    },
+    {
+      "id": "friction-wait-max",
+      "requirements": [
+        "B2"
+      ],
+      "protection": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 1800,
+          "requiredPhrase": null
+        }
+      },
+      "expectedIssues": []
+    },
+    {
+      "id": "friction-wait-too-short",
+      "requirements": [
+        "B2"
+      ],
+      "protection": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 4,
+          "requiredPhrase": null
+        }
+      },
+      "expectedIssues": [
+        "frictionWaitOutOfRange"
+      ]
+    },
+    {
+      "id": "friction-wait-too-long",
+      "requirements": [
+        "B2"
+      ],
+      "protection": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 1801,
+          "requiredPhrase": null
+        }
+      },
+      "expectedIssues": [
+        "frictionWaitOutOfRange"
+      ]
+    },
+    {
+      "id": "friction-phrase-only",
+      "requirements": [
+        "B2"
+      ],
+      "protection": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 0,
+          "requiredPhrase": "stay focused"
+        }
+      },
+      "expectedIssues": []
+    },
+    {
+      "id": "friction-no-task",
+      "requirements": [
+        "PROT-002",
+        "B2"
+      ],
+      "protection": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 0,
+          "requiredPhrase": null
+        }
+      },
+      "expectedIssues": [
+        "frictionNoTask"
+      ]
+    },
+    {
+      "id": "friction-blank-phrase",
+      "requirements": [
+        "B2"
+      ],
+      "protection": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 30,
+          "requiredPhrase": "   "
+        }
+      },
+      "expectedIssues": [
+        "frictionPhraseInvalid"
+      ]
+    },
+    {
+      "id": "friction-missing-parameters",
+      "requirements": [
+        "PROT-001"
+      ],
+      "protection": {
+        "level": "friction"
+      },
+      "expectedIssues": [
+        "frictionMissing"
+      ]
+    },
+    {
+      "id": "password-missing-parameters",
+      "requirements": [
+        "PROT-001"
+      ],
+      "protection": {
+        "level": "password"
+      },
+      "expectedIssues": [
+        "passwordMissing"
+      ]
+    },
+    {
+      "id": "strict-missing-parameters",
+      "requirements": [
+        "PROT-001"
+      ],
+      "protection": {
+        "level": "strict"
+      },
+      "expectedIssues": [
+        "strictMissing"
+      ]
+    },
+    {
+      "id": "normal-needs-nothing",
+      "requirements": [
+        "PROT-001"
+      ],
+      "protection": {
+        "level": "normal"
+      },
+      "expectedIssues": []
+    }
+  ],
+  "weakening": [
+    {
+      "id": "level-lowered-strict-to-password",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": true,
+            "maxUsesPerPeriod": 1,
+            "period": "day",
+            "delayMinutes": 5
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        },
+        "password": {
+          "codeHash": "pbkdf2-sha256$v1$i=1000$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "hashAlgorithm": "pbkdf2-sha256",
+          "salt": "AAECAwQFBgcICQoLDA0ODw=="
+        }
+      },
+      "after": {
+        "level": "password",
+        "strict": {
+          "emergencyExit": {
+            "enabled": true,
+            "maxUsesPerPeriod": 1,
+            "period": "day",
+            "delayMinutes": 5
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        },
+        "password": {
+          "codeHash": "pbkdf2-sha256$v1$i=1000$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "hashAlgorithm": "pbkdf2-sha256",
+          "salt": "AAECAwQFBgcICQoLDA0ODw=="
+        }
+      },
+      "expected": "weakened"
+    },
+    {
+      "id": "level-lowered-password-to-friction",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "password",
+        "password": {
+          "codeHash": "pbkdf2-sha256$v1$i=1000$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "hashAlgorithm": "pbkdf2-sha256",
+          "salt": "AAECAwQFBgcICQoLDA0ODw=="
+        },
+        "friction": {
+          "waitSeconds": 30,
+          "requiredPhrase": null
+        }
+      },
+      "after": {
+        "level": "friction",
+        "password": {
+          "codeHash": "pbkdf2-sha256$v1$i=1000$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "hashAlgorithm": "pbkdf2-sha256",
+          "salt": "AAECAwQFBgcICQoLDA0ODw=="
+        },
+        "friction": {
+          "waitSeconds": 30,
+          "requiredPhrase": null
+        }
+      },
+      "expected": "weakened"
+    },
+    {
+      "id": "level-lowered-friction-to-normal",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 30,
+          "requiredPhrase": null
+        }
+      },
+      "after": {
+        "level": "normal",
+        "friction": {
+          "waitSeconds": 30,
+          "requiredPhrase": null
+        }
+      },
+      "expected": "weakened"
+    },
+    {
+      "id": "level-raised-normal-to-strict",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "normal"
+      },
+      "after": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": true,
+            "maxUsesPerPeriod": 1,
+            "period": "day",
+            "delayMinutes": 5
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        }
+      },
+      "expected": "strengthened"
+    },
+    {
+      "id": "level-raised-friction-to-password",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 30,
+          "requiredPhrase": null
+        }
+      },
+      "after": {
+        "level": "password",
+        "friction": {
+          "waitSeconds": 30,
+          "requiredPhrase": null
+        },
+        "password": {
+          "codeHash": "pbkdf2-sha256$v1$i=1000$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "hashAlgorithm": "pbkdf2-sha256",
+          "salt": "AAECAwQFBgcICQoLDA0ODw=="
+        }
+      },
+      "expected": "strengthened"
+    },
+    {
+      "id": "level-unchanged-normal",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "normal"
+      },
+      "after": {
+        "level": "normal"
+      },
+      "expected": "unchanged"
+    },
+    {
+      "id": "friction-wait-shortened",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 60,
+          "requiredPhrase": null
+        }
+      },
+      "after": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 30,
+          "requiredPhrase": null
+        }
+      },
+      "expected": "weakened"
+    },
+    {
+      "id": "friction-wait-lengthened",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 30,
+          "requiredPhrase": null
+        }
+      },
+      "after": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 60,
+          "requiredPhrase": null
+        }
+      },
+      "expected": "strengthened"
+    },
+    {
+      "id": "friction-phrase-removed",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 30,
+          "requiredPhrase": "stay focused"
+        }
+      },
+      "after": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 30,
+          "requiredPhrase": null
+        }
+      },
+      "expected": "weakened"
+    },
+    {
+      "id": "friction-phrase-added",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 30,
+          "requiredPhrase": null
+        }
+      },
+      "after": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 30,
+          "requiredPhrase": "stay focused"
+        }
+      },
+      "expected": "strengthened"
+    },
+    {
+      "id": "friction-phrase-text-changed",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 30,
+          "requiredPhrase": "stay focused"
+        }
+      },
+      "after": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 30,
+          "requiredPhrase": "keep going"
+        }
+      },
+      "expected": "unchanged"
+    },
+    {
+      "id": "friction-wait-lowered-phrase-added",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 60,
+          "requiredPhrase": null
+        }
+      },
+      "after": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 30,
+          "requiredPhrase": "stay focused"
+        }
+      },
+      "expected": "mixed"
+    },
+    {
+      "id": "friction-wait-replaced-by-phrase",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 30,
+          "requiredPhrase": null
+        }
+      },
+      "after": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 0,
+          "requiredPhrase": "stay focused"
+        }
+      },
+      "expected": "mixed"
+    },
+    {
+      "id": "friction-ignored-when-level-is-password",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "password",
+        "password": {
+          "codeHash": "pbkdf2-sha256$v1$i=1000$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "hashAlgorithm": "pbkdf2-sha256",
+          "salt": "AAECAwQFBgcICQoLDA0ODw=="
+        },
+        "friction": {
+          "waitSeconds": 60,
+          "requiredPhrase": null
+        }
+      },
+      "after": {
+        "level": "password",
+        "password": {
+          "codeHash": "pbkdf2-sha256$v1$i=1000$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "hashAlgorithm": "pbkdf2-sha256",
+          "salt": "AAECAwQFBgcICQoLDA0ODw=="
+        },
+        "friction": {
+          "waitSeconds": 5,
+          "requiredPhrase": null
+        }
+      },
+      "expected": "unchanged",
+      "note": "Parameters of a level that is not the effective level are ignored."
+    },
+    {
+      "id": "password-code-changed",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "password",
+        "password": {
+          "codeHash": "pbkdf2-sha256$v1$i=1000$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "hashAlgorithm": "pbkdf2-sha256",
+          "salt": "AAECAwQFBgcICQoLDA0ODw=="
+        }
+      },
+      "after": {
+        "level": "password",
+        "password": {
+          "codeHash": "pbkdf2-sha256$v1$i=1000$AQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "hashAlgorithm": "pbkdf2-sha256",
+          "salt": "AAECAwQFBgcICQoLDA0ODw=="
+        }
+      },
+      "expected": "unchanged",
+      "note": "Changing the stored code is neither stronger nor weaker."
+    },
+    {
+      "id": "strict-emergency-exit-enabled",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": false,
+            "maxUsesPerPeriod": 1,
+            "period": "day",
+            "delayMinutes": 5
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        }
+      },
+      "after": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": true,
+            "maxUsesPerPeriod": 1,
+            "period": "day",
+            "delayMinutes": 5
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        }
+      },
+      "expected": "weakened"
+    },
+    {
+      "id": "strict-emergency-exit-disabled",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": true,
+            "maxUsesPerPeriod": 1,
+            "period": "day",
+            "delayMinutes": 5
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        }
+      },
+      "after": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": false,
+            "maxUsesPerPeriod": 1,
+            "period": "day",
+            "delayMinutes": 5
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        }
+      },
+      "expected": "strengthened"
+    },
+    {
+      "id": "strict-emergency-exit-more-uses",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": true,
+            "maxUsesPerPeriod": 1,
+            "period": "day",
+            "delayMinutes": 5
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        }
+      },
+      "after": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": true,
+            "maxUsesPerPeriod": 2,
+            "period": "day",
+            "delayMinutes": 5
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        }
+      },
+      "expected": "weakened"
+    },
+    {
+      "id": "strict-emergency-exit-day-to-week",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": true,
+            "maxUsesPerPeriod": 1,
+            "period": "day",
+            "delayMinutes": 5
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        }
+      },
+      "after": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": true,
+            "maxUsesPerPeriod": 1,
+            "period": "week",
+            "delayMinutes": 5
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        }
+      },
+      "expected": "strengthened"
+    },
+    {
+      "id": "strict-emergency-exit-week-uses-vs-day",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": true,
+            "maxUsesPerPeriod": 7,
+            "period": "week",
+            "delayMinutes": 5
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        }
+      },
+      "after": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": true,
+            "maxUsesPerPeriod": 1,
+            "period": "day",
+            "delayMinutes": 5
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        }
+      },
+      "expected": "unchanged"
+    },
+    {
+      "id": "strict-emergency-exit-delay-shortened",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": true,
+            "maxUsesPerPeriod": 1,
+            "period": "day",
+            "delayMinutes": 10
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        }
+      },
+      "after": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": true,
+            "maxUsesPerPeriod": 1,
+            "period": "day",
+            "delayMinutes": 5
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        }
+      },
+      "expected": "weakened"
+    },
+    {
+      "id": "strict-emergency-exit-delay-ignored-when-disabled",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": false,
+            "maxUsesPerPeriod": 1,
+            "period": "day",
+            "delayMinutes": 10
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        }
+      },
+      "after": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": false,
+            "maxUsesPerPeriod": 1,
+            "period": "day",
+            "delayMinutes": 1
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        }
+      },
+      "expected": "unchanged"
+    },
+    {
+      "id": "strict-uninstall-consent-removed",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": true,
+            "maxUsesPerPeriod": 1,
+            "period": "day",
+            "delayMinutes": 5
+          },
+          "uninstallProtectionConsent": true,
+          "blockSystemSettings": false
+        }
+      },
+      "after": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": true,
+            "maxUsesPerPeriod": 1,
+            "period": "day",
+            "delayMinutes": 5
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        }
+      },
+      "expected": "weakened"
+    },
+    {
+      "id": "strict-settings-blocking-added",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": true,
+            "maxUsesPerPeriod": 1,
+            "period": "day",
+            "delayMinutes": 5
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        }
+      },
+      "after": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": true,
+            "maxUsesPerPeriod": 1,
+            "period": "day",
+            "delayMinutes": 5
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": true
+        }
+      },
+      "expected": "strengthened"
+    },
+    {
+      "id": "strict-delay-longer-uses-more",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": true,
+            "maxUsesPerPeriod": 1,
+            "period": "day",
+            "delayMinutes": 5
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        }
+      },
+      "after": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": true,
+            "maxUsesPerPeriod": 2,
+            "period": "day",
+            "delayMinutes": 30
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        }
+      },
+      "expected": "mixed"
+    },
+    {
+      "id": "account-switch-restriction-removed",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 30,
+          "requiredPhrase": null
+        },
+        "windowsAccountSwitchRestriction": true
+      },
+      "after": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 30,
+          "requiredPhrase": null
+        }
+      },
+      "expected": "weakened"
+    },
+    {
+      "id": "account-switch-restriction-added",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "normal"
+      },
+      "after": {
+        "level": "normal",
+        "windowsAccountSwitchRestriction": true
+      },
+      "expected": "strengthened"
+    },
+    {
+      "id": "level-raised-but-account-switch-removed",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 30,
+          "requiredPhrase": null
+        },
+        "windowsAccountSwitchRestriction": true
+      },
+      "after": {
+        "level": "password",
+        "friction": {
+          "waitSeconds": 30,
+          "requiredPhrase": null
+        },
+        "password": {
+          "codeHash": "pbkdf2-sha256$v1$i=1000$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "hashAlgorithm": "pbkdf2-sha256",
+          "salt": "AAECAwQFBgcICQoLDA0ODw=="
+        }
+      },
+      "expected": "mixed"
+    }
+  ],
+  "activeEdits": [
+    {
+      "id": "friction-lower-wait",
+      "requirements": [
+        "PROT-006",
+        "SM-005",
+        "B1"
+      ],
+      "level": "friction",
+      "change": "edit",
+      "before": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 60,
+          "requiredPhrase": null
+        }
+      },
+      "after": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 30,
+          "requiredPhrase": null
+        }
+      },
+      "expectedDecision": {
+        "kind": "denied",
+        "check": "none",
+        "reason": "activeProfileReadOnly"
+      },
+      "expectedComparison": "weakened",
+      "note": "The older requirement of the current level's check for this edit is superseded by B1: end the session first."
+    },
+    {
+      "id": "friction-lower-level",
+      "requirements": [
+        "PROT-006",
+        "SM-005",
+        "B1"
+      ],
+      "level": "friction",
+      "change": "edit",
+      "before": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 60,
+          "requiredPhrase": null
+        }
+      },
+      "after": {
+        "level": "normal",
+        "friction": {
+          "waitSeconds": 60,
+          "requiredPhrase": null
+        }
+      },
+      "expectedDecision": {
+        "kind": "denied",
+        "check": "none",
+        "reason": "activeProfileReadOnly"
+      },
+      "expectedComparison": "weakened"
+    },
+    {
+      "id": "friction-strengthen",
+      "requirements": [
+        "PROT-006",
+        "SM-005",
+        "B1"
+      ],
+      "level": "friction",
+      "change": "edit",
+      "before": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 30,
+          "requiredPhrase": null
+        }
+      },
+      "after": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 60,
+          "requiredPhrase": "stay focused"
+        }
+      },
+      "expectedDecision": {
+        "kind": "denied",
+        "check": "none",
+        "reason": "activeProfileReadOnly"
+      },
+      "expectedComparison": "strengthened",
+      "note": "B1: strengthening an active profile is denied too."
+    },
+    {
+      "id": "password-lower-level",
+      "requirements": [
+        "PROT-006",
+        "SM-005",
+        "B1"
+      ],
+      "level": "password",
+      "change": "edit",
+      "before": {
+        "level": "password",
+        "password": {
+          "codeHash": "pbkdf2-sha256$v1$i=1000$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "hashAlgorithm": "pbkdf2-sha256",
+          "salt": "AAECAwQFBgcICQoLDA0ODw=="
+        }
+      },
+      "after": {
+        "level": "friction",
+        "password": {
+          "codeHash": "pbkdf2-sha256$v1$i=1000$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "hashAlgorithm": "pbkdf2-sha256",
+          "salt": "AAECAwQFBgcICQoLDA0ODw=="
+        },
+        "friction": {
+          "waitSeconds": 30,
+          "requiredPhrase": null
+        }
+      },
+      "expectedDecision": {
+        "kind": "denied",
+        "check": "none",
+        "reason": "activeProfileReadOnly"
+      },
+      "expectedComparison": "weakened"
+    },
+    {
+      "id": "password-change-code",
+      "requirements": [
+        "PROT-006",
+        "SM-005",
+        "B1"
+      ],
+      "level": "password",
+      "change": "edit",
+      "before": {
+        "level": "password",
+        "password": {
+          "codeHash": "pbkdf2-sha256$v1$i=1000$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "hashAlgorithm": "pbkdf2-sha256",
+          "salt": "AAECAwQFBgcICQoLDA0ODw=="
+        }
+      },
+      "after": {
+        "level": "password",
+        "password": {
+          "codeHash": "pbkdf2-sha256$v1$i=1000$AQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "hashAlgorithm": "pbkdf2-sha256",
+          "salt": "AAECAwQFBgcICQoLDA0ODw=="
+        }
+      },
+      "expectedDecision": {
+        "kind": "denied",
+        "check": "none",
+        "reason": "activeProfileReadOnly"
+      },
+      "expectedComparison": "unchanged"
+    },
+    {
+      "id": "password-strengthen-to-strict",
+      "requirements": [
+        "PROT-006",
+        "SM-005",
+        "B1"
+      ],
+      "level": "password",
+      "change": "edit",
+      "before": {
+        "level": "password",
+        "password": {
+          "codeHash": "pbkdf2-sha256$v1$i=1000$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "hashAlgorithm": "pbkdf2-sha256",
+          "salt": "AAECAwQFBgcICQoLDA0ODw=="
+        }
+      },
+      "after": {
+        "level": "strict",
+        "password": {
+          "codeHash": "pbkdf2-sha256$v1$i=1000$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "hashAlgorithm": "pbkdf2-sha256",
+          "salt": "AAECAwQFBgcICQoLDA0ODw=="
+        },
+        "strict": {
+          "emergencyExit": {
+            "enabled": true,
+            "maxUsesPerPeriod": 1,
+            "period": "day",
+            "delayMinutes": 5
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        }
+      },
+      "expectedDecision": {
+        "kind": "denied",
+        "check": "none",
+        "reason": "activeProfileReadOnly"
+      },
+      "expectedComparison": "strengthened"
+    },
+    {
+      "id": "strict-lower-level",
+      "requirements": [
+        "PROT-006",
+        "SM-005",
+        "B1"
+      ],
+      "level": "strict",
+      "change": "edit",
+      "before": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": true,
+            "maxUsesPerPeriod": 1,
+            "period": "day",
+            "delayMinutes": 5
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        }
+      },
+      "after": {
+        "level": "password",
+        "strict": {
+          "emergencyExit": {
+            "enabled": true,
+            "maxUsesPerPeriod": 1,
+            "period": "day",
+            "delayMinutes": 5
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        },
+        "password": {
+          "codeHash": "pbkdf2-sha256$v1$i=1000$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "hashAlgorithm": "pbkdf2-sha256",
+          "salt": "AAECAwQFBgcICQoLDA0ODw=="
+        }
+      },
+      "expectedDecision": {
+        "kind": "denied",
+        "check": "none",
+        "reason": "activeProfileReadOnly"
+      },
+      "expectedComparison": "weakened"
+    },
+    {
+      "id": "strict-disable-emergency-exit",
+      "requirements": [
+        "PROT-006",
+        "SM-005",
+        "B1"
+      ],
+      "level": "strict",
+      "change": "edit",
+      "before": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": true,
+            "maxUsesPerPeriod": 1,
+            "period": "day",
+            "delayMinutes": 5
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        }
+      },
+      "after": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": false,
+            "maxUsesPerPeriod": 1,
+            "period": "day",
+            "delayMinutes": 5
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        }
+      },
+      "expectedDecision": {
+        "kind": "denied",
+        "check": "none",
+        "reason": "activeProfileReadOnly"
+      },
+      "expectedComparison": "strengthened"
+    },
+    {
+      "id": "strict-remote-replacement",
+      "requirements": [
+        "PROT-006",
+        "SM-005",
+        "B1"
+      ],
+      "level": "strict",
+      "change": "remoteReplace",
+      "before": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": true,
+            "maxUsesPerPeriod": 1,
+            "period": "day",
+            "delayMinutes": 5
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        }
+      },
+      "after": {
+        "level": "strict",
+        "strict": {
+          "emergencyExit": {
+            "enabled": true,
+            "maxUsesPerPeriod": 5,
+            "period": "day",
+            "delayMinutes": 1
+          },
+          "uninstallProtectionConsent": false,
+          "blockSystemSettings": false
+        }
+      },
+      "expectedDecision": {
+        "kind": "denied",
+        "check": "none",
+        "reason": "activeProfileReadOnly"
+      },
+      "expectedComparison": "weakened",
+      "note": "Pending sync cannot change active enforcement."
+    },
+    {
+      "id": "normal-delete",
+      "requirements": [
+        "PROT-006",
+        "SM-005",
+        "B1"
+      ],
+      "level": "normal",
+      "change": "delete",
+      "before": {
+        "level": "normal"
+      },
+      "after": {
+        "level": "normal"
+      },
+      "expectedDecision": {
+        "kind": "denied",
+        "check": "none",
+        "reason": "activeProfileReadOnly"
+      },
+      "expectedComparison": "unchanged"
+    },
+    {
+      "id": "normal-raise-level",
+      "requirements": [
+        "PROT-006",
+        "SM-005",
+        "B1"
+      ],
+      "level": "normal",
+      "change": "edit",
+      "before": {
+        "level": "normal"
+      },
+      "after": {
+        "level": "friction",
+        "friction": {
+          "waitSeconds": 30,
+          "requiredPhrase": null
+        }
+      },
+      "expectedDecision": {
+        "kind": "denied",
+        "check": "none",
+        "reason": "activeProfileReadOnly"
+      },
+      "expectedComparison": "strengthened"
+    }
+  ],
+  "phrases": [
+    {
+      "requirements": [
+        "PROT-002",
+        "B2"
+      ],
+      "id": "exact",
+      "configured": "stay focused",
+      "entered": "stay focused",
+      "method": "typed",
+      "expected": "match"
+    },
+    {
+      "requirements": [
+        "PROT-002",
+        "B2"
+      ],
+      "id": "case-insensitive",
+      "configured": "Stay Focused",
+      "entered": "sTAY fOCUSED",
+      "method": "typed",
+      "expected": "match"
+    },
+    {
+      "requirements": [
+        "PROT-002",
+        "B2"
+      ],
+      "id": "surrounding-spaces-ignored",
+      "configured": "stay focused",
+      "entered": "  stay focused \t",
+      "method": "typed",
+      "expected": "match"
+    },
+    {
+      "requirements": [
+        "PROT-002",
+        "B2"
+      ],
+      "id": "configured-surrounding-spaces-ignored",
+      "configured": "  stay focused ",
+      "entered": "stay focused",
+      "method": "typed",
+      "expected": "match"
+    },
+    {
+      "requirements": [
+        "PROT-002",
+        "B2"
+      ],
+      "id": "inner-space-matters",
+      "configured": "stay focused",
+      "entered": "stay  focused",
+      "method": "typed",
+      "expected": "mismatch"
+    },
+    {
+      "requirements": [
+        "PROT-002",
+        "B2"
+      ],
+      "id": "wrong-phrase",
+      "configured": "stay focused",
+      "entered": "stay distracted",
+      "method": "typed",
+      "expected": "mismatch"
+    },
+    {
+      "requirements": [
+        "PROT-002",
+        "B2"
+      ],
+      "id": "prefix-only",
+      "configured": "stay focused",
+      "entered": "stay",
+      "method": "typed",
+      "expected": "mismatch"
+    },
+    {
+      "requirements": [
+        "PROT-002",
+        "B2"
+      ],
+      "id": "empty-entry",
+      "configured": "stay focused",
+      "entered": "",
+      "method": "typed",
+      "expected": "mismatch"
+    },
+    {
+      "requirements": [
+        "PROT-002",
+        "B2"
+      ],
+      "id": "paste-rejected-even-when-correct",
+      "configured": "stay focused",
+      "entered": "stay focused",
+      "method": "pasted",
+      "expected": "pasteNotAllowed"
+    }
+  ],
+  "frictionTimelines": [
+    {
+      "id": "pause-completes-only-after-configured-visible-time",
+      "requirements": [
+        "PROT-002",
+        "PROT-010",
+        "B2",
+        "B3"
+      ],
+      "description": "Credits exactly the visible time; the pause completes only when the configured amount was visible.",
+      "challenge": {
+        "kind": "friction",
+        "waitSeconds": 30,
+        "requiredPhrase": null
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 29,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 29,
+          "waitComplete": false,
+          "complete": false
+        },
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 1,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 30,
+          "waitComplete": true,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "id": "hidden-time-credits-nothing-and-keeps-credited",
+      "requirements": [
+        "PROT-002",
+        "PROT-010",
+        "B2",
+        "B3"
+      ],
+      "description": "Closed, minimized or unfocused time is not credited, the credited amount is kept, and returning resumes it.",
+      "challenge": {
+        "kind": "friction",
+        "waitSeconds": 30,
+        "requiredPhrase": null
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 10,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "report",
+          "state": "hidden"
+        },
+        {
+          "op": "advance",
+          "seconds": 600
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 10
+        },
+        {
+          "op": "heartbeats",
+          "state": "hidden",
+          "seconds": 100,
+          "intervalSeconds": 10
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 10
+        },
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 19,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 29,
+          "complete": false
+        },
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 1,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 30,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "id": "device-locked-time-credits-nothing",
+      "requirements": [
+        "PROT-002",
+        "PROT-010",
+        "B2",
+        "B3"
+      ],
+      "description": "A locked device pauses the wait.",
+      "challenge": {
+        "kind": "friction",
+        "waitSeconds": 30,
+        "requiredPhrase": null
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 10,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "report",
+          "state": "deviceLocked"
+        },
+        {
+          "op": "advance",
+          "seconds": 3600
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 10
+        },
+        {
+          "op": "report",
+          "state": "visible"
+        },
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 20,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 30,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "id": "display-off-time-credits-nothing",
+      "requirements": [
+        "PROT-002",
+        "PROT-010",
+        "B2",
+        "B3"
+      ],
+      "description": "An illuminated display is not enough and a dark one pauses the wait.",
+      "challenge": {
+        "kind": "friction",
+        "waitSeconds": 30,
+        "requiredPhrase": null
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 10,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "report",
+          "state": "displayOff"
+        },
+        {
+          "op": "advance",
+          "seconds": 3600
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 10
+        },
+        {
+          "op": "report",
+          "state": "visible"
+        },
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 20,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 30,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "id": "stale-visible-report-credits-one-freshness-window",
+      "requirements": [
+        "PROT-002",
+        "PROT-010",
+        "B2",
+        "B3"
+      ],
+      "description": "A visible report vouches only for the freshness window: a host that stops reporting stops crediting, without resetting the credit.",
+      "challenge": {
+        "kind": "friction",
+        "waitSeconds": 30,
+        "requiredPhrase": null
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [
+        {
+          "op": "report",
+          "state": "visible"
+        },
+        {
+          "op": "advance",
+          "seconds": 1000
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 5,
+          "complete": false
+        },
+        {
+          "op": "advance",
+          "seconds": 1000
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 5
+        },
+        {
+          "op": "report",
+          "state": "visible"
+        },
+        {
+          "op": "advance",
+          "seconds": 2
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 7
+        }
+      ]
+    },
+    {
+      "id": "custom-freshness-window",
+      "requirements": [
+        "PROT-002",
+        "PROT-010",
+        "B2",
+        "B3"
+      ],
+      "description": "The freshness window is a parameter.",
+      "challenge": {
+        "kind": "friction",
+        "waitSeconds": 30,
+        "requiredPhrase": null
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [
+        {
+          "op": "report",
+          "state": "visible"
+        },
+        {
+          "op": "advance",
+          "seconds": 1000
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 2
+        }
+      ],
+      "freshnessSeconds": 2
+    },
+    {
+      "id": "burst-of-visible-reports-credits-only-real-time",
+      "requirements": [
+        "PROT-002",
+        "PROT-010",
+        "B2",
+        "B3"
+      ],
+      "description": "Frequent or forged reports at one instant credit nothing beyond the time that really elapsed.",
+      "challenge": {
+        "kind": "friction",
+        "waitSeconds": 30,
+        "requiredPhrase": null
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [
+        {
+          "op": "burst",
+          "state": "visible",
+          "count": 1000
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 0
+        },
+        {
+          "op": "advance",
+          "seconds": 2
+        },
+        {
+          "op": "burst",
+          "state": "visible",
+          "count": 1000
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 2
+        },
+        {
+          "op": "advance",
+          "seconds": 1
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 3
+        }
+      ]
+    },
+    {
+      "id": "monotonic-jump-credits-at-most-one-window",
+      "requirements": [
+        "PROT-002",
+        "PROT-010",
+        "B2",
+        "B3"
+      ],
+      "description": "A forward jump of the monotonic reading cannot complete the wait.",
+      "challenge": {
+        "kind": "friction",
+        "waitSeconds": 30,
+        "requiredPhrase": null
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [
+        {
+          "op": "report",
+          "state": "visible"
+        },
+        {
+          "op": "monotonicJump",
+          "deltaSeconds": 3600
+        },
+        {
+          "op": "report",
+          "state": "visible"
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 5,
+          "complete": false
+        }
+      ]
+    },
+    {
+      "id": "monotonic-going-backward-credits-nothing",
+      "requirements": [
+        "PROT-002",
+        "PROT-010",
+        "B2",
+        "B3"
+      ],
+      "description": "A monotonic reading that goes backward credits nothing for that step.",
+      "challenge": {
+        "kind": "friction",
+        "waitSeconds": 30,
+        "requiredPhrase": null
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 10,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "monotonicJump",
+          "deltaSeconds": -500
+        },
+        {
+          "op": "report",
+          "state": "visible"
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 10,
+          "timeUnverified": true
+        },
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 5,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 15
+        }
+      ]
+    },
+    {
+      "id": "wall-clock-moves-do-not-change-credit",
+      "requirements": [
+        "PROT-002",
+        "PROT-010",
+        "B2",
+        "B3"
+      ],
+      "description": "Moving the wall clock forward or backward neither completes the wait early nor undoes credit.",
+      "challenge": {
+        "kind": "friction",
+        "waitSeconds": 30,
+        "requiredPhrase": null
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 10,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "setWallClock",
+          "deltaSeconds": 86400
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 10
+        },
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 10,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "setWallClock",
+          "deltaSeconds": -172800
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 20,
+          "complete": false
+        },
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 10,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 30,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "id": "wait-and-phrase-both-required",
+      "requirements": [
+        "PROT-002",
+        "PROT-010",
+        "B2",
+        "B3"
+      ],
+      "description": "The phrase is typed after the wait, wrong entries have no penalty, and completion needs every configured task.",
+      "challenge": {
+        "kind": "friction",
+        "waitSeconds": 10,
+        "requiredPhrase": "I choose focus"
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [
+        {
+          "op": "phrase",
+          "text": "I choose focus",
+          "method": "typed",
+          "expect": "waitNotComplete"
+        },
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 10,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 10,
+          "waitComplete": true,
+          "phraseRequired": true,
+          "complete": false
+        },
+        {
+          "op": "phrase",
+          "text": "I choose focus",
+          "method": "pasted",
+          "expect": "pasteNotAllowed"
+        },
+        {
+          "op": "phrase",
+          "text": "I choose distraction",
+          "method": "typed",
+          "expect": "mismatch"
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 10,
+          "complete": false
+        },
+        {
+          "op": "phrase",
+          "text": "  i CHOOSE focus  ",
+          "method": "typed",
+          "expect": "accepted"
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 10,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "id": "phrase-only-friction",
+      "requirements": [
+        "PROT-002",
+        "PROT-010",
+        "B2",
+        "B3"
+      ],
+      "description": "Without a wait the phrase alone completes the challenge.",
+      "challenge": {
+        "kind": "friction",
+        "waitSeconds": 0,
+        "requiredPhrase": "stay"
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [
+        {
+          "op": "check",
+          "creditedSeconds": 0,
+          "waitComplete": true,
+          "phraseRequired": true,
+          "complete": false
+        },
+        {
+          "op": "phrase",
+          "text": "stay",
+          "method": "typed",
+          "expect": "accepted"
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "id": "wait-only-friction-has-no-phrase",
+      "requirements": [
+        "PROT-002",
+        "PROT-010",
+        "B2",
+        "B3"
+      ],
+      "description": "A challenge without a phrase completes on the wait alone.",
+      "challenge": {
+        "kind": "friction",
+        "waitSeconds": 10,
+        "requiredPhrase": null
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 10,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "phrase",
+          "text": "anything",
+          "method": "typed",
+          "expect": "noPhraseRequired"
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 10,
+          "phraseRequired": false,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "id": "wrong-phrases-have-no-penalty",
+      "requirements": [
+        "PROT-002",
+        "PROT-010",
+        "B2",
+        "B3"
+      ],
+      "description": "Many wrong entries do not lock, delay or penalize the next attempt (B4).",
+      "challenge": {
+        "kind": "friction",
+        "waitSeconds": 5,
+        "requiredPhrase": "go"
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 5,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "phrase",
+          "text": "no",
+          "method": "typed",
+          "expect": "mismatch"
+        },
+        {
+          "op": "phrase",
+          "text": "no",
+          "method": "typed",
+          "expect": "mismatch"
+        },
+        {
+          "op": "phrase",
+          "text": "no",
+          "method": "typed",
+          "expect": "mismatch"
+        },
+        {
+          "op": "phrase",
+          "text": "no",
+          "method": "typed",
+          "expect": "mismatch"
+        },
+        {
+          "op": "phrase",
+          "text": "no",
+          "method": "typed",
+          "expect": "mismatch"
+        },
+        {
+          "op": "phrase",
+          "text": "no",
+          "method": "typed",
+          "expect": "mismatch"
+        },
+        {
+          "op": "phrase",
+          "text": "no",
+          "method": "typed",
+          "expect": "mismatch"
+        },
+        {
+          "op": "phrase",
+          "text": "no",
+          "method": "typed",
+          "expect": "mismatch"
+        },
+        {
+          "op": "phrase",
+          "text": "no",
+          "method": "typed",
+          "expect": "mismatch"
+        },
+        {
+          "op": "phrase",
+          "text": "no",
+          "method": "typed",
+          "expect": "mismatch"
+        },
+        {
+          "op": "phrase",
+          "text": "no",
+          "method": "typed",
+          "expect": "mismatch"
+        },
+        {
+          "op": "phrase",
+          "text": "no",
+          "method": "typed",
+          "expect": "mismatch"
+        },
+        {
+          "op": "phrase",
+          "text": "no",
+          "method": "typed",
+          "expect": "mismatch"
+        },
+        {
+          "op": "phrase",
+          "text": "no",
+          "method": "typed",
+          "expect": "mismatch"
+        },
+        {
+          "op": "phrase",
+          "text": "no",
+          "method": "typed",
+          "expect": "mismatch"
+        },
+        {
+          "op": "phrase",
+          "text": "no",
+          "method": "typed",
+          "expect": "mismatch"
+        },
+        {
+          "op": "phrase",
+          "text": "no",
+          "method": "typed",
+          "expect": "mismatch"
+        },
+        {
+          "op": "phrase",
+          "text": "no",
+          "method": "typed",
+          "expect": "mismatch"
+        },
+        {
+          "op": "phrase",
+          "text": "no",
+          "method": "typed",
+          "expect": "mismatch"
+        },
+        {
+          "op": "phrase",
+          "text": "no",
+          "method": "typed",
+          "expect": "mismatch"
+        },
+        {
+          "op": "phrase",
+          "text": "no",
+          "method": "typed",
+          "expect": "mismatch"
+        },
+        {
+          "op": "phrase",
+          "text": "no",
+          "method": "typed",
+          "expect": "mismatch"
+        },
+        {
+          "op": "phrase",
+          "text": "no",
+          "method": "typed",
+          "expect": "mismatch"
+        },
+        {
+          "op": "phrase",
+          "text": "no",
+          "method": "typed",
+          "expect": "mismatch"
+        },
+        {
+          "op": "phrase",
+          "text": "no",
+          "method": "typed",
+          "expect": "mismatch"
+        },
+        {
+          "op": "phrase",
+          "text": "GO",
+          "method": "typed",
+          "expect": "accepted"
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 5,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "id": "restart-keeps-accrued-time",
+      "requirements": [
+        "PROT-002",
+        "PROT-010",
+        "B2",
+        "B3"
+      ],
+      "description": "Accrued time persists through a restart (B3); the time the process was down and the time before the next fresh report credit nothing.",
+      "challenge": {
+        "kind": "friction",
+        "waitSeconds": 60,
+        "requiredPhrase": null
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 20,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "restart",
+          "downSeconds": 3600,
+          "savedState": "kept"
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 20
+        },
+        {
+          "op": "advance",
+          "seconds": 100
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 20,
+          "complete": false
+        },
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 39,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 59,
+          "complete": false
+        },
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 1,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 60,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "id": "restart-without-saved-state-starts-over",
+      "requirements": [
+        "PROT-002",
+        "PROT-010",
+        "B2",
+        "B3"
+      ],
+      "description": "Without saved state the wait starts again from zero (B7).",
+      "challenge": {
+        "kind": "friction",
+        "waitSeconds": 30,
+        "requiredPhrase": null
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 20,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "restart",
+          "downSeconds": 10,
+          "savedState": "missing"
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 0,
+          "stateLost": false
+        },
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 30,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 30,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "id": "restart-with-corrupt-saved-state-starts-over",
+      "requirements": [
+        "PROT-002",
+        "PROT-010",
+        "B2",
+        "B3"
+      ],
+      "description": "An unusable saved value restarts the wait from zero and reports the loss (B7).",
+      "challenge": {
+        "kind": "friction",
+        "waitSeconds": 30,
+        "requiredPhrase": null
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 20,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "restart",
+          "downSeconds": 10,
+          "savedState": "corrupt"
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 0,
+          "stateLost": true
+        },
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 30,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 30,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "id": "restart-after-reboot-keeps-accrued-time",
+      "requirements": [
+        "PROT-002",
+        "PROT-010",
+        "B2",
+        "B3"
+      ],
+      "description": "A reboot does not lose or add credit; the down time and the new boot's first report credit nothing.",
+      "challenge": {
+        "kind": "friction",
+        "waitSeconds": 30,
+        "requiredPhrase": null
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 10,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "restart",
+          "downSeconds": 120,
+          "savedState": "kept",
+          "reboot": true,
+          "monotonicAfterSeconds": 3
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 10
+        },
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 20,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 30,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "id": "cancel-drops-the-wait",
+      "requirements": [
+        "PROT-002",
+        "PROT-010",
+        "B2",
+        "B3"
+      ],
+      "description": "Explicit cancellation drops the accrued wait and the challenge cannot complete.",
+      "challenge": {
+        "kind": "friction",
+        "waitSeconds": 30,
+        "requiredPhrase": null
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 10,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "cancel"
+        },
+        {
+          "op": "report",
+          "state": "visible"
+        },
+        {
+          "op": "advance",
+          "seconds": 5
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 0,
+          "cancelled": true,
+          "complete": false
+        },
+        {
+          "op": "phrase",
+          "text": "x",
+          "method": "typed",
+          "expect": "cancelled"
+        }
+      ]
+    },
+    {
+      "id": "recovery-default-wait-then-phrase",
+      "requirements": [
+        "PROT-003",
+        "B4.1",
+        "B3"
+      ],
+      "description": "Recovery waits five visible minutes by default, then needs the phrase typed without paste (B4.1).",
+      "challenge": {
+        "kind": "recovery",
+        "requiredPhrase": "I want to end this session"
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 299,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 299,
+          "waitComplete": false
+        },
+        {
+          "op": "phrase",
+          "text": "I want to end this session",
+          "method": "typed",
+          "expect": "waitNotComplete"
+        },
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 1,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 300,
+          "waitComplete": true,
+          "complete": false
+        },
+        {
+          "op": "phrase",
+          "text": "I want to end this session",
+          "method": "pasted",
+          "expect": "pasteNotAllowed"
+        },
+        {
+          "op": "phrase",
+          "text": "i want to end this session",
+          "method": "typed",
+          "expect": "accepted"
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 300,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "id": "recovery-wait-is-visible-time-only",
+      "requirements": [
+        "PROT-003",
+        "B4.1",
+        "B3"
+      ],
+      "description": "The recovery wait follows the same visible-time rule and keeps accrued time.",
+      "challenge": {
+        "kind": "recovery",
+        "requiredPhrase": "end",
+        "waitSeconds": 60
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 30,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "report",
+          "state": "hidden"
+        },
+        {
+          "op": "advance",
+          "seconds": 3600
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 30,
+          "waitComplete": false
+        },
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 30,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 60,
+          "waitComplete": true
+        },
+        {
+          "op": "phrase",
+          "text": "end",
+          "method": "typed",
+          "expect": "accepted"
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 60,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "id": "recovery-wait-range-minimum",
+      "requirements": [
+        "B4.1"
+      ],
+      "description": "One minute is accepted.",
+      "challenge": {
+        "kind": "recovery",
+        "requiredPhrase": "end",
+        "waitSeconds": 60
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [
+        {
+          "op": "heartbeats",
+          "state": "visible",
+          "seconds": 60,
+          "intervalSeconds": 1
+        },
+        {
+          "op": "check",
+          "creditedSeconds": 60,
+          "waitComplete": true
+        }
+      ]
+    },
+    {
+      "id": "recovery-wait-range-maximum",
+      "requirements": [
+        "B4.1"
+      ],
+      "description": "Thirty minutes is accepted.",
+      "challenge": {
+        "kind": "recovery",
+        "requiredPhrase": "end",
+        "waitSeconds": 1800
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [
+        {
+          "op": "check",
+          "creditedSeconds": 0,
+          "waitComplete": false
+        }
+      ]
+    },
+    {
+      "id": "recovery-wait-below-minimum-rejected",
+      "requirements": [
+        "B4.1"
+      ],
+      "description": "Less than one minute is rejected.",
+      "challenge": {
+        "kind": "recovery",
+        "requiredPhrase": "end",
+        "waitSeconds": 59
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [],
+      "expectInvalid": true
+    },
+    {
+      "id": "recovery-wait-above-maximum-rejected",
+      "requirements": [
+        "B4.1"
+      ],
+      "description": "More than thirty minutes is rejected.",
+      "challenge": {
+        "kind": "recovery",
+        "requiredPhrase": "end",
+        "waitSeconds": 1801
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [],
+      "expectInvalid": true
+    },
+    {
+      "id": "friction-wait-below-minimum-rejected",
+      "requirements": [
+        "B2"
+      ],
+      "description": "A friction wait of 4 seconds is rejected (B2).",
+      "challenge": {
+        "kind": "friction",
+        "waitSeconds": 4,
+        "requiredPhrase": null
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [],
+      "expectInvalid": true
+    },
+    {
+      "id": "friction-without-task-rejected",
+      "requirements": [
+        "B2"
+      ],
+      "description": "A friction challenge with neither wait nor phrase is rejected (B2).",
+      "challenge": {
+        "kind": "friction",
+        "waitSeconds": 0,
+        "requiredPhrase": null
+      },
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 1000,
+        "wallClockUtc": "2026-12-14T08:00:00Z"
+      },
+      "steps": [],
+      "expectInvalid": true
+    }
+  ],
+  "codeDerivation": [
+    {
+      "id": "rfc7914-pbkdf2-hmac-sha256-c1",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "code": "passwd",
+      "saltBase64": "c2FsdA==",
+      "iterations": 1,
+      "lengthBytes": 64,
+      "expectedHex": "55ac046e56e3089fec1691c22544b605f94185216dde0465e68b9d57c20dacbc49ca9cccf179b645991664b39d77ef317c71b845b1e30bd509112041d3a19783",
+      "note": "RFC 7914 section 11, first PBKDF2-HMAC-SHA-256 vector."
+    },
+    {
+      "id": "numeric-code-1000",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "code": "123456",
+      "saltBase64": "AAECAwQFBgcICQoLDA0ODw==",
+      "iterations": 1000,
+      "lengthBytes": 32,
+      "expectedHex": "6e3849111be8d3070634220666e93c55dbfd75e923f34d35716805464c0a7eaf"
+    },
+    {
+      "id": "utf8-text-password",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "code": "pässwörd ✓",
+      "saltBase64": "AAECAwQFBgcICQoLDA0ODw==",
+      "iterations": 1000,
+      "lengthBytes": 32,
+      "expectedHex": "f82c708c2298e13beeff065189bf03ae7cf0beaa66d302e3cd6a7ff049e8bdce",
+      "note": "The code is encoded as UTF-8 (precomposed characters)."
+    }
+  ],
+  "codeCreation": [
+    {
+      "id": "create-numeric-code",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "code": "123456",
+      "saltBase64": "AAECAwQFBgcICQoLDA0ODw==",
+      "iterations": 1000,
+      "expectedStored": {
+        "codeHash": "pbkdf2-sha256$v1$i=1000$bjhJERvo0wcGNCIGZuk8Vdv9dekj8001cWgFRkwKfq8=",
+        "hashAlgorithm": "pbkdf2-sha256",
+        "salt": "AAECAwQFBgcICQoLDA0ODw=="
+      }
+    },
+    {
+      "id": "create-text-password-default-iterations",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "code": "correct horse battery",
+      "saltBase64": "EBESExQVFhcYGRobHB0eHw==",
+      "iterations": 600000,
+      "expectedStored": {
+        "codeHash": "pbkdf2-sha256$v1$i=600000$kGk+1hBOnwqtriRGWC4PVOo1T/YbpIOXqCQbT61FO9s=",
+        "hashAlgorithm": "pbkdf2-sha256",
+        "salt": "EBESExQVFhcYGRobHB0eHw=="
+      }
+    }
+  ],
+  "codeVerification": [
+    {
+      "id": "numeric-code-correct",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v1$i=1000$bjhJERvo0wcGNCIGZuk8Vdv9dekj8001cWgFRkwKfq8=",
+        "hashAlgorithm": "pbkdf2-sha256",
+        "salt": "AAECAwQFBgcICQoLDA0ODw=="
+      },
+      "entered": "123456",
+      "expected": "match",
+      "note": "A correct code exits immediately (B4.1)."
+    },
+    {
+      "id": "numeric-code-wrong",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v1$i=1000$bjhJERvo0wcGNCIGZuk8Vdv9dekj8001cWgFRkwKfq8=",
+        "hashAlgorithm": "pbkdf2-sha256",
+        "salt": "AAECAwQFBgcICQoLDA0ODw=="
+      },
+      "entered": "654321",
+      "expected": "mismatch"
+    },
+    {
+      "id": "numeric-code-prefix",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v1$i=1000$bjhJERvo0wcGNCIGZuk8Vdv9dekj8001cWgFRkwKfq8=",
+        "hashAlgorithm": "pbkdf2-sha256",
+        "salt": "AAECAwQFBgcICQoLDA0ODw=="
+      },
+      "entered": "12345",
+      "expected": "mismatch"
+    },
+    {
+      "id": "numeric-code-empty-entry",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v1$i=1000$bjhJERvo0wcGNCIGZuk8Vdv9dekj8001cWgFRkwKfq8=",
+        "hashAlgorithm": "pbkdf2-sha256",
+        "salt": "AAECAwQFBgcICQoLDA0ODw=="
+      },
+      "entered": "",
+      "expected": "mismatch"
+    },
+    {
+      "id": "numeric-code-leading-zero-differs",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v1$i=1000$bjhJERvo0wcGNCIGZuk8Vdv9dekj8001cWgFRkwKfq8=",
+        "hashAlgorithm": "pbkdf2-sha256",
+        "salt": "AAECAwQFBgcICQoLDA0ODw=="
+      },
+      "entered": "0123456",
+      "expected": "mismatch"
+    },
+    {
+      "id": "text-password-correct-default-iterations",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v1$i=600000$kGk+1hBOnwqtriRGWC4PVOo1T/YbpIOXqCQbT61FO9s=",
+        "hashAlgorithm": "pbkdf2-sha256",
+        "salt": "EBESExQVFhcYGRobHB0eHw=="
+      },
+      "entered": "correct horse battery",
+      "expected": "match"
+    },
+    {
+      "id": "text-password-case-matters",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v1$i=600000$kGk+1hBOnwqtriRGWC4PVOo1T/YbpIOXqCQbT61FO9s=",
+        "hashAlgorithm": "pbkdf2-sha256",
+        "salt": "EBESExQVFhcYGRobHB0eHw=="
+      },
+      "entered": "Correct horse battery",
+      "expected": "mismatch"
+    },
+    {
+      "id": "text-password-surrounding-space-matters",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v1$i=600000$kGk+1hBOnwqtriRGWC4PVOo1T/YbpIOXqCQbT61FO9s=",
+        "hashAlgorithm": "pbkdf2-sha256",
+        "salt": "EBESExQVFhcYGRobHB0eHw=="
+      },
+      "entered": " correct horse battery",
+      "expected": "mismatch"
+    },
+    {
+      "id": "utf8-text-password-correct",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v1$i=1000$+CxwjCKY4Tvu/wZRib8Drnzwvqpm0wLjzWp/8Enovc4=",
+        "hashAlgorithm": "pbkdf2-sha256",
+        "salt": "AAECAwQFBgcICQoLDA0ODw=="
+      },
+      "entered": "pässwörd ✓",
+      "expected": "match"
+    },
+    {
+      "id": "utf8-text-password-wrong",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v1$i=1000$+CxwjCKY4Tvu/wZRib8Drnzwvqpm0wLjzWp/8Enovc4=",
+        "hashAlgorithm": "pbkdf2-sha256",
+        "salt": "AAECAwQFBgcICQoLDA0ODw=="
+      },
+      "entered": "passwörd ✓",
+      "expected": "mismatch"
+    },
+    {
+      "id": "unsupported-argon2id",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v1$i=1000$bjhJERvo0wcGNCIGZuk8Vdv9dekj8001cWgFRkwKfq8=",
+        "hashAlgorithm": "argon2id",
+        "salt": "AAECAwQFBgcICQoLDA0ODw=="
+      },
+      "entered": "123456",
+      "expected": "unsupportedAlgorithm",
+      "note": "Schema-listed but not implemented; distinct from a wrong code."
+    },
+    {
+      "id": "unsupported-scrypt",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v1$i=1000$bjhJERvo0wcGNCIGZuk8Vdv9dekj8001cWgFRkwKfq8=",
+        "hashAlgorithm": "scrypt",
+        "salt": "AAECAwQFBgcICQoLDA0ODw=="
+      },
+      "entered": "123456",
+      "expected": "unsupportedAlgorithm"
+    },
+    {
+      "id": "unsupported-unknown-name",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v1$i=1000$bjhJERvo0wcGNCIGZuk8Vdv9dekj8001cWgFRkwKfq8=",
+        "hashAlgorithm": "bcrypt",
+        "salt": "AAECAwQFBgcICQoLDA0ODw=="
+      },
+      "entered": "123456",
+      "expected": "unsupportedAlgorithm"
+    },
+    {
+      "id": "unsupported-case-differs",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v1$i=1000$bjhJERvo0wcGNCIGZuk8Vdv9dekj8001cWgFRkwKfq8=",
+        "hashAlgorithm": "PBKDF2-SHA256",
+        "salt": "AAECAwQFBgcICQoLDA0ODw=="
+      },
+      "entered": "123456",
+      "expected": "unsupportedAlgorithm"
+    },
+    {
+      "id": "unsupported-empty-name",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v1$i=1000$bjhJERvo0wcGNCIGZuk8Vdv9dekj8001cWgFRkwKfq8=",
+        "hashAlgorithm": "",
+        "salt": "AAECAwQFBgcICQoLDA0ODw=="
+      },
+      "entered": "123456",
+      "expected": "unsupportedAlgorithm"
+    },
+    {
+      "id": "malformed-prefix-differs-from-field",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "argon2id$v1$i=1000$bjhJERvo0wcGNCIGZuk8Vdv9dekj8001cWgFRkwKfq8=",
+        "hashAlgorithm": "pbkdf2-sha256",
+        "salt": "AAECAwQFBgcICQoLDA0ODw=="
+      },
+      "entered": "123456",
+      "expected": "malformedStoredHash"
+    },
+    {
+      "id": "malformed-unknown-version",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v2$i=1000$bjhJERvo0wcGNCIGZuk8Vdv9dekj8001cWgFRkwKfq8=",
+        "hashAlgorithm": "pbkdf2-sha256",
+        "salt": "AAECAwQFBgcICQoLDA0ODw=="
+      },
+      "entered": "123456",
+      "expected": "malformedStoredHash"
+    },
+    {
+      "id": "malformed-zero-iterations",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v1$i=0$bjhJERvo0wcGNCIGZuk8Vdv9dekj8001cWgFRkwKfq8=",
+        "hashAlgorithm": "pbkdf2-sha256",
+        "salt": "AAECAwQFBgcICQoLDA0ODw=="
+      },
+      "entered": "123456",
+      "expected": "malformedStoredHash"
+    },
+    {
+      "id": "malformed-excessive-iterations",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v1$i=10000001$bjhJERvo0wcGNCIGZuk8Vdv9dekj8001cWgFRkwKfq8=",
+        "hashAlgorithm": "pbkdf2-sha256",
+        "salt": "AAECAwQFBgcICQoLDA0ODw=="
+      },
+      "entered": "123456",
+      "expected": "malformedStoredHash"
+    },
+    {
+      "id": "malformed-iterations-not-a-number",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v1$i=abc$bjhJERvo0wcGNCIGZuk8Vdv9dekj8001cWgFRkwKfq8=",
+        "hashAlgorithm": "pbkdf2-sha256",
+        "salt": "AAECAwQFBgcICQoLDA0ODw=="
+      },
+      "entered": "123456",
+      "expected": "malformedStoredHash"
+    },
+    {
+      "id": "malformed-iterations-signed",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v1$i=-5$bjhJERvo0wcGNCIGZuk8Vdv9dekj8001cWgFRkwKfq8=",
+        "hashAlgorithm": "pbkdf2-sha256",
+        "salt": "AAECAwQFBgcICQoLDA0ODw=="
+      },
+      "entered": "123456",
+      "expected": "malformedStoredHash"
+    },
+    {
+      "id": "malformed-key-not-base64",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v1$i=1000$not*base64*",
+        "hashAlgorithm": "pbkdf2-sha256",
+        "salt": "AAECAwQFBgcICQoLDA0ODw=="
+      },
+      "entered": "123456",
+      "expected": "malformedStoredHash"
+    },
+    {
+      "id": "malformed-key-too-short",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v1$i=1000$AAECAwQ=",
+        "hashAlgorithm": "pbkdf2-sha256",
+        "salt": "AAECAwQFBgcICQoLDA0ODw=="
+      },
+      "entered": "123456",
+      "expected": "malformedStoredHash"
+    },
+    {
+      "id": "malformed-missing-part",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v1$i=1000",
+        "hashAlgorithm": "pbkdf2-sha256",
+        "salt": "AAECAwQFBgcICQoLDA0ODw=="
+      },
+      "entered": "123456",
+      "expected": "malformedStoredHash"
+    },
+    {
+      "id": "malformed-extra-part",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v1$i=1000$bjhJERvo0wcGNCIGZuk8Vdv9dekj8001cWgFRkwKfq8=$x",
+        "hashAlgorithm": "pbkdf2-sha256",
+        "salt": "AAECAwQFBgcICQoLDA0ODw=="
+      },
+      "entered": "123456",
+      "expected": "malformedStoredHash"
+    },
+    {
+      "id": "malformed-empty-hash",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "",
+        "hashAlgorithm": "pbkdf2-sha256",
+        "salt": "AAECAwQFBgcICQoLDA0ODw=="
+      },
+      "entered": "123456",
+      "expected": "malformedStoredHash"
+    },
+    {
+      "id": "malformed-salt-not-base64",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v1$i=1000$bjhJERvo0wcGNCIGZuk8Vdv9dekj8001cWgFRkwKfq8=",
+        "hashAlgorithm": "pbkdf2-sha256",
+        "salt": "***"
+      },
+      "entered": "123456",
+      "expected": "malformedStoredHash"
+    },
+    {
+      "id": "malformed-salt-empty",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v1$i=1000$bjhJERvo0wcGNCIGZuk8Vdv9dekj8001cWgFRkwKfq8=",
+        "hashAlgorithm": "pbkdf2-sha256",
+        "salt": ""
+      },
+      "entered": "123456",
+      "expected": "malformedStoredHash"
+    },
+    {
+      "id": "different-salt-does-not-verify",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "stored": {
+        "codeHash": "pbkdf2-sha256$v1$i=1000$bjhJERvo0wcGNCIGZuk8Vdv9dekj8001cWgFRkwKfq8=",
+        "hashAlgorithm": "pbkdf2-sha256",
+        "salt": "EBESExQVFhcYGRobHB0eHw=="
+      },
+      "entered": "123456",
+      "expected": "mismatch",
+      "note": "The salt is part of the verification."
+    }
+  ],
+  "codePolicy": [
+    {
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "id": "four-digits",
+      "code": "1234",
+      "expected": "valid"
+    },
+    {
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "id": "twelve-digits",
+      "code": "123456789012",
+      "expected": "valid"
+    },
+    {
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "id": "three-digits",
+      "code": "123",
+      "expected": "numericLength"
+    },
+    {
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "id": "empty",
+      "code": "",
+      "expected": "empty",
+      "note": "Provisional: B4.1 sets no text password length rule, so any non-empty text is accepted (open question T096 in protection.md)."
+    },
+    {
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "id": "text-password",
+      "code": "correct horse battery",
+      "expected": "valid",
+      "note": "Provisional: B4.1 sets no text password length rule, so any non-empty text is accepted (open question T096 in protection.md)."
+    },
+    {
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "id": "digits-with-letter-is-text",
+      "code": "12ab",
+      "expected": "valid",
+      "note": "Provisional: B4.1 sets no text password length rule, so any non-empty text is accepted (open question T096 in protection.md)."
+    }
+  ]
+}
