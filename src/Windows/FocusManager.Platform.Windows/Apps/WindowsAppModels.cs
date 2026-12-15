@@ -18,16 +18,24 @@ public sealed record PackageRecord(
     bool IsFramework,
     bool IsResourcePackage)
 {
-    private const string MicrosoftCorporationPublisher = "CN=Microsoft Corporation";
-    private const string MicrosoftWindowsPublisher = "CN=Microsoft Windows";
+    private const string MicrosoftCorporationPublisher = "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US";
+    private const string MicrosoftCorporationPublisherId = "8wekyb3d8bbwe";
+    private const string MicrosoftWindowsPublisher = "CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US";
+    private const string MicrosoftWindowsPublisherId = "cw5n1h2txyewy";
 
     /// <summary>
-    /// True for packages signed by Microsoft. Store apps use "CN=Microsoft Corporation"; Windows shell packages
-    /// (for example Microsoft.Windows.ShellExperienceHost) use "CN=Microsoft Windows".
+    /// True only for packages whose full publisher distinguished name is exactly a Microsoft publisher AND whose
+    /// package family name carries that publisher's ID suffix (the part after the last underscore). Store apps use
+    /// "CN=Microsoft Corporation, ..." with ID 8wekyb3d8bbwe; Windows shell packages use "CN=Microsoft Windows, ..."
+    /// with ID cw5n1h2txyewy. Prefix or substring matches are not accepted, so a spoofed publisher fails.
     /// </summary>
     public bool IsMicrosoftPublished =>
-        Publisher.StartsWith(MicrosoftCorporationPublisher, StringComparison.OrdinalIgnoreCase)
-        || Publisher.StartsWith(MicrosoftWindowsPublisher, StringComparison.OrdinalIgnoreCase);
+        HasPublisherIdentity(MicrosoftCorporationPublisher, MicrosoftCorporationPublisherId)
+        || HasPublisherIdentity(MicrosoftWindowsPublisher, MicrosoftWindowsPublisherId);
+
+    private bool HasPublisherIdentity(string publisherDistinguishedName, string publisherId) =>
+        string.Equals(Publisher, publisherDistinguishedName, StringComparison.OrdinalIgnoreCase)
+        && FamilyName.EndsWith("_" + publisherId, StringComparison.OrdinalIgnoreCase);
 
     public PackageIdentity ToIdentity() => new(Name, Publisher, FamilyName, FullName, InstallLocation);
 }
@@ -53,6 +61,9 @@ public sealed record InstalledApplication(
 
 /// <summary>A Start menu shortcut as read from disk. <see cref="TargetPath"/> is null when the link cannot be read.</summary>
 public sealed record StartMenuShortcut(string ShortcutPath, string DisplayName, string? TargetPath);
+
+/// <summary>Shortcuts that could be read, plus one warning per folder or shortcut that could not be read.</summary>
+public sealed record ShortcutReadResult(IReadOnlyList<StartMenuShortcut> Shortcuts, IReadOnlyList<string> Warnings);
 
 /// <summary>Discovery output. <see cref="Warnings"/> names sources that could not be read; they do not abort discovery.</summary>
 public sealed record DiscoveryResult(IReadOnlyList<InstalledApplication> Applications, IReadOnlyList<string> Warnings);

@@ -135,6 +135,20 @@ public sealed class InstalledApplicationDiscoveryTests
     }
 
     [Fact]
+    public async Task Per_shortcut_warnings_from_the_reader_are_reported_in_the_discovery_result()
+    {
+        var host = new FakeWindowsHost()
+            .WithFile(@"C:\Apps\Tool\tool.exe")
+            .WithShortcut("Tool", @"C:\Apps\Tool\tool.exe");
+        host.ShortcutWarnings.Add("Shortcut could not be read (broken.lnk): denied");
+
+        var result = await Create(host).DiscoverAsync();
+
+        Assert.Single(result.Applications);
+        Assert.Contains(result.Warnings, warning => warning.Contains("broken.lnk", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Shortcut_read_failure_keeps_packaged_entries_and_reports_a_warning()
     {
         var host = new FakeWindowsHost()

@@ -29,6 +29,8 @@ In scope:
 3. Startup selection settings: the automatic-blocking toggle (off by default) and the choice between last-used and an explicit profile selection.
 4. English and Russian strings for all new text.
 
+Display names (gap from [T131](T131-implement-windows-app-discovery-and-exception-resolver.md), 2026-12-15): T131 discovery returns the package name when a packaged application's manifest `DisplayName` is an `ms-resource:` reference. The picker and the Default Exceptions view resolve and show the localized display name (EN/RU) for such entries, falling back to the package name only when resolution fails.
+
 Out of scope: agent behavior (T135, T138), Android (T110, T141), Linux (J1).
 
 ## Acceptance Criteria

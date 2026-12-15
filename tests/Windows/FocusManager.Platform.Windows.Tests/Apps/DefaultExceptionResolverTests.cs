@@ -75,6 +75,37 @@ public sealed class DefaultExceptionResolverTests
         Assert.Contains(DefaultExceptionFunction.Calculator, resolution.Absent);
     }
 
+    [Theory]
+    [InlineData("CN=Microsoft Corporation Evil, O=Evil")]
+    [InlineData("CN=Evil CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US")]
+    [InlineData("CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US, O=Evil")]
+    public void Spoofed_publisher_names_do_not_match_a_Microsoft_default(string spoofedPublisher)
+    {
+        var host = InstalledExplorer()
+            .WithPackage("Microsoft.WindowsCalculator", spoofedPublisher, CalculatorInstall, "Calculator.exe");
+
+        var resolution = Resolve(host);
+
+        Assert.DoesNotContain(resolution.Entries, entry => entry.Function == DefaultExceptionFunction.Calculator);
+        Assert.Contains(DefaultExceptionFunction.Calculator, resolution.Absent);
+    }
+
+    [Fact]
+    public void Exact_Microsoft_publisher_with_a_foreign_publisher_id_suffix_does_not_match()
+    {
+        var host = InstalledExplorer()
+            .WithPackage(
+                "Microsoft.WindowsCalculator",
+                MicrosoftPublisher,
+                CalculatorInstall,
+                "Calculator.exe",
+                familyNameOverride: "Microsoft.WindowsCalculator_abcdefghijklm");
+
+        var resolution = Resolve(host);
+
+        Assert.Contains(DefaultExceptionFunction.Calculator, resolution.Absent);
+    }
+
     [Fact]
     public void Packaged_entry_without_an_installed_executable_is_treated_as_absent()
     {

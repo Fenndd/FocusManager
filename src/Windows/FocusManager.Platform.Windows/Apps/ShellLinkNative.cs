@@ -15,8 +15,12 @@ internal static class ShellLinkNative
     private const uint StgmRead = 0x00000000;
     private const int PathBufferLength = 2048;
 
-    /// <summary>Returns the stored target path (environment variables unexpanded), or null when the link cannot be read.</summary>
-    public static string? TryReadTargetPath(string shortcutPath)
+    /// <summary>
+    /// Returns the stored target path (environment variables unexpanded), or null when the target is empty.
+    /// Throws <see cref="COMException"/>, <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/>
+    /// when the link cannot be loaded; the caller decides how to report it.
+    /// </summary>
+    public static string? ReadTargetPath(string shortcutPath)
     {
         object? link = null;
         try
@@ -28,10 +32,6 @@ internal static class ShellLinkNative
             ((IShellLinkW)link).GetPath(buffer, buffer.Capacity, IntPtr.Zero, 0);
             var target = buffer.ToString();
             return target.Length == 0 ? null : target;
-        }
-        catch (COMException)
-        {
-            return null;
         }
         finally
         {

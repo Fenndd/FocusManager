@@ -94,6 +94,37 @@ public sealed class ProtectedSystemComponentInventoryTests
         Assert.Equal("CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US", component.Package!.Publisher);
     }
 
+    [Theory]
+    [InlineData("CN=Microsoft Windows Evil, O=Evil")]
+    [InlineData("CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US, O=Evil")]
+    [InlineData("CN=Evil, CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US")]
+    public void Spoofed_shell_publisher_names_are_not_protected_components(string spoofedPublisher)
+    {
+        var host = CriticalHost()
+            .WithPackage("Microsoft.Windows.ShellExperienceHost", spoofedPublisher, ShellInstall, executable: null);
+
+        var inventory = Build(host);
+
+        Assert.DoesNotContain(inventory.Components, component => component.Key == "shell-experience-host");
+        Assert.Contains(inventory.Unresolved, line => line.StartsWith("shell-experience-host:", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Exact_shell_publisher_with_a_foreign_publisher_id_suffix_is_not_protected()
+    {
+        var host = CriticalHost()
+            .WithPackage(
+                "Microsoft.Windows.ShellExperienceHost",
+                "CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+                ShellInstall,
+                executable: null,
+                familyNameOverride: "Microsoft.Windows.ShellExperienceHost_8wekyb3d8bbwe");
+
+        var inventory = Build(host);
+
+        Assert.DoesNotContain(inventory.Components, component => component.Key == "shell-experience-host");
+    }
+
     [Fact]
     public void Package_with_a_non_microsoft_publisher_is_not_treated_as_a_protected_component()
     {

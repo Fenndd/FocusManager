@@ -55,7 +55,9 @@ public sealed class InstalledApplicationDiscovery
 
         try
         {
-            foreach (var shortcut in _shortcuts.ReadShortcuts(cancellationToken))
+            var shortcutResult = _shortcuts.ReadShortcuts(cancellationToken);
+            warnings.AddRange(shortcutResult.Warnings);
+            foreach (var shortcut in shortcutResult.Shortcuts)
             {
                 if (string.IsNullOrWhiteSpace(shortcut.TargetPath))
                 {

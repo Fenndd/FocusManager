@@ -22,6 +22,8 @@ internal sealed class FakeWindowsHost : IWindowsHostLocations, IHostFileSystem, 
 
     public Exception? ShortcutFailure { get; set; }
 
+    public List<string> ShortcutWarnings { get; } = [];
+
     public Exception? PackageFailure { get; set; }
 
     public string SystemDirectory => SystemDir;
@@ -38,14 +40,14 @@ internal sealed class FakeWindowsHost : IWindowsHostLocations, IHostFileSystem, 
 
     public string? TryReadAllText(string path) => _manifests.TryGetValue(path, out var text) ? text : null;
 
-    public IReadOnlyList<StartMenuShortcut> ReadShortcuts(CancellationToken cancellationToken = default)
+    public ShortcutReadResult ReadShortcuts(CancellationToken cancellationToken = default)
     {
         if (ShortcutFailure is not null)
         {
             throw ShortcutFailure;
         }
 
-        return Shortcuts;
+        return new ShortcutReadResult(Shortcuts, ShortcutWarnings);
     }
 
     public Task<IReadOnlyList<PackageRecord>> GetPackagesAsync(CancellationToken cancellationToken = default)
@@ -85,10 +87,15 @@ internal sealed class FakeWindowsHost : IWindowsHostLocations, IHostFileSystem, 
         string? displayName = null,
         bool isFramework = false,
         bool isResourcePackage = false,
-        bool executableInstalled = true)
+        bool executableInstalled = true,
+        string? familyNameOverride = null)
     {
-        var familyName = $"{name}_8wekyb3d8bbwe";
-        var fullName = $"{name}_1.0.0.0_x64__8wekyb3d8bbwe";
+        // Family names end with the publisher ID: cw5n1h2txyewy for Microsoft Windows, 8wekyb3d8bbwe otherwise.
+        var publisherId = publisher.StartsWith("CN=Microsoft Windows,", StringComparison.OrdinalIgnoreCase)
+            ? "cw5n1h2txyewy"
+            : "8wekyb3d8bbwe";
+        var familyName = familyNameOverride ?? $"{name}_{publisherId}";
+        var fullName = $"{name}_1.0.0.0_x64__{publisherId}";
         Packages.Add(new PackageRecord(name, publisher, familyName, fullName, installLocation, isFramework, isResourcePackage));
 
         var displayElement = displayName is null ? string.Empty : $"<DisplayName>{displayName}</DisplayName>";

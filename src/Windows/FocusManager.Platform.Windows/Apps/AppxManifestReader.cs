@@ -46,7 +46,14 @@ internal static class AppxManifestReader
     /// <summary>Parses manifest text; throws <see cref="XmlException"/> when the XML is malformed.</summary>
     internal static AppxManifestInfo Parse(string xml, string installLocation)
     {
-        var document = XDocument.Parse(xml);
+        // DTDs are prohibited outright (no entity expansion and no external resources), and no resolver is attached.
+        var settings = new XmlReaderSettings
+        {
+            DtdProcessing = DtdProcessing.Prohibit,
+            XmlResolver = null,
+        };
+        using var reader = XmlReader.Create(new StringReader(xml), settings);
+        var document = XDocument.Load(reader);
         var root = document.Root ?? throw new XmlException("The manifest has no root element.");
 
         var displayName = root.Descendants()
@@ -62,13 +69,36 @@ internal static class AppxManifestReader
         var primary = root.Descendants()
             .FirstOrDefault(element => element.Name.LocalName == "Application" && element.Attribute("Executable") is not null);
 
-        string? executablePath = null;
-        var relative = primary?.Attribute("Executable")?.Value.Trim();
-        if (!string.IsNullOrEmpty(relative) && !Path.IsPathRooted(relative) && !relative.Contains(".."))
+        var executablePath = ResolveInsidePackage(installLocation, primary?.Attribute("Executable")?.Value.Trim());
+        return new AppxManifestInfo(displayName, executablePath);
+    }
+
+    /// <summary>
+    /// Resolves a manifest-relative executable to a full path, but only when it stays inside the package folder after
+    /// normalization. Rooted values (<c>C:\...</c>, <c>\\server\...</c>) and escapes (<c>sub\..\..\x.exe</c>) yield null.
+    /// </summary>
+    private static string? ResolveInsidePackage(string installLocation, string? relative)
+    {
+        if (string.IsNullOrWhiteSpace(relative) || Path.IsPathRooted(relative))
         {
-            executablePath = Path.GetFullPath(Path.Combine(installLocation, relative));
+            return null;
         }
 
-        return new AppxManifestInfo(displayName, executablePath);
+        try
+        {
+            var root = Path.GetFullPath(installLocation).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                + Path.DirectorySeparatorChar;
+            var candidate = Path.GetFullPath(Path.Combine(root, relative));
+            var contained = candidate.StartsWith(root, StringComparison.OrdinalIgnoreCase) && candidate.Length > root.Length;
+            return contained ? candidate : null;
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+        catch (NotSupportedException)
+        {
+            return null;
+        }
     }
 }

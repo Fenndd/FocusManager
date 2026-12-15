@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.Versioning;
+using System.Text;
 using System.Text.Json;
 
 namespace FocusManager.Platform.Windows.Apps;
@@ -11,8 +12,14 @@ namespace FocusManager.Platform.Windows.Apps;
 [SupportedOSPlatform("windows")]
 public sealed class PowerShellPackageSource : IPackageSource
 {
-    private const string Script =
-        "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " +
+    // The child writes UTF-8 without a byte order mark; the parent reads with the same encoding. A BOM would
+    // otherwise appear as a leading U+FEFF in the JSON.
+    internal static readonly UTF8Encoding Utf8WithoutBom = new(encoderShouldEmitUTF8Identifier: false);
+
+    private const string ConsoleEncodingPrelude =
+        "[Console]::OutputEncoding = New-Object -TypeName System.Text.UTF8Encoding -ArgumentList $false; ";
+
+    private const string PackageListingCommand =
         "Get-AppxPackage | Select-Object Name, Publisher, PackageFamilyName, PackageFullName, InstallLocation, " +
         "IsFramework, IsResourcePackage | ConvertTo-Json -Compress";
 
@@ -30,17 +37,28 @@ public sealed class PowerShellPackageSource : IPackageSource
 
     public async Task<IReadOnlyList<PackageRecord>> GetPackagesAsync(CancellationToken cancellationToken = default)
     {
+        var output = await RunScriptAsync(PackageListingCommand, cancellationToken).ConfigureAwait(false);
+        return ParseJson(output);
+    }
+
+    /// <summary>
+    /// Runs a read-only PowerShell command with UTF-8 console output and returns its standard output decoded as UTF-8.
+    /// </summary>
+    internal async Task<string> RunScriptAsync(string command, CancellationToken cancellationToken)
+    {
         var startInfo = new ProcessStartInfo(_powerShellPath)
         {
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
+            StandardOutputEncoding = Utf8WithoutBom,
+            StandardErrorEncoding = Utf8WithoutBom,
             CreateNoWindow = true,
         };
         startInfo.ArgumentList.Add("-NoProfile");
         startInfo.ArgumentList.Add("-NonInteractive");
         startInfo.ArgumentList.Add("-Command");
-        startInfo.ArgumentList.Add(Script);
+        startInfo.ArgumentList.Add(ConsoleEncodingPrelude + command);
 
         using var process = Process.Start(startInfo)
             ?? throw new InvalidOperationException("Windows PowerShell did not start.");
@@ -66,16 +84,18 @@ public sealed class PowerShellPackageSource : IPackageSource
         {
             var reason = error.Length > MaxErrorLength ? error[..MaxErrorLength] : error;
             throw new InvalidOperationException(
-                $"Listing installed packages failed with exit code {process.ExitCode}: {reason}");
+                $"Windows PowerShell command failed with exit code {process.ExitCode}: {reason}");
         }
 
-        return ParseJson(output);
+        return output;
     }
 
     /// <summary>Parses the JSON produced by the script: an array for several packages, a single object for one.</summary>
     internal static IReadOnlyList<PackageRecord> ParseJson(string json)
     {
         var records = new List<PackageRecord>();
+        // Tolerate a byte order mark that a PowerShell console may emit before the JSON.
+        json = json.TrimStart('﻿');
         if (string.IsNullOrWhiteSpace(json))
         {
             return records;

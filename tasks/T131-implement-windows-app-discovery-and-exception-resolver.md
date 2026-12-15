@@ -65,7 +65,7 @@ Judgment calls for review:
 1. Packaged listing uses Windows PowerShell `Get-AppxPackage`, not the WinRT `PackageManager`. The WinRT projection does not compile on the `net10.0-windows` TFM of Platform.Windows (probe: CS0246). Changing the TFM was outside this task's ownership, so it was not done. The cost is one `powershell.exe` process per discovery, with a 60 s timeout.
 2. Clock and Calculator are matched by package name (`Microsoft.WindowsAlarms`, `Microsoft.WindowsCalculator`), accepted only when Microsoft-published. Nothing is installed or assumed present; a missing one is reported as absent. Vendor-name matching is a choice the owner should confirm against L6.
 3. The primary executable is the first declared `Application` with `Executable` (`Time.exe`). The `ClockWidgets.exe` helper is secondary and is not chosen. An earlier "prefer full-trust" rule picked that helper and was corrected by the host probe.
-4. Publisher check accepts `CN=Microsoft Corporation` (Store apps) and `CN=Microsoft Windows` (shell and CBS packages), both observed on this host.
+4. Publisher check requires the exact publisher DN (`CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US` for Store apps, `CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US` for shell and CBS packages) and the matching publisher ID suffix of the family name (`8wekyb3d8bbwe` or `cw5n1h2txyewy`). Prefix matches are rejected (review round 1, finding 2).
 5. `explorer.exe` appears twice on purpose: as the File Explorer default (resolver) and as the desktop shell (protected inventory). The T032 Q4 behavior is not decided here.
 6. The Text Input Host is protected by package identity only (`MicrosoftWindows.Client.CBS`); its executable location was not verified.
 
@@ -84,3 +84,19 @@ Checks:
 - `src/Shared` and `tests/Shared`: no reference to the new code. The only name matches are pre-existing Core members (`EssentialExceptions.ProtectedSystemComponents`, `ProfilePlatform.Windows`).
 - Execution settings: requested claude-haiku-5-5 / high; the session model is Haiku 5.5. Effort was not independently verified.
 - Not run: GitHub Actions CI (no push), Linux (out of scope, J1 hold).
+
+Review round 1: independent antigravity Gemini 4 Neon reviewer; 4 findings, all confirmed by the orchestrator and fixed in the follow-up commit "T131 Fix review findings".
+1. (Medium) Child PowerShell output was decoded with the default code page. `StandardOutputEncoding` and `StandardErrorEncoding` are now UTF-8 without BOM, the child console uses the same encoding, and a leading U+FEFF is tolerated. Negative check: with the encoding lines removed, the Cyrillic round-trip test fails with mojibake; with the fix it passes.
+2. (Medium) Publisher matching was a prefix match. It is now exact DN plus family-name publisher ID (see judgment 4). Spoof tests cover the resolver and the inventory.
+3. (Medium) A single unreadable shortcut (access denied, missing file, COM error) aborted all Start menu discovery. The reader now skips it with one warning, and a folder deleted mid-scan is skipped with a warning. Other exception types still propagate. Tests use a fake file system.
+4. (Low) Manifest XML now uses `XmlReader` with DTD prohibited and no resolver, so a DOCTYPE is rejected. Executables are accepted only when their normalized path stays inside the package folder. Tests cover escapes, rooted paths and a DOCTYPE.
+
+Checks after review fixes:
+- Apps filter: 62 passed. Log `.agent-local/t131/test-apps-4.log`.
+- Negative check for finding 1: encoding lines removed, then `Cyrillic_output_round_trips...` fails with mojibake; restored. Log `.agent-local/t131/neg-encoding.log`.
+- `dotnet test FocusManager.Windows.slnf`: exit 0. Core 635, Platform.Windows 218, Persistence.Sqlite 104, Agent 73, all passed. Core's count includes tests from another agent's concurrent work in this checkout. Log `.agent-local/t131/full-2.log`.
+- `git diff --check` on the Apps paths: clean.
+- Host integration (2026-12-15, same host state): Windows NT 10.0.26300.0; File Explorer `C:\WINDOWS\explorer.exe`; Clock `Microsoft.WindowsAlarms` 11.2610.8.0 via `Time.exe`; Calculator `Microsoft.WindowsCalculator` 11.2607.0.0 via `CalculatorApp.exe`; discovery 226 apps, 0 warnings; protected inventory 13 entries, 0 unresolved.
+- Status remains `review`.
+
+Confirmation review (2026-12-15): the same independent reviewer re-checked 2c984c3 with no findings; Apps tests (Platform.Windows 62) passed.

@@ -38,6 +38,29 @@ public sealed class PowerShellPackageSourceParseTests
     }
 
     [Fact]
+    public void Parses_non_ASCII_package_names_and_install_paths()
+    {
+        const string json = """
+            [{"Name":"Контоso.Заметки","Publisher":"CN=Контоso","PackageFamilyName":"Контоso.Заметки_abc","PackageFullName":"Контоso.Заметки_1.0.0.0_x64__abc","InstallLocation":"C:\\Программы\\Заметки","IsFramework":false,"IsResourcePackage":false}]
+            """;
+
+        var package = Assert.Single(PowerShellPackageSource.ParseJson(json));
+
+        Assert.Equal("Контоso.Заметки", package.Name);
+        Assert.Equal(@"C:\Программы\Заметки", package.InstallLocation);
+    }
+
+    [Fact]
+    public void Leading_byte_order_mark_before_the_JSON_is_tolerated()
+    {
+        const string json = "\uFEFF[{\"Name\":\"Contoso.Notes\",\"PackageFullName\":\"Contoso.Notes_1_x64__abc\"}]";
+
+        var package = Assert.Single(PowerShellPackageSource.ParseJson(json));
+
+        Assert.Equal("Contoso.Notes", package.Name);
+    }
+
+    [Fact]
     public void Empty_output_means_no_packages()
     {
         Assert.Empty(PowerShellPackageSource.ParseJson(string.Empty));

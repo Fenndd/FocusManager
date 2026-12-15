@@ -3,7 +3,21 @@ namespace FocusManager.Platform.Windows.Apps;
 /// <summary>Reads Start menu shortcuts of the current user and of the machine-wide Start menu.</summary>
 public interface IStartMenuShortcutSource
 {
-    IReadOnlyList<StartMenuShortcut> ReadShortcuts(CancellationToken cancellationToken = default);
+    ShortcutReadResult ReadShortcuts(CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// File access used by <see cref="StartMenuShortcutReader"/>; replaceable by fakes in tests. Both members may throw
+/// <see cref="IOException"/>, <see cref="UnauthorizedAccessException"/> or <see cref="System.Runtime.InteropServices.COMException"/>
+/// for one folder or one shortcut; the reader turns those into warnings. Other exceptions are not expected and propagate.
+/// </summary>
+public interface IStartMenuFileSystem
+{
+    /// <summary>Lists <c>*.lnk</c> files below a folder. A missing folder yields an empty list.</summary>
+    IReadOnlyList<string> EnumerateShortcutFiles(string directory);
+
+    /// <summary>Returns the stored target of a shortcut (environment variables unexpanded), or null when it is empty.</summary>
+    string? ReadTargetPath(string shortcutPath);
 }
 
 /// <summary>Lists installed packaged applications for the current Windows user. Read-only.</summary>
