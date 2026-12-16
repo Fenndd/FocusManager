@@ -16,6 +16,10 @@ internal sealed class RegistryPolicyBackup
     private const string ScopedBackupFolderName = "FocusManagerPolicyBackups";
     private const string PoliciesRootPrefix = @"Software\Policies";
 
+    // Leaf names of the backup roots this product creates (DefaultBackupRootPath and the scoped folder).
+    private static readonly HashSet<string> OwnedBackupRootNames =
+        new(StringComparer.OrdinalIgnoreCase) { "BrowserPolicyBackups", ScopedBackupFolderName };
+
     private const string PolicyPathValueName = "PolicyPath";
     private const string SchemaVersionValueName = "SchemaVersion";
     private const string CommittedValueName = "Committed";
@@ -164,6 +168,7 @@ internal sealed class RegistryPolicyBackup
             {
                 backupKey.Dispose();
                 RegistryPolicyHelpers.TryDeleteSubKeyTree(Registry.CurrentUser, BackupKeyPath);
+                DeleteBackupRootIfEmpty();
                 return false;
             }
 
@@ -206,7 +211,43 @@ internal sealed class RegistryPolicyBackup
 
         // Delete the backup only after the full restoration has succeeded.
         Registry.CurrentUser.DeleteSubKeyTree(BackupKeyPath, throwOnMissingSubKey: false);
+        DeleteBackupRootIfEmpty();
         return true;
+    }
+
+    /// <summary>
+    /// Removes the shared backup root (for example <c>HKCU\Software\FocusManager\BrowserPolicyBackups</c>) once its last
+    /// backup has been restored. An empty key holds no policy data, so this is safe under N1. The root is removed only when
+    /// it is empty (another browser's committed backup keeps it) and only when its name is one this product creates, so an
+    /// unrelated key is never deleted. Best effort: a failure leaves an empty key, which is harmless.
+    /// </summary>
+    private void DeleteBackupRootIfEmpty()
+    {
+        var separatorIndex = BackupRootPath.LastIndexOf('\\');
+        if (separatorIndex <= 0 ||
+            !OwnedBackupRootNames.Contains(BackupRootPath[(separatorIndex + 1)..]))
+        {
+            return;
+        }
+
+        try
+        {
+            var parentPath = BackupRootPath[..separatorIndex];
+            var leafName = BackupRootPath[(separatorIndex + 1)..];
+
+            using var parentKey = Registry.CurrentUser.OpenSubKey(parentPath, writable: true);
+            using var rootKey = parentKey?.OpenSubKey(leafName, writable: false);
+            if (parentKey is null || rootKey is null || rootKey.ValueCount != 0 || rootKey.SubKeyCount != 0)
+            {
+                return;
+            }
+
+            parentKey.DeleteSubKey(leafName, throwOnMissingSubKey: false);
+        }
+        catch
+        {
+            // Best-effort cleanup only; a concurrent backup or a permission error leaves the key in place.
+        }
     }
 
     private ValidatedBackup ValidateCommittedBackup(

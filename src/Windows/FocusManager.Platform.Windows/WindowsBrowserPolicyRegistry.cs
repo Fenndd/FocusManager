@@ -37,6 +37,10 @@ public sealed class WindowsBrowserPolicyRegistry : IBrowserPolicyRegistry
         _writers = writers.ToList();
     }
 
+    /// <summary>The browsers whose policy this registry writes, in application order.</summary>
+    public IReadOnlyList<SupportedBrowserDefinition> Browsers
+        => _writers.Select(entry => entry.Browser).ToList();
+
     public static WindowsBrowserPolicyRegistry ForRegistryPrefix(string registryRootPrefix)
         => ForRegistryPrefix(registryRootPrefix, backupRootPath: null);
 

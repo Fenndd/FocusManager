@@ -41,9 +41,36 @@ public sealed class ChromePolicyRegistryTests
 
         Assert.Equal(4, values.Count);
         Assert.Contains("example.com", values);
-        Assert.Contains("[*.]wikipedia.org", values);
+        Assert.Contains("wikipedia.org", values);
         Assert.Contains("https://news.ycombinator.com", values);
         Assert.Contains("chrome://settings", values);
+    }
+
+    [Trait("Category", "Integration")]
+    [Fact]
+    public async Task ApplyWhitelistAsync_WritesEveryWildcardSpellingAsPlainHost_NeverBracketWildcard()
+    {
+        // T013 DEFECT-2: Chromium rejects "[*.]host" in URLAllowlist ("Policy parsing error"). SITE-002 / I3: "*.host",
+        // "[*.]host" and "host" all mean the host and its subdomains, so each is written as the plain host.
+        using var scope = new RegistryPolicyScope();
+        var sut = new ChromePolicyRegistry(scope.PolicyPath);
+
+        await sut.ApplyWhitelistAsync(["*.example.org", "[*.]example.net", "example.com", "*.example.com", "[*.]example.com"]);
+
+        using var allowList = Registry.CurrentUser.OpenSubKey($@"{scope.PolicyPath}\URLAllowlist");
+        Assert.NotNull(allowList);
+
+        var values = allowList!
+            .GetValueNames()
+            .Select(name => allowList.GetValue(name)?.ToString())
+            .Cast<string>()
+            .ToList();
+
+        Assert.Equal(3, values.Count);
+        Assert.Contains("example.org", values);
+        Assert.Contains("example.net", values);
+        Assert.Contains("example.com", values);
+        Assert.DoesNotContain(values, v => v.Contains('*') || v.Contains('[') || v.Contains(']'));
     }
 
     [Trait("Category", "Integration")]

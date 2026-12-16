@@ -119,16 +119,17 @@ public sealed class ChromePolicyRegistry : IStatefulBrowserPolicyRegistry
             return string.Empty;
         }
 
-        // Chrome URL filter format supports wildcard subdomains via [*.] prefix.
+        // SITE-002 / decision I3: "host" and "*.host" both mean the host and all its subdomains. In Chromium's URL
+        // filter format a plain host already matches its subdomains. The "[*.]host" form is rejected by URLAllowlist
+        // ("Policy parsing error", T013 DEFECT-2), so both wildcard spellings are written as the plain host.
         if (trimmed.StartsWith("*.", StringComparison.Ordinal))
         {
-            return "[*.]" + trimmed[2..];
+            return trimmed[2..];
         }
 
-        // Preserve explicit wildcard format if already provided.
         if (trimmed.StartsWith("[*.]", StringComparison.Ordinal))
         {
-            return trimmed;
+            return trimmed[4..];
         }
 
         // Preserve full scheme rules and chrome:// rules as-is.

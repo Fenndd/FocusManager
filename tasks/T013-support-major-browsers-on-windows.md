@@ -94,3 +94,32 @@ Open items to close T013 (`partial`):
 Limits: the live run used a harness outside the repository; no Linux checks; no commit made. Owner acceptance remains open.
 
 Delegation: tier 2 advanced_executor, requested claude-sonnet-5-5 at high effort; observed model id claude-sonnet-5-5, effort not independently verified. The earlier implementation used Gemini 4 Neon medium (L2), Gemini 4 Hydrogen medium (L3 implementation) and GPT-6.1 Sol high (independent L3 review); runtime model settings were not independently verified.
+
+### Fix round 1 (2026-12-16)
+
+Status stays `partial`. This round fixes the code defects from the live session on branch `fm1214/t013`. AC1 must be repeated through the real app on the disposable VM before the status can change; N1 through the real agent is still open. No live browser check was run in this round.
+
+Changes:
+- DEFECT-1: `src/Windows/FocusManager.Agent/Program.cs` registers the browser policy registry through `AddBrowserPolicyRegistry()` (defined next to `PathRulesRegistration`). It builds `WindowsBrowserPolicyRegistry` with its catalog constructor instead of `AddSingleton<WindowsBrowserPolicyRegistry>()`. `WindowsBrowserPolicyRegistry.Browsers` exposes the six managed browsers for tests.
+- DEFECT-2: `src/Windows/FocusManager.Platform.Windows/ChromePolicyRegistry.cs` (`NormalizeAllowRule`) writes `*.host` and `[*.]host` as the plain `host`, so no `[*.]` value is written any more. Chromium treats a plain host as the host and its subdomains (I3; live evidence `docs/reviews/evidence/T013/live-session-2026-12-16.md`, DEFECT-2 section). `FirefoxPolicyRegistry` was checked against I3 and not changed: it writes `*://*.host/*`, which covers the apex and subdomains, and the existing tests assert that form.
+- Minor 3: `src/Windows/FocusManager.Platform.Windows/RegistryPolicyBackup.cs` deletes the shared backup root after the last restoration. It deletes only an empty key whose name is `BrowserPolicyBackups` or `FocusManagerPolicyBackups`, and only when no other backup remains. The deletion is best effort. This keeps N1 intact, because an empty key holds no policy values.
+
+Tests:
+- New `tests/Windows/FocusManager.Agent.Tests/BrowserPolicyRegistrationTests.cs` (3): resolves `IBrowserPolicyRegistry` through a real container and checks the six catalog browsers in order; checks that both registrations return the same instance; checks that `Program.cs` calls the extension and does not register the type directly.
+- `ChromePolicyRegistryTests`: new `ApplyWhitelistAsync_WritesEveryWildcardSpellingAsPlainHost_NeverBracketWildcard`; the expected `[*.]wikipedia.org` became `wikipedia.org`.
+- `BrowserPolicyRegistryTests`: the six-browser test expects `microsoft.com` and checks that the backup root is removed after clear; new `BackupRoot_IsKeptWhileAnotherBackupRemains_AndRemovedAfterTheLastRestore`.
+- `SitePolicyIntegrationTests`: two `[*.]` expectations became plain hosts.
+
+Fail-before check: the old registration and the old Chromium and backup code were restored temporarily, and the changed and new tests were run with a filter. `FocusManager.Agent.Tests` failed 4 of 10 and `FocusManager.Platform.Windows.Tests` failed 4 of 65. The failing test names were not captured, because the quiet output shows only counts. The fixed sources were then copied back and compared with `cmp`.
+
+Checks (`dotnet test FocusManager.Windows.slnf --nologo -v q`, exit 0, 0 failed, 0 skipped):
+- Before the fix: Persistence.Sqlite.Tests 276, Core.Tests 1193, Agent.Tests 73, Platform.Windows.Tests 218 (1760 total).
+- After the fix: Persistence.Sqlite.Tests 276, Core.Tests 1193, Agent.Tests 76, Platform.Windows.Tests 220 (1765 total).
+- `node contracts/generate.mjs --check`: up to date.
+- `git diff --check`: clean.
+- Not run: a separate `FocusManager.Shared.slnf` run. The Shared projects are in the Windows run above, and no Shared code changed. `test-vectors/` unchanged; no shared matching rule changed.
+
+Limitations:
+- No live check on the VM in this round. AC1 and the N1 real-app check remain open.
+- `ChromePolicyRegistry` is still registered with `AddSingleton<ChromePolicyRegistry>()` in `Program.cs`. It resolves its parameterless constructor, which works, but it is not covered by the new composition test.
+- The DEFECT-3 cleanup and its tests run against isolated test keys only. The production root `HKCU\Software\FocusManager\BrowserPolicyBackups` was not touched.

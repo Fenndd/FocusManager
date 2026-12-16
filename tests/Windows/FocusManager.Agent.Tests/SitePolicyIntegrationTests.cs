@@ -33,7 +33,7 @@ public sealed class SitePolicyIntegrationTests
 
         Assert.Equal(2, values.Count);
         Assert.Contains("wikipedia.org", values);
-        Assert.Contains("[*.]microsoft.com", values);
+        Assert.Contains("microsoft.com", values);
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public sealed class SitePolicyIntegrationTests
                 var allowValues = ReadAllowListValues(browserPath);
                 Assert.Equal(2, allowValues.Count);
                 Assert.Contains("wikipedia.org", allowValues);
-                Assert.Contains("[*.]python.org", allowValues);
+                Assert.Contains("python.org", allowValues);
             }
             else
             {

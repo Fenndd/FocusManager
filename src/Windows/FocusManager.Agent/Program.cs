@@ -42,8 +42,7 @@ builder.Services.AddSingleton<WmiProcessWatcher>();
 builder.Services.AddSingleton<ExplorerInterop>();
 builder.Services.AddSingleton<IExplorerNavigator>(services => services.GetRequiredService<ExplorerInterop>());
 builder.Services.AddSingleton<ChromePolicyRegistry>();
-builder.Services.AddSingleton<WindowsBrowserPolicyRegistry>();
-builder.Services.AddSingleton<IBrowserPolicyRegistry>(services => services.GetRequiredService<WindowsBrowserPolicyRegistry>());
+builder.Services.AddBrowserPolicyRegistry();
 
 builder.Services.AddSingleton<ProcessStartMonitor>();
 builder.Services.AddSingleton<IAppLaunchMonitor>(services => services.GetRequiredService<ProcessStartMonitor>());
@@ -83,6 +82,23 @@ namespace FocusManager.Agent.Composition
         {
             services.AddSingleton<IPathRules>(new WindowsHostPathRules());
             services.AddSingleton(provider => new RuleEvaluator(provider.GetRequiredService<IPathRules>()));
+            return services;
+        }
+    }
+
+    /// <summary>Browser site-policy registration of the agent (T013 fix round 1, DEFECT-1).</summary>
+    public static class BrowserPolicyRegistration
+    {
+        /// <summary>
+        /// Registers <see cref="WindowsBrowserPolicyRegistry"/> built from <see cref="BrowserPolicyCatalog"/> and exposes it as
+        /// <see cref="IBrowserPolicyRegistry"/>. <c>AddSingleton&lt;WindowsBrowserPolicyRegistry&gt;()</c> would let the container
+        /// pick the <c>IEnumerable&lt;SupportedBrowserDefinition&gt;</c> constructor and inject an empty list, so the agent would hold
+        /// no browser writers and apply, clear and restore nothing. <c>BrowserPolicyRegistrationTests</c> guards this call.
+        /// </summary>
+        public static IServiceCollection AddBrowserPolicyRegistry(this IServiceCollection services)
+        {
+            services.AddSingleton(_ => new WindowsBrowserPolicyRegistry());
+            services.AddSingleton<IBrowserPolicyRegistry>(provider => provider.GetRequiredService<WindowsBrowserPolicyRegistry>());
             return services;
         }
     }

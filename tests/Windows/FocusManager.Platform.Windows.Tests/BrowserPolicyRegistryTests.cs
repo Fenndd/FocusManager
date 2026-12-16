@@ -164,6 +164,7 @@ public sealed class BrowserPolicyRegistryTests
         var sut = WindowsBrowserPolicyRegistry.ForRegistryPrefix(scope.RootPath);
 
         await sut.ApplyWhitelistAsync(["wikipedia.org", "*.microsoft.com"]);
+        Assert.NotNull(Registry.CurrentUser.OpenSubKey($@"{scope.RootPath}\FocusManagerPolicyBackups"));
 
         foreach (var browser in BrowserPolicyCatalog.SupportedBrowsers)
         {
@@ -179,7 +180,7 @@ public sealed class BrowserPolicyRegistryTests
                 Assert.NotNull(allowList);
                 Assert.Equal("*", blockList!.GetValue("1")?.ToString());
                 Assert.Equal("wikipedia.org", allowList!.GetValue("1")?.ToString());
-                Assert.Equal("[*.]microsoft.com", allowList.GetValue("2")?.ToString());
+                Assert.Equal("microsoft.com", allowList.GetValue("2")?.ToString());
             }
             else
             {
@@ -211,6 +212,31 @@ public sealed class BrowserPolicyRegistryTests
                 Assert.Null(policyKey!.OpenSubKey("WebsiteFilter"));
             }
         }
+
+        // T013 fix round 1: the empty shared backup root is removed after the last restoration.
+        Assert.Null(Registry.CurrentUser.OpenSubKey($@"{scope.RootPath}\FocusManagerPolicyBackups"));
+    }
+
+    [Trait("Category", "Integration")]
+    [Fact]
+    public async Task BackupRoot_IsKeptWhileAnotherBackupRemains_AndRemovedAfterTheLastRestore()
+    {
+        using var scope = new RegistryPolicyScope();
+        var chromeBrowser = BrowserPolicyCatalog.SupportedBrowsers.First(b => b.Id == "chrome");
+        var edgeBrowser = BrowserPolicyCatalog.SupportedBrowsers.First(b => b.Id == "edge");
+        var backupRoot = $@"{scope.RootPath}\FocusManagerPolicyBackups";
+
+        var chromeWriter = new ChromePolicyRegistry($@"{scope.RootPath}\{chromeBrowser.PolicyRegistryPath}", backupRoot);
+        var edgeWriter = new ChromePolicyRegistry($@"{scope.RootPath}\{edgeBrowser.PolicyRegistryPath}", backupRoot);
+        await chromeWriter.ApplyWhitelistAsync(["chrome.example"]);
+        await edgeWriter.ApplyWhitelistAsync(["edge.example"]);
+
+        await chromeWriter.ClearWhitelistAsync();
+        Assert.Null(Registry.CurrentUser.OpenSubKey(chromeWriter.BackupKeyPath));
+        Assert.NotNull(Registry.CurrentUser.OpenSubKey(backupRoot));
+
+        await edgeWriter.ClearWhitelistAsync();
+        Assert.Null(Registry.CurrentUser.OpenSubKey(backupRoot));
     }
 
     [Trait("Category", "Integration")]
