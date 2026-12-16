@@ -498,6 +498,28 @@
         { "op": "tick" },
         { "op": "check", "limit": "G1", "expect": { "state": "running", "consumedSeconds": 900, "remainingSeconds": 100 } }
       ]
+    },
+    {
+      "id": "overlap-survives-wall-clock-edits",
+      "requirements": ["TRG-003", "C7", "C9"],
+      "description": "Charged spans do not depend on the wall clock: Monday 0 s to 600 s is charged while the clock is three days ahead, the clock returns, and 300 s to 900 s still counts only its uncovered 300 s (900 s in total, not 1200 s).",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
+      "limits": [{ "id": "L1", "profile": "p1", "kind": "app", "targets": ["app-a"], "allowanceSeconds": 1000 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 300 },
+        { "op": "mark", "name": "m2" },
+        { "op": "advance", "seconds": 300 },
+        { "op": "setWallClock", "deltaSeconds": 259200 },
+        { "op": "interval", "target": "app-a", "startMark": "m1" },
+        { "op": "tick" },
+        { "op": "setWallClock", "deltaSeconds": -259200 },
+        { "op": "advance", "seconds": 300 },
+        { "op": "interval", "target": "app-a", "startMark": "m2" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "running", "consumedSeconds": 900, "remainingSeconds": 100, "deviceDate": "2026-03-10" } }
+      ]
     }
   ]
 }

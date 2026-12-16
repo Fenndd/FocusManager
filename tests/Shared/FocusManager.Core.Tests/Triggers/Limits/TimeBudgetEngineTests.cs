@@ -28,11 +28,11 @@ public sealed class TimeBudgetEngineTests
         new(target, At(from, bootId), At(to, bootId));
 
     private static (TimeBudgetEngine Engine, QueueUsagePort Port, InMemoryLimitLedgerStore Store) Create(
-        ILimitLedgerStore? wrapper = null, InMemoryLimitLedgerStore? store = null, DateTimeOffset? wall = null)
+        ILimitLedgerStore? wrapper = null, InMemoryLimitLedgerStore? store = null, DateTimeOffset? wall = null, FakeProtectedClock? clock = null)
     {
         store ??= new InMemoryLimitLedgerStore();
         var port = new QueueUsagePort();
-        var clock = new FakeProtectedClock("boot-1", TimeSpan.FromHours(2), wall ?? Noon.AddHours(1));
+        clock ??= new FakeProtectedClock("boot-1", TimeSpan.FromHours(2), wall ?? Noon.AddHours(1));
         return (new TimeBudgetEngine(clock, new ZoneHolder(TimeZoneInfo.Utc), port, wrapper ?? store, App), port, store);
     }
 
@@ -147,20 +147,78 @@ public sealed class TimeBudgetEngineTests
     }
 
     [Fact]
-    public async Task CoverageOlderThanTheRetentionWindow_IsDropped()
+    public async Task WallClockMovedForwardAndBack_DoesNotDropCoverage_SoOverlapStillCountsOnce()
     {
-        var (engine, port, store) = Create();
+        // Monday 0-600 s is charged while the clock is three days ahead; after the clock returns, 300-900 s overlaps it.
+        var clock = new FakeProtectedClock("boot-1", TimeSpan.FromHours(2), Noon.AddHours(1));
+        var (engine, port, store) = Create(clock: clock);
+        clock.SetWallClock(TimeSpan.FromDays(3));
         port.Add(Interval(0, 600));
         await TickAsync(engine);
         Assert.Single(store.Coverage("L1"));
 
-        var (later, port2, _) = Create(store: store, wall: Noon.AddDays(5));
-        var fiveDays = (long)TimeSpan.FromDays(5).TotalSeconds;
-        port2.Add(new UsageInterval("a", At((int)fiveDays, "boot-2"), At((int)fiveDays + 60, "boot-2")));
-        await TickAsync(later);
+        clock.SetWallClock(TimeSpan.FromDays(-3));
+        port.Add(Interval(300, 900));
+        var status = await TickAsync(engine);
+
+        Assert.Equal(TimeSpan.FromSeconds(900), status.Consumed);
+        Assert.Equal(TimeBudgetState.Running, status.State);
+        Assert.Equal(new DateOnly(2026, 3, 10), status.DeviceDate);
+    }
+
+    [Fact]
+    public async Task WallClockMovedFarForward_DoesNotPruneAnything()
+    {
+        var clock = new FakeProtectedClock("boot-1", TimeSpan.FromHours(2), Noon.AddHours(1));
+        var (engine, port, store) = Create(clock: clock);
+        port.Add(Interval(0, 600));
+        await TickAsync(engine);
+
+        clock.SetWallClock(TimeSpan.FromDays(400));
+        port.Add(Interval(900, 1000));
+        await TickAsync(engine);
+
+        Assert.Equal(2, store.Coverage("L1").Count);
+    }
+
+    [Fact]
+    public async Task CoverageOlderThanTheMonotonicWindowOfTheCurrentBoot_IsDropped()
+    {
+        var clock = new FakeProtectedClock("boot-1", TimeSpan.FromHours(2), Noon.AddHours(1));
+        var (engine, port, store) = Create(clock: clock);
+        port.Add(Interval(0, 600));
+        await TickAsync(engine);
+        Assert.Single(store.Coverage("L1"));
+
+        clock.Advance(TimeSpan.FromDays(3));
+        var later = (int)TimeSpan.FromDays(3).TotalSeconds;
+        port.Add(Interval(later, later + 60));
+        await TickAsync(engine);
 
         var kept = Assert.Single(store.Coverage("L1"));
-        Assert.Equal("boot-2", kept.BootId);
+        Assert.Equal(TimeSpan.FromHours(1) + TimeSpan.FromSeconds(later), kept.Start.Monotonic);
+    }
+
+    [Fact]
+    public async Task OnlyTheMostRecentlyExtendedBoots_KeepTheirCoverage_InRecencyOrder()
+    {
+        var (engine, port, store) = Create();
+        foreach (var boot in new[] { "b1", "b2", "b3", "b4", "b5", "b6" })
+        {
+            port.Add(Interval(0, 60, bootId: boot));
+            await TickAsync(engine);
+        }
+
+        Assert.Equal(["b3", "b4", "b5", "b6"], store.Coverage("L1").Select(c => c.BootId).Distinct());
+
+        // Extending an older kept boot makes it the most recent.
+        port.Add(Interval(100, 160, bootId: "b3"));
+        await TickAsync(engine);
+        Assert.Equal(["b4", "b5", "b6", "b3"], store.Coverage("L1").Select(c => c.BootId).Distinct());
+
+        port.Add(Interval(0, 60, bootId: "b7"));
+        await TickAsync(engine);
+        Assert.Equal(["b5", "b6", "b3", "b7"], store.Coverage("L1").Select(c => c.BootId).Distinct());
     }
 
     [Theory]

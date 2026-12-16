@@ -7,7 +7,7 @@ namespace FocusManager.Persistence.Sqlite.Triggers.Limits;
 /// <summary>
 /// Device-local daily limit counters, launch anchors and charged usage spans in the profile database (TRG-003, TRG-004,
 /// C9, C10), in the <c>trigger_limit_counters</c>, <c>trigger_limit_anchors</c> and <c>trigger_limit_coverage</c> tables
-/// that schema version 5 of <see cref="SqliteProfileStoreMigrations"/> creates. Nothing here is synchronized.
+/// that schema versions 5 (counters, anchors) and 7 (coverage) of <see cref="SqliteProfileStoreMigrations"/> create. Nothing here is synchronized.
 /// </summary>
 /// <remarks>
 /// Every operation checks the schema version inside its own transaction, as <see cref="Timers.SqliteSessionTimerStore"/>
@@ -285,8 +285,8 @@ WHERE limit_id = $limit_id AND target_id = $target_id;");
     private static LimitCoverageRead ReadCoverageRows(SqliteConnection connection, SqliteTransaction transaction, string limitId)
     {
         using var command = CreateCommand(connection, transaction, @"
-SELECT boot_id, start_monotonic_ticks, state_version, start_wall_utc_ticks, end_monotonic_ticks, end_wall_utc_ticks
-FROM trigger_limit_coverage WHERE limit_id = $limit_id ORDER BY boot_id, start_monotonic_ticks;");
+SELECT boot_id, start_monotonic_ticks, state_version, start_wall_utc_ticks, end_monotonic_ticks, end_wall_utc_ticks, position
+FROM trigger_limit_coverage WHERE limit_id = $limit_id ORDER BY position;");
         command.Parameters.AddWithValue("$limit_id", limitId);
         using var reader = command.ExecuteReader();
 
@@ -315,7 +315,8 @@ FROM trigger_limit_coverage WHERE limit_id = $limit_id ORDER BY boot_id, start_m
                 || reader.GetFieldType(1) != typeof(long)
                 || reader.GetFieldType(3) != typeof(long)
                 || reader.GetFieldType(4) != typeof(long)
-                || reader.GetFieldType(5) != typeof(long))
+                || reader.GetFieldType(5) != typeof(long)
+                || reader.GetFieldType(6) != typeof(long))
             {
                 corrupt = true;
                 continue;
@@ -426,12 +427,14 @@ ON CONFLICT(limit_id, target_id) DO UPDATE SET
                 delete.ExecuteNonQuery();
             }
 
+            var position = 0;
             foreach (var segment in segments)
             {
                 using var insert = CreateCommand(connection, transaction, @"
-INSERT INTO trigger_limit_coverage(limit_id, boot_id, start_monotonic_ticks, state_version, start_wall_utc_ticks, end_monotonic_ticks, end_wall_utc_ticks)
-VALUES ($limit_id, $boot_id, $start_monotonic, $state_version, $start_wall, $end_monotonic, $end_wall);");
+INSERT INTO trigger_limit_coverage(limit_id, position, state_version, boot_id, start_monotonic_ticks, start_wall_utc_ticks, end_monotonic_ticks, end_wall_utc_ticks)
+VALUES ($limit_id, $position, $state_version, $boot_id, $start_monotonic, $start_wall, $end_monotonic, $end_wall);");
                 insert.Parameters.AddWithValue("$limit_id", limitId);
+                insert.Parameters.AddWithValue("$position", position++);
                 insert.Parameters.AddWithValue("$boot_id", segment.BootId);
                 insert.Parameters.AddWithValue("$start_monotonic", segment.Start.Monotonic.Ticks);
                 insert.Parameters.AddWithValue("$state_version", RowVersion);

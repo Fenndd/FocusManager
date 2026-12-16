@@ -204,6 +204,147 @@ public sealed class SqliteTriggerLimitLedgerStoreTests
         Assert.Equal(1L, (await store.ReadCounterAsync(other)).Value);
     }
 
+    [Theory]
+    [InlineData(5)]
+    [InlineData(6)]
+    public async Task DatabaseAtVersion5Or6_UpgradesToLatest_KeepsCounters_AndProcessesAnInterval(int version)
+    {
+        // The exact shapes shipped before the coverage table: version 5 (counters and anchors, T090) and version 6
+        // (plus the T104 statistics tables). Dropping the later tables of a fresh database leaves exactly those shapes.
+        using var database = new TempDatabase();
+        await using (var profiles = new SqliteProfileStore(Options(database)))
+        {
+            await profiles.InitializeAsync();
+        }
+
+        database.Execute("DROP TABLE trigger_limit_coverage;");
+        if (version == 5)
+        {
+            database.Execute("DROP TABLE statistics_sessions; DROP TABLE statistics_usage; DROP TABLE statistics_blocked_attempts; DROP TABLE statistics_state;");
+        }
+
+        database.Execute("INSERT INTO trigger_limit_counters VALUES ('L1', '2026-03-10', 'usage_ticks', 1, 6000000000);");
+        database.Execute($"PRAGMA user_version = {version};");
+        Assert.Equal(0, database.QueryLong("SELECT COUNT(*) FROM sqlite_master WHERE name = 'trigger_limit_coverage';"));
+
+        var clock = Clock();
+        var port = new QueueUsagePort();
+        var start = clock.Read();
+        port.Add(new UsageInterval("app-a", start, start with { Monotonic = start.Monotonic + TimeSpan.FromSeconds(300), WallClockUtc = start.WallClockUtc.AddSeconds(300) }));
+        await using var store = new SqliteTriggerLimitLedgerStore(Options(database));
+        var engine = new TimeBudgetEngine(clock, new ZoneHolder(TimeZoneInfo.Utc), port, store, [LimitTargetKind.App]);
+        var limits = new[] { new TimeBudgetLimit("L1", "p1", LimitTargetKind.App, ["app-a"], TimeSpan.FromSeconds(1000)) };
+
+        var status = (await engine.TickAsync(limits))[0];
+
+        Assert.Equal(TimeSpan.FromSeconds(900), status.Consumed);
+        Assert.Equal(LatestVersion, database.UserVersion());
+        Assert.Equal(7, LatestVersion);
+        Assert.Equal(1, database.QueryLong("SELECT COUNT(*) FROM trigger_limit_coverage;"));
+        Assert.Equal(1, database.QueryLong("SELECT COUNT(*) FROM trigger_limit_counters;"));
+    }
+
+    // The coverage table exactly as build 628ddf6 created it in the version 5 step (first layout, no position column).
+    private const string Build628ddf6CoverageTableSql = @"
+CREATE TABLE trigger_limit_coverage (
+    limit_id TEXT NOT NULL,
+    boot_id TEXT NOT NULL,
+    start_monotonic_ticks INTEGER NOT NULL,
+    state_version INTEGER NOT NULL,
+    start_wall_utc_ticks INTEGER NOT NULL,
+    end_monotonic_ticks INTEGER NOT NULL,
+    end_wall_utc_ticks INTEGER NOT NULL,
+    PRIMARY KEY (limit_id, boot_id, start_monotonic_ticks)
+);";
+
+    [Theory]
+    [InlineData(5)]
+    [InlineData(6)]
+    public async Task DatabaseOfBuild628ddf6_ConvertsTheCoverageInPlace_KeepsRowsInRecencyOrder_AndChargesOnlyTheNewPart(int version)
+    {
+        using var database = new TempDatabase();
+        await using (var profiles = new SqliteProfileStore(Options(database)))
+        {
+            await profiles.InitializeAsync();
+        }
+
+        // Rebuild the shape of build 628ddf6: the first coverage layout at version 5 or 6.
+        database.Execute("DROP TABLE trigger_limit_coverage;");
+        database.Execute(Build628ddf6CoverageTableSql);
+        if (version == 5)
+        {
+            database.Execute("DROP TABLE statistics_sessions; DROP TABLE statistics_usage; DROP TABLE statistics_blocked_attempts; DROP TABLE statistics_state;");
+        }
+
+        var baseWall = new DateTimeOffset(2026, 3, 10, 8, 0, 0, TimeSpan.Zero);
+        long Mono(int seconds) => (TimeSpan.FromHours(1) + TimeSpan.FromSeconds(seconds)).Ticks;
+        long Wall(int seconds, int dayOffset = 0) => baseWall.AddDays(dayOffset).AddSeconds(seconds).UtcTicks;
+
+        // "z-old" sorts last by name but was used on an earlier day; "boot-1" is the boot of the clock used below.
+        database.Execute($"INSERT INTO trigger_limit_coverage VALUES ('L1', 'boot-1', {Mono(0)}, 1, {Wall(0)}, {Mono(600)}, {Wall(600)});");
+        database.Execute($"INSERT INTO trigger_limit_coverage VALUES ('L1', 'z-old', {Mono(5000)}, 1, {Wall(5000, -2)}, {Mono(5100)}, {Wall(5100, -2)});");
+        database.Execute($"INSERT INTO trigger_limit_coverage VALUES ('L1', 'z-old', {Mono(100)}, 1, {Wall(100, -2)}, {Mono(200)}, {Wall(200, -2)});");
+        database.Execute($"INSERT INTO trigger_limit_coverage VALUES ('L2', 'b', {Mono(0)}, 1, {Wall(0)}, {Mono(60)}, {Wall(60)});");
+        database.Execute("INSERT INTO trigger_limit_counters VALUES ('L1', '2026-03-10', 'usage_ticks', 1, 6000000000);");
+        database.Execute($"PRAGMA user_version = {version};");
+
+        var clock = Clock();
+        var port = new QueueUsagePort();
+        var start = clock.Read();
+        port.Add(new UsageInterval(
+            "app-a",
+            start with { Monotonic = start.Monotonic + TimeSpan.FromSeconds(300), WallClockUtc = start.WallClockUtc.AddSeconds(300) },
+            start with { Monotonic = start.Monotonic + TimeSpan.FromSeconds(900), WallClockUtc = start.WallClockUtc.AddSeconds(900) }));
+        await using var store = new SqliteTriggerLimitLedgerStore(Options(database));
+        var engine = new TimeBudgetEngine(clock, new ZoneHolder(TimeZoneInfo.Utc), port, store, [LimitTargetKind.App]);
+        var limits = new[] { new TimeBudgetLimit("L1", "p1", LimitTargetKind.App, ["app-a"], TimeSpan.FromSeconds(1000)) };
+
+        // Opening the store runs v7. The kept spans are ordered by boot recency (the latest end wall clock), then by start.
+        await store.ReadCounterAsync(new LimitCounterKey("L1", Monday, LimitCounter.UsageTicks));
+        Assert.Equal(LatestVersion, database.UserVersion());
+        Assert.Equal(4, database.QueryLong("SELECT COUNT(*) FROM trigger_limit_coverage;"));
+        var converted = await store.ExecuteAsync(step => step.ReadCoverage("L1"));
+        Assert.Equal(LimitRowStatus.Valid, converted.Status);
+        Assert.Equal(
+            [("z-old", Mono(100)), ("z-old", Mono(5000)), ("boot-1", Mono(0))],
+            converted.Segments.Select(c => (c.BootId, c.Start.Monotonic.Ticks)));
+        Assert.Equal("b", Assert.Single((await store.ExecuteAsync(step => step.ReadCoverage("L2"))).Segments).BootId);
+
+        // 300 s to 900 s overlaps the kept 0 s to 600 s: only 600 s to 900 s is new, on top of the stored 600 s.
+        var status = (await engine.TickAsync(limits))[0];
+
+        Assert.Equal(TimeSpan.FromSeconds(900), status.Consumed);
+        Assert.Equal(TimeBudgetState.Running, status.State);
+        var after = (await store.ExecuteAsync(step => step.ReadCoverage("L1"))).Segments;
+        Assert.Equal(["z-old", "z-old", "boot-1"], after.Select(c => c.BootId));
+        Assert.Equal(Mono(900), after[^1].End.Monotonic.Ticks);
+        Assert.Equal(0, database.QueryLong("SELECT COUNT(*) FROM sqlite_master WHERE name LIKE 'trigger_limit_coverage_%';"));
+        Assert.Equal(1, database.QueryLong("SELECT COUNT(*) FROM pragma_table_info('trigger_limit_coverage') WHERE name = 'position';"));
+    }
+
+    [Fact]
+    public async Task CoverageRows_KeepTheWrittenOrder_AcrossHandles()
+    {
+        using var database = new TempDatabase();
+        await using var first = new SqliteTriggerLimitLedgerStore(Options(database));
+        await using var second = new SqliteTriggerLimitLedgerStore(Options(database));
+        var segments = new[]
+        {
+            Segment(500, 600) with { BootId = "z-boot" },
+            Segment(0, 60) with { BootId = "a-boot" },
+            Segment(100, 160) with { BootId = "a-boot" }
+        };
+        await first.ExecuteAsync(step =>
+        {
+            step.WriteCoverage("L1", segments);
+            return true;
+        });
+
+        var read = await second.ExecuteAsync(step => step.ReadCoverage("L1"));
+
+        Assert.Equal(segments, read.Segments);
+    }
+
     [Fact]
     public async Task OverlapAcrossTicks_CountsOnce_AndSurvivesRestart()
     {

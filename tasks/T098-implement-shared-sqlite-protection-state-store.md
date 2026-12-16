@@ -2,7 +2,7 @@
 id: T098
 title: Implement the shared SQLite protection state store
 milestone: M7
-status: in_progress
+status: review
 depends_on: ["T029", "T088", "T096", "T097"]
 area: ["tasks/T098-implement-shared-sqlite-protection-state-store.md", "src/Shared/FocusManager.Persistence.Sqlite/Protection/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/Protection/**"]
 ---
@@ -87,7 +87,7 @@ Implemented the shared SQLite protection state store in `FocusManager.Persistenc
 4. Two handles cannot grant the same use twice: `TwoHandles_CannotGrantTheSameEmergencyExitTwice` with allowances 1, 3 and 10 (verified by tests).
 5. No synchronized type references the store: `SynchronizedTypes_DoNotReferenceProtectionState` and `ProfileDataModelSchema_DoesNotNameProtectionState` (verified by tests). No notification or telemetry types exist in the repository yet, so those are not covered by a test.
 
-Independent batch review REVIEW-W2 (Codex gpt-6.1-sol high, 2026-12-16, at fb46997) raised two findings, both confirmed by the orchestrator against the source. Fix round 1 below addresses both; the confirmation review is pending:
+Independent batch review REVIEW-W2 (Codex gpt-6.1-sol high, 2026-12-16, at fb46997) raised two findings, both confirmed by the orchestrator against the source. Fix round 1 below addresses both; the confirmation review confirmed both fixed:
 - High: `SqliteProtectionStateStore.cs:466` (`TryParseProtection`). A started-with snapshot missing required members, such as `{}`, loads as `Valid` with level Normal instead of `Corrupt`.
 - Medium: `SqliteProtectionStateStore.cs:450` (`IsValidProtection`). A null nested configuration, such as `"Strict":{"EmergencyExit":null}`, throws `ArgumentNullException` during load instead of returning `Corrupt`.
 
@@ -104,4 +104,4 @@ Checks after fix round 1:
 - `node contracts/generate.mjs --check`: **verified**, exit 0.
 - `git diff --check` (staged): **verified**, clean.
 
-Batch confirmation review pending.
+Confirmation review (2026-12-16, Codex gpt-6.1-sol high, same REVIEW-W2 reviewer, at main 628ddf6): both findings fixed (`{}` and a null `EmergencyExit` now return `Corrupt` without throwing, reproduced by an independent probe); no new T098 findings. Status `review`, awaiting owner acceptance.

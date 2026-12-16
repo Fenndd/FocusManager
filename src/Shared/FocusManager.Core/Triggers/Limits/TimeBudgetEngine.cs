@@ -28,12 +28,6 @@ public sealed class TimeBudgetEngine
     private readonly HashSet<LimitTargetKind> _supported;
     private readonly SemaphoreSlim _gate = new(1, 1);
 
-    /// <summary>
-    /// Charged spans whose device date is older than this many days before today are dropped from the stored coverage.
-    /// Usage that is delivered later than that is charged to its own (past) date and is not matched against them.
-    /// </summary>
-    private const int CoverageRetentionDays = 2;
-
     // Intervals drained from the port that no tick has stored yet, per limit. Guarded by _gate.
     private readonly Dictionary<string, List<UsageInterval>> _retained = new(StringComparer.Ordinal);
 
@@ -119,7 +113,7 @@ public sealed class TimeBudgetEngine
                     IReadOnlyList<UsageInterval> pending = _retained.TryGetValue(limit.LimitId, out var kept) ? kept.ToList() : [];
 
                     // An exception leaves the intervals retained; the next tick applies them.
-                    var (result, applied) = await ApplyAsync(limit, pending, calendar, today, cancellationToken);
+                    var (result, applied) = await ApplyAsync(limit, pending, calendar, today, now, cancellationToken);
                     status = result;
                     if (applied)
                     {
@@ -162,6 +156,7 @@ public sealed class TimeBudgetEngine
         IReadOnlyList<UsageInterval> intervals,
         IDeviceCalendar calendar,
         DateOnly today,
+        ProtectedTimeReading now,
         CancellationToken cancellationToken)
     {
         var unavailable = new TimeBudgetStatus(limit.LimitId, limit.ProfileId, TimeBudgetState.Unavailable, today, TimeSpan.Zero, limit.Allowance);
@@ -191,8 +186,9 @@ public sealed class TimeBudgetEngine
                         }
                     }
 
-                    var kept = added.Coverage.Where(s => calendar.GetLocalDate(s.End.WallClockUtc) >= today.AddDays(-CoverageRetentionDays)).ToList();
-                    if (added.NewParts.Count > 0 || kept.Count != added.Coverage.Count)
+                    // Bounded by monotonic age and boot order only, never by the wall clock.
+                    var kept = UsageCoverage.Prune(added.Coverage, now.HasBootId ? now.BootId : null, now.Monotonic);
+                    if (added.NewParts.Count > 0 || kept.Count != coverageRead.Segments.Count)
                     {
                         newCoverage = kept;
                     }

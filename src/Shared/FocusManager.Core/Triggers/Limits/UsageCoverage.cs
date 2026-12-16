@@ -15,7 +15,8 @@ internal sealed record UsageCoverageResult(IReadOnlyList<UncoveredPart> NewParts
 /// <summary>
 /// Counts overlapping usage once (TRG-003): the usage of a limit is the union of its intervals. Charged spans are kept as
 /// coverage, so an interval that overlaps an earlier tick's interval, a restart's or another member of a group is charged
-/// only for the part that was not charged before. Only intervals whose two readings come from the same boot and whose
+/// only for the part that was not charged before. The spans are kept ordered by the recency of their boot (the most
+/// recently extended boot last), which needs no wall clock. Only intervals whose two readings come from the same boot and whose
 /// monotonic readings do not decrease are measurable; others count nothing.
 /// </summary>
 internal static class UsageCoverage
@@ -36,7 +37,15 @@ internal static class UsageCoverage
             .GroupBy(s => s.BootId, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.OrderBy(s => s.Start.Monotonic).ToList(), StringComparer.Ordinal);
 
-        foreach (var boot in coverageByBoot.Keys.Union(intervalsByBoot.Keys, StringComparer.Ordinal).Order(StringComparer.Ordinal))
+        // Stored boot order first; the boots of this delivery move to the end, in the order they were delivered.
+        var bootOrder = coverage.Select(s => s.BootId).Distinct(StringComparer.Ordinal).ToList();
+        foreach (var delivered in intervalsByBoot.Keys)
+        {
+            bootOrder.Remove(delivered);
+            bootOrder.Add(delivered);
+        }
+
+        foreach (var boot in bootOrder)
         {
             var existing = coverageByBoot.GetValueOrDefault(boot) ?? [];
             if (!intervalsByBoot.TryGetValue(boot, out var bootIntervals))
@@ -82,6 +91,31 @@ internal static class UsageCoverage
 
         return new UsageCoverageResult(newParts, result);
     }
+
+    /// <summary>
+    /// Bounds the stored coverage without reading the wall clock, so editing the clock can neither drop nor keep spans. Only
+    /// the monotonic age within the current boot and the order of boots are used. A span of the current boot is dropped
+    /// when it ended more than <see cref="MaximumSpanAge"/> before the current monotonic reading; only the
+    /// <see cref="RetainedBoots"/> most recently extended boots (and the current boot) keep their spans. An interval that
+    /// is delivered after its span was dropped is charged in full, which can only count more, never less.
+    /// </summary>
+    public static IReadOnlyList<LimitCoverageSegment> Prune(
+        IReadOnlyList<LimitCoverageSegment> coverage,
+        string? currentBootId,
+        TimeSpan currentMonotonic)
+    {
+        var keptBoots = coverage.Select(s => s.BootId).Distinct(StringComparer.Ordinal).Reverse().Take(RetainedBoots).ToHashSet(StringComparer.Ordinal);
+        return coverage
+            .Where(s => keptBoots.Contains(s.BootId) || string.Equals(s.BootId, currentBootId, StringComparison.Ordinal))
+            .Where(s => !string.Equals(s.BootId, currentBootId, StringComparison.Ordinal) || s.End.Monotonic >= currentMonotonic - MaximumSpanAge)
+            .ToList();
+    }
+
+    /// <summary>How long (monotonic time of the current boot) a charged span is kept.</summary>
+    public static readonly TimeSpan MaximumSpanAge = TimeSpan.FromDays(2);
+
+    /// <summary>How many boots (the most recently extended ones) keep their charged spans.</summary>
+    public const int RetainedBoots = 4;
 
     private static LimitCoveragePoint ToPoint(ProtectedTimeReading reading) => new(reading.Monotonic, reading.WallClockUtc);
 

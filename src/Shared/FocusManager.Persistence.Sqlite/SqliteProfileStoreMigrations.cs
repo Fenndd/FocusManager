@@ -25,7 +25,9 @@ internal sealed record SqliteProfileStoreMigration(
 /// empty tables and never derives a session, override or selection from legacy data (N3). Version 4 adds
 /// device-local protection state (T098): the emergency-exit ledger, started-with protection and resumable exit waits. Version 5 adds
 /// device-local daily limit counters and launch anchors (T090); it creates empty tables. Version 6 adds
-/// the local personal statistics tables (T104); they are empty on upgrade and never derived from legacy data (N3).
+/// the local personal statistics tables (T104); they are empty on upgrade and never derived from legacy data (N3). Version 7 adds
+/// the device-local charged-usage coverage table of the daily time budgets (T090); it creates the table when it is absent
+/// and converts the first layout (build 628ddf6) in place when it is present.
 /// </remarks>
 internal static class SqliteProfileStoreMigrations
 {
@@ -111,8 +113,7 @@ CREATE TABLE resumable_exit_waits (
     credited_ticks INTEGER NOT NULL
 );";
 
-    // Device-local daily limit counters (TRG-003, TRG-004, C9, C10), launch coalescing anchors (C8) and the charged usage
-    // spans that make overlapping usage count once across ticks and restarts (TRG-003); never
+    // Device-local daily limit counters (TRG-003, TRG-004, C9, C10) and launch coalescing anchors (C8); never
     // synchronized. Counters are keyed by limit and device date; a row is read by SqliteTriggerLimitLedgerStore,
     // which reports a damaged or newer row instead of failing the table. The tables start empty (N3).
     private const string CreateTriggerLimitTablesSql = @"
@@ -131,16 +132,6 @@ CREATE TABLE trigger_limit_anchors (
     boot_id TEXT NULL,
     monotonic_ticks INTEGER NOT NULL,
     PRIMARY KEY (limit_id, target_id)
-);
-CREATE TABLE trigger_limit_coverage (
-    limit_id TEXT NOT NULL,
-    boot_id TEXT NOT NULL,
-    start_monotonic_ticks INTEGER NOT NULL,
-    state_version INTEGER NOT NULL,
-    start_wall_utc_ticks INTEGER NOT NULL,
-    end_monotonic_ticks INTEGER NOT NULL,
-    end_wall_utc_ticks INTEGER NOT NULL,
-    PRIMARY KEY (limit_id, boot_id, start_monotonic_ticks)
 );";
 
     // Device-local personal statistics (T104, STAT-001 to STAT-005): session records, usage totals, blocked
@@ -178,6 +169,23 @@ CREATE TABLE statistics_state (
     last_write_utc_ticks INTEGER NULL
 );";
 
+    // Device-local charged usage spans of daily time budgets (TRG-003): per limit and boot, the monotonic spans that
+    // are already charged, so overlapping usage counts once across ticks, restarts and late delivery. Rows are ordered
+    // by position (boot recency, then start), so pruning needs no wall clock. Never
+    // synchronized; read by SqliteTriggerLimitLedgerStore, which reports a damaged or newer row. Starts empty (N3).
+    private const string CreateTriggerLimitCoverageTableSql = @"
+CREATE TABLE trigger_limit_coverage (
+    limit_id TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    state_version INTEGER NOT NULL,
+    boot_id TEXT NOT NULL,
+    start_monotonic_ticks INTEGER NOT NULL,
+    start_wall_utc_ticks INTEGER NOT NULL,
+    end_monotonic_ticks INTEGER NOT NULL,
+    end_wall_utc_ticks INTEGER NOT NULL,
+    PRIMARY KEY (limit_id, position)
+);";
+
     public static IReadOnlyList<SqliteProfileStoreMigration> All { get; } =
     [
         new(1, "Create the profiles table", (connection, transaction, cancellationToken) =>
@@ -191,8 +199,74 @@ CREATE TABLE statistics_state (
         new(5, "Create the device-local daily limit counter and launch anchor tables", (connection, transaction, cancellationToken) =>
             ExecuteAsync(connection, transaction, CreateTriggerLimitTablesSql, cancellationToken)),
         new(6, "Create the local personal statistics tables", (connection, transaction, cancellationToken) =>
-            ExecuteAsync(connection, transaction, CreateStatisticsTablesSql, cancellationToken))
+            ExecuteAsync(connection, transaction, CreateStatisticsTablesSql, cancellationToken)),
+        new(7, "Create the device-local limit coverage table", (connection, transaction, cancellationToken) =>
+            UpgradeTriggerLimitCoverageAsync(connection, transaction, cancellationToken))
     ];
+
+    /// <summary>
+    /// Brings every schema shape that existed to the version 7 layout of <c>trigger_limit_coverage</c>, chosen by what the
+    /// database contains and not by its version number: the table is absent (builds up to fb46997 and b97c509, at version 5
+    /// or 6) and is created; it has the first layout without a <c>position</c> column (build 628ddf6, at version 5 or 6;
+    /// primary key limit, boot, start) and is converted in place keeping every row; or it already has the position
+    /// layout and is left alone.
+    /// </summary>
+    private static async Task UpgradeTriggerLimitCoverageAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        CancellationToken cancellationToken)
+    {
+        if (!await TableExistsAsync(connection, transaction, "trigger_limit_coverage", cancellationToken))
+        {
+            await ExecuteAsync(connection, transaction, CreateTriggerLimitCoverageTableSql, cancellationToken);
+            return;
+        }
+
+        if (await ColumnExistsAsync(connection, transaction, "trigger_limit_coverage", "position", cancellationToken))
+        {
+            return;
+        }
+
+        // The old layout stored no boot recency. As a best effort a boot is ranked by the latest end wall-clock reading of
+        // its spans (ties by boot identifier), so the most recently used boot comes last, as the engine expects; spans of
+        // one boot follow by start. Wall clock readings can be wrong, so this only decides which boots are pruned first.
+        await ExecuteAsync(
+            connection,
+            transaction,
+            @"ALTER TABLE trigger_limit_coverage RENAME TO trigger_limit_coverage_v5;" + "\n"
+            + CreateTriggerLimitCoverageTableSql + "\n"
+            + @"INSERT INTO trigger_limit_coverage(limit_id, position, state_version, boot_id, start_monotonic_ticks, start_wall_utc_ticks, end_monotonic_ticks, end_wall_utc_ticks)
+SELECT c.limit_id,
+       ROW_NUMBER() OVER (PARTITION BY c.limit_id ORDER BY b.latest_end, c.boot_id, c.start_monotonic_ticks) - 1,
+       c.state_version, c.boot_id, c.start_monotonic_ticks, c.start_wall_utc_ticks, c.end_monotonic_ticks, c.end_wall_utc_ticks
+FROM trigger_limit_coverage_v5 AS c
+JOIN (SELECT limit_id, boot_id, MAX(end_wall_utc_ticks) AS latest_end
+      FROM trigger_limit_coverage_v5 GROUP BY limit_id, boot_id) AS b
+  ON b.limit_id = c.limit_id AND b.boot_id = c.boot_id;
+DROP TABLE trigger_limit_coverage_v5;",
+            cancellationToken);
+    }
+
+    private static async Task<bool> TableExistsAsync(
+        SqliteConnection connection, SqliteTransaction transaction, string table, CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = $name;";
+        command.Parameters.AddWithValue("$name", table);
+        return Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken), System.Globalization.CultureInfo.InvariantCulture) > 0;
+    }
+
+    private static async Task<bool> ColumnExistsAsync(
+        SqliteConnection connection, SqliteTransaction transaction, string table, string column, CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SELECT COUNT(*) FROM pragma_table_info($table) WHERE name = $column;";
+        command.Parameters.AddWithValue("$table", table);
+        command.Parameters.AddWithValue("$column", column);
+        return Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken), System.Globalization.CultureInfo.InvariantCulture) > 0;
+    }
 
     private static async Task ExecuteAsync(
         SqliteConnection connection,
