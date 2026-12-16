@@ -219,7 +219,7 @@ Exit criteria:
 | [T033](tasks/T033-plan-triggers-and-timers.md) | Plan launch methods and resilient session timers | T021 | done |
 | [T088](tasks/T088-implement-shared-protected-clock-and-session-timers.md) | Implement the shared protected clock and timed session timers | T003, T021, T022, T029 | review |
 | [T089](tasks/T089-implement-shared-schedule-network-and-trigger-combination.md) | Implement shared schedules, network matching and trigger combination | T088, T021, T028 | partial |
-| [T090](tasks/T090-implement-shared-time-budget-and-launch-limit-engines.md) | Implement shared daily time-budget and launch-limit engines | T088, T089, T029 | review |
+| [T090](tasks/T090-implement-shared-time-budget-and-launch-limit-engines.md) | Implement shared daily time-budget and launch-limit engines | T088, T089, T029 | in_progress |
 | [T091](tasks/T091-implement-windows-trigger-runtime-and-adapters.md) | Implement the Windows trigger runtime and platform adapters | T088–T090, T003, T048, T050, T052 | planned |
 | [T092](tasks/T092-implement-desktop-trigger-editors-and-status.md) | Implement desktop trigger editors, IPC and status display | T091, T017, T032, T047 | planned |
 | [T093](tasks/T093-implement-android-trigger-runtime.md) | Implement the Android trigger runtime and shared-vector tests | T088–T090, T009, T030, T031 | planned |
@@ -241,7 +241,7 @@ Exit criteria:
 | [T034](tasks/T034-plan-protection-levels.md) | Plan protection levels and bypass handling | T021 | done |
 | [T096](tasks/T096-implement-shared-protection-levels-and-exit-challenges.md) | Implement shared protection levels, weakening rules and exit challenges | T021, T088 | review |
 | [T097](tasks/T097-implement-shared-emergency-exit-allowance.md) | Implement the shared strict-level emergency exit allowance and wait | T021, T088, T096 | review |
-| [T098](tasks/T098-implement-shared-sqlite-protection-state-store.md) | Implement the shared SQLite protection state store | T029, T088, T096, T097 | review |
+| [T098](tasks/T098-implement-shared-sqlite-protection-state-store.md) | Implement the shared SQLite protection state store | T029, T088, T096, T097 | in_progress |
 | [T099](tasks/T099-research-windows-strict-circumvention-paths.md) | Research Windows strict-level uninstall, process and settings protection | T027, T058 | done |
 | [T100](tasks/T100-integrate-protection-runtime-into-windows-agent.md) | Integrate the protection runtime into the Windows agent and IPC contract | T096, T097, T098, T099, T088, T091, T003, T047, T048, T050, T051, T052 | planned |
 | [T101](tasks/T101-implement-desktop-protection-settings-and-exit-screens.md) | Implement desktop protection settings, exit screens and warnings | T100, T017, T018 | planned |

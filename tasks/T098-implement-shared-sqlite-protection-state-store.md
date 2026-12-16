@@ -2,7 +2,7 @@
 id: T098
 title: Implement the shared SQLite protection state store
 milestone: M7
-status: review
+status: in_progress
 depends_on: ["T029", "T088", "T096", "T097"]
 area: ["tasks/T098-implement-shared-sqlite-protection-state-store.md", "src/Shared/FocusManager.Persistence.Sqlite/Protection/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/Protection/**"]
 ---
@@ -87,4 +87,21 @@ Implemented the shared SQLite protection state store in `FocusManager.Persistenc
 4. Two handles cannot grant the same use twice: `TwoHandles_CannotGrantTheSameEmergencyExitTwice` with allowances 1, 3 and 10 (verified by tests).
 5. No synchronized type references the store: `SynchronizedTypes_DoNotReferenceProtectionState` and `ProfileDataModelSchema_DoesNotNameProtectionState` (verified by tests). No notification or telemetry types exist in the repository yet, so those are not covered by a test.
 
-Independent batch review pending.
+Independent batch review REVIEW-W2 (Codex gpt-6.1-sol high, 2026-12-16, at fb46997) raised two findings, both confirmed by the orchestrator against the source. Fix round 1 below addresses both; the confirmation review is pending:
+- High: `SqliteProtectionStateStore.cs:466` (`TryParseProtection`). A started-with snapshot missing required members, such as `{}`, loads as `Valid` with level Normal instead of `Corrupt`.
+- Medium: `SqliteProtectionStateStore.cs:450` (`IsValidProtection`). A null nested configuration, such as `"Strict":{"EmergencyExit":null}`, throws `ArgumentNullException` during load instead of returning `Corrupt`.
+
+### Fix round 1 (2026-12-16, batch review findings at main fb46997)
+- HIGH, started-with protection defaults: a stored `{}` loaded as `Valid` with `Level` Normal, because `JsonSerializer` filled missing record members with defaults. Fixed in `SqliteProtectionStateStore.cs`: the started-with JSON is read by a strict reader. Every member must be present with the right JSON type, nulls are allowed only for `Friction`, `Password` and `Strict` and their `RequiredPhrase`, and unknown or duplicate members are rejected. Any deviation is `Corrupt`; nothing is defaulted.
+- MEDIUM, null sub-object exception: a stored `{"Level":3,"Strict":{"EmergencyExit":null}}` threw `ArgumentNullException` from the Core validator during load. The reader now rejects a null `EmergencyExit` as `Corrupt`, and `IsValidProtection` rejects it before the Core validators run, so a save with a null `EmergencyExit` raises `ArgumentException`. No exception escapes a load of stored data except the newer-schema `ProfileStoreVersionException`.
+- Regression tests: 32 corrupt-JSON cases (missing members, null sub-objects, wrong types, out-of-range enumerations, unknown and duplicate members, non-object roots), 3 complete hand-written JSON controls that load as `Valid`, and 1 save-validation case. On the pre-fix store, 11 of the new cases fail, which shows they detect the defect.
+- Core types were not changed.
+
+Checks after fix round 1:
+- `dotnet test FocusManager.Shared.slnf --nologo -v q`: **verified**: `FocusManager.Persistence.Sqlite.Tests` 262/262 (74 in `Protection`, 40 before this round), `FocusManager.Core.Tests` 1162/1162; 0 failed, 0 skipped, no compiler warnings.
+- `dotnet test FocusManager.Windows.slnf --nologo -v q`: **verified**: `FocusManager.Agent.Tests` 73/73, `FocusManager.Platform.Windows.Tests` 218/218, `FocusManager.Persistence.Sqlite.Tests` 262/262, `FocusManager.Core.Tests` 1162/1162; 0 failed.
+- `node contracts/validate-profile-model.mjs`: **verified**, exit 0.
+- `node contracts/generate.mjs --check`: **verified**, exit 0.
+- `git diff --check` (staged): **verified**, clean.
+
+Batch confirmation review pending.

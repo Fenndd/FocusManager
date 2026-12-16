@@ -2,7 +2,7 @@
 id: T090
 title: Implement shared daily time-budget and launch-limit engines
 milestone: M6
-status: review
+status: in_progress
 depends_on: ["T088", "T089", "T029"]
 area: ["src/Shared/FocusManager.Core/Triggers/Limits/**", "src/Shared/FocusManager.Persistence.Sqlite/Triggers/Limits/**", "tests/Shared/FocusManager.Core.Tests/Triggers/Limits/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/Triggers/Limits/**", "test-vectors/trigger-budgets.json", "test-vectors/trigger-launches.json", "test-vectors/README.md", "docs/spec/triggers.md", "tasks/T090-*"]
 ---
@@ -67,6 +67,11 @@ Use the same calendar convention as T097.
 Start check (2026-12-15, L2-1216): dependencies `T088` (`review`) and `T029` (`review`) have no acceptance gate; `T089` (`partial`) open items checked — `T090` keys budgets and launches by device calendar date at device midnight (`IDeviceCalendar`, C9) and consumes none of `T089` open item 1 (IANA minimum Windows build check), item 2 (per-schedule `timeZone`), item 3 (`ScheduleTrigger` all-day), item 4 (skipped/repeated schedule window ends), or items 5–6 (Wi-Fi rules). Gating questions TRG-Q3/Q8/Q9/Q10/Q11 are settled by C7, C8, C9, C10, and B1. Any uncovered product detail must be marked provisional with a `> ❓ Question (T090, ...):` in `docs/spec/triggers.md` and Open Questions. Ready and transitioned to `in_progress` under TASK_FORMAT.
 
 ## Result
+
+Independent batch review REVIEW-W2 (Codex gpt-6.1-sol high, 2026-12-16, at fb46997) raised three findings, all confirmed by the orchestrator against the source. The fix (round 1) and a confirmation review are pending; the status below the list describes the pre-review state:
+- Medium: `TimeBudgetEngine.cs:138`. Overlap is merged only within one tick. Intervals [0,600] and [300,900] in successive ticks charge 1200 s instead of 900 s.
+- Medium: `TimeBudgetEngine.cs:86` and `LaunchLimitEngine.cs:73`. A storage exception during read or commit loses the drained events, so a retry charges nothing.
+- Medium: `SqliteTriggerLimitLedgerStore.cs:98`. Commits write absolute values from an earlier, separate read. Two handles lose updates, and with a limit of 1 both handles count a launch.
 
 Implemented in worktree `fm1214/t090` (base afc61bc). Status `review`; independent batch review pending. Not `partial`: all five acceptance criteria are addressed by the evidence below, with the provisional points listed under Open Questions.
 

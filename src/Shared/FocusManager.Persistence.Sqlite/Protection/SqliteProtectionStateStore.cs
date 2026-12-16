@@ -443,8 +443,14 @@ ON CONFLICT(session_id) DO UPDATE SET
     }
 
     // Structural checks only. The password hash is not re-derived here; PasswordCodeHasher.Verify reports malformed values.
+    // A missing EmergencyExit is rejected before the Core validators run, so they never receive a null.
     private static bool IsValidProtection(ProtectionConfig config)
     {
+        if (config.Strict is not null && config.Strict.EmergencyExit is null)
+        {
+            return false;
+        }
+
         return Enum.IsDefined(config.Level)
             && ProtectionConfigValidator.Validate(config).Count == 0
             && EmergencyExitConfigValidator.Validate(config).Count == 0
@@ -459,17 +465,181 @@ ON CONFLICT(session_id) DO UPDATE SET
             && !string.IsNullOrEmpty(password.Salt);
     }
 
+    private static readonly string[] ProtectionMembers = ["Level", "Friction", "Password", "Strict", "WindowsAccountSwitchRestriction"];
+    private static readonly string[] FrictionMembers = ["WaitSeconds", "RequiredPhrase"];
+    private static readonly string[] PasswordMembers = ["CodeHash", "HashAlgorithm", "Salt"];
+    private static readonly string[] StrictMembers = ["EmergencyExit", "UninstallProtectionConsent", "BlockSystemSettings"];
+    private static readonly string[] EmergencyExitMembers = ["Enabled", "MaxUsesPerPeriod", "Period", "DelayMinutes"];
+
+    private delegate bool TryReadJson<T>(JsonElement element, out T value);
+
+    // Reads a stored started-with protection. The format is exact: every member that the serializer writes must be present
+    // with the right JSON type, no other or duplicate member may appear, and only the optional sub-objects may be null.
+    // Any deviation is Corrupt. Nothing is defaulted: a default such as Level Normal would weaken restored protection (OB B7).
     private static ProtectionConfig? TryParseProtection(string json)
     {
         try
         {
-            var config = JsonSerializer.Deserialize<ProtectionConfig>(json);
-            return config is not null && IsValidProtection(config) ? config : null;
+            using var document = JsonDocument.Parse(json);
+            return TryReadProtection(document.RootElement, out var config) && IsValidProtection(config) ? config : null;
         }
         catch (JsonException)
         {
             return null;
         }
+    }
+
+    private static bool TryReadProtection(JsonElement element, out ProtectionConfig config)
+    {
+        config = null!;
+        if (!TryReadObject(element, ProtectionMembers, out var members)
+            || !TryReadInt32(members["Level"], out var level)
+            || !TryReadNullable<FrictionConfig>(members["Friction"], TryReadFriction, out var friction)
+            || !TryReadNullable<PasswordProtectionConfig>(members["Password"], TryReadPassword, out var password)
+            || !TryReadNullable<StrictProtectionConfig>(members["Strict"], TryReadStrict, out var strict)
+            || !TryReadBoolean(members["WindowsAccountSwitchRestriction"], out var windowsRestriction))
+        {
+            return false;
+        }
+
+        config = new ProtectionConfig((ProtectionLevel)level, friction, password, strict, windowsRestriction);
+        return true;
+    }
+
+    private static bool TryReadFriction(JsonElement element, out FrictionConfig friction)
+    {
+        friction = null!;
+        if (!TryReadObject(element, FrictionMembers, out var members) || !TryReadInt32(members["WaitSeconds"], out var waitSeconds))
+        {
+            return false;
+        }
+
+        string? requiredPhrase = null;
+        if (members["RequiredPhrase"].ValueKind != JsonValueKind.Null)
+        {
+            if (!TryReadString(members["RequiredPhrase"], out var phrase))
+            {
+                return false;
+            }
+
+            requiredPhrase = phrase;
+        }
+
+        friction = new FrictionConfig(waitSeconds, requiredPhrase);
+        return true;
+    }
+
+    private static bool TryReadPassword(JsonElement element, out PasswordProtectionConfig password)
+    {
+        password = null!;
+        if (!TryReadObject(element, PasswordMembers, out var members)
+            || !TryReadString(members["CodeHash"], out var codeHash)
+            || !TryReadString(members["HashAlgorithm"], out var algorithm)
+            || !TryReadString(members["Salt"], out var salt))
+        {
+            return false;
+        }
+
+        password = new PasswordProtectionConfig(codeHash, algorithm, salt);
+        return true;
+    }
+
+    private static bool TryReadStrict(JsonElement element, out StrictProtectionConfig strict)
+    {
+        strict = null!;
+        if (!TryReadObject(element, StrictMembers, out var members)
+            || !TryReadEmergencyExit(members["EmergencyExit"], out var emergencyExit)
+            || !TryReadBoolean(members["UninstallProtectionConsent"], out var uninstallConsent)
+            || !TryReadBoolean(members["BlockSystemSettings"], out var blockSystemSettings))
+        {
+            return false;
+        }
+
+        strict = new StrictProtectionConfig(emergencyExit, uninstallConsent, blockSystemSettings);
+        return true;
+    }
+
+    private static bool TryReadEmergencyExit(JsonElement element, out EmergencyExitConfig config)
+    {
+        config = null!;
+        if (!TryReadObject(element, EmergencyExitMembers, out var members)
+            || !TryReadBoolean(members["Enabled"], out var enabled)
+            || !TryReadInt32(members["MaxUsesPerPeriod"], out var maxUses)
+            || !TryReadInt32(members["Period"], out var period)
+            || !TryReadInt32(members["DelayMinutes"], out var delayMinutes))
+        {
+            return false;
+        }
+
+        config = new EmergencyExitConfig(enabled, maxUses, (EmergencyExitPeriod)period, delayMinutes);
+        return true;
+    }
+
+    // Each object must have exactly the allowed member names, each once. Unknown or duplicate names are rejected.
+    private static bool TryReadObject(JsonElement element, string[] allowed, out Dictionary<string, JsonElement> members)
+    {
+        members = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+        if (element.ValueKind != JsonValueKind.Object)
+        {
+            return false;
+        }
+
+        foreach (var property in element.EnumerateObject())
+        {
+            if (Array.IndexOf(allowed, property.Name) < 0 || !members.TryAdd(property.Name, property.Value))
+            {
+                return false;
+            }
+        }
+
+        return members.Count == allowed.Length;
+    }
+
+    private static bool TryReadNullable<T>(JsonElement element, TryReadJson<T> read, out T? value) where T : class
+    {
+        value = null;
+        if (element.ValueKind == JsonValueKind.Null)
+        {
+            return true;
+        }
+
+        if (!read(element, out var parsed))
+        {
+            return false;
+        }
+
+        value = parsed;
+        return true;
+    }
+
+    private static bool TryReadInt32(JsonElement element, out int value)
+    {
+        value = 0;
+        return element.ValueKind == JsonValueKind.Number && element.TryGetInt32(out value);
+    }
+
+    private static bool TryReadBoolean(JsonElement element, out bool value)
+    {
+        value = false;
+        if (element.ValueKind is JsonValueKind.True or JsonValueKind.False)
+        {
+            value = element.GetBoolean();
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool TryReadString(JsonElement element, out string value)
+    {
+        value = string.Empty;
+        if (element.ValueKind == JsonValueKind.String && element.GetString() is { } text)
+        {
+            value = text;
+            return true;
+        }
+
+        return false;
     }
 
     private static bool TryParseDate(string text, out DateOnly date)

@@ -148,8 +148,6 @@ public sealed class SqliteProtectionStateStoreTests
     [InlineData("protection_json = 'not json'")]
     [InlineData("protection_json = '{\"Level\":9}'")]
     [InlineData("protection_json = '{\"Level\":2}'")]
-    [InlineData("protection_json = '{\"Level\":0,\"Password\":{\"CodeHash\":\"\",\"HashAlgorithm\":\"pbkdf2-sha256\",\"Salt\":\"\"}}'")]
-    [InlineData("protection_json = '{\"Level\":1,\"Friction\":{\"WaitSeconds\":1,\"RequiredPhrase\":null}}'")]
     [InlineData("state_version = 'one'")]
     public async Task CorruptStartedWithRecord_ReportsCorrupt_AndLeavesTheRowAsItIs(string damage)
     {
@@ -168,6 +166,110 @@ public sealed class SqliteProtectionStateStoreTests
         Assert.Equal(ProtectionRecordStatus.Corrupt, record.Status);
         Assert.Null(record.Value);
         Assert.Equal(before, Dump(database, "started_with_protection"));
+    }
+
+    // Complete, well-typed documents that fail one rule each. Each must load as Corrupt without an exception.
+    private const string NoFriction = "\"Friction\":null";
+    private const string NoPassword = "\"Password\":null";
+    private const string NoStrict = "\"Strict\":null";
+    private const string Tail = "\"WindowsAccountSwitchRestriction\":false";
+    private const string EmergencyExitOk = "\"EmergencyExit\":{\"Enabled\":true,\"MaxUsesPerPeriod\":2,\"Period\":1,\"DelayMinutes\":10}";
+    private const string StrictFlags = "\"UninstallProtectionConsent\":false,\"BlockSystemSettings\":false";
+
+    public static IEnumerable<object[]> CorruptProtectionJson() =>
+    [
+        ["{}"],
+        ["[]"],
+        ["null"],
+        ["3"],
+        ["\"strict\""],
+        ["not json"],
+        // Missing members: the defaults the serializer would fill in must not be accepted.
+        [$"{{{NoFriction},{NoPassword},{NoStrict},{Tail}}}"],
+        ["{\"Level\":0,\"Password\":null,\"Strict\":null,\"WindowsAccountSwitchRestriction\":false}"],
+        ["{\"Level\":0,\"Friction\":null,\"Strict\":null,\"WindowsAccountSwitchRestriction\":false}"],
+        ["{\"Level\":0,\"Friction\":null,\"Password\":null,\"Strict\":null}"],
+        // Null where a value is required, including the probe case of a strict level without its sub-object.
+        ["{\"Level\":3,\"Strict\":{\"EmergencyExit\":null}}"],
+        [$"{{\"Level\":3,{NoFriction},{NoPassword},\"Strict\":{{\"EmergencyExit\":null,{StrictFlags}}},{Tail}}}"],
+        [$"{{\"Level\":0,{NoFriction},{NoPassword},\"Strict\":{{{StrictFlags}}},{Tail}}}"],
+        [$"{{\"Level\":0,{NoFriction},{NoPassword},\"Strict\":{{{EmergencyExitOk},\"UninstallProtectionConsent\":null,\"BlockSystemSettings\":false}},{Tail}}}"],
+        [$"{{\"Level\":0,{NoFriction},{NoPassword},\"Strict\":{{\"EmergencyExit\":{{\"Enabled\":null,\"MaxUsesPerPeriod\":2,\"Period\":1,\"DelayMinutes\":10}},{StrictFlags}}},{Tail}}}"],
+        [$"{{\"Level\":0,\"Friction\":null,\"Password\":null,\"Strict\":null,\"WindowsAccountSwitchRestriction\":null}}"],
+        // Wrong types.
+        ["{\"Level\":\"normal\",\"Friction\":null,\"Password\":null,\"Strict\":null,\"WindowsAccountSwitchRestriction\":false}"],
+        ["{\"Level\":1.5,\"Friction\":null,\"Password\":null,\"Strict\":null,\"WindowsAccountSwitchRestriction\":false}"],
+        ["{\"Level\":0,\"Friction\":null,\"Password\":null,\"Strict\":null,\"WindowsAccountSwitchRestriction\":1}"],
+        ["{\"Level\":1,\"Friction\":{\"WaitSeconds\":\"30\",\"RequiredPhrase\":null},\"Password\":null,\"Strict\":null,\"WindowsAccountSwitchRestriction\":false}"],
+        ["{\"Level\":1,\"Friction\":{\"WaitSeconds\":30,\"RequiredPhrase\":5},\"Password\":null,\"Strict\":null,\"WindowsAccountSwitchRestriction\":false}"],
+        ["{\"Level\":2,\"Friction\":null,\"Password\":{\"CodeHash\":5,\"HashAlgorithm\":\"pbkdf2-sha256\",\"Salt\":\"abc\"},\"Strict\":null,\"WindowsAccountSwitchRestriction\":false}"],
+        [$"{{\"Level\":3,{NoFriction},{NoPassword},\"Strict\":{{\"EmergencyExit\":{{\"Enabled\":\"yes\",\"MaxUsesPerPeriod\":2,\"Period\":1,\"DelayMinutes\":10}},{StrictFlags}}},{Tail}}}"],
+        // Values outside the enumerations or the validators' ranges.
+        ["{\"Level\":9,\"Friction\":null,\"Password\":null,\"Strict\":null,\"WindowsAccountSwitchRestriction\":false}"],
+        [$"{{\"Level\":3,{NoFriction},{NoPassword},\"Strict\":{{\"EmergencyExit\":{{\"Enabled\":true,\"MaxUsesPerPeriod\":2,\"Period\":7,\"DelayMinutes\":10}},{StrictFlags}}},{Tail}}}"],
+        [$"{{\"Level\":3,{NoFriction},{NoPassword},\"Strict\":{{\"EmergencyExit\":{{\"Enabled\":true,\"MaxUsesPerPeriod\":99,\"Period\":1,\"DelayMinutes\":10}},{StrictFlags}}},{Tail}}}"],
+        ["{\"Level\":1,\"Friction\":{\"WaitSeconds\":1,\"RequiredPhrase\":null},\"Password\":null,\"Strict\":null,\"WindowsAccountSwitchRestriction\":false}"],
+        ["{\"Level\":2,\"Friction\":null,\"Password\":null,\"Strict\":null,\"WindowsAccountSwitchRestriction\":false}"],
+        ["{\"Level\":2,\"Friction\":null,\"Password\":{\"CodeHash\":\"\",\"HashAlgorithm\":\"pbkdf2-sha256\",\"Salt\":\"abc\"},\"Strict\":null,\"WindowsAccountSwitchRestriction\":false}"],
+        ["{\"Level\":2,\"Friction\":null,\"Password\":{\"CodeHash\":\"abc\",\"HashAlgorithm\":\"md5\",\"Salt\":\"abc\"},\"Strict\":null,\"WindowsAccountSwitchRestriction\":false}"],
+        // Unknown and duplicate members.
+        ["{\"Level\":0,\"Friction\":null,\"Password\":null,\"Strict\":null,\"WindowsAccountSwitchRestriction\":false,\"Extra\":1}"],
+        ["{\"Level\":0,\"Level\":0,\"Friction\":null,\"Password\":null,\"Strict\":null,\"WindowsAccountSwitchRestriction\":false}"],
+    ];
+
+    [Theory]
+    [MemberData(nameof(CorruptProtectionJson))]
+    public async Task CorruptStartedWithJson_ReportsCorrupt_WithoutThrowing_AndLeavesTheRowAsItIs(string json)
+    {
+        using var database = new TempDatabase();
+        await using (var store = Open(database))
+        {
+            await store.SaveStartedWithProtectionAsync("session-1", Config(0));
+        }
+
+        SetProtectionJson(database, json);
+        var before = Dump(database, "started_with_protection");
+
+        await using var reopened = Open(database);
+        var record = await reopened.LoadStartedWithProtectionAsync("session-1");
+
+        Assert.Equal(ProtectionRecordStatus.Corrupt, record.Status);
+        Assert.Null(record.Value);
+        Assert.Equal(before, Dump(database, "started_with_protection"));
+    }
+
+    public static IEnumerable<object[]> ValidHandWrittenProtectionJson() =>
+    [
+        ["{\"Level\":0,\"Friction\":null,\"Password\":null,\"Strict\":null,\"WindowsAccountSwitchRestriction\":false}"],
+        ["{\"Level\":1,\"Friction\":{\"WaitSeconds\":30,\"RequiredPhrase\":null},\"Password\":null,\"Strict\":null,\"WindowsAccountSwitchRestriction\":false}"],
+        [$"{{\"Level\":3,{NoFriction},{NoPassword},\"Strict\":{{{EmergencyExitOk},{StrictFlags}}},{Tail}}}"],
+    ];
+
+    [Theory]
+    [MemberData(nameof(ValidHandWrittenProtectionJson))]
+    public async Task CompleteWellTypedJson_IsAccepted(string json)
+    {
+        using var database = new TempDatabase();
+        await using (var store = Open(database))
+        {
+            await store.SaveStartedWithProtectionAsync("session-1", Config(0));
+        }
+
+        SetProtectionJson(database, json);
+
+        await using var reopened = Open(database);
+        Assert.Equal(ProtectionRecordStatus.Valid, (await reopened.LoadStartedWithProtectionAsync("session-1")).Status);
+    }
+
+    [Fact]
+    public async Task SaveStartedWith_RejectsAMissingEmergencyExitWithArgumentException()
+    {
+        using var database = new TempDatabase();
+        await using var store = Open(database);
+        var config = new ProtectionConfig(ProtectionLevel.Strict, Strict: new StrictProtectionConfig(null!));
+
+        await Assert.ThrowsAsync<ArgumentException>(() => store.SaveStartedWithProtectionAsync("session-1", config));
+        Assert.Equal(ProtectionRecordStatus.Missing, (await store.LoadStartedWithProtectionAsync("session-1")).Status);
     }
 
     [Theory]
@@ -254,6 +356,15 @@ public sealed class SqliteProtectionStateStoreTests
         Assert.Equal(EmergencyExitConsumeOutcome.LedgerUnsupportedVersion, consume.Outcome);
 
         Assert.Equal(before, Tables.Select(table => Dump(database, table)).ToList());
+    }
+
+    private static void SetProtectionJson(TempDatabase database, string json)
+    {
+        using var connection = database.OpenRawConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE started_with_protection SET protection_json = $json WHERE session_id = 'session-1';";
+        command.Parameters.AddWithValue("$json", json);
+        command.ExecuteNonQuery();
     }
 
     [Fact]
