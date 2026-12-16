@@ -15,11 +15,12 @@ public sealed class SqliteProfileStoreTests
     // The shipped schema version; synthetic later steps start after it (T088 added version 2).
     private static readonly int Latest = SqliteProfileStoreMigrations.All.Count;
 
-    // Tables created by schema versions 3 (T130) and 4 (T098); they are empty on a legacy or fresh database.
+    // Tables created by schema versions 3 (T130), 4 (T098) and 5 (T090); they are empty on a legacy or fresh database.
     private static readonly string[] DeviceLocalStateTables =
     [
         "active_sessions", "default_exception_overrides", "startup_selection",
-        "emergency_exit_uses", "started_with_protection", "resumable_exit_waits"
+        "emergency_exit_uses", "started_with_protection", "resumable_exit_waits",
+        "trigger_limit_anchors", "trigger_limit_counters"
     ];
 
     private static bool IsSchemaOf(string snapshotLine, string table) =>
@@ -56,7 +57,7 @@ public sealed class SqliteProfileStoreTests
         Assert.Equal(
             [
                 "active_sessions", "default_exception_overrides", "emergency_exit_uses", "profiles", "resumable_exit_waits",
-                "session_timers", "started_with_protection", "startup_selection"
+                "session_timers", "started_with_protection", "startup_selection", "trigger_limit_anchors", "trigger_limit_counters"
             ],
             TableNames(database));
     }
@@ -433,7 +434,7 @@ public sealed class SqliteProfileStoreTests
     }
 
     [Theory]
-    [InlineData(5)]
+    [InlineData(1000)]
     [InlineData(-1)]
     public async Task VersionChangedAfterInitialization_IsCheckedOnEveryOperation(int version)
     {

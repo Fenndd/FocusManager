@@ -1,0 +1,379 @@
+{
+  "version": 1,
+  "suite": "trigger-budgets",
+  "provenance": "T090. Expected values are worked by hand from the rules in docs/spec/triggers.md (Daily time budgets and launch limits, T090). Device zone rules are the IANA rules in Europe/Bratislava (CET UTC+1, CEST UTC+2; 2026 DST starts 29 March and ends 25 October).",
+  "description": "Daily time budgets (TRG-003): foreground intervals from a usage port, measured with protected-clock monotonic durations and charged to device calendar dates (C9). Cases cover accumulation, overlap, exhaustion, device midnight and rollback, wall-clock edits, time-zone and DST days, suspend and reboot, group pooling, unsupported kinds, edits (C10), removal, damaged stored rows and restarts. A case with \"provisional\": true relies on an open question in docs/spec/triggers.md and is marked in its description.",
+  "cases": [
+    {
+      "id": "accumulates-across-intervals",
+      "requirements": ["TRG-003", "C7"],
+      "description": "Two separate intervals of one app add up; the gap between them is not counted.",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
+      "limits": [{ "id": "L1", "profile": "p1", "kind": "app", "targets": ["app-a"], "allowanceSeconds": 1800 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 600 },
+        { "op": "interval", "target": "app-a", "startMark": "m1" },
+        { "op": "advance", "seconds": 60 },
+        { "op": "mark", "name": "m2" },
+        { "op": "advance", "seconds": 300 },
+        { "op": "interval", "target": "app-a", "startMark": "m2" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "running", "consumedSeconds": 900, "remainingSeconds": 900, "deviceDate": "2026-03-10", "activation": "inactive" } }
+      ]
+    },
+    {
+      "id": "overlapping-intervals-count-once",
+      "requirements": ["TRG-003", "C7"],
+      "description": "Two intervals of the same app overlap for 300 s; the union is 900 s, not 1200 s.",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
+      "limits": [{ "id": "L1", "profile": "p1", "kind": "app", "targets": ["app-a"], "allowanceSeconds": 1800 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 300 },
+        { "op": "mark", "name": "m2" },
+        { "op": "advance", "seconds": 300 },
+        { "op": "interval", "target": "app-a", "startMark": "m1" },
+        { "op": "advance", "seconds": 300 },
+        { "op": "interval", "target": "app-a", "startMark": "m2" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "running", "consumedSeconds": 900, "remainingSeconds": 900 } }
+      ]
+    },
+    {
+      "id": "exhaustion-at-exact-limit",
+      "requirements": ["TRG-003", "C7"],
+      "description": "Consumption equal to the allowance is exhausted, with zero remaining, and the activation source reports the reason as active.",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
+      "limits": [{ "id": "L1", "profile": "p1", "kind": "app", "targets": ["app-a"], "allowanceSeconds": 600 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 600 },
+        { "op": "interval", "target": "app-a", "startMark": "m1" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "exhausted", "consumedSeconds": 600, "remainingSeconds": 0, "activation": "active" } }
+      ]
+    },
+    {
+      "id": "open-target-blocked-immediately",
+      "requirements": ["TRG-003", "C7"],
+      "description": "The platform flushes the interval of a target that is still open; the tick that reaches the allowance exhausts the budget at once, while the target is still in use.",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
+      "limits": [{ "id": "L1", "profile": "p1", "kind": "app", "targets": ["app-a"], "allowanceSeconds": 300 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 300 },
+        { "op": "interval", "target": "app-a", "startMark": "m1" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "exhausted", "consumedSeconds": 300, "remainingSeconds": 0, "activation": "active" } },
+        { "op": "advance", "seconds": 60 },
+        { "op": "mark", "name": "m2" },
+        { "op": "advance", "seconds": 60 },
+        { "op": "interval", "target": "app-a", "startMark": "m2" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "exhausted", "consumedSeconds": 360, "remainingSeconds": 0, "deviceDate": "2026-03-10" } }
+      ]
+    },
+    {
+      "id": "rollover-at-device-midnight",
+      "requirements": ["TRG-003", "C9"],
+      "description": "Device midnight is 2026-03-10 00:00 in Europe/Bratislava, which is 23:00 UTC on 9 March. A budget used up on 9 March is running again at that instant on 10 March.",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-09T22:50:00Z" },
+      "limits": [{ "id": "L1", "profile": "p1", "kind": "app", "targets": ["app-a"], "allowanceSeconds": 600 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 600 },
+        { "op": "interval", "target": "app-a", "startMark": "m1" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "running", "consumedSeconds": 0, "remainingSeconds": 600, "deviceDate": "2026-03-10", "stored": { "date": "2026-03-09", "status": "valid", "seconds": 600 } } }
+      ]
+    },
+    {
+      "id": "midnight-split-across-two-dates",
+      "requirements": ["TRG-003", "C9"],
+      "description": "A 20-minute interval from 23:50 to 00:10 is charged 10 minutes to 9 March and 10 minutes to 10 March.",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-09T22:50:00Z" },
+      "limits": [{ "id": "L1", "profile": "p1", "kind": "app", "targets": ["app-a"], "allowanceSeconds": 1800 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 1200 },
+        { "op": "interval", "target": "app-a", "startMark": "m1" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "running", "consumedSeconds": 600, "remainingSeconds": 1200, "deviceDate": "2026-03-10", "stored": { "date": "2026-03-09", "status": "valid", "seconds": 600 } } }
+      ]
+    },
+    {
+      "id": "rollback-restores-prior-date",
+      "requirements": ["TRG-003", "C9"],
+      "description": "Monday's budget is exhausted; the clock moves to Tuesday, where it is clear, and back to Monday, where the recorded consumption is active again.",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-09T12:00:00Z" },
+      "limits": [{ "id": "L1", "profile": "p1", "kind": "app", "targets": ["app-a"], "allowanceSeconds": 600 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 600 },
+        { "op": "interval", "target": "app-a", "startMark": "m1" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "exhausted", "consumedSeconds": 600, "deviceDate": "2026-03-09", "activation": "active" } },
+        { "op": "advance", "seconds": 86400 },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "running", "consumedSeconds": 0, "deviceDate": "2026-03-10", "activation": "inactive" } },
+        { "op": "setWallClock", "deltaSeconds": -86400 },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "exhausted", "consumedSeconds": 600, "deviceDate": "2026-03-09", "activation": "active" } }
+      ]
+    },
+    {
+      "id": "wall-clock-forward-does-not-change-usage",
+      "requirements": ["TRG-003", "C1", "PROT-010"],
+      "description": "The user moves the clock forward one hour during 600 s of use; the measured usage is still 600 s.",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
+      "limits": [{ "id": "L1", "profile": "p1", "kind": "app", "targets": ["app-a"], "allowanceSeconds": 1800 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 300 },
+        { "op": "setWallClock", "deltaSeconds": 3600 },
+        { "op": "advance", "seconds": 300 },
+        { "op": "interval", "target": "app-a", "startMark": "m1" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "running", "consumedSeconds": 600, "deviceDate": "2026-03-10" } }
+      ]
+    },
+    {
+      "id": "wall-clock-backward-does-not-change-usage",
+      "requirements": ["TRG-003", "C9", "PROT-010"],
+      "description": "The user moves the clock back 30 minutes during 600 s of use; the span ends before it starts, is charged to the end date without a split, and the measured usage is 600 s.",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
+      "limits": [{ "id": "L1", "profile": "p1", "kind": "app", "targets": ["app-a"], "allowanceSeconds": 1800 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 300 },
+        { "op": "setWallClock", "deltaSeconds": -1800 },
+        { "op": "advance", "seconds": 300 },
+        { "op": "interval", "target": "app-a", "startMark": "m1" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "running", "consumedSeconds": 600, "deviceDate": "2026-03-10" } }
+      ]
+    },
+    {
+      "id": "time-zone-change-moves-device-date",
+      "requirements": ["TRG-003", "C3", "C9"],
+      "description": "At 23:10 in Europe/Bratislava on 10 March the device moves to Pacific/Auckland, where it is already 11 March; the budget of the new date is clear and the usage stays on 10 March.",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T22:00:00Z" },
+      "limits": [{ "id": "L1", "profile": "p1", "kind": "app", "targets": ["app-a"], "allowanceSeconds": 1800 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 600 },
+        { "op": "interval", "target": "app-a", "startMark": "m1" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "running", "consumedSeconds": 600, "deviceDate": "2026-03-10" } },
+        { "op": "setZone", "zone": "Pacific/Auckland" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "running", "consumedSeconds": 0, "deviceDate": "2026-03-11", "stored": { "date": "2026-03-10", "status": "valid", "seconds": 600 } } }
+      ]
+    },
+    {
+      "id": "dst-spring-23-hour-day",
+      "requirements": ["TRG-003", "C9"],
+      "description": "On 29 March 2026 the local day has 23 hours. A 23-hour interval from local midnight is charged entirely to 29 March; the allowance is not scaled by the day length.",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-28T23:00:00Z" },
+      "limits": [{ "id": "L1", "profile": "p1", "kind": "app", "targets": ["app-a"], "allowanceSeconds": 3600 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 82800 },
+        { "op": "interval", "target": "app-a", "startMark": "m1" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "running", "consumedSeconds": 0, "deviceDate": "2026-03-30", "stored": { "date": "2026-03-29", "status": "valid", "seconds": 82800 } } }
+      ]
+    },
+    {
+      "id": "dst-fall-25-hour-day",
+      "requirements": ["TRG-003", "C9"],
+      "description": "On 25 October 2026 the local day has 25 hours. A 25-hour interval from local midnight is charged entirely to 25 October.",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-10-24T22:00:00Z" },
+      "limits": [{ "id": "L1", "profile": "p1", "kind": "app", "targets": ["app-a"], "allowanceSeconds": 3600 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 90000 },
+        { "op": "interval", "target": "app-a", "startMark": "m1" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "running", "consumedSeconds": 0, "deviceDate": "2026-10-26", "stored": { "date": "2026-10-25", "status": "valid", "seconds": 90000 } } }
+      ]
+    },
+    {
+      "id": "suspend-between-intervals-not-counted",
+      "requirements": ["TRG-003", "C1", "C7"],
+      "description": "The device sleeps for one hour between two foreground intervals; only the two intervals count, 600 s in total. The platform ends an interval before sleep (see docs/spec/triggers.md, Open questions).",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
+      "limits": [{ "id": "L1", "profile": "p1", "kind": "app", "targets": ["app-a"], "allowanceSeconds": 1800 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 300 },
+        { "op": "interval", "target": "app-a", "startMark": "m1" },
+        { "op": "suspend", "seconds": 3600 },
+        { "op": "mark", "name": "m2" },
+        { "op": "advance", "seconds": 300 },
+        { "op": "interval", "target": "app-a", "startMark": "m2" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "running", "consumedSeconds": 600, "deviceDate": "2026-03-10" } }
+      ]
+    },
+    {
+      "id": "reboot-interval-not-measured",
+      "requirements": ["TRG-003", "C1", "PROT-010"],
+      "description": "An interval that starts before a reboot and ends after it has no proof of continuity and counts nothing; an interval after the reboot counts normally.",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
+      "limits": [{ "id": "L1", "profile": "p1", "kind": "app", "targets": ["app-a"], "allowanceSeconds": 1800 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 300 },
+        { "op": "reboot", "downtimeSeconds": 3600, "monotonicAfterSeconds": 100 },
+        { "op": "interval", "target": "app-a", "startMark": "m1" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "running", "consumedSeconds": 0, "deviceDate": "2026-03-10" } },
+        { "op": "mark", "name": "m2" },
+        { "op": "advance", "seconds": 200 },
+        { "op": "interval", "target": "app-a", "startMark": "m2" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "running", "consumedSeconds": 200, "deviceDate": "2026-03-10" } }
+      ]
+    },
+    {
+      "id": "group-pools-members-once",
+      "requirements": ["TRG-003", "C7"],
+      "provisional": true,
+      "description": "A group of two apps charges the union of its members' use: 600 s when both are used over the same 300 s; a member outside the group counts nothing. (provisional: union rather than sum, see docs/spec/triggers.md, Open questions)",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
+      "limits": [{ "id": "G1", "profile": "p1", "kind": "group", "targets": ["app-a", "app-b"], "allowanceSeconds": 900 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 300 },
+        { "op": "mark", "name": "m2" },
+        { "op": "advance", "seconds": 300 },
+        { "op": "interval", "target": "app-a", "startMark": "m1" },
+        { "op": "interval", "target": "app-b", "startMark": "m2" },
+        { "op": "interval", "target": "app-c", "startMark": "m1" },
+        { "op": "tick" },
+        { "op": "check", "limit": "G1", "expect": { "state": "running", "consumedSeconds": 600, "remainingSeconds": 300 } }
+      ]
+    },
+    {
+      "id": "unsupported-kind-reported",
+      "requirements": ["TRG-003", "TRG-Q9"],
+      "description": "A website limit on a platform that cannot measure websites is reported as unsupported; nothing accumulates and the activation source is unavailable.",
+      "zone": "Europe/Bratislava",
+      "supportedKinds": ["app", "group"],
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
+      "limits": [{ "id": "W1", "profile": "p1", "kind": "website", "targets": ["example.com"], "allowanceSeconds": 600 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 600 },
+        { "op": "interval", "target": "example.com", "startMark": "m1" },
+        { "op": "tick" },
+        { "op": "check", "limit": "W1", "expect": { "state": "unsupported", "consumedSeconds": 0, "activation": "unavailable" } }
+      ]
+    },
+    {
+      "id": "edit-allowance-keeps-consumption",
+      "requirements": ["TRG-003", "C10", "B1"],
+      "description": "1800 s used under a 1800 s limit; raising the allowance to 3600 s leaves 1800 s consumed and 1800 s remaining.",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
+      "limits": [{ "id": "L1", "profile": "p1", "kind": "app", "targets": ["app-a"], "allowanceSeconds": 1800 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 1800 },
+        { "op": "interval", "target": "app-a", "startMark": "m1" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "exhausted", "consumedSeconds": 1800, "remainingSeconds": 0 } },
+        { "op": "setLimit", "limit": "L1", "allowanceSeconds": 3600 },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "running", "consumedSeconds": 1800, "remainingSeconds": 1800 } }
+      ]
+    },
+    {
+      "id": "removed-limit-clears-counters",
+      "requirements": ["TRG-003", "C10"],
+      "provisional": true,
+      "description": "Removing a limit deletes its stored counters. (provisional: deletion versus survival of counters, see docs/spec/triggers.md, Open questions)",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
+      "limits": [{ "id": "L1", "profile": "p1", "kind": "app", "targets": ["app-a"], "allowanceSeconds": 1800 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 600 },
+        { "op": "interval", "target": "app-a", "startMark": "m1" },
+        { "op": "tick" },
+        { "op": "remove", "limit": "L1" },
+        { "op": "stored", "limit": "L1", "expect": { "date": "2026-03-10", "status": "missing", "seconds": 0 } }
+      ]
+    },
+    {
+      "id": "corrupt-row-unavailable-and-unchanged",
+      "requirements": ["TRG-003", "PROT-010"],
+      "description": "A damaged stored row for today makes the budget unavailable; the row is left unchanged, and later usage is retained rather than reset or applied.",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
+      "limits": [{ "id": "L1", "profile": "p1", "kind": "app", "targets": ["app-a"], "allowanceSeconds": 1800 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 600 },
+        { "op": "interval", "target": "app-a", "startMark": "m1" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "running", "consumedSeconds": 600 } },
+        { "op": "corrupt", "limit": "L1", "date": "2026-03-10" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "unavailable", "activation": "unavailable", "stored": { "date": "2026-03-10", "status": "corrupt" } } },
+        { "op": "mark", "name": "m2" },
+        { "op": "advance", "seconds": 120 },
+        { "op": "interval", "target": "app-a", "startMark": "m2" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "unavailable", "stored": { "date": "2026-03-10", "status": "corrupt" } } }
+      ]
+    },
+    {
+      "id": "newer-row-unavailable-and-unchanged",
+      "requirements": ["TRG-003", "PROT-010"],
+      "description": "A row written by a newer format makes the budget unavailable; it is neither read as a value nor overwritten.",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
+      "limits": [{ "id": "L1", "profile": "p1", "kind": "app", "targets": ["app-a"], "allowanceSeconds": 1800 }],
+      "steps": [
+        { "op": "newerVersion", "limit": "L1", "date": "2026-03-10" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "unavailable", "activation": "unavailable", "stored": { "date": "2026-03-10", "status": "unsupportedVersion" } } }
+      ]
+    },
+    {
+      "id": "restart-keeps-counters",
+      "requirements": ["TRG-003", "C9"],
+      "description": "A restart of the engine over the same stored state gives the same consumption.",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
+      "limits": [{ "id": "L1", "profile": "p1", "kind": "app", "targets": ["app-a"], "allowanceSeconds": 1800 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 600 },
+        { "op": "interval", "target": "app-a", "startMark": "m1" },
+        { "op": "tick" },
+        { "op": "restart" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "running", "consumedSeconds": 600, "remainingSeconds": 1200, "stored": { "date": "2026-03-10", "status": "valid", "seconds": 600 } } }
+      ]
+    }
+  ]
+}

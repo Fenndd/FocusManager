@@ -23,7 +23,8 @@ internal sealed record SqliteProfileStoreMigration(
 /// legacy study mode flag untouched and unread (N3). Version 2 adds device-local timer state (T088). Version 3
 /// adds device-local session, Default Exceptions override and startup selection state (T130); it creates
 /// empty tables and never derives a session, override or selection from legacy data (N3). Version 4 adds
-/// device-local protection state (T098): the emergency-exit ledger, started-with protection and resumable exit waits.
+/// device-local protection state (T098): the emergency-exit ledger, started-with protection and resumable exit waits. Version 5 adds
+/// device-local daily limit counters and launch anchors (T090); it creates empty tables.
 /// </remarks>
 internal static class SqliteProfileStoreMigrations
 {
@@ -109,6 +110,27 @@ CREATE TABLE resumable_exit_waits (
     credited_ticks INTEGER NOT NULL
 );";
 
+    // Device-local daily limit counters (TRG-003, TRG-004, C9, C10) and launch coalescing anchors (C8); never
+    // synchronized. Counters are keyed by limit and device date; a row is read by SqliteTriggerLimitLedgerStore,
+    // which reports a damaged or newer row instead of failing the table. The tables start empty (N3).
+    private const string CreateTriggerLimitTablesSql = @"
+CREATE TABLE trigger_limit_counters (
+    limit_id TEXT NOT NULL,
+    device_date TEXT NOT NULL,
+    counter TEXT NOT NULL,
+    state_version INTEGER NOT NULL,
+    counter_value INTEGER NOT NULL,
+    PRIMARY KEY (limit_id, device_date, counter)
+);
+CREATE TABLE trigger_limit_anchors (
+    limit_id TEXT NOT NULL,
+    target_id TEXT NOT NULL,
+    state_version INTEGER NOT NULL,
+    boot_id TEXT NULL,
+    monotonic_ticks INTEGER NOT NULL,
+    PRIMARY KEY (limit_id, target_id)
+);";
+
     public static IReadOnlyList<SqliteProfileStoreMigration> All { get; } =
     [
         new(1, "Create the profiles table", (connection, transaction, cancellationToken) =>
@@ -118,7 +140,9 @@ CREATE TABLE resumable_exit_waits (
         new(3, "Create the device-local session, override and startup selection tables", (connection, transaction, cancellationToken) =>
             ExecuteAsync(connection, transaction, CreateDeviceLocalSessionStateTablesSql, cancellationToken)),
         new(4, "Create the device-local protection state tables", (connection, transaction, cancellationToken) =>
-            ExecuteAsync(connection, transaction, CreateProtectionStateTablesSql, cancellationToken))
+            ExecuteAsync(connection, transaction, CreateProtectionStateTablesSql, cancellationToken)),
+        new(5, "Create the device-local daily limit counter and launch anchor tables", (connection, transaction, cancellationToken) =>
+            ExecuteAsync(connection, transaction, CreateTriggerLimitTablesSql, cancellationToken))
     ];
 
     private static async Task ExecuteAsync(

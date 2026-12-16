@@ -27,6 +27,8 @@ TypeScript desktop UI, Kotlin Android app), equivalent rule behavior is verified
 | `trigger-network.json` | `TRG-005` | Wi-Fi matching (C11): exact name, comparison edge cases, access-point binding and roaming, the 60-second grace period, new occurrence after confirmed departure, and unavailable observations (T089) | `FocusManager.Core.Tests` (`NetworkVectorTests`) against `WifiMatcher`; Android T093/T094 |
 | `trigger-combination.json` | `TRG-006`, `TRG-002`, `TRG-005`, `PRF-005` | One session per profile from several activation reasons (C5, C6, C11, B1): manual and schedule overlap in either order, ending one reason, early end and suppression of the current occurrence, trigger edits refused during a session, unavailable reasons at strict, recovery of a stored session, order independence of report batches (T089) | `FocusManager.Core.Tests` (`CombinationVectorTests`) against `TriggerCombiner`; Android T093 |
 | `emergency-exit.json` | `PROT-005`, `PROT-010`, `PROT-012`, `SM-004`, `L1`, `B3`, `B6`, `C9` | Strict-level emergency exit config validation (B6 bounds), shared allowance accounting (daily/weekly, Monday reset, device-midnight rollover and clock rollback restoration), visible-wait timelines on the protected clock, cancellation/abandonment without charge, and session-scoped grants with optional account-switch release flag (T097) | `FocusManager.Core.Tests` (`EmergencyExitVectorTests`) against `EmergencyExitStateMachine`, `EmergencyExitAllowanceLedger`, and `EmergencyExitConfigValidator`; Android T102 (not verified before then) |
+| `trigger-budgets.json` | `TRG-003`, `C7`, `C9`, `C10`, `TRG-Q9` | Daily time budgets: foreground usage intervals charged to device-midnight dates, overlap counted once, exhaustion at the exact allowance, wall-clock edits and time-zone/DST days, suspend and reboot, group pooling (provisional), unsupported kinds, allowance edits, removal (provisional), damaged or newer stored rows and restarts (T090) | `FocusManager.Core.Tests` (`TimeBudgetVectorTests`, in-memory ledger) & `FocusManager.Persistence.Sqlite.Tests` (`SqliteTriggerLimitLedgerStoreTests`); Android T093/T094 |
+| `trigger-launches.json` | `TRG-004`, `C8`, `C9`, `C10` | Launch limits: deliberate opens counted, helper and technical restarts ignored, 10-second coalescing of repeated opens (provisional), launch N allowed and N+1 denied with denied attempts recorded separately (provisional), device-midnight reset and rollback, reboot, restarts, allowance edits, damaged counters (T090) | `FocusManager.Core.Tests` (`LaunchLimitVectorTests`, in-memory ledger) & `FocusManager.Persistence.Sqlite.Tests` (`SqliteTriggerLimitLedgerStoreTests`); Android T093/T094 |
 
 ---
 
@@ -215,6 +217,46 @@ Top-level fields: `version` (`1`), `suite` (`"emergency-exit"`), `provenance`, `
   - `steps` (`op`): `request` (`session`), `report` (`session`, `state`), `burst` (`session`, `state`, `count`), `heartbeats` (`session`, `state`, `seconds`, `intervalSeconds`), `advance` (`seconds`), `suspend` (`seconds`), `setWallClock` (`deltaSeconds`), `shiftLocalOffset` (`deltaMinutes`), `monotonicJump` (`deltaSeconds`), `restart` (`session`, `downSeconds`, `savedState`: `kept`\|`missing`\|`corrupt`, optional `reboot` + `monotonicAfterSeconds`), `cancel` (`session`), `check` (`session`, `expectedState`, optional `expectedDenialReason`, `creditedSeconds`, `requiredSeconds`, `usedInPeriod`, `maxUsesPerPeriod`, `grant` `{ sessionId, releaseOtherSessionRestrictions, releaseAccountSwitchRestriction, grantedOnDeviceDate }` or `null`, `stateLost`, `timeUnverified`), and `checkLedger` (`expectedUsesByDate`).
 
 ---
+
+## Format for `trigger-budgets.json`
+
+Top-level fields: `version`, `suite`, `provenance`, `description`, `cases`. Each case has `id`, `requirements`, `description`, `zone` (IANA time zone for the device calendar), a starting `clock` (`bootId`, `monotonicSeconds`, `wallClockUtc`), `limits` (`id`, `profile`, `kind` (`app`, `website` or `group`), `targets`, `allowanceSeconds`) and ordered `steps`. Cases with `"provisional": true` depend on an open question in [triggers.md](../docs/spec/triggers.md#daily-time-budgets-and-launch-limits-t090). The rules are in [triggers.md](../docs/spec/triggers.md#daily-time-budgets-and-launch-limits-t090).
+
+| Step `op` | Fields | Meaning |
+| --- | --- | --- |
+| `mark` | `name` | Records the current monotonic reading under a name. |
+| `advance`, `suspend` | `seconds` | Real time passes; `suspend` also means no usage is measured while asleep. |
+| `interval` | `target`, `startMark`, `endMark` (optional) | Reports a foreground interval of `target` from `startMark` to `endMark` (default: now) to the usage port. |
+| `setWallClock` | `deltaSeconds` | The user moves the wall clock only; usage is measured from monotonic readings and does not change. |
+| `setZone` | `zone` | The device time zone changes. |
+| `reboot` | `downtimeSeconds`, `monotonicAfterSeconds` | New boot identifier; monotonic restarts at `monotonicAfterSeconds`; intervals spanning the reboot are not measured. |
+| `restart` | — | Process stop and start over the same stored state. |
+| `tick` | — | Drains the usage port and applies intervals to the ledger. |
+| `setLimit` | `limit`, `allowanceSeconds` | Creates or edits a limit (C10: consumption is kept). |
+| `remove` | `limit` | Removes a limit and its counters (provisional). |
+| `corrupt`, `newerVersion` | `limit`, `date` | Damages the stored row for the limit and device date, or marks it as written by a newer row format. |
+| `check` | `limit`, `expect` | `expect.state` (`running`, `exhausted`, `unsupported`, `unavailable`) with `consumedSeconds`, `remainingSeconds`, `deviceDate` and `activation` (`active`, `inactive`, `unavailable`). |
+| `stored` | `limit`, `expect` | `expect.date`, `expect.status` (`missing`, `valid`, `corrupt`, `unsupportedVersion`) and `expect.seconds`: the persisted value for the device date. |
+
+## Format for `trigger-launches.json`
+
+Top-level fields: `version`, `suite`, `provenance`, `description`, `cases`. Each case has `id`, `requirements`, `description`, `zone`, a starting `clock`, `limits` (`id`, `profile`, `target`, `maxLaunchesPerDay`) and ordered `steps`. Cases with `"provisional": true` depend on an open question in [triggers.md](../docs/spec/triggers.md#daily-time-budgets-and-launch-limits-t090). The rules are in [triggers.md](../docs/spec/triggers.md#daily-time-budgets-and-launch-limits-t090).
+
+| Step `op` | Fields | Meaning |
+| --- | --- | --- |
+| `advance` | `seconds` | Real time passes. |
+| `setWallClock` | `deltaSeconds` | The user moves the wall clock only; coalescing uses the monotonic reading. |
+| `setZone` | `zone` | The device time zone changes. |
+| `reboot` | `downtimeSeconds`, `monotonicAfterSeconds` | New boot identifier; the next open starts a new group. |
+| `restart` | — | Process stop and start over the same stored state. |
+| `setLimit` | `limit`, `maxLaunchesPerDay` | Creates or edits a limit (C10: counts are kept). |
+| `launch` | `limit`, `target`, `kind` (`deliberate`, `helper`, `technical`), `expect` | Reports a launch event; `expect` is `counted`, `coalesced`, `denied`, `ignored` or `unavailable`. |
+| `tick` | — | Applies retained and drained events to the ledger. |
+| `corrupt` | `limit`, `date`, `counter` (`launches`, `deniedAttempts`) | Damages the stored counter row. |
+| `check` | `limit`, `expect` | `expect.state` (`open`, `reached`, `unavailable`) with `launches`, `denied`, `deviceDate` and `activation`. |
+| `stored` | `limit`, `expect` | `expect.date`, `expect.counter`, `expect.status` and `expect.value` for the persisted counter. |
+
+Consumers: `FocusManager.Core.Tests` runs both files through `TimeBudgetVectorTests` and `LaunchLimitVectorTests` (with `DailyPeriod` and the activation sources). `FocusManager.Persistence.Sqlite.Tests` covers the SQLite ledger store used by the same rules. Android consumers are deferred to T093/T094.
 
 ## How Platform Consumers Run These Vectors
 

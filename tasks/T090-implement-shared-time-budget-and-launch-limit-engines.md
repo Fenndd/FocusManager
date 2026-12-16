@@ -2,7 +2,7 @@
 id: T090
 title: Implement shared daily time-budget and launch-limit engines
 milestone: M6
-status: in_progress
+status: review
 depends_on: ["T088", "T089", "T029"]
 area: ["src/Shared/FocusManager.Core/Triggers/Limits/**", "src/Shared/FocusManager.Persistence.Sqlite/Triggers/Limits/**", "tests/Shared/FocusManager.Core.Tests/Triggers/Limits/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/Triggers/Limits/**", "test-vectors/trigger-budgets.json", "test-vectors/trigger-launches.json", "test-vectors/README.md", "docs/spec/triggers.md", "tasks/T090-*"]
 ---
@@ -51,6 +51,15 @@ Out of scope: platform usage/launch measurement (T091, T094), statistics aggrega
 
 ## Open Questions
 
+Spec questions recorded in [triggers.md, T090 section](../docs/spec/triggers.md#open-questions-t090), all provisional until the owner answers:
+- Group pooling: union of member intervals vs sum (`group-pools-members-once`, provisional).
+- Target-only blocking vs profile session start when a limit is exhausted.
+- Reason code for limit activations (`ActivationReasonCode` has no limit members; would touch T089).
+- Suspend and reboot: adapters must end intervals at sleep, shutdown or lock.
+- Coalescing window boundary and non-sliding anchor (`coalesces-rapid-repeats-within-ten-seconds`, provisional).
+- Denied attempts coalesced; statistics kept separate (`denied-attempts-recorded-separately`, provisional).
+- Removed limits: counters deleted vs kept (`removed-limit-clears-counters`, provisional).
+
 Use [OC](../docs/spec/decisions.md#oc-triggers) and [OB](../docs/spec/decisions.md#ob-protection). TRG-Q1/Q2 map to C1/C2, Q3 to C9, Q4–Q7 to C3–C6, Q8–Q10 to C7/C8, Q11 to B1/C10 and Q12–Q14 to C11/C12.
 
 Use the same calendar convention as T097.
@@ -59,4 +68,25 @@ Start check (2026-12-15, L2-1216): dependencies `T088` (`review`) and `T029` (`r
 
 ## Result
 
-Not started. Created by T033 as a planned child; no implementation or checks have been completed.
+Implemented in worktree `fm1214/t090` (base afc61bc). Status `review`; independent batch review pending. Not `partial`: all five acceptance criteria are addressed by the evidence below, with the provisional points listed under Open Questions.
+
+Changed or added:
+- `docs/spec/triggers.md`: section "Daily time budgets and launch limits (T090)" with the bounded rules (C7, C8, C9, C10, B1) and seven `> ❓ Question (T090, ...)` items.
+- `src/Shared/FocusManager.Core/Triggers/Limits/`: `DailyPeriod` (device-midnight split of measured usage), `TimeBudgetEngine` and `TimeBudgetActivationSource`, `LaunchLimitEngine` and `LaunchLimitActivationSource`, ledger models and `ILimitLedgerStore`. No OS API or `src/Windows`/`src/Linux` reference (checked by grep).
+- `src/Shared/FocusManager.Persistence.Sqlite/Triggers/Limits/SqliteTriggerLimitLedgerStore.cs` and migration v5 (`trigger_limit_counters`, `trigger_limit_anchors`) in `SqliteProfileStoreMigrations.cs`. Device-local only; not referenced by `contracts/profile-data-model.schema.json`.
+- `test-vectors/trigger-budgets.json` (21 cases) and `test-vectors/trigger-launches.json` (10 cases); both documented in `test-vectors/README.md`.
+- Tests: `tests/Shared/FocusManager.Core.Tests/Triggers/Limits/` (vector runners, coverage tests, `DailyPeriodTests`), `tests/Shared/FocusManager.Persistence.Sqlite.Tests/Triggers/Limits/SqliteTriggerLimitLedgerStoreTests.cs`. `SqliteProfileStoreTests.cs` table lists extended for the two v5 tables (renumbered from v4 at integration after T098).
+
+Checks (run in `C:/Users/nikit/orca/workspaces/FocusManager/fm1214-t090`):
+- `dotnet test FocusManager.Shared.slnf`: Persistence.Sqlite.Tests 160 passed, 0 failed (baseline 152); Core.Tests 1134 passed, 0 failed (baseline 1093). Exit 0.
+- `dotnet test FocusManager.Windows.slnf`: Agent.Tests 73 passed; Platform.Windows.Tests 218 passed; Core.Tests 1134 and Persistence.Sqlite.Tests 160 as above. Exit 0. Windows-only run, not Linux.
+- JSON.parse of `trigger-budgets.json` and `trigger-launches.json`: JSON_OK.
+- `node contracts/validate-profile-model.mjs`: all checks passed, exit 0.
+- `node contracts/generate.mjs --check`: contract artifacts up to date, exit 0.
+- `git diff --check`: exit 0.
+- OS/platform reference scan over both `Triggers/Limits` source folders: no matches.
+
+Not done or not verified:
+- Engine-level unit tests beyond the vectors (commit-failure retry, activation mapping edge cases, `MaxLaunchesPerDay < 1` throw) were planned but not written; the vectors and the SQLite tests cover the rules listed in the acceptance criteria. Recorded as a gap for the review.
+- Real foreground-usage and launch measurement (T091, T094) and Android (T093/T094) not verified. Linux not verified (J1 hold).
+- `ActivationReasonCode` has no limit members; the engines report `Unspecified`. Adding members touches T089 and is left open.

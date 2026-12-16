@@ -11,6 +11,7 @@
     <!-- T088: the fake clock and timer vector runner are shared with the Core tests, and the vectors run against SQLite. -->
     <Compile Include="..\FocusManager.Core.Tests\Time\FakeProtectedClock.cs" Link="Shared\FakeProtectedClock.cs" />
     <Compile Include="..\FocusManager.Core.Tests\Triggers\Timers\TimerVectorRunner.cs" Link="Shared\TimerVectorRunner.cs" />
+    <Compile Include="..\FocusManager.Core.Tests\Triggers\Limits\LimitTestSupport.cs" Link="Shared\LimitTestSupport.cs" />
     <None Include="..\..\..\test-vectors\trigger-timers.json" Link="test-vectors\trigger-timers.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

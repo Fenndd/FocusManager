@@ -47,8 +47,13 @@ public sealed class SqliteProtectionStateMigrationTests
             VALUES ('session-1', 1, 'work', 'manual', 638000000000000000, NULL);
             """);
 
-        // Version 4 only adds tables, so dropping them and resetting the version gives the exact version 3 file.
-        database.Execute("DROP TABLE emergency_exit_uses; DROP TABLE started_with_protection; DROP TABLE resumable_exit_waits; PRAGMA user_version = 3;");
+        // Versions 4 (T098) and 5 (T090) only add tables, so dropping them and resetting the version gives the exact
+        // version 3 file.
+        database.Execute("""
+            DROP TABLE emergency_exit_uses; DROP TABLE started_with_protection; DROP TABLE resumable_exit_waits;
+            DROP TABLE trigger_limit_counters; DROP TABLE trigger_limit_anchors;
+            PRAGMA user_version = 3;
+            """);
         var profileBefore = Dump(database, "profiles");
         var timersBefore = Dump(database, "session_timers");
         var sessionsBefore = Dump(database, "active_sessions");
@@ -80,17 +85,18 @@ public sealed class SqliteProtectionStateMigrationTests
             await store.SaveExitWaitAsync("session-1", TimeSpan.FromMinutes(5), new VisibleWaitSnapshot(TimeSpan.Zero));
         }
 
-        database.Execute("PRAGMA user_version = 5;");
+        var newer = SqliteProfileStoreMigrations.All.Count + 1;
+        database.Execute($"PRAGMA user_version = {newer};");
         var hashBefore = database.ComputeFileHash();
 
         // The store is disposed before the hash is read, so its pooled connection does not hold the file open.
         await using (var reopened = Open(database))
         {
             var error = await Assert.ThrowsAsync<ProfileStoreVersionException>(() => reopened.LoadExitWaitAsync("session-1"));
-            Assert.Contains("schema version 5", error.Message, StringComparison.Ordinal);
+            Assert.Contains($"schema version {newer}", error.Message, StringComparison.Ordinal);
         }
 
-        Assert.Equal(5, database.UserVersion());
+        Assert.Equal(newer, database.UserVersion());
         Assert.Equal(hashBefore, database.ComputeFileHash());
     }
 

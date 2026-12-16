@@ -107,6 +107,57 @@ This section records how the shared evaluators and `test-vectors/trigger-schedul
 > ❓ Question (T089, unavailable below strict — provisional): C11 keeps a strict session while a network reason is unavailable. For normal, friction and password protection the combiner provisionally treats an unavailable reason as not contributing, so the session ends if it was the only reason. Should those levels also keep the session, so that revoking a permission cannot end it?
 > ❓ Question (T089, wired and VPN — provisional): C11 selects a Wi-Fi network by name. A device that is connected only by wired Ethernet, mobile data or VPN is provisionally treated as not connected to the Wi-Fi network. Confirm, or decide whether a wired connection can satisfy a Wi-Fi trigger.
 
+## Daily time budgets and launch limits (T090)
+
+This section records how the shared engines and `test-vectors/trigger-budgets.json` and `test-vectors/trigger-launches.json` apply C7, C8, C9, C10 and B1 to TRG-003 and TRG-004. The original planning questions map as follows: TRG-Q3 to C9, TRG-Q8 to C7 and C8, TRG-Q9 to C7 (target kinds), TRG-Q10 to C8, and TRG-Q11 to C10 and B1. Items under "Open questions (T090)" are provisional.
+
+### Daily period (C9)
+
+- Every daily counter is kept per device calendar date (the device midnight rule of C9). The date comes from the device calendar at the moment of the usage or launch, not from elapsed time.
+- Usage that crosses device midnight is split at the device midnight instant, which is found from the UTC readings, so each part is charged to the date on which it happened. A 23-hour or 25-hour local day has the same rule: the allowance is not scaled by the length of the day.
+- Counters are never cleared by a clock change. Moving the clock back to an earlier date makes that date's recorded consumption active again. This restores Monday's consumed allowance after Tuesday (C9).
+- Elapsed usage comes from the suspend-inclusive monotonic reading of the protected clock (PROT-010). Wall-clock changes, including daylight-saving shifts, never change measured durations.
+
+### Time budgets (TRG-003; C7, C9, C10)
+
+- Usage arrives as foreground intervals from a usage-event port. Each interval has a target identifier, a kind (`app`, `website` or `group`), and a start and end reading from the protected clock.
+- An interval is measured only when its start and end share one boot identifier and the monotonic reading does not decrease. Other intervals count nothing and are reported as unmeasurable. Foreground time that spans a reboot therefore counts only up to the moment the platform closes the interval (provisional, see questions).
+- The platform reports an interval that ends when the device sleeps, shuts down or locks. The engine does not infer sleep from the time between intervals; time between two intervals is never counted.
+- Overlapping intervals of one target count once (their union). A group limit has member targets and counts the union of its members' intervals, so time in which any member is in use counts once (provisional, see questions).
+- Consumption reaches the allowance: consumed equal to or greater than the allowance is exhausted, and the target is blocked immediately, including when it is already open (C7).
+- Kinds that the running platform cannot measure are reported as `unsupported` and accumulate nothing. Which kinds a platform supports is given to the engine by the platform, so shared code does not decide platform support.
+- Changing an allowance or the members of a limit keeps the consumed time (C10). A limit keeps its consumption while its identifier is unchanged.
+- Limits do not change while a session of their profile is active (B1). The engine only reads the profile's limits when it is evaluated.
+
+### Launch limits (TRG-004; C8, C9, C10)
+
+- Only deliberate main-window opens count. Helper processes and technical restarts are ignored and never count or deny.
+- Repeated opens of the same target are coalesced when they occur less than 10 seconds after the first open of their group (monotonic time, same boot). A coalesced repeat counts nothing and is not recorded as a denied attempt. A new group starts at the first open that is 10 seconds or more after the anchor (provisional, see questions).
+- Launch N is allowed and counted; launch N+1 and later are denied. Denied attempts are recorded in their own counter for the date and never change the launch count (C8).
+- The limit is reached when the launch count for the date equals the limit. While it is reached, the exhaustion report is active, so further launch attempts are blocked until the device date changes (TRG-004).
+- Changing the limit keeps the counted launches (C10).
+
+### Persistence and synchronization
+
+- Daily counters are stored per limit identifier and device date, and the last deliberate open per limit and target is stored as the coalescing anchor. This state is device-local and is never synchronized (L2, PROT-010). No synchronized document type references it.
+- A stored row that is corrupt or was written by a newer format makes its limit unavailable for that date. Such a row is left unchanged and never reset, as for timers (TRG-001). Unavailable is neither exhausted nor clear.
+- A commit of one engine step is all or nothing: if any row that the step would change is unreadable, no row of that step changes.
+
+### Activation contract (T089)
+
+- Each limit implements `IActivationSource` with kind `TimeLimit` (time budget) or `LaunchLimit` (launch limit). The report is `Active` while the limit is exhausted or reached, `Inactive` when it is not, and `Unavailable` when its stored state cannot be read.
+- The contract has no reason code for limit exhaustion, so the report reason is `Unspecified`. The engine's own status carries the detail (see questions).
+
+### Open questions (T090)
+
+> ❓ Question (T090, group pooling — provisional): a group limit is charged with the union of its members' usage, so time in which two members are both in use counts once. C7 says "pool group usage" without saying whether simultaneous use adds up. Should the group be charged the sum of member durations instead?
+> ❓ Question (T090, target-only blocking — provisional): C7 blocks only the exhausted target, but an `ActivationReport` asks the combiner to start the whole profile session (TRG-006). The contract cannot express a target-only block. Which runtime action (T091, T093) enforces the target block, and should exhaustion of a target start a session of its profile at all?
+> ❓ Question (T090, reason code — provisional): `ActivationReasonCode` has no limit members, and adding them changes the T089 contract. Add `TimeLimitExhausted` and `LaunchLimitReached` in a T089 change, or keep `Unspecified`?
+> ❓ Question (T090, suspend and reboot — provisional): the engine cannot see sleep inside an interval. Adapters must end intervals at sleep, shutdown and lock (T091, T093). Confirm this, or decide whether foreground time before an unreported shutdown should count.
+> ❓ Question (T090, coalescing window — provisional): the window is "less than 10 seconds after the first open of the group", with no sliding extension, and the boundary at exactly 10 seconds is a new open. Confirm the boundary and anchor.
+> ❓ Question (T090, denied attempts — provisional): denied attempts are coalesced like launches. G5 counts every real blocked attempt for statistics, which is a separate consumer (T036). Confirm that the launch engine's denied counter should stay coalesced.
+> ❓ Question (T090, removed limits — provisional): when a limit is removed, its counters are deleted in this design. C10 says counters survive edits, and removal may or may not count as an edit. Should counters survive removal and reinstatement under the same identifier?
+
 ## Planning ownership (T033)
 
 [T033](../../tasks/T033-plan-triggers-and-timers.md) decomposed this file into bounded tasks. This is a navigation map, not a statement of implementation status; the questions above gate the listed tasks, and Linux adapters stay on the [J1 hold](decisions.md#j1-linux-development-hold) (shared code keeps no OS APIs, no Linux task is created).
