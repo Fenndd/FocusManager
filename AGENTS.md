@@ -149,9 +149,12 @@ ADR numbers remain unchanged. ADR-0008 records the adoption of this workflow.
 
 ### Build and Tests
 
-The [Windows CI job](.github/workflows/ci.yml) is configured for final automated Windows build and test
-validation on pull requests and pushes to main. Check the run for the relevant commit before
-claiming CI success. Registry integration tests use synthetic keys and remain enabled. Live verification
+The [Windows CI job](.github/workflows/ci.yml) runs on pull requests and pushes to main, skipping docs-only
+changes. It builds `FocusManager.Windows.slnf` from a clean checkout (including WinUI) and runs its
+non-Integration tests. CI minutes are limited, so run these locally before relying on the result:
+`[Trait("Category", "Integration")]` tests (`dotnet test FocusManager.Windows.slnf` without filter),
+`node contracts/generate.mjs --check`, `node contracts/validate-profile-model.mjs`, and Android/Linux checks
+(Linux is on hold, J1). Check the run for the relevant commit before claiming CI success. Live verification
 still requires the isolated environment below.
 
 Use an isolated Windows environment for Windows verification. AI agents should perform all checks

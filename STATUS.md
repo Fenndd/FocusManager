@@ -9,9 +9,10 @@ Updated: 2026-12-16.
 - Done on 2026-12-16: T013 (owner), T002, T029, T032, T055, T088, T128, T129, T131, T139 (delegated), and T090, T096, T097, T098, T104, T112, T130, T121, T123, T127, T011 (with ADR-0011 accepted) and T030 (owner). T146 is cancelled.
 - Planned follow-ups from the answers: T149 (limit engines), T150 (schedules and combination), T151 (protection), T152 (statistics), T153 (last-used profiles and the fixed File Explorer default), T154 (CI scope and the hosted test failure), T147 (browser restart, after T122 `ready`).
 - Agent-operated checks authorized by the owner: T003 AC3 and T007 AC2 on the isolated VM for application and folder blocking only; Windows website blocking is accepted and not re-tested.
-- Push: one push of the local commits was allowed and done (`2e2c13a`); push is forbidden again. Hosted CI run 49898972388 failed one host-environment test (T006, T154).
+- Push: the owner authorized one push and then a force-push of his squashed history; origin/main was d732e44 on 2026-12-16. Push is forbidden again.
 - Linux and physical-device parts are split out (Q5). [T155](tasks/T155-run-deferred-linux-work-after-j1.md) is `blocked` by the owner's J1 Linux hold and collects every deferred Linux criterion. [T156](tasks/T156-validate-on-physical-android-devices.md) is `blocked` until main development is complete and collects the physical Android device checks. T019, T020, T042, T043, T071 and T081 are Linux-only and `blocked` by J1. T001 and T022 are done (delegated) with their Linux parts in T155; T110 is in `review`, awaiting ADR-0010.
-- `in_progress` (run `fm1214-dev`, L2-1219): T003 AC3 and T007 AC2 (VM checks, applications and folders only), T154 (CI scope, no push).
+- `in_progress` (run `fm1214-dev`, L2-1219): T003 AC3 and T007 AC2 (VM checks, applications and folders only).
+- `review`: T154 (CI scope and the drive-dependent test fix; local only, not pushed; batch review pending). Hosted run 49903240252 on d732e44 failed only that test.
 - `partial`: T006, T008, T027, T089, T116, T117. ADR-0009, ADR-0010 and ADR-0012 to ADR-0016 remain proposed.
 
 [T127](tasks/T127-finalize-data-decisions-and-handoff.md) is in review. [P5](docs/spec/decisions.md#p5-final-clarifications-and-session-boundary) closes the data follow-up. Only gaps from this session may be added to their owning milestones. Further product decisions remain paused.

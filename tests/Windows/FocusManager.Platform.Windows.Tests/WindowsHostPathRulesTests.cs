@@ -60,21 +60,43 @@ public sealed class WindowsHostPathRulesTests
 
     // ---- Review difference 1: UI saves "D:" for a selected "D:\" ----------------------------------
 
+    /// <summary>
+    /// A drive letter that is not the current drive and whose per-drive current directory is its root on this host, so
+    /// <c>Path.GetFullPath("X:")</c> returns <c>X:\</c>. Chosen at run time: the checkout drive differs between machines
+    /// (GitHub-hosted Windows runners check out on <c>D:</c>).
+    /// </summary>
+    private static string DriveWithoutCurrentDirectory()
+    {
+        var current = CurrentDrive();
+        for (var letter = 'Z'; letter >= 'C'; letter--)
+        {
+            var drive = letter + ":";
+            if (!string.Equals(drive, current, StringComparison.OrdinalIgnoreCase)
+                && Path.GetFullPath(drive) == drive + @"\")
+            {
+                return drive;
+            }
+        }
+
+        throw new InvalidOperationException("No drive letter without a per-drive current directory is available.");
+    }
+
     [Fact]
     public void UiPersistedDriveRoot_StillAllowsTheDriveRoot_AfterReload_RealGetFullPath()
     {
-        // Premise (documented context): D: has no per-drive current directory other than its root.
-        Assert.Equal(@"D:\", Path.GetFullPath("D:"));
+        // Premise (documented context): the chosen drive has no per-drive current directory other than its root.
+        var drive = DriveWithoutCurrentDirectory();
+        Assert.Equal(drive + @"\", Path.GetFullPath(drive));
 
-        var persisted = UiNormalizeFolderPath(@"D:\");
-        Assert.Equal("D:", persisted); // the UI boundary really stores the drive without a separator
+        var persisted = UiNormalizeFolderPath(drive + @"\");
+        Assert.Equal(drive, persisted); // the UI boundary really stores the drive without a separator
 
         var sut = Host();
 
-        Assert.True(sut.EvaluateFolderOpen(@"D:\", Folder(persisted, subfolders: false)).IsAllowed); // HEAD: allow
-        Assert.True(sut.EvaluateFolderOpen(@"D:\Study", Folder(persisted, subfolders: true)).IsAllowed); // HEAD: allow
-        Assert.False(sut.EvaluateFolderOpen(@"D:\Study", Folder(persisted, subfolders: false)).IsAllowed); // HEAD: deny
-        Assert.False(sut.EvaluateFolderOpen(@"E:\", Folder(persisted, subfolders: true)).IsAllowed); // HEAD: deny
+        Assert.True(sut.EvaluateFolderOpen(drive + @"\", Folder(persisted, subfolders: false)).IsAllowed); // HEAD: allow
+        Assert.True(sut.EvaluateFolderOpen(drive + @"\Study", Folder(persisted, subfolders: true)).IsAllowed); // HEAD: allow
+        Assert.False(sut.EvaluateFolderOpen(drive + @"\Study", Folder(persisted, subfolders: false)).IsAllowed); // HEAD: deny
+        Assert.False(sut.EvaluateFolderOpen(CurrentDrive() + @"\", Folder(persisted, subfolders: true)).IsAllowed); // HEAD: deny
     }
 
     [Theory]
