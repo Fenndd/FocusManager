@@ -22,7 +22,8 @@ internal sealed record SqliteProfileStoreMigration(
 /// must keep existing profile rows; version 1 deliberately leaves the legacy whitelist tables and the
 /// legacy study mode flag untouched and unread (N3). Version 2 adds device-local timer state (T088). Version 3
 /// adds device-local session, Default Exceptions override and startup selection state (T130); it creates
-/// empty tables and never derives a session, override or selection from legacy data (N3).
+/// empty tables and never derives a session, override or selection from legacy data (N3). Version 4 adds
+/// device-local protection state (T098): the emergency-exit ledger, started-with protection and resumable exit waits.
 /// </remarks>
 internal static class SqliteProfileStoreMigrations
 {
@@ -86,6 +87,28 @@ CREATE TABLE startup_selection (
     last_used_profile_ids TEXT NOT NULL
 );";
 
+    // Device-local protection state (T098, SM-002, PROT-005, PROT-006, OB B3/B6/B7, OC C9): the emergency-exit
+    // allowance ledger keyed by device date, the protection each session started with (JSON, validated on read by
+    // SqliteProtectionStateStore) and the resumable exit wait. None of it is synchronized. The tables start empty;
+    // no row is derived from legacy data or from the profile tables (N3).
+    private const string CreateProtectionStateTablesSql = @"
+CREATE TABLE emergency_exit_uses (
+    device_date TEXT PRIMARY KEY NOT NULL,
+    state_version INTEGER NOT NULL,
+    use_count INTEGER NOT NULL
+);
+CREATE TABLE started_with_protection (
+    session_id TEXT PRIMARY KEY NOT NULL,
+    state_version INTEGER NOT NULL,
+    protection_json TEXT NOT NULL
+);
+CREATE TABLE resumable_exit_waits (
+    session_id TEXT PRIMARY KEY NOT NULL,
+    state_version INTEGER NOT NULL,
+    required_ticks INTEGER NOT NULL,
+    credited_ticks INTEGER NOT NULL
+);";
+
     public static IReadOnlyList<SqliteProfileStoreMigration> All { get; } =
     [
         new(1, "Create the profiles table", (connection, transaction, cancellationToken) =>
@@ -93,7 +116,9 @@ CREATE TABLE startup_selection (
         new(2, "Create the session timers table", (connection, transaction, cancellationToken) =>
             ExecuteAsync(connection, transaction, CreateSessionTimersTableSql, cancellationToken)),
         new(3, "Create the device-local session, override and startup selection tables", (connection, transaction, cancellationToken) =>
-            ExecuteAsync(connection, transaction, CreateDeviceLocalSessionStateTablesSql, cancellationToken))
+            ExecuteAsync(connection, transaction, CreateDeviceLocalSessionStateTablesSql, cancellationToken)),
+        new(4, "Create the device-local protection state tables", (connection, transaction, cancellationToken) =>
+            ExecuteAsync(connection, transaction, CreateProtectionStateTablesSql, cancellationToken))
     ];
 
     private static async Task ExecuteAsync(

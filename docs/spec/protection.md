@@ -285,3 +285,33 @@ enforcement and UI belong to other tasks.
 > ❓ Question (T097, post-wait-confirmation): Implemented provisionally: `waiting` transitions directly to `granted`
 > and charges the allowance once the visible wait completes (`Credited >= Required`). Should the waiting screen require
 > a final explicit confirm click after the timer reaches zero (allowing cancellation without charge even at 0:00)?
+
+## Device-local protection state store (T098)
+
+Platform-independent persistence in `FocusManager.Persistence.Sqlite` (schema version 4), implementing the
+restart and offline rules of [SM-002](study-mode.md#sm-002-persisting-state), [OB B3, B6 and B7](decisions.md#ob-protection),
+[OC C9](decisions.md#oc-triggers) and [P1 B4.1](decisions.md#p1-protection-and-calendar). Nothing here is synchronized,
+exported or referenced by a synchronized type; the profile data model does not describe these tables.
+
+- Records: the emergency-exit allowance ledger keyed by device date (`emergency_exit_uses`), the protection configuration each
+  session started with (`started_with_protection`) and the resumable exit wait with its required and credited time
+  (`resumable_exit_waits`).
+- Outcomes (never an exception for row content, never a substituted default):
+  - `Valid`: the row is readable and passes validation.
+  - `Missing`: no row exists for the requested session. An empty ledger is `Valid` with no uses recorded.
+  - `Corrupt`: a column has the wrong type or fails validation. The row is left unchanged. A corrupt ledger row makes the
+    whole ledger `Corrupt`.
+  - `UnsupportedVersion`: the row's format version is newer than this build. The row is left unchanged.
+  - A database whose schema version is newer than this build is refused with `ProfileStoreVersionException` before any change.
+- Consumption (B6, C9): one emergency exit is charged in a `BEGIN IMMEDIATE` transaction that reads the ledger, applies the
+  allowance for the device date and period and writes the new count. Two store handles on one file cannot charge the same use
+  twice. A `Corrupt` or `UnsupportedVersion` ledger is never charged and never reset by the store.
+- Interrupted writes: every write is one transaction. An uncommitted write leaves the earlier complete state.
+
+> ❓ Question (T098, corrupt-ledger-recovery): When the emergency-exit ledger is `Corrupt`, the store charges nothing and
+> resets nothing. B7 says to lift affected restrictions and report the loss. Which host action performs that recovery, and
+> must an emergency exit still be possible while the ledger is corrupt? Deferred to the host integration task (T100).
+
+> ❓ Question (T098, whole-ledger-loss): An empty ledger is treated as no uses recorded. Deleting every ledger row is not
+> detectable by this store, so the loss of the whole table depends on the backup and recovery route of B7. Is an empty
+> ledger after a restart acceptable without a recovery marker?

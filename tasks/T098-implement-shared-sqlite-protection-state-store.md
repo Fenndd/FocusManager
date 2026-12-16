@@ -2,7 +2,7 @@
 id: T098
 title: Implement the shared SQLite protection state store
 milestone: M7
-status: in_progress
+status: review
 depends_on: ["T029", "T088", "T096", "T097"]
 area: ["tasks/T098-implement-shared-sqlite-protection-state-store.md", "src/Shared/FocusManager.Persistence.Sqlite/Protection/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/Protection/**"]
 ---
@@ -49,9 +49,42 @@ Out of scope: the protection logic (T096, T097); Windows partition placement and
 ## Open Questions
 
 - P1 B4.1 settles recovery and credential format. Apply B1, B3, B5 and B7 to active edits, waits, deadlines and loss. Verify persistence across restart and offline use.
+- Labels P1(c), P4(b) and P9 above are the PROT question labels in [protection.md](../docs/spec/protection.md); as recorded in Scope, OB B1, B3, B5 and B7, P1 B4.1 and OC C9 settle them. No owner action is needed for this mapping.
+- Corrupt-ledger host recovery: the store charges nothing and resets nothing for a corrupt or newer ledger. Recorded as `> ❓ Question (T098, corrupt-ledger-recovery)` in [protection.md](../docs/spec/protection.md#device-local-protection-state-store-t098). Owner decision on the B7 action, handled in T100.
+- Whole-ledger loss: an empty ledger is read as no uses. Recorded as `> ❓ Question (T098, whole-ledger-loss)` in the same section.
 
 Start check (2026-12-15, L2-1216): all dependencies (`T029`, `T088`, `T096`, `T097` — all `review`, none `partial`, none with `accept_before_dependents`) are satisfied. Open questions (P1(c), P4(b), P9) are settled by OB B1, B3, B5, B7, P1 B4.1, and OC C9. Any uncovered product detail must be marked provisional with a `> ❓ Question (T098, ...):` in `docs/spec/protection.md` and Open Questions. Ready and transitioned to `in_progress` under TASK_FORMAT.
 
 ## Result
 
-Not started. Created by T034. No implementation or checks have been completed.
+Implemented the shared SQLite protection state store in `FocusManager.Persistence.Sqlite` (schema version 4) on branch `fm1214/t098` (2026-12-16). Independent batch review pending.
+
+### Changed files
+- [src/Shared/FocusManager.Persistence.Sqlite/SqliteProfileStoreMigrations.cs](../src/Shared/FocusManager.Persistence.Sqlite/SqliteProfileStoreMigrations.cs) — appended version 4 (`emergency_exit_uses`, `started_with_protection`, `resumable_exit_waits`); versions 1-3 unchanged.
+- [src/Shared/FocusManager.Persistence.Sqlite/Protection/SqliteProtectionStateStore.cs](../src/Shared/FocusManager.Persistence.Sqlite/Protection/SqliteProtectionStateStore.cs) — store with per-operation version check (same pattern as the T088 timer store), validated reads, and `BEGIN IMMEDIATE` consumption that reuses Core `EmergencyExitAllowanceLedger`.
+- [src/Shared/FocusManager.Persistence.Sqlite/Protection/ProtectionStateModels.cs](../src/Shared/FocusManager.Persistence.Sqlite/Protection/ProtectionStateModels.cs) — `ProtectionRecordStatus` (Valid, Missing, Corrupt, UnsupportedVersion), `ProtectionRecord<T>`, `ResumableExitWait`, `EmergencyExitConsumeOutcome`, `EmergencyExitConsumeResult`.
+- [tests/Shared/FocusManager.Persistence.Sqlite.Tests/Protection/SqliteProtectionStateStoreTests.cs](../tests/Shared/FocusManager.Persistence.Sqlite.Tests/Protection/SqliteProtectionStateStoreTests.cs), [SqliteProtectionStateMigrationTests.cs](../tests/Shared/FocusManager.Persistence.Sqlite.Tests/Protection/SqliteProtectionStateMigrationTests.cs), [ProtectionStateTestData.cs](../tests/Shared/FocusManager.Persistence.Sqlite.Tests/Protection/ProtectionStateTestData.cs) — 40 tests on disposable temp files.
+- [tests/Shared/FocusManager.Persistence.Sqlite.Tests/SqliteProfileStoreTests.cs](../tests/Shared/FocusManager.Persistence.Sqlite.Tests/SqliteProfileStoreTests.cs) — expected latest table list and device-local table list now include the three v4 tables.
+- [docs/spec/protection.md](../docs/spec/protection.md) — added `Device-local protection state store (T098)` with outcomes, consumption rules and two questions.
+
+### Behavior
+- Outcomes: a missing session record is `Missing`; an empty ledger is `Valid` with no uses. A wrong-typed, out-of-range or invalid row is `Corrupt`. A row with a newer `state_version` is `UnsupportedVersion`. Rows are never rewritten or reset. A newer database schema is refused with `ProfileStoreVersionException` before any change (the existing store convention; this is the only throw for stored data).
+- Started-with protection is stored as validated JSON of `ProtectionConfig`. Password hashes are checked structurally only; `PasswordCodeHasher.Verify` still reports malformed hashes.
+- Consumption: the check and the charge share one `BEGIN IMMEDIATE` transaction; a corrupt or newer ledger charges nothing.
+
+### Checks
+- `dotnet test FocusManager.Shared.slnf --nologo -v q`: **verified** — `FocusManager.Persistence.Sqlite.Tests` 192/192 passed (152 before; 40 new `Protection` tests), `FocusManager.Core.Tests` 1093/1093 passed, 0 failed, 0 skipped, no compiler warnings.
+- `dotnet test FocusManager.Windows.slnf --nologo -v q`: **verified** — `FocusManager.Agent.Tests` 73/73, `FocusManager.Persistence.Sqlite.Tests` 192/192, `FocusManager.Platform.Windows.Tests` 218/218, `FocusManager.Core.Tests` 1093/1093; 0 failed.
+- `node contracts/validate-profile-model.mjs`: **verified** — exit 0; 8 valid accepted, 8 invalid rejected, 18 composition cases aligned.
+- `node contracts/generate.mjs --check`: **verified** — exit 0; contract artifacts up to date.
+- `git diff --check` (staged diff): **verified** — clean.
+- Not verified here: placement in the per-user service partition (T100); Android storage (T103); Linux (J1 hold); CI run for the commit (not checked in this session).
+
+### Acceptance criteria
+1. Read-back after reopen and interrupted-write rollback: covered by round-trip tests and `InterruptedWrite_LeavesTheEarlierCompleteState` (verified by tests).
+2. Corrupt, missing and newer-version outcomes: each has its own test (verified by tests).
+3. Migration from version 3 keeps existing rows; newer database refused: `Version3Database_UpgradesToVersion4_PreservingExistingRows` and `NewerDatabaseVersion_IsRefused_WithoutChanges` (verified by tests).
+4. Two handles cannot grant the same use twice: `TwoHandles_CannotGrantTheSameEmergencyExitTwice` with allowances 1, 3 and 10 (verified by tests).
+5. No synchronized type references the store: `SynchronizedTypes_DoNotReferenceProtectionState` and `ProfileDataModelSchema_DoesNotNameProtectionState` (verified by tests). No notification or telemetry types exist in the repository yet, so those are not covered by a test.
+
+Independent batch review pending.

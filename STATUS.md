@@ -4,11 +4,11 @@ Updated: 2026-12-15.
 
 ## Current Focus
 
-**Paused on owner instruction on 2026-12-16** (run `fm1214-dev` paused; no active writer; resume from `.agent-local/checkpoints/fm1214-L2-1216/orchestrator.md`). Resumed on 2026-12-15: finish the open tasks, then continue with eligible prepared tasks; owner-only parts remain deferred in the owning specs and task Open Questions.
+**Resumed on owner instruction on 2026-12-16** (run `fm1214-dev`, orchestrator L2-1218, Claude executors; checkpoint `.agent-local/checkpoints/fm1214-L2-1218/orchestrator.md`). Earlier resume on 2026-12-15: finish the open tasks, then continue with eligible prepared tasks; owner-only parts remain deferred in the owning specs and task Open Questions.
 
 - T088 (`review`, 31bcb82), T032 (`review`), T129 (`review`), T131 (`review`), T096 (`review`, 8c2770c), T130 (`review`, 8dfecca), T097 (`review`, f4dc498), and T139 (`review`, 16cce4f, Neon Batch Review #2 NO FINDINGS): all independently reviewed and awaiting owner acceptance.
 - T089 (`partial`, cbe1445: IANA minimum Windows build check open; Neon Batch Review #2 confirmed round-1 metadata fix NO FINDINGS).
-- T110 (`partial`, c9cafb9: AC3 API 36 restart persistence verified, temp AVDs deleted, Neon Batch Review #2 NO FINDINGS; AC6 K2 physical device and ADR-0010 owner-only). T055 (`partial`: G4 passed, SDKs installed, Visual Studio setup unverified, no `toolchain-ready` snapshot; T055-VM powered off on the preserved working disk, do not restore `os-only`). Wave 2 (`T098`, `T090`, `T104`) was stopped before implementation; branches `fm1214/t098`, `fm1214/t090`, `fm1214/t104` are at afc61bc with no changes.
+- T110 (`partial`, c9cafb9: AC3 API 36 restart persistence verified, temp AVDs deleted, Neon Batch Review #2 NO FINDINGS; AC6 K2 physical device and ADR-0010 owner-only). T055 (`partial`: G4 passed, SDKs installed, Visual Studio setup unverified, no `toolchain-ready` snapshot; T055-VM powered off on the preserved working disk, do not restore `os-only`). Wave 2: T098 (`review`, merged to main as SQLite migration v4; independent batch review pending); T090 and T104 `in_progress` on branches `fm1214/t090` and `fm1214/t104`, to merge as migrations v5 and v6. T055 resumed on the VM working disk.
 
 [T110](tasks/T110-implement-android-installed-app-picker-and-exceptions.md) is `partial`: AC1–AC5 including API 36 restart persistence are verified and temp AVDs cleaned up; AC6 (K2 physical device), ADR-0010 acceptance, and independent batch review remain open. T112 is integrated at 8d53021. Use the existing Room v2 schema. AND-003 technical mapping uses public package resolution with API-specific fallbacks and no hardcoded utility packages.
 

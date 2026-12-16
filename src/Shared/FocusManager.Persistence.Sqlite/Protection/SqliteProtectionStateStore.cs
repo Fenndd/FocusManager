@@ -1,0 +1,507 @@
+using System.Globalization;
+using System.Text.Json;
+using FocusManager.Core.Protection.Challenges;
+using FocusManager.Core.Protection.Emergency;
+using FocusManager.Core.Protection.Levels;
+using Microsoft.Data.Sqlite;
+
+namespace FocusManager.Persistence.Sqlite.Protection;
+
+/// <summary>
+/// Device-local protection state in the profile database (T098, SM-002, OB B3/B6/B7, OC C9): the emergency-exit
+/// allowance ledger, the protection each session started with and the resumable exit wait. The tables are created by
+/// schema version 4 of <see cref="SqliteProfileStoreMigrations"/>. Nothing here is synchronized or exported.
+/// </summary>
+/// <remarks>
+/// Every operation checks the schema version inside its own transaction, as <see cref="Triggers.Timers.SqliteSessionTimerStore"/>
+/// does: an older database is upgraded through the shared migration list; a newer or negative one is refused with
+/// <see cref="ProfileStoreVersionException"/> without changes. A row whose <c>state_version</c> is newer than this build,
+/// or whose values cannot be read or fail validation, is reported through <see cref="ProtectionRecordStatus"/> and left as
+/// it is; the store never resets it. Emergency-exit consumption runs as one <c>BEGIN IMMEDIATE</c> transaction, so two
+/// store handles on the same file cannot charge the same use twice.
+/// </remarks>
+public sealed class SqliteProtectionStateStore : IAsyncDisposable, IDisposable
+{
+    /// <summary>The row format this build reads and writes.</summary>
+    public const int StateVersion = 1;
+
+    private const string DeviceDateFormat = "yyyy-MM-dd";
+    private const int BusyTimeoutSeconds = 30;
+
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly SqliteProfileStoreOptions _options;
+    private readonly string _databasePath;
+    private readonly string _connectionString;
+
+    // Guarded by _gate.
+    private bool _disposed;
+
+    public SqliteProtectionStateStore(SqliteProfileStoreOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentException.ThrowIfNullOrWhiteSpace(options.DatabasePath);
+
+        _options = options;
+        _databasePath = Path.GetFullPath(options.DatabasePath.Trim());
+        _connectionString = new SqliteConnectionStringBuilder
+        {
+            DataSource = _databasePath,
+            Mode = SqliteOpenMode.ReadWriteCreate,
+            DefaultTimeout = BusyTimeoutSeconds
+        }.ToString();
+    }
+
+    private static int LatestSchemaVersion => SqliteProfileStoreMigrations.All.Count;
+
+    /// <summary>
+    /// Loads the allowance ledger. A database without ledger rows is <see cref="ProtectionRecordStatus.Valid"/> with no uses
+    /// recorded. Any corrupt row makes the whole ledger <see cref="ProtectionRecordStatus.Corrupt"/>; the value is then null.
+    /// </summary>
+    public async Task<ProtectionRecord<EmergencyExitLedgerSnapshot>> LoadEmergencyExitLedgerAsync(CancellationToken cancellationToken = default)
+    {
+        return await RunAsync(write: false, cancellationToken, async (connection, transaction) =>
+        {
+            var (status, uses) = await ReadLedgerAsync(connection, transaction, cancellationToken);
+            return status == ProtectionRecordStatus.Valid
+                ? new ProtectionRecord<EmergencyExitLedgerSnapshot>(status, new EmergencyExitLedgerSnapshot(uses!))
+                : new ProtectionRecord<EmergencyExitLedgerSnapshot>(status, null);
+        });
+    }
+
+    /// <summary>
+    /// Charges one emergency exit to <paramref name="deviceDate"/> if the allowance for its period has a use left (B6, C9).
+    /// The check and the charge share one <c>BEGIN IMMEDIATE</c> transaction across all handles on the file. A ledger that is
+    /// corrupt or newer than this build is never charged or reset here.
+    /// </summary>
+    public async Task<EmergencyExitConsumeResult> TryConsumeEmergencyExitAsync(
+        DateOnly deviceDate,
+        EmergencyExitConfig config,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        if (EmergencyExitConfigValidator.Validate(config) is { Count: > 0 } issues)
+        {
+            throw new ArgumentException($"Invalid emergency exit configuration: {string.Join(", ", issues)}.", nameof(config));
+        }
+
+        return await RunAsync(write: true, cancellationToken, async (connection, transaction) =>
+        {
+            var (status, uses) = await ReadLedgerAsync(connection, transaction, cancellationToken);
+            if (status == ProtectionRecordStatus.Corrupt)
+            {
+                return new EmergencyExitConsumeResult(EmergencyExitConsumeOutcome.LedgerCorrupt, null);
+            }
+
+            if (status == ProtectionRecordStatus.UnsupportedVersion)
+            {
+                return new EmergencyExitConsumeResult(EmergencyExitConsumeOutcome.LedgerUnsupportedVersion, null);
+            }
+
+            var ledger = EmergencyExitAllowanceLedger.Restore(new EmergencyExitLedgerSnapshot(uses!));
+            if (!ledger.TryConsume(deviceDate, config, out var statusAfter))
+            {
+                return new EmergencyExitConsumeResult(EmergencyExitConsumeOutcome.AllowanceExhausted, statusAfter);
+            }
+
+            var newCount = ledger.Snapshot().UsesByDate[deviceDate];
+            await using var command = CreateCommand(connection, transaction, @"
+INSERT INTO emergency_exit_uses(device_date, state_version, use_count)
+VALUES ($device_date, $state_version, $use_count)
+ON CONFLICT(device_date) DO UPDATE SET
+    state_version = excluded.state_version,
+    use_count = excluded.use_count;");
+            command.Parameters.AddWithValue("$device_date", FormatDate(deviceDate));
+            command.Parameters.AddWithValue("$state_version", StateVersion);
+            command.Parameters.AddWithValue("$use_count", newCount);
+            await command.ExecuteNonQueryAsync(cancellationToken);
+            return new EmergencyExitConsumeResult(EmergencyExitConsumeOutcome.Consumed, statusAfter);
+        });
+    }
+
+    /// <summary>Stores the protection a session started with. Only a valid configuration is accepted (PROT-006).</summary>
+    public async Task SaveStartedWithProtectionAsync(string sessionId, ProtectionConfig config, CancellationToken cancellationToken = default)
+    {
+        ValidateSessionId(sessionId);
+        ArgumentNullException.ThrowIfNull(config);
+        if (!IsValidProtection(config))
+        {
+            throw new ArgumentException("The protection configuration is not valid.", nameof(config));
+        }
+
+        var json = JsonSerializer.Serialize(config);
+        await RunAsync(write: true, cancellationToken, async (connection, transaction) =>
+        {
+            await using var command = CreateCommand(connection, transaction, @"
+INSERT INTO started_with_protection(session_id, state_version, protection_json)
+VALUES ($session_id, $state_version, $protection_json)
+ON CONFLICT(session_id) DO UPDATE SET
+    state_version = excluded.state_version,
+    protection_json = excluded.protection_json;");
+            command.Parameters.AddWithValue("$session_id", sessionId);
+            command.Parameters.AddWithValue("$state_version", StateVersion);
+            command.Parameters.AddWithValue("$protection_json", json);
+            await command.ExecuteNonQueryAsync(cancellationToken);
+            return true;
+        });
+    }
+
+    public async Task<ProtectionRecord<ProtectionConfig>> LoadStartedWithProtectionAsync(string sessionId, CancellationToken cancellationToken = default)
+    {
+        ValidateSessionId(sessionId);
+
+        return await RunAsync(write: false, cancellationToken, async (connection, transaction) =>
+        {
+            await using var command = CreateCommand(connection, transaction,
+                "SELECT state_version, protection_json FROM started_with_protection WHERE session_id = $session_id;");
+            command.Parameters.AddWithValue("$session_id", sessionId);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.ReadAsync(cancellationToken))
+            {
+                return new ProtectionRecord<ProtectionConfig>(ProtectionRecordStatus.Missing, null);
+            }
+
+            if (!TryLong(reader, 0, out var version))
+            {
+                return new ProtectionRecord<ProtectionConfig>(ProtectionRecordStatus.Corrupt, null);
+            }
+
+            if (version > StateVersion)
+            {
+                return new ProtectionRecord<ProtectionConfig>(ProtectionRecordStatus.UnsupportedVersion, null);
+            }
+
+            if (version == StateVersion && TryText(reader, 1, out var json) && TryParseProtection(json) is { } config)
+            {
+                return new ProtectionRecord<ProtectionConfig>(ProtectionRecordStatus.Valid, config);
+            }
+
+            return new ProtectionRecord<ProtectionConfig>(ProtectionRecordStatus.Corrupt, null);
+        });
+    }
+
+    /// <summary>Deletes the started-with record of a session that has ended. Returns false when none exists.</summary>
+    public async Task<bool> DeleteStartedWithProtectionAsync(string sessionId, CancellationToken cancellationToken = default)
+    {
+        ValidateSessionId(sessionId);
+
+        return await RunAsync(write: true, cancellationToken, async (connection, transaction) =>
+        {
+            await using var command = CreateCommand(connection, transaction, "DELETE FROM started_with_protection WHERE session_id = $session_id;");
+            command.Parameters.AddWithValue("$session_id", sessionId);
+            return await command.ExecuteNonQueryAsync(cancellationToken) > 0;
+        });
+    }
+
+    /// <summary>Saves the resumable wait of a session (B3). Credited time must lie within 0 to <paramref name="required"/>.</summary>
+    public async Task SaveExitWaitAsync(
+        string sessionId,
+        TimeSpan required,
+        VisibleWaitSnapshot snapshot,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateSessionId(sessionId);
+        ArgumentNullException.ThrowIfNull(snapshot);
+        if (required <= TimeSpan.Zero || snapshot.Credited < TimeSpan.Zero || snapshot.Credited > required)
+        {
+            throw new ArgumentException("The exit wait is not valid.", nameof(snapshot));
+        }
+
+        await RunAsync(write: true, cancellationToken, async (connection, transaction) =>
+        {
+            await using var command = CreateCommand(connection, transaction, @"
+INSERT INTO resumable_exit_waits(session_id, state_version, required_ticks, credited_ticks)
+VALUES ($session_id, $state_version, $required, $credited)
+ON CONFLICT(session_id) DO UPDATE SET
+    state_version = excluded.state_version,
+    required_ticks = excluded.required_ticks,
+    credited_ticks = excluded.credited_ticks;");
+            command.Parameters.AddWithValue("$session_id", sessionId);
+            command.Parameters.AddWithValue("$state_version", StateVersion);
+            command.Parameters.AddWithValue("$required", required.Ticks);
+            command.Parameters.AddWithValue("$credited", snapshot.Credited.Ticks);
+            await command.ExecuteNonQueryAsync(cancellationToken);
+            return true;
+        });
+    }
+
+    public async Task<ProtectionRecord<ResumableExitWait>> LoadExitWaitAsync(string sessionId, CancellationToken cancellationToken = default)
+    {
+        ValidateSessionId(sessionId);
+
+        return await RunAsync(write: false, cancellationToken, async (connection, transaction) =>
+        {
+            await using var command = CreateCommand(connection, transaction,
+                "SELECT state_version, required_ticks, credited_ticks FROM resumable_exit_waits WHERE session_id = $session_id;");
+            command.Parameters.AddWithValue("$session_id", sessionId);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.ReadAsync(cancellationToken))
+            {
+                return new ProtectionRecord<ResumableExitWait>(ProtectionRecordStatus.Missing, null);
+            }
+
+            if (!TryLong(reader, 0, out var version))
+            {
+                return new ProtectionRecord<ResumableExitWait>(ProtectionRecordStatus.Corrupt, null);
+            }
+
+            if (version > StateVersion)
+            {
+                return new ProtectionRecord<ResumableExitWait>(ProtectionRecordStatus.UnsupportedVersion, null);
+            }
+
+            if (version == StateVersion
+                && TryLong(reader, 1, out var required)
+                && TryLong(reader, 2, out var credited)
+                && required > 0
+                && credited >= 0
+                && credited <= required)
+            {
+                var wait = new ResumableExitWait(sessionId, TimeSpan.FromTicks(required), new VisibleWaitSnapshot(TimeSpan.FromTicks(credited)));
+                return new ProtectionRecord<ResumableExitWait>(ProtectionRecordStatus.Valid, wait);
+            }
+
+            return new ProtectionRecord<ResumableExitWait>(ProtectionRecordStatus.Corrupt, null);
+        });
+    }
+
+    /// <summary>Deletes the resumable wait of a session, for example after its grant or cancellation. Returns false when none exists.</summary>
+    public async Task<bool> DeleteExitWaitAsync(string sessionId, CancellationToken cancellationToken = default)
+    {
+        ValidateSessionId(sessionId);
+
+        return await RunAsync(write: true, cancellationToken, async (connection, transaction) =>
+        {
+            await using var command = CreateCommand(connection, transaction, "DELETE FROM resumable_exit_waits WHERE session_id = $session_id;");
+            command.Parameters.AddWithValue("$session_id", sessionId);
+            return await command.ExecuteNonQueryAsync(cancellationToken) > 0;
+        });
+    }
+
+    public void Dispose()
+    {
+        _gate.Wait();
+        try
+        {
+            ReleaseDatabaseFile();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            ReleaseDatabaseFile();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    // Must be called while holding _gate.
+    private void ReleaseDatabaseFile()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        using var connection = new SqliteConnection(_connectionString);
+        SqliteConnection.ClearPool(connection);
+    }
+
+    private async Task<T> RunAsync<T>(
+        bool write,
+        CancellationToken cancellationToken,
+        Func<SqliteConnection, SqliteTransaction, Task<T>> operation)
+    {
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+
+            for (var upgraded = false; ; upgraded = true)
+            {
+                await using (var connection = await OpenConnectionAsync(cancellationToken))
+                {
+                    // The version check and the operation share one transaction (write: IMMEDIATE).
+                    await using var transaction = connection.BeginTransaction(deferred: !write);
+                    var version = await ReadSchemaVersionAsync(connection, transaction, cancellationToken);
+                    if (version == LatestSchemaVersion)
+                    {
+                        var result = await operation(connection, transaction);
+                        await transaction.CommitAsync(cancellationToken);
+                        return result;
+                    }
+
+                    if (version < 0 || version > LatestSchemaVersion || upgraded)
+                    {
+                        throw new ProfileStoreVersionException(version, LatestSchemaVersion);
+                    }
+                }
+
+                // An older database: upgrade it through the shared migration runner, then check again.
+                await using var profileStore = new SqliteProfileStore(_options);
+                await profileStore.InitializeAsync(cancellationToken);
+            }
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task<SqliteConnection> OpenConnectionAsync(CancellationToken cancellationToken)
+    {
+        var directory = Path.GetDirectoryName(_databasePath);
+        if (!string.IsNullOrEmpty(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        var connection = new SqliteConnection(_connectionString);
+        try
+        {
+            await connection.OpenAsync(cancellationToken);
+            return connection;
+        }
+        catch
+        {
+            await connection.DisposeAsync();
+            throw;
+        }
+    }
+
+    private static async Task<int> ReadSchemaVersionAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        CancellationToken cancellationToken)
+    {
+        await using var command = CreateCommand(connection, transaction, "PRAGMA user_version;");
+        return Convert.ToInt32(await command.ExecuteScalarAsync(cancellationToken));
+    }
+
+    // Reads every ledger row. Corrupt wins over Valid, and UnsupportedVersion wins over Corrupt, so one bad row
+    // never lets the rest of the ledger be used as if it were complete.
+    private static async Task<(ProtectionRecordStatus Status, Dictionary<DateOnly, int>? Uses)> ReadLedgerAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        CancellationToken cancellationToken)
+    {
+        await using var command = CreateCommand(connection, transaction, "SELECT device_date, state_version, use_count FROM emergency_exit_uses;");
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+
+        var status = ProtectionRecordStatus.Valid;
+        var uses = new Dictionary<DateOnly, int>();
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            if (!TryLong(reader, 1, out var version))
+            {
+                status = Worse(status, ProtectionRecordStatus.Corrupt);
+                continue;
+            }
+
+            if (version > StateVersion)
+            {
+                status = Worse(status, ProtectionRecordStatus.UnsupportedVersion);
+                continue;
+            }
+
+            if (version == StateVersion
+                && TryText(reader, 0, out var dateText)
+                && TryParseDate(dateText, out var date)
+                && TryLong(reader, 2, out var count)
+                && count >= 0
+                && count <= EmergencyExitAllowanceLedger.MaxRestoredUsesPerDate
+                && uses.TryAdd(date, (int)count))
+            {
+                continue;
+            }
+
+            status = Worse(status, ProtectionRecordStatus.Corrupt);
+        }
+
+        return status == ProtectionRecordStatus.Valid
+            ? (status, uses)
+            : (status, null);
+    }
+
+    private static ProtectionRecordStatus Worse(ProtectionRecordStatus current, ProtectionRecordStatus next)
+    {
+        if (current == ProtectionRecordStatus.UnsupportedVersion || next == ProtectionRecordStatus.UnsupportedVersion)
+        {
+            return ProtectionRecordStatus.UnsupportedVersion;
+        }
+
+        return next == ProtectionRecordStatus.Corrupt ? ProtectionRecordStatus.Corrupt : current;
+    }
+
+    // Structural checks only. The password hash is not re-derived here; PasswordCodeHasher.Verify reports malformed values.
+    private static bool IsValidProtection(ProtectionConfig config)
+    {
+        return Enum.IsDefined(config.Level)
+            && ProtectionConfigValidator.Validate(config).Count == 0
+            && EmergencyExitConfigValidator.Validate(config).Count == 0
+            && (config.Strict is null || Enum.IsDefined(config.Strict.EmergencyExit.Period))
+            && (config.Password is null || IsStructurallyValidPassword(config.Password));
+    }
+
+    private static bool IsStructurallyValidPassword(PasswordProtectionConfig password)
+    {
+        return password.HashAlgorithm == PasswordCodeHasher.Algorithm
+            && !string.IsNullOrEmpty(password.CodeHash)
+            && !string.IsNullOrEmpty(password.Salt);
+    }
+
+    private static ProtectionConfig? TryParseProtection(string json)
+    {
+        try
+        {
+            var config = JsonSerializer.Deserialize<ProtectionConfig>(json);
+            return config is not null && IsValidProtection(config) ? config : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static bool TryParseDate(string text, out DateOnly date)
+    {
+        return DateOnly.TryParseExact(text, DeviceDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out date)
+            && FormatDate(date) == text;
+    }
+
+    private static string FormatDate(DateOnly date) => date.ToString(DeviceDateFormat, CultureInfo.InvariantCulture);
+
+    private static void ValidateSessionId(string sessionId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sessionId);
+    }
+
+    private static SqliteCommand CreateCommand(SqliteConnection connection, SqliteTransaction transaction, string sql)
+    {
+        var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = sql;
+        return command;
+    }
+
+    private static bool TryText(SqliteDataReader reader, int ordinal, out string value)
+    {
+        value = reader.GetFieldType(ordinal) == typeof(string) ? reader.GetString(ordinal) : null!;
+        return value is not null;
+    }
+
+    private static bool TryLong(SqliteDataReader reader, int ordinal, out long value)
+    {
+        value = reader.GetFieldType(ordinal) == typeof(long) ? reader.GetInt64(ordinal) : -1;
+        return reader.GetFieldType(ordinal) == typeof(long);
+    }
+}

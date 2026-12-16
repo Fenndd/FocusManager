@@ -15,8 +15,12 @@ public sealed class SqliteProfileStoreTests
     // The shipped schema version; synthetic later steps start after it (T088 added version 2).
     private static readonly int Latest = SqliteProfileStoreMigrations.All.Count;
 
-    // Tables created by schema version 3 (T130); they are empty on a legacy or fresh database.
-    private static readonly string[] DeviceLocalStateTables = ["active_sessions", "default_exception_overrides", "startup_selection"];
+    // Tables created by schema versions 3 (T130) and 4 (T098); they are empty on a legacy or fresh database.
+    private static readonly string[] DeviceLocalStateTables =
+    [
+        "active_sessions", "default_exception_overrides", "startup_selection",
+        "emergency_exit_uses", "started_with_protection", "resumable_exit_waits"
+    ];
 
     private static bool IsSchemaOf(string snapshotLine, string table) =>
         snapshotLine.StartsWith($"table {table}:", StringComparison.Ordinal)
@@ -50,7 +54,10 @@ public sealed class SqliteProfileStoreTests
         // Only the profile and device-local state schemas exist: no seeded profile and no legacy whitelist tables.
         Assert.Equal(0, database.QueryLong("SELECT COUNT(*) FROM profiles;"));
         Assert.Equal(
-            ["active_sessions", "default_exception_overrides", "profiles", "session_timers", "startup_selection"],
+            [
+                "active_sessions", "default_exception_overrides", "emergency_exit_uses", "profiles", "resumable_exit_waits",
+                "session_timers", "started_with_protection", "startup_selection"
+            ],
             TableNames(database));
     }
 
