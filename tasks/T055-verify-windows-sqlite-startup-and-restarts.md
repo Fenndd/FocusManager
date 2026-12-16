@@ -2,7 +2,7 @@
 id: T055
 title: Verify Windows SQLite startup and restarts
 milestone: M1
-status: review
+status: done
 depends_on: []
 area: ["docs/reviews/evidence/T055/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/**", "tasks/T055-verify-windows-sqlite-startup-and-restarts.md"]
 ---
@@ -57,7 +57,7 @@ None for the verification scope. Availability of a safe isolated Windows environ
 
 ## Result
 
-Review (independent batch review pending), 2026-12-16. Evidence: [toolchain-session-2026-12-16.md](../docs/reviews/evidence/T055/toolchain-session-2026-12-16.md) with raw reports, UI dumps, test logs and screenshots in [run-2026-12-16/](../docs/reviews/evidence/T055/run-2026-12-16/). Requested worker: Tier-2 advanced_executor, Sonnet 5.5 / high; observed model id `claude-sonnet-5-5`, effort not independently verified. No delegation or commit was performed. ROADMAP.md and STATUS.md were not edited (coordinator-owned). Tested revision: `950d84290a7cbe6fb21276f83464e12bcf74cab4`.
+Review, 2026-12-16; independent batch review REVIEW-B3 (Codex gpt-6.1-sol high, at 04471b4) found no defects: the committed evidence supports AC1-AC5 and G1-G6/A/B/C at 950d842, the A6/B5/C2 deviations are honestly classified, and no credentials or personal data were found. Accepted on 2026-12-16 (see the end of this Result); the Folders-page rewrite is T146. Evidence: [toolchain-session-2026-12-16.md](../docs/reviews/evidence/T055/toolchain-session-2026-12-16.md) with raw reports, UI dumps, test logs and screenshots in [run-2026-12-16/](../docs/reviews/evidence/T055/run-2026-12-16/). Requested worker: Tier-2 advanced_executor, Sonnet 5.5 / high; observed model id `claude-sonnet-5-5`, effort not independently verified. No delegation or commit was performed. ROADMAP.md and STATUS.md were not edited (coordinator-owned). Tested revision: `950d84290a7cbe6fb21276f83464e12bcf74cab4`.
 
 **Verified:**
 
@@ -87,3 +87,5 @@ Owner stop on 2026-12-14. The supervisor observed the Windows 11 evaluation desk
 Verified: read-only environment inspection; read-only code trace (static reading, nothing executed); fixture schemas match `git show` of the store at commits `5f2e7e7`, `f7abfaf` and `31e6e31`; `fixture_tools.py` create/report run once in the session scratch directory only. Not verified: AC1 (isolated identity, database path and hashes), AC2 (fresh start and restart), AC3 (pre-`allow_subfolders` database through the real agent), and AC4 (this task's author did not run `dotnet test`; the main agent runs both slnf suites). Failed: `Get-WindowsOptionalFeature -Online` needs elevation, so feature state is unverified (file and command checks used instead). Added, written but **not run or compiled**: `SqliteWhitelistStoreRestartLifecycleTests` in `tests/Shared/FocusManager.Persistence.Sqlite.Tests/`, a storage-level combination of legacy open, save and repeated restarts that does not replace real-agent evidence.
 
 T002 AC1 remains **partly verified**: store tests cover persistence across store instances and legacy migration; the real startup, restart and legacy-database lifecycle has no evidence. Nothing here accepts T001 or T002; Linux was not touched (hold J1). Status stays for the main agent to set (blocked until the environment exists). Completion enters `review`; owner acceptance is required for `done` and is not acceptance of T002 by itself.
+
+Accepted by the supervisor on 2026-12-16 under the owner's delegation of the same date, recorded in [T148](T148-record-second-delegated-acceptance.md): accept review tasks that need no owner decision or participation. All acceptance criteria are verified with recorded evidence, the independent review left no open finding, and no owner question or owner gate remains in this task's own scope. On main a8a8efe the supervisor re-ran `dotnet test FocusManager.Windows.slnf` (1765 passed, 0 failed), `node contracts/generate.mjs --check` and `node contracts/validate-profile-model.mjs` (both passed). This does not approve proposed ADRs, downstream features or deferred checks.

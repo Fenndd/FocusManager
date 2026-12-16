@@ -2,7 +2,7 @@
 id: T139
 title: Implement Android profile composition and active profile edit guard
 milestone: M5
-status: review
+status: done
 depends_on: ["T009", "T112", "T128", "T129"]
 area: ["src/Android/app/src/main/java/com/focusmanager/android/profiles/composition/**", "src/Android/app/src/test/java/com/focusmanager/android/profiles/**", "tasks/T139-implement-android-profile-composition-and-edit-guard.md"]
 ---
@@ -60,3 +60,5 @@ Implemented the Android application and website profile-composition evaluator wi
 - The first Gradle run exposed an incorrect expectation in the new exact-ID test; the expectation was corrected and the complete requested command then passed.
 
 Independent review (2026-12-15, Antigravity Gemini 4 Neon medium, Batch Review #2, `f4dc498..16cce4f`): NO FINDINGS.
+
+Accepted by the supervisor on 2026-12-16 under the owner's delegation of the same date, recorded in [T148](T148-record-second-delegated-acceptance.md): accept review tasks that need no owner decision or participation. All acceptance criteria are verified with recorded evidence, the independent review left no open finding, and no owner question or owner gate remains in this task's own scope. On main a8a8efe the supervisor re-ran `dotnet test FocusManager.Windows.slnf` (1765 passed, 0 failed), `node contracts/generate.mjs --check` and `node contracts/validate-profile-model.mjs` (both passed), and the Android `gradlew.bat build testDebugUnitTest` (exit 0, 50 unit tests passed). This does not approve proposed ADRs, downstream features or deferred checks.

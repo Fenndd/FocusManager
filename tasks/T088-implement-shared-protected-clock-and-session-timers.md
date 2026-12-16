@@ -2,7 +2,7 @@
 id: T088
 title: Implement the shared protected clock and timed session timers
 milestone: M6
-status: review
+status: done
 depends_on: ["T003", "T021", "T022", "T029"]
 area: ["src/Shared/FocusManager.Persistence.Sqlite/SqliteProfileStoreMigrations.cs", "src/Shared/FocusManager.Core/Time/**", "src/Shared/FocusManager.Core/Triggers/Timers/**", "src/Shared/FocusManager.Persistence.Sqlite/Triggers/Timers/**", "tests/Shared/FocusManager.Core.Tests/Time/**", "tests/Shared/FocusManager.Core.Tests/Triggers/Timers/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/Triggers/Timers/**", "test-vectors/trigger-timers.json", "test-vectors/README.md", "docs/spec/triggers.md", "tasks/T088-*"]
 ---
@@ -56,7 +56,7 @@ Use [OC](../docs/spec/decisions.md#oc-triggers) and [OB](../docs/spec/decisions.
 
 ## Result
 
-Implementation recorded on 2026-12-14 (034e726). An independent review on 2026-12-15 found two defects, fixed below. Awaiting acceptance; not accepted.
+Implementation recorded on 2026-12-14 (034e726). An independent review on 2026-12-15 found two defects, fixed below. Accepted on 2026-12-16 (see the end of this Result).
 
 - Spec first: `docs/spec/triggers.md` now has "Timed session behavior (C1, C2; T088)" under `TRG-001`, with the owner's C1/C2 answers (`TRG-Q1`/`TRG-Q2`). It includes the 2026-12-14 OC clarification: the whole timer including extensions is at most 7 days, elapsed time frees no capacity, and shortening leaves at least 1 minute. The interim question was removed. The `TRG-001` platform statuses are unchanged.
 - `FocusManager.Core/Time/IProtectedClock.cs`: the protected-time port, BCL only. Each reading reports which sources it has (suspend-inclusive monotonic, boot identifier, wall clock, trusted wall clock) along with their values.
@@ -112,3 +112,5 @@ Mutation check: with the pre-fix engine restored temporarily, the four listener 
 - No runtime consumer, IPC or UI uses the engine yet.
 
 Confirmation review (2026-12-15): the same independent reviewer (antigravity, Gemini 4 Neon medium) re-checked 31bcb82 with no findings, including lock ordering, overlapping ticks, cancellation and non-resurrection of removed rows; Shared suite passed (Core 541, Persistence 104).
+
+Accepted by the supervisor on 2026-12-16 under the owner's delegation of the same date, recorded in [T148](T148-record-second-delegated-acceptance.md): accept review tasks that need no owner decision or participation. All acceptance criteria are verified with recorded evidence, the independent review left no open finding, and no owner question or owner gate remains in this task's own scope. On main a8a8efe the supervisor re-ran `dotnet test FocusManager.Windows.slnf` (1765 passed, 0 failed), `node contracts/generate.mjs --check` and `node contracts/validate-profile-model.mjs` (both passed). This does not approve proposed ADRs, downstream features or deferred checks.

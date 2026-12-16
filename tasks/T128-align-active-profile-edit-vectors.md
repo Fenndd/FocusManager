@@ -2,7 +2,7 @@
 id: T128
 title: Align profile transition examples and validation with active edit rejection
 milestone: M5
-status: review
+status: done
 depends_on: ["T021", "T028"]
 area: ["tasks/T128-align-active-profile-edit-vectors.md", "test-vectors/profile-composition.json", "test-vectors/README.md", "contracts/validate-profile-model.mjs", "contracts/examples/**"]
 ---
@@ -53,4 +53,6 @@ T021 and T028 were accepted and B1 had no open questions. T128 moved from planne
 
 Orca requested Gemini 4 Neon (medium) for L2 implementation and Claude Opus 5.5 (high) for independent review. Runtime model settings were unverified. Re-review confirmed the coverage and reference fixes. The supervisor reproduced and corrected the replacement case during integration.
 
-Platform enforcement, UI, early-exit authorization and sync transport were outside this check. T032 owns runtime adoption planning. Owner acceptance is pending.
+Platform enforcement, UI, early-exit authorization and sync transport were outside this check. T032 owns runtime adoption planning. Accepted on 2026-12-16 (see below).
+
+Accepted by the supervisor on 2026-12-16 under the owner's delegation of the same date, recorded in [T148](T148-record-second-delegated-acceptance.md): accept review tasks that need no owner decision or participation. All acceptance criteria are verified with recorded evidence, the independent review left no open finding, and no owner question or owner gate remains in this task's own scope. On main a8a8efe the supervisor re-ran `dotnet test FocusManager.Windows.slnf` (1765 passed, 0 failed), `node contracts/generate.mjs --check` and `node contracts/validate-profile-model.mjs` (both passed). This does not approve proposed ADRs, downstream features or deferred checks.

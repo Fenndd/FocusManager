@@ -2,7 +2,7 @@
 id: T131
 title: Implement Windows installed-app discovery and essential exception resolution
 milestone: M5
-status: review
+status: done
 depends_on: []
 area: ["src/Windows/FocusManager.Platform.Windows/Apps/**", "tests/Windows/FocusManager.Platform.Windows.Tests/Apps/**", "tasks/T131-implement-windows-app-discovery-and-exception-resolver.md"]
 ---
@@ -49,7 +49,7 @@ None. T032 Q2 affects only how T137 stores user-picked packaged applications.
 
 ## Result
 
-Verdict: implemented and checked on the Windows host; `review`. Acceptance criteria 1–4 are verified by unit tests (1–3) and the read-only host integration test (4). No open criterion remains. Acceptance is pending the owner/orchestrator review.
+Verdict: implemented and checked on the Windows host; `review`. Acceptance criteria 1–4 are verified by unit tests (1–3) and the read-only host integration test (4). No open criterion remains. Accepted on 2026-12-16 (see the end of this Result).
 
 Host (integration test run, 2026-12-15): Microsoft Windows NT 10.0.26300.0 (Windows 11, build 26300), 64-bit process.
 - File Explorer: present, `C:\WINDOWS\explorer.exe` (not packaged).
@@ -100,3 +100,5 @@ Checks after review fixes:
 - Status remains `review`.
 
 Confirmation review (2026-12-15): the same independent reviewer re-checked 2c984c3 with no findings; Apps tests (Platform.Windows 62) passed.
+
+Accepted by the supervisor on 2026-12-16 under the owner's delegation of the same date, recorded in [T148](T148-record-second-delegated-acceptance.md): accept review tasks that need no owner decision or participation. All acceptance criteria are verified with recorded evidence, the independent review left no open finding, and no owner question or owner gate remains in this task's own scope. On main a8a8efe the supervisor re-ran `dotnet test FocusManager.Windows.slnf` (1765 passed, 0 failed), `node contracts/generate.mjs --check` and `node contracts/validate-profile-model.mjs` (both passed). This does not approve proposed ADRs, downstream features or deferred checks. Matching Clock and Calculator to the Microsoft-published packages is a technical resolution of the L6 default set, which the agent selected under the owner's delegation, and prevents a look-alike package from receiving the default exception; any other clock or calculator can be added as an ordinary allowed application. T032 Q2 and Q4 stay owner questions for T137 and T133.

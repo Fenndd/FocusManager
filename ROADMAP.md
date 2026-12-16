@@ -36,7 +36,7 @@ implementation or preparation owner. K3 now permits cloud from the first version
 zero/minimal expense priority; T037 retains detailed account/synchronization/release semantics and T060
 estimates costs before any paid activation. The previous mandatory no-cloud boundary is superseded.
 
-Acceptance on 2026-12-14 is recorded in [T120](tasks/T120-record-delegated-acceptance.md). The task index separates accepted deliverables from outstanding checks. ADR-0009 through ADR-0016 remain proposed. No implementation or milestone sign-off is authorized by this pass.
+Acceptance on 2026-12-14 is recorded in [T120](tasks/T120-record-delegated-acceptance.md). The second pass on 2026-12-16 is recorded in [T148](tasks/T148-record-second-delegated-acceptance.md); the owner queue is [2026-12-16-owner-acceptance.ru.md](docs/reviews/2026-12-16-owner-acceptance.ru.md). The task index separates accepted deliverables from outstanding checks. ADR-0009 through ADR-0016 remain proposed. No implementation or milestone sign-off is authorized by this pass.
 
 ## M0 — Development foundation
 
@@ -63,6 +63,7 @@ Exit criteria:
 | [T121](tasks/T121-record-owner-decisions-a-f.md) | Record owner decisions A through F | — | review |
 | [T123](tasks/T123-record-statistics-sync-and-release-decisions.md) | Record statistics sync and release decisions | — | review |
 | [T127](tasks/T127-finalize-data-decisions-and-handoff.md) | Finalize data decisions and implementation handoff | — | review |
+| [T148](tasks/T148-record-second-delegated-acceptance.md) | Record the second delegated acceptance pass and the owner acceptance queue | — | done |
 
 ## M1 — PC storage rules and repeatable checks
 
@@ -76,10 +77,10 @@ Exit criteria:
 
 | Task | Title | Depends on | Status |
 | --- | --- | --- | --- |
-| [T002](tasks/T002-restore-sqlite-storage.md) | Restore local SQLite storage without Windows defaults | — | partial |
+| [T002](tasks/T002-restore-sqlite-storage.md) | Restore local SQLite storage without Windows defaults | — | done |
 | [T054](tasks/T054-fix-windows-path-compatibility-after-review.md) | Fix Windows path compatibility after review | — | done |
 | [T063](tasks/T063-resolve-uncommitted-rereview-findings.md) | Resolve the uncommitted rereview findings | — | done |
-| [T055](tasks/T055-verify-windows-sqlite-startup-and-restarts.md) | Verify Windows SQLite startup and restarts | — | review |
+| [T055](tasks/T055-verify-windows-sqlite-startup-and-restarts.md) | Verify Windows SQLite startup and restarts | — | done |
 | [T007](tasks/T007-migrate-to-dotnet-10.md) | Migrate to .NET 10 LTS | T002 | partial |
 | [T001](tasks/T001-make-core-path-rules-os-independent.md) | Make Core path rules independent of the host OS | — | partial |
 | [T012](tasks/T012-align-core-rules-with-spec.md) | Align Core rules with the new specification | T001 | done |
@@ -119,8 +120,9 @@ Exit criteria:
 | [T052](tasks/T052-host-windows-agent-as-service.md) | Host the Windows agent as a LocalSystem service with session supervision | T049, T050, T051, T027 | planned |
 | [T018](tasks/T018-migrate-screens-and-remove-winui.md) | Migrate screens to Tauri and remove the WinUI application | T017, T016, T012, T022 | planned |
 | [T146](tasks/T146-stop-winui-folders-page-rewrite-on-open.md) | Stop the WinUI Folders page from rewriting storage when it opens | — | planned |
-| [T013](tasks/T013-support-major-browsers-on-windows.md) | Support major Windows browsers and block unsupported browsers | T012 | partial |
-| [T122](tasks/T122-assess-windows-browser-restart.md) | Assess automatic Windows browser restart and navigation denial | T013 | planned |
+| [T013](tasks/T013-support-major-browsers-on-windows.md) | Support major Windows browsers and block unsupported browsers | T012 | done |
+| [T122](tasks/T122-assess-windows-browser-restart.md) | Assess automatic Windows browser restart and navigation denial | T013 | ready |
+| [T147](tasks/T147-restart-windows-browsers-at-activation-and-release.md) | Restart open Windows browsers at activation and a background Edge at release | T013, T122 | planned |
 | [T011](tasks/T011-research-opera-site-filtering.md) | Find a site-filtering mechanism for Opera | — | partial |
 | [T086](tasks/T086-implement-windows-opera-site-policy.md) | Implement Windows Opera and Opera GX site-policy enforcement | T011, T013 | planned |
 | [T014](tasks/T014-enable-block-notifications-with-setting.md) | Enable configurable blocking notifications | T016, T017 | planned |
@@ -184,12 +186,12 @@ Exit criteria:
 | --- | --- | --- | --- |
 | [T028](tasks/T028-resolve-profile-composition.md) | Resolve simultaneous-profile rule composition | — | done |
 | [T021](tasks/T021-define-profile-data-model.md) | Define the profile data model and synchronization format | T005, T028 | done |
-| [T029](tasks/T029-migrate-whitelists-to-profiles.md) | Initialize versioned desktop profile storage | T002, T021 | review |
-| [T032](tasks/T032-plan-profile-runtime-and-editors.md) | Plan profile runtime and platform editors | T021, T029 | review |
-| [T128](tasks/T128-align-active-profile-edit-vectors.md) | Align profile transition examples and validation with active edit rejection | T021, T028 | review |
-| [T129](tasks/T129-implement-shared-profile-composition-and-edit-guard.md) | Implement shared multi-profile composition and active profile edit guard | T021, T028, T029, T128 | review |
+| [T029](tasks/T029-migrate-whitelists-to-profiles.md) | Initialize versioned desktop profile storage | T002, T021 | done |
+| [T032](tasks/T032-plan-profile-runtime-and-editors.md) | Plan profile runtime and platform editors | T021, T029 | done |
+| [T128](tasks/T128-align-active-profile-edit-vectors.md) | Align profile transition examples and validation with active edit rejection | T021, T028 | done |
+| [T129](tasks/T129-implement-shared-profile-composition-and-edit-guard.md) | Implement shared multi-profile composition and active profile edit guard | T021, T028, T029, T128 | done |
 | [T130](tasks/T130-implement-shared-session-set-and-startup-selection.md) | Implement the shared active session set, default-exception overrides and startup selection | T029, T129 | review |
-| [T131](tasks/T131-implement-windows-app-discovery-and-exception-resolver.md) | Implement Windows installed-app discovery and essential exception resolution | — | review |
+| [T131](tasks/T131-implement-windows-app-discovery-and-exception-resolver.md) | Implement Windows installed-app discovery and essential exception resolution | — | done |
 | [T132](tasks/T132-adopt-multi-profile-runtime-in-windows-agent.md) | Adopt multi-profile sessions in the shared controller and Windows agent | T003, T013, T048, T129, T130 | planned |
 | [T133](tasks/T133-enforce-windows-default-exceptions-without-broad-exemptions.md) | Enforce Windows Default Exceptions without broad directory exemptions | T131, T132 | planned |
 | [T134](tasks/T134-define-profile-and-session-ipc-contract.md) | Define the profile, session and default-exception IPC contract | T021, T047 | planned |
@@ -197,7 +199,7 @@ Exit criteria:
 | [T136](tasks/T136-implement-desktop-profile-list-and-editors.md) | Implement desktop profile management and list editors | T017, T018, T134 | planned |
 | [T137](tasks/T137-implement-desktop-default-exceptions-and-app-picker.md) | Implement the desktop Default Exceptions view, installed-app picker and startup selection | T134, T136 | planned |
 | [T138](tasks/T138-start-windows-automatic-blocking-on-launch.md) | Start Windows automatic blocking on launch with the startup selection | T130, T135 | planned |
-| [T139](tasks/T139-implement-android-profile-composition-and-edit-guard.md) | Implement Android profile composition and active profile edit guard | T009, T112, T128, T129 | review |
+| [T139](tasks/T139-implement-android-profile-composition-and-edit-guard.md) | Implement Android profile composition and active profile edit guard | T009, T112, T128, T129 | done |
 | [T140](tasks/T140-implement-android-profile-storage-and-session-set.md) | Implement Android profile storage and the active session set | T110, T111, T112, T139 | planned |
 | [T141](tasks/T141-implement-android-profile-screens.md) | Implement Android profile management screens | T140 | planned |
 | [T142](tasks/T142-adopt-profile-composition-in-android-app-enforcement.md) | Adopt profile composition in Android application enforcement | T111, T140 | planned |
@@ -218,7 +220,7 @@ Exit criteria:
 | Task | Title | Depends on | Status |
 | --- | --- | --- | --- |
 | [T033](tasks/T033-plan-triggers-and-timers.md) | Plan launch methods and resilient session timers | T021 | done |
-| [T088](tasks/T088-implement-shared-protected-clock-and-session-timers.md) | Implement the shared protected clock and timed session timers | T003, T021, T022, T029 | review |
+| [T088](tasks/T088-implement-shared-protected-clock-and-session-timers.md) | Implement the shared protected clock and timed session timers | T003, T021, T022, T029 | done |
 | [T089](tasks/T089-implement-shared-schedule-network-and-trigger-combination.md) | Implement shared schedules, network matching and trigger combination | T088, T021, T028 | partial |
 | [T090](tasks/T090-implement-shared-time-budget-and-launch-limit-engines.md) | Implement shared daily time-budget and launch-limit engines | T088, T089, T029 | review |
 | [T091](tasks/T091-implement-windows-trigger-runtime-and-adapters.md) | Implement the Windows trigger runtime and platform adapters | T088–T090, T003, T048, T050, T052 | planned |

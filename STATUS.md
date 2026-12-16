@@ -1,30 +1,16 @@
 # Current Status
 
-Updated: 2026-12-15.
+Updated: 2026-12-16.
 
 ## Current Focus
 
-**Resumed on owner instruction on 2026-12-16** (run `fm1214-dev`, orchestrator L2-1218, Claude executors; checkpoint `.agent-local/checkpoints/fm1214-L2-1218/orchestrator.md`). Earlier resume on 2026-12-15: finish the open tasks, then continue with eligible prepared tasks; owner-only parts remain deferred in the owning specs and task Open Questions.
+**Acceptance pass on 2026-12-16; no new implementation is started** (owner instruction; run `fm1214-dev` paused). Recorded in [T148](tasks/T148-record-second-delegated-acceptance.md). The owner queue, in Russian, is [2026-12-16-owner-acceptance.ru.md](docs/reviews/2026-12-16-owner-acceptance.ru.md).
 
-- T088 (`review`, 31bcb82), T032 (`review`), T129 (`review`), T131 (`review`), T096 (`review`, 8c2770c), T130 (`review`, 8dfecca), T097 (`review`, f4dc498), and T139 (`review`, 16cce4f, Neon Batch Review #2 NO FINDINGS): all independently reviewed and awaiting owner acceptance.
-- T089 (`partial`, cbe1445: IANA minimum Windows build check open; Neon Batch Review #2 confirmed round-1 metadata fix NO FINDINGS).
-- T110 (`partial`, c9cafb9: AC3 API 36 restart persistence verified, temp AVDs deleted, Neon Batch Review #2 NO FINDINGS; AC6 K2 physical device and ADR-0010 owner-only). T055 (`review`, independent batch review pending: scenarios A, B, C and in-guest tests verified at 950d842; VM snapshots `toolchain-ready` and `toolchain-ready-appruntime`; T055-VM powered off; do not restore `os-only`). Wave 2: T098 (`review`, merged to main as SQLite migration v4; REVIEW-W2 findings fixed in round 1, confirmation review clean); T090 (`review`, merged as migrations v5 and v7; REVIEW-W2 findings and two follow-up confirmation findings fixed in rounds 1 to 3, final confirmation review clean at 77a3ae3); T104 (`review`, merged as migration v6; REVIEW-W2 found no findings). T055 resumed on the VM working disk.
-
-[T110](tasks/T110-implement-android-installed-app-picker-and-exceptions.md) is `partial`: AC1–AC5 including API 36 restart persistence are verified and temp AVDs cleaned up; AC6 (K2 physical device), ADR-0010 acceptance, and independent batch review remain open. T112 is integrated at 8d53021. Use the existing Room v2 schema. AND-003 technical mapping uses public package resolution with API-specific fallbacks and no hardcoded utility packages.
-
-[T032](tasks/T032-plan-profile-runtime-and-editors.md) is `review` after two independent review rounds on 2026-12-15. Its children T129–T145 are in ROADMAP M5; T129 and T131 are `ready`/started under the owner's 2026-12-14 authorization. T132 now depends on T048 and is integrated only in one batch with T134, T135 and the profile-capable desktop UI. Owner acceptance is pending.
-
-[T088](tasks/T088-implement-shared-protected-clock-and-session-timers.md) is `review` after an independent review and fixes (31bcb82). Real platform clocks and reboots stay with T091/T093; Linux execution is deferred under J1. Owner acceptance is pending.
-
-[T112](tasks/T112-implement-android-site-vectors-and-method-selector.md) is `review`. Android website rules passed the shared vectors, Room migration and API 29 editor checks. Website enforcement remains with T114. ADR-0012 and owner acceptance are pending.
-
-[T006](tasks/T006-add-ci-workflow.md) is `partial`. Windows CI is configured and passed local checks. A hosted run needs an authorized push. The shared job is deferred under J1.
-
-[T055](tasks/T055-verify-windows-sqlite-startup-and-restarts.md) is `review` (2026-12-16, independent batch review pending). Real launcher startup, legacy upgrade and current-schema restarts were verified with synthetic data on the disposable VM at 950d842; evidence in `docs/reviews/evidence/T055/toolchain-session-2026-12-16.md`. [T013](tasks/T013-support-major-browsers-on-windows.md) is `partial` (2026-12-16): AC2 passed live on the VM (Opera blocked); AC1 failed through the real app because the agent registers `WindowsBrowserPolicyRegistry` with no browser writers (DEFECT-1), and Chromium browsers reject the `[*.]host` wildcard form (DEFECT-2); evidence in `docs/reviews/evidence/T013/live-session-2026-12-16.md`. Both defects are fixed on main (4e67755). The owner performs the live re-check on VM snapshot `t013-owner-ready` with `docs/reviews/evidence/T013/owner-checklist.md`; agents do not use T055-VM until the owner reports.
-
-[T029](tasks/T029-migrate-whitelists-to-profiles.md) is `review`. The versioned SQLite profile store starts empty under N3 and preserves new profile documents on upgrade. The current agent still uses the legacy store. Owner acceptance is pending.
-
-[T128](tasks/T128-align-active-profile-edit-vectors.md) is in `review` after independent review and corrections. Shared examples verify rejection of three edit operations at all four protection levels, editing after deactivation and confirmed session extension. Platform enforcement remains separate.
+- [T013](tasks/T013-support-major-browsers-on-windows.md) is `done`: the owner checked it live on VM snapshot `t013-owner-ready` (revision 4e67755) and accepted it. Owner decision [E1.2](docs/spec/decisions.md#oe-browsers-and-content): restart open browsers at activation and a background Edge at release; [T147](tasks/T147-restart-windows-browsers-at-activation-and-release.md) is planned after [T122](tasks/T122-assess-windows-browser-restart.md) (`ready`, not started).
+- Accepted under the owner's delegation (T148): T002, T029, T032, T055, T088, T128, T129, T131, T139. Checks re-run on main a8a8efe: Windows suite 1765 passed, contract checks passed, Android build with 50 unit tests passed.
+- `review`, awaiting the owner: T090, T096, T097, T098, T104, T130 (provisional behavior pending spec answers), T112 (ADR-0012 gate), T121, T123, T127 (decision records).
+- `partial`: T001, T003, T006, T007, T008, T011, T022, T027, T030, T089, T110, T116, T117; open items are listed in each task. T003 AC3, T007 AC2, T116 and T117 are agent-operated checks on the isolated VM; the rest need the J1 lift, a real device, an ADR decision or push authorization.
+- [T146](tasks/T146-stop-winui-folders-page-rewrite-on-open.md) is planned with an owner question. T055-VM is powered off and free for agent checks again.
 
 [T127](tasks/T127-finalize-data-decisions-and-handoff.md) is in review. [P5](docs/spec/decisions.md#p5-final-clarifications-and-session-boundary) closes the data follow-up. Only gaps from this session may be added to their owning milestones. Further product decisions remain paused.
 
@@ -36,11 +22,11 @@ T126 covers website measurement. No commercial collection, sale or indefinite re
 Prepared implementation is authorized for existing prepared tasks in this session while broader planning, product decisions, and commercial research remain paused. [T121](tasks/T121-record-owner-decisions-a-f.md) is in review and records
 [answers A–F](docs/spec/decisions.md#o-owner-answers-a-through-f--2026-12-14) after the [T120 acceptance pass](tasks/T120-record-delegated-acceptance.md).
 Read O before earlier proposals. Immediate blocking and active profile immutability supersede
-snapshot exemptions and live edits. Existing runtime and schemas have not been migrated; [T128](tasks/T128-align-active-profile-edit-vectors.md) aligns the shared active-edit composition vectors in M5 (`review`).
+snapshot exemptions and live edits. Existing runtime and schemas have not been migrated; [T128](tasks/T128-align-active-profile-edit-vectors.md) aligns the shared active-edit composition vectors in M5 (`done`).
 T032 owns the profile planning split. T029 starts empty under N3. T119 is accepted.
 Android VPN work T113 is cancelled. T112, T114 and T115 use a single non-VPN path.
 Opera/GX share one primary Windows support path. [T122](tasks/T122-assess-windows-browser-restart.md)
-is planned for automatic restart and strict navigation denial.
+is ready for automatic restart and strict navigation denial; T147 implements the restart.
 ADR-0009 through ADR-0016 remain proposed, with dated directions for reconciliation.
 
 ## Waiting on the User
@@ -53,15 +39,14 @@ ADR-0009 through ADR-0016 remain proposed, with dated directions for reconciliat
 ## Verification assigned to agents
 
 Use isolated Windows and synthetic data under [AGENTS.md](AGENTS.md). Agent-operated checks include
-T055 (blocked pending isolation, covers T002), T003 and T007 (launcher and enforcement), T013
-(live browsers and restoration), T086 (one Opera family representative), T116 and T117 (live prototypes).
-Recheck T078 and T116 after T013. A second account on the owner's machine alone is insufficient.
+T003 AC3 and T007 AC2 (launcher and application/folder enforcement), T086 (one Opera family representative),
+T116 and T117 (live prototypes), T122 and T147 (browser restart). T055 and T013 are done.
 T008 and T030 need Android evidence. K2 still applies before mechanism approval.
 T001, T003, T011 and T022 retain J1-deferred Linux criteria. No Linux work is authorized.
 
 ## Next Step
 
-T128 awaits owner acceptance. No task is currently marked `ready`. Continue only existing prepared implementation after checking dependencies and open gates. T112 requires a revised ADR-0012 under T031. T055 still needs isolated Windows verification. Planning, product decisions, commercial research and Linux work remain paused. Earlier status reports below are historical.
+Await the owner's answers to [2026-12-16-owner-acceptance.ru.md](docs/reviews/2026-12-16-owner-acceptance.ru.md); then record them in the owning specifications and tasks and continue acceptance. New implementation (including T122 and T147) starts only on the owner's instruction. Planning, product decisions, commercial research and Linux work remain paused. Earlier status reports below are historical.
 
 ## Historical Autonomous Orchestration State — 2026-12-12
 

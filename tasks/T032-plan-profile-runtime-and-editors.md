@@ -2,7 +2,7 @@
 id: T032
 title: Plan profile runtime and platform editors
 milestone: M5
-status: review
+status: done
 depends_on: ["T021", "T029"]
 area: ["tasks/**", "ROADMAP.md", "docs/spec/**", "docs/architecture/**"]
 ---
@@ -74,10 +74,9 @@ owning specification with `> ❓ Question:`. They gate only the named parts of c
 
 ## Result
 
-Owner stop on 2026-12-14. Draft cards and coverage saved. Independent review and roadmap integration were interrupted.
-
-In progress (2026-12-14, Orca `/syndicate` L2). The backlog is written and checked; the supervisor still
-integrates the roadmap, status and the specification questions, then reviews the result.
+Done (accepted 2026-12-16). The backlog was written on 2026-12-14 (Orca `/syndicate` L2), integrated into the roadmap,
+status and specification questions, and independently reviewed on 2026-12-15. Child statuses below are as planned;
+ROADMAP.md holds their current status.
 
 ### Child tasks
 
@@ -178,3 +177,5 @@ specifications and the M5 rows are in ROADMAP.md. Round 2 found an acceptance cr
 results of its dependent T135 and a stale dependency cell in the table above; both were corrected. Checks by the
 reviewer: card schema and section order, dependency existence and no cycle across all task files, ready status of
 T129 and T131, roadmap/card consistency, relative links, `git diff --check`.
+
+Accepted by the supervisor on 2026-12-16 under the owner's delegation of the same date, recorded in [T148](T148-record-second-delegated-acceptance.md): accept review tasks that need no owner decision or participation. All acceptance criteria are verified with recorded evidence, the independent review left no open finding, and no owner question or owner gate remains in this task's own scope. On main a8a8efe the supervisor re-ran `dotnet test FocusManager.Windows.slnf` (1765 passed, 0 failed), `node contracts/generate.mjs --check` and `node contracts/validate-profile-model.mjs` (both passed). This does not approve proposed ADRs, downstream features or deferred checks. Planning questions Q1–Q4 stay open in the owning specifications and gate only the named child tasks.

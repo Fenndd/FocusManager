@@ -2,7 +2,7 @@
 id: T122
 title: Assess automatic Windows browser restart and navigation denial
 milestone: M2
-status: planned
+status: ready
 depends_on: ["T013"]
 area: ["docs/research/windows-browser-restart.md", "docs/spec/sites.md", "docs/spec/content.md", "tasks/**"]
 ---
@@ -31,7 +31,7 @@ Reuse T013, T086 and T116 evidence as available. Test one representative per sup
 
 AI agents use an isolated Windows VM or dedicated machine with synthetic browser profiles. Record exact builds, test outcomes and before/after policy comparison. Reuse earlier equivalent evidence.
 
-Owner clarification [E1.1](../docs/spec/decisions.md#oe-browsers-and-content) (2026-12-16): restarting an open affected browser at activation is required, not optional. For AC1 this assessment determines how to restart each family safely and reports any family where an immediate restart is not possible, rather than whether to restart. The implementation of the restart is not yet owned by any task; record it as required implementation work under AC3. T013 excludes it.
+Owner clarification [E1.1](../docs/spec/decisions.md#oe-browsers-and-content) (2026-12-16): restarting an open affected browser at activation is required, not optional. For AC1 this assessment determines how to restart each family safely and reports any family where an immediate restart is not possible, rather than whether to restart. The implementation of the restart is owned by [T147](T147-restart-windows-browsers-at-activation-and-release.md); T013 excludes it. Owner decision [E1.2](../docs/spec/decisions.md#oe-browsers-and-content) (2026-12-16): do not measure how long an open browser takes to pick up a policy change by itself; also determine how to restart a Microsoft Edge that keeps running in the background after its windows are closed, at release.
 
 ## Open Questions
 

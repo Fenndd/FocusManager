@@ -2,7 +2,7 @@
 id: T002
 title: Restore local SQLite storage without Windows defaults
 milestone: M1
-status: partial
+status: done
 depends_on: []
 area: ["src/Shared/FocusManager.Persistence.Sqlite/**", "src/Shared/FocusManager.Persistence.Postgres/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/**", "tests/Shared/FocusManager.Persistence.Postgres.Tests/**", "src/Windows/FocusManager.Agent/**", "FocusManager.sln", "*.slnf", "README.md", "AGENTS.md"]
 ---
@@ -58,7 +58,7 @@ None
 
 ## Result
 
-Implemented by a delegated tier-2 worker under main-agent review (2026-11-17/18); awaiting owner acceptance.
+Implemented by a delegated tier-2 worker under main-agent review (2026-11-17/18); accepted on 2026-12-16 (see the end of this Result).
 
 Independent review on 2026-11-18 found no confirmed introduced storage defect. AC1 remains partly
 verified; [T055](T055-verify-windows-sqlite-startup-and-restarts.md) owns the isolated Windows
@@ -89,4 +89,6 @@ constraint, so `SaveAsync` throws and rolls back (previous data kept). Correctio
 UI save handlers display it in `StatusText`; the earlier claim of no user-facing message was inaccurate.
 Validation/de-duplication remains separate future work, not an introduced storage defect.
 
-Supervisor disposition on 2026-12-14 under T120. Acceptance withheld. AC1 needs the real launcher, synthetic database and restart checks in T055. N3 governs the later profile transition separately.
+Supervisor disposition on 2026-12-14 under T120: acceptance withheld until the real launcher, synthetic database and restart checks in T055; those checks are now recorded in T055. N3 governs the later profile transition separately.
+
+Accepted by the supervisor on 2026-12-16 under the owner's delegation of the same date, recorded in [T148](T148-record-second-delegated-acceptance.md): accept review tasks that need no owner decision or participation. All acceptance criteria are verified with recorded evidence, the independent review left no open finding, and no owner question or owner gate remains in this task's own scope. On main a8a8efe the supervisor re-ran `dotnet test FocusManager.Windows.slnf` (1765 passed, 0 failed), `node contracts/generate.mjs --check` and `node contracts/validate-profile-model.mjs` (both passed). This does not approve proposed ADRs, downstream features or deferred checks. AC1 and AC2 through the real launcher, a synthetic legacy database and restarts are evidenced by [T055](T055-verify-windows-sqlite-startup-and-restarts.md) at 950d842 (accepted the same day); AC3 and AC4 were verified earlier. Non-Windows execution of the SQLite tests is not a T002 criterion and stays deferred under J1.

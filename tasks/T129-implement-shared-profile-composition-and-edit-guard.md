@@ -2,7 +2,7 @@
 id: T129
 title: Implement shared multi-profile composition and active profile edit guard
 milestone: M5
-status: review
+status: done
 depends_on: ["T021", "T028", "T029", "T128"]
 area: ["src/Shared/FocusManager.Core/Profiles/Composition/**", "tests/Shared/FocusManager.Core.Tests/Profiles/**", "test-vectors/profile-modes.json", "test-vectors/README.md", "tasks/T129-implement-shared-profile-composition-and-edit-guard.md"]
 ---
@@ -82,3 +82,5 @@ Acceptance criteria: AC1 verified (18 cases, plus loader failure tests for the m
 - Wiring into `SessionController` and the agent (T132), stored default-exception overrides (T130), Windows identity resolution (T131) and Kotlin consumers (T139) remain with their tasks. ROADMAP.md and STATUS.md were not changed by this work.
 
 Independent review (2026-12-15): antigravity reviewer (Gemini 4 Neon medium, observed) found no findings for cec7ea9 after checking composition semantics, essential exceptions, FLD-004/N2 behaviour, that T032 Q1 is not decided, the edit guard at all four levels, vector portability and loader strictness; Shared suite (Core 635, Persistence 104), validate-profile-model and generate --check passed.
+
+Accepted by the supervisor on 2026-12-16 under the owner's delegation of the same date, recorded in [T148](T148-record-second-delegated-acceptance.md): accept review tasks that need no owner decision or participation. All acceptance criteria are verified with recorded evidence, the independent review left no open finding, and no owner question or owner gate remains in this task's own scope. On main a8a8efe the supervisor re-ran `dotnet test FocusManager.Windows.slnf` (1765 passed, 0 failed), `node contracts/generate.mjs --check` and `node contracts/validate-profile-model.mjs` (both passed). This does not approve proposed ADRs, downstream features or deferred checks. T032 Q1 (blocklist folder entries for the system drive root) is excluded from this task and stays an owner question.

@@ -2,7 +2,7 @@
 id: T029
 title: Initialize versioned desktop profile storage
 milestone: M5
-status: review
+status: done
 depends_on: ["T002", "T021"]
 area: ["src/Shared/FocusManager.Core/**", "src/Shared/FocusManager.Persistence.Sqlite/**", "tests/Shared/**", "tests/Windows/**"]
 ---
@@ -50,7 +50,7 @@ None about legacy test lists. N3 resolved the import question.
 
 ## Result
 
-AC1 to AC3 verified with synthetic fixtures on Windows. The supervisor checked the independent review fixes and repeated the 561 Shared tests. Owner acceptance remains pending. Requested Claude Opus 5.5 medium for implementation and Gemini 4 Neon medium for review. Runtime settings were unverified.
+AC1 to AC3 verified with synthetic fixtures on Windows. The supervisor checked the independent review fixes and repeated the 561 Shared tests. Accepted on 2026-12-16 (see the end of this Result). Requested Claude Opus 5.5 medium for implementation and Gemini 4 Neon medium for review. Runtime settings were unverified.
 
 - `FocusManager.Core`: `IProfileStore`, `StoredProfile`/`ProfileMode`, and
   `ProfileDocumentMapper`. The mapper performs a structural check of T021 `ProfileDocument`
@@ -110,3 +110,5 @@ Review fixes on 2026-12-14 (L1 and T029 review):
   only: the profile store ignores legacy rules.
 - Local device session state (`DeviceLocalSessionState`) is not stored here.
 - No live, launcher, Linux-host or T055 evidence was used or produced.
+
+Accepted by the supervisor on 2026-12-16 under the owner's delegation of the same date, recorded in [T148](T148-record-second-delegated-acceptance.md): accept review tasks that need no owner decision or participation. All acceptance criteria are verified with recorded evidence, the independent review left no open finding, and no owner question or owner gate remains in this task's own scope. On main a8a8efe the supervisor re-ran `dotnet test FocusManager.Windows.slnf` (1765 passed, 0 failed), `node contracts/generate.mjs --check` and `node contracts/validate-profile-model.mjs` (both passed). This does not approve proposed ADRs, downstream features or deferred checks.

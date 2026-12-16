@@ -260,7 +260,7 @@ Cell values: `pass`, `fail` (with note), or `not run`.
 | --- | --- | --- |
 | Agent writes policy for all four browsers (DEFECT-1 fixed) |  |  |
 | `*.example.net` written as plain `example.net` for Chromium, no parsing error (DEFECT-2 fixed) |  |  |
-| N1: study mode OFF restores the seeded policies byte-identically, no FocusManager keys left |  |  |
+| N1: study mode OFF restores the seeded policies byte-identically, no `BrowserPolicyBackups` key left |  |  |
 | N1: restore after an agent restart during a session |  |  |
 | Empty `BrowserPolicyBackups` key removed after restore |  |  |
 | AC2: Opera blocked during the session (SITE-006), control runs with study mode OFF |  |  |
