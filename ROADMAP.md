@@ -82,8 +82,8 @@ Exit criteria:
 | [T054](tasks/T054-fix-windows-path-compatibility-after-review.md) | Fix Windows path compatibility after review | — | done |
 | [T063](tasks/T063-resolve-uncommitted-rereview-findings.md) | Resolve the uncommitted rereview findings | — | done |
 | [T055](tasks/T055-verify-windows-sqlite-startup-and-restarts.md) | Verify Windows SQLite startup and restarts | — | done |
-| [T154](tasks/T154-limit-ci-to-necessary-checks.md) | Limit GitHub Actions CI to checks that need CI | T006 | review |
-| [T007](tasks/T007-migrate-to-dotnet-10.md) | Migrate to .NET 10 LTS | T002 | review |
+| [T154](tasks/T154-limit-ci-to-necessary-checks.md) | Limit GitHub Actions CI to checks that need CI | T006 | done |
+| [T007](tasks/T007-migrate-to-dotnet-10.md) | Migrate to .NET 10 LTS | T002 | done |
 | [T001](tasks/T001-make-core-path-rules-os-independent.md) | Make Core path rules independent of the host OS | — | done |
 | [T012](tasks/T012-align-core-rules-with-spec.md) | Align Core rules with the new specification | T001 | done |
 | [T022](tasks/T022-add-shared-test-vectors.md) | Create shared rule test vectors for all platforms | T012 | done |
@@ -112,7 +112,7 @@ Exit criteria:
 | [T056](tasks/T056-clarify-proposed-service-design-after-review.md) | Clarify the proposed service design after review | — | done |
 | [T058](tasks/T058-reconcile-service-design-with-owner-decisions.md) | Reconcile the service design with confirmed owner decisions | T056 | done |
 | [T157](tasks/T157-assess-closing-tray-and-task-manager-exit-without-a-service.md) | Assess closing the tray and Task Manager exits without a Windows service | T027 | ready |
-| [T003](tasks/T003-extract-study-mode-orchestration-to-shared.md) | Extract session orchestration from the Windows agent into Shared | T001 | review |
+| [T003](tasks/T003-extract-study-mode-orchestration-to-shared.md) | Extract session orchestration from the Windows agent into Shared | T001 | in_progress |
 | [T017](tasks/T017-bootstrap-tauri-desktop-ui.md) | Bootstrap the Tauri 2 and React desktop UI | T005, T047 | planned |
 | [T016](tasks/T016-run-agent-as-windows-service.md) | Run the Windows agent as a service without its own UI | T027, T003, T017, T047–T052 | planned |
 | [T047](tasks/T047-add-contract-versioning-and-agent-info.md) | Add protocol versioning, GetAgentInfo and error codes to the UI-agent contract | T005, T027 | planned |

@@ -2,9 +2,9 @@
 id: T006
 title: Add GitHub Actions CI
 milestone: M1
-status: partial
+status: done
 depends_on: ["T001", "T002", "T007"]
-area: [".github/workflows/ci.yml", "tests/Windows/**", "AGENTS.md"]
+area: ["tasks/T006-*"]
 ---
 
 # T006 — Add GitHub Actions CI
@@ -25,7 +25,7 @@ The repository had no CI before this task.
 
 ## Scope
 
-Windows CI uses the verified Windows outputs of T001, T002 (both done) and T007 (partial). It does not depend on the Linux checks moved to [T155](T155-run-deferred-linux-work-after-j1.md) or on live launcher, restart and enforcement evidence. T029 owns shared storage tests. T006 owns only Windows registry test traits, the workflow and contributor guidance.
+Windows CI uses the verified Windows outputs of T001, T002 (both done) and T007 (done). It does not depend on the Linux checks moved to [T155](T155-run-deferred-linux-work-after-j1.md) or on live launcher, restart and enforcement evidence. T029 owns shared storage tests. T006 owns only Windows registry test traits, the workflow and contributor guidance.
 
 In scope:
 1. Create `.github/workflows/ci.yml`: job `windows` on `windows-latest` builds and tests `FocusManager.Windows.slnf`. Use `microsoft/setup-msbuild` for WinUI if needed until WinUI is removed. Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1): the `shared` job on `ubuntu-latest`.
@@ -56,13 +56,10 @@ None
 
 ## Result
 
-Windows implementation complete. AC1 remains open. The Windows job has not run on GitHub because no push was authorized. The `shared` Linux job and its verification moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1). Recheck the `windows` job on main after the relevant authorization.
+**AC1 verified.** The authorized [main run 49910122684](https://github.com/Fenndd/FocusManager/actions/runs/49910122684) at `9597883` on 2026-12-16 passed, including the `windows` job (2 min 37 s). Its job conclusion was rechecked on 2026-12-17. [T154](T154-limit-ci-to-necessary-checks.md) corrected the runner-specific drive-root test assumption from [the failed first run](https://github.com/Fenndd/FocusManager/actions/runs/49898972388) and defines the accepted CI scope. The Windows job builds the clean Windows solution including WinUI, then tests Core, Agent and Platform.Windows excluding Integration and Persistence.Sqlite. The latter checks remain local, not disabled. Linux CI belongs to [T155](T155-run-deferred-linux-work-after-j1.md) under J1.
 
-AC2 verified locally. The workflow reads `global.json`, builds the Windows solution including WinUI and runs all tests with no filter. Four Windows test files mark the synthetic registry cases as Integration. AGENTS.md explains the CI evidence boundary.
+**AC2 verified.** Inspected `.github/workflows/ci.yml`: `windows-latest`, pinned setup-dotnet with `global-json-file: global.json`, x64 MSBuild, and the T154 filter. The workflow, SDK selector and `AGENTS.md` guidance at local baseline `9ee71b6` match `9597883`. T006 added the workflow, guidance and Windows registry test traits; this reconciliation edits only this task and the central records.
 
-- actionlint 1.7.12 passed. Checked pinned action revisions against release tags, Windows runner selection, SDK input and test discovery.
-- On a source archive of 950d842 with these trait changes, Visual Studio 18 Community MSBuild x64 restored and built the solution. A separate Build Tools installation failed SDK resolution (MSB4236). The hosted runner remains unverified.
-- `dotnet test FocusManager.Windows.slnf --configuration Debug --no-build --nologo` passed 730 tests. `dotnet test FocusManager.Shared.slnf --nologo` passed 501. No tests skipped.
-- Independent review found no blocking workflow issues. Requested Claude Opus 5.5 high for review, runtime settings unverified. Local results do not establish hosted CI success.
+**Checks and limits.** T154 records actionlint, the full Windows solution run (1,765 passed locally) and independent verification of the filtered CI command (1,435 passed locally). At `9ee71b6` on Windows the shared solution passed again (1,194 Core + 276 Persistence.Sqlite). No new push, hosted run or full Windows run for the local tip is claimed. Hosted success covers only the cited revision.
 
-Hosted run (2026-12-16): the owner allowed one push of the local commits; GitHub Actions run [49898972388](https://github.com/Fenndd/FocusManager/actions/runs/49898972388) on `2e2c13a` built the Windows solution including WinUI and ran the tests in 3 m 24 s. Result: failure, 1 of 1765 tests. `WindowsHostPathRulesTests.UiPersistedDriveRoot_StillAllowsTheDriveRoot_AfterReload_RealGetFullPath` asserts its premise `Path.GetFullPath("D:") == "D:\"`, which fails on the runner because the checkout is on `D:` (`D:\a\FocusManager\...`). This is a test environment assumption, not a product defect; [T154](T154-limit-ci-to-necessary-checks.md) owns the fix and the CI scope review. AC1 stays open until a hosted run passes; push is again forbidden without a new owner instruction.
+**Acceptance.** Provisionally accepted on 2026-12-17 by the delegated intake agent (Astra 6.3 high requested) under the owner's [completed-task instruction](../docs/spec/decisions.md#s1-t006-hosted-ci). Both criteria are met within the accepted T154 boundary.

@@ -2,7 +2,7 @@
 id: T154
 title: Limit GitHub Actions CI to checks that need CI
 milestone: M1
-status: review
+status: done
 depends_on: ["T006"]
 area: [".github/workflows/**", "tests/Directory.Build.props", "AGENTS.md", "docs/engineering/**"]
 ---
@@ -77,3 +77,7 @@ Hosted run 49903240252 on d732e44 (old workflow; pushed by L1 with the owner's f
 Revision after the hosted timing of run 49903240252 (L1, 2026-12-16; actionlint 1.7.12 rerun exit 0): the job took about 4 minutes (20:58:25 to 21:02:31 UTC) and the Persistence.Sqlite suite alone took 1 min 27 s, while Core, Agent and Platform.Windows took seconds. The owner wants minutes saved, so `FocusManager.Persistence.Sqlite.Tests` (276 tests, deterministic and file-local) moved from CI to local runs; the CI test filter is now `Category!=Integration&FullyQualifiedName!~FocusManager.Persistence.Sqlite.Tests` (1435 tests: Core 1193, Platform.Windows 181, Agent 61). The estimate drops to about 2.5 minutes per started run (checkout, SDK setup and the WinUI build dominate). AGENTS.md updated. Check: the new filter locally, exit 0, 1435 passed.
 
 Orchestrator (L2-1219, 2026-12-16): diff inspected; status `review`. Independent review on 2026-12-16 (Codex gpt-6.1-sol high, fresh chat, review-checkpoint `fm1219-t154`, revision 816196d): **no findings**. The reviewer reran, on a fresh `git archive` snapshot, actionlint (exit 0), the exact MSBuild clean build including WinUI (exit 0) and the exact filtered CI test command (exit 0, 1435 passed; the excluded Persistence project reports no matches without failing), plus the focused drive-root regression test (1 passed). It confirmed from the pinned `setup-dotnet` source that the explicit csproj/props cache globs do not need lock files. Not independently verified: hosted execution and the minute savings, which await the single owner-authorized push. Executor: claude-haiku-5-5 high (requested; execution settings not independently verified).
+
+Hosted run 49910122684 on 9597883 (pushed by L1 under the owner's single post-review authorization, fast-forward from d732e44): **success**. Job `windows` 21:32:44 to 21:35:21 UTC, 2 min 37 s: checkout 8 s, setup-dotnet 34 s, setup-msbuild 1 s, build including WinUI 85 s, Core/Agent/Platform.Windows tests 13 s, post setup-dotnet cache save 11 s. This matches the estimate of about 2.5 minutes and confirms the drive-root test fix on the hosted `D:` checkout. The NuGet cache saving shows on later runs only (this run saved the cache). Push is forbidden again.
+
+Accepted on 2026-12-16 under the owner's delegation ([T148](T148-record-second-delegated-acceptance.md)): all three criteria are verified, the independent review found nothing, and hosted run 49910122684 passed. The optional removal of the WinUI build from CI (about 1 minute) is left to the owner and is not a gate.
