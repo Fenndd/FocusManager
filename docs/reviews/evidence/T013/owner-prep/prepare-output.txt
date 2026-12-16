@@ -1,0 +1,12 @@
+zip sha256: F6C29102BD5B3E2E1DFC5F354AEE0B9303754118C0F0174A8908DCDA9B5EF275
+fm removed: True
+extracted files=929
+dotnet --version: 10.0.103
+restore exit=0
+build exit=0
+C:\t055\fm\src\Windows\FocusManager.Agent\bin\Debug\net10.0-windows\FocusManager.Agent.exe 162816
+C:\t055\fm\src\Windows\FocusManager.App\bin\Debug\net10.0-windows10.0.19041.0\win-x64\FocusManager.App.exe 162304
+proc left: VBCSCompiler
+FocusManager data dir exists: False
+FocusManager processes:
+done 2026-12-16T09:08:59.4800282-08:00

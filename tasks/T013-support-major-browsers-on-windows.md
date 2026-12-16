@@ -58,11 +58,13 @@ Out of scope:
 
 Backup, restoration and repeated apply were resolved by [N1](../docs/spec/decisions.md#n1-temporary-replacement-and-restoration) on 2026-12-14.
 
-Raised by the 2026-12-16 live session, for the owner:
+Raised by the 2026-12-16 live session:
 
 Settled without the owner: DEFECT-2 (`[*.]host` rejected by Chromium) is fixed under [sites.md](../docs/spec/sites.md) decision I3, where `*.example.com` means the same as `example.com`, the domain and all its subdomains (orchestrator, 2026-12-16).
 
-> ❓ Question: Chrome, Edge and Brave applied a policy change to an already open browser only after about 1 to 15 minutes, and Firefox only after a restart. Is that latency acceptable when a session starts with a browser already open, or must the product close or restart open browsers (T122 tracks the automatic-restart feasibility)?
+Answered by the owner: an open affected browser must be restarted immediately at activation, and a closed one applies the policies when next opened ([E1.1](../docs/spec/decisions.md#oe-browsers-and-content), 2026-12-16). The automatic restart is outside T013 (see [T122](T122-assess-windows-browser-restart.md)).
+
+Owner action pending: the live AC1, open/closed-browser and N1 real-app checks are performed by the owner on snapshot `t013-owner-ready` (0dde7001-6521-46ec-9beb-ab1b39b53311, revision 4e67755) using [owner-checklist.md](../docs/reviews/evidence/T013/owner-checklist.md). Agents do not use T055-VM until the owner reports.
 
 ## Result
 
@@ -85,9 +87,9 @@ Defects found, not fixed (product code is out of this session's scope; follow-up
 
 Open items to close T013 (`partial`):
 
-1. Fix DEFECT-1 and DEFECT-2 under a separate task with regression tests (the DI registration, and a test that builds the registry through the container; the Chromium wildcard form), after the owner answers the first open question.
-2. Repeat AC1 through the real app on the disposable VM: all four browsers with the app writing policy, including live-apply behavior with the browser open versus restarted, and restoration of the seeded policies when study mode is turned OFF.
-3. Repeat N1 through the real agent (restore after toggling study mode OFF and after an agent restart).
+1. Fix DEFECT-1 and DEFECT-2: done in fix round 1 (merged as 4e67755, see below) and covered by unit tests only; not yet confirmed live.
+2. Repeat AC1 through the real app on the disposable VM: all four browsers with the app writing policy, including live-apply behavior with the browser open versus restarted, and restoration of the seeded policies when study mode is turned OFF. Owner-performed, pending (see "Owner live re-check").
+3. Repeat N1 through the real agent (restore after toggling study mode OFF and after an agent restart). Owner-performed, pending.
 4. Owner decision on the second open question (latency of already open browsers, T122).
 5. Vivaldi and Chromium were verified at registry level only (not installed).
 
@@ -123,3 +125,9 @@ Limitations:
 - No live check on the VM in this round. AC1 and the N1 real-app check remain open.
 - `ChromePolicyRegistry` is still registered with `AddSingleton<ChromePolicyRegistry>()` in `Program.cs`. It resolves its parameterless constructor, which works, but it is not covered by the new composition test.
 - The DEFECT-3 cleanup and its tests run against isolated test keys only. The production root `HKCU\Software\FocusManager\BrowserPolicyBackups` was not touched.
+
+### Owner live re-check (prepared 2026-12-16)
+
+An owner decision moved the live re-check of fix round 1 to the owner; the agent did not start FocusManager, did not write any browser policy and ran no browser test against revision 4e67755. The live AC1, live-apply and real-app N1 checks (and a quick AC2 re-check) are owner-performed and pending.
+
+Prepared state: VirtualBox snapshot `t013-owner-ready` (UUID `0dde7001-6521-46ec-9beb-ab1b39b53311`, child of `browsers-ready` d57aa207-affb-4035-bf27-748b277b7de9) holds revision 4e67755 extracted from `git archive` (zip sha256 `F6C29102BD5B3E2E1DFC5F354AEE0B9303754118C0F0174A8908DCDA9B5EF275`, 929 files) and built in `C:\t055\fm` (`/t:Restore` exit 0, `/t:Build` exit 0, SDK 10.0.103): built, never started, no policies, no FocusManager data directory or keys. The VM is powered off and was left to the owner. Procedure, synthetic sites (apex, `*.` wildcard, blocked site), the optional policy seeding, the closed-versus-open browser cases for Chrome, Edge, Brave and Firefox, the N1 restore checks, the Opera check, the results table and where to save results: [owner checklist](../docs/reviews/evidence/T013/owner-checklist.md); build logs in `docs/reviews/evidence/T013/owner-prep/`. T013 moves to `review` only after the owner results show AC1 passing in all four browsers through the real app and the N1 checks passing.

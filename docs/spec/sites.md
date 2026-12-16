@@ -43,7 +43,7 @@ Desktop browsers fall into two groups:
 - **Firefox** — its own policy mechanism (`WebsiteFilter`), supported separately.
 
 The user does not need to select browsers: policies apply to all installed supported browsers.
-E1. Opera and Opera GX are one primary Windows browser family with Chrome, Edge, Firefox and Brave. Use native policies with N1. No separate standard Opera verification. GX observations remain GX observations. Where feasible automatically restart an already open affected browser when blocking starts. Warn about unsaved work and report actual enforcement until applied.
+E1. Opera and Opera GX are one primary Windows browser family with Chrome, Edge, Firefox and Brave. Use native policies with N1. No separate standard Opera verification. GX observations remain GX observations. An already open affected browser is restarted immediately when blocking starts, which applies the policies at once; a closed browser applies them when next opened ([E1.1](decisions.md#oe-browsers-and-content), owner clarification 2026-12-16). Warn about unsaved work and report actual enforcement until applied.
 D3 supersedes E4 and the dual-method ADR-0012 proposal. No FocusManager VPN, DNS tunnel, VPN permission, detection or method selector. Prefer the simplest effective supported-browser address-bar method with consent. Validate per browser.
 
 Platforms: Android — planned · Windows — partial (T013 isolated policy tests, Opera implementation pending T086) · Linux and iOS — deferred

@@ -31,6 +31,8 @@ Reuse T013, T086 and T116 evidence as available. Test one representative per sup
 
 AI agents use an isolated Windows VM or dedicated machine with synthetic browser profiles. Record exact builds, test outcomes and before/after policy comparison. Reuse earlier equivalent evidence.
 
+Owner clarification [E1.1](../docs/spec/decisions.md#oe-browsers-and-content) (2026-12-16): restarting an open affected browser at activation is required, not optional. For AC1 this assessment determines how to restart each family safely and reports any family where an immediate restart is not possible, rather than whether to restart. The implementation of the restart is not yet owned by any task; record it as required implementation work under AC3. T013 excludes it.
+
 ## Open Questions
 
 If strict denial is technically unavailable, return the affected browser and demonstrated alternatives to the owner.
