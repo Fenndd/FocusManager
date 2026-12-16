@@ -80,7 +80,7 @@ Platforms: Android — planned · Windows — planned · Linux — planned · iO
 Apply the strict uninstall check where proven feasible, including the website installer preflight,
 with explicit user consent (F3). Disclose unsupported paths.
 
-Platforms: Android — `unsupported` under Google Play `K2` boundaries ([T030](../../tasks/T030-research-android-advanced-capabilities.md) / proposed [ADR-0014](../architecture/decisions/0014-android-advanced-capabilities.md); awaiting owner confirmation under `P8`) · Windows — research (agent as a service, WIN-010, [T099](../../tasks/T099-research-windows-strict-circumvention-paths.md)) · Linux — research · iOS — deferred (`denyAppRemoval`, unreliable)
+Platforms: Android — `unsupported` under Google Play `K2` boundaries ([T030](../../tasks/T030-research-android-advanced-capabilities.md) / accepted [ADR-0014](../architecture/decisions/0014-android-advanced-capabilities.md); confirmed by the owner's acceptance of ADR-0014, [decisions R2](decisions.md#r2-android-adrs)) · Windows — research (agent as a service, WIN-010, [T099](../../tasks/T099-research-windows-strict-circumvention-paths.md)) · Linux — research · iOS — deferred (`denyAppRemoval`, unreliable)
 
 Android clarification ([K2](decisions.md#k2-android-protection-and-validation)): the owner accepts truthful
 strict-mode limitations for the Google Play self-control model. Do not promise prevention of uninstall or
@@ -97,7 +97,7 @@ Android constraint (K2, 2026-11-18): the listed settings are historical target i
 not permission to use a prohibited anti-disable mechanism. Apply only policy-compliant, verified capabilities,
 disclose limitations and do not exempt or block all Settings/Play Store/installer indiscriminately.
 
-Platforms: Android — `unsupported` for Play-compliant consumer self-control ([T030](../../tasks/T030-research-android-advanced-capabilities.md) / proposed [ADR-0014](../architecture/decisions/0014-android-advanced-capabilities.md); awaiting owner confirmation under `P8`) · Windows — research (Task Manager, services, [T099](../../tasks/T099-research-windows-strict-circumvention-paths.md)) · Linux — research · iOS — n/a
+Platforms: Android — `unsupported` for Play-compliant consumer self-control ([T030](../../tasks/T030-research-android-advanced-capabilities.md) / accepted [ADR-0014](../architecture/decisions/0014-android-advanced-capabilities.md); confirmed by the owner's acceptance of ADR-0014, [decisions R2](decisions.md#r2-android-adrs)) · Windows — research (Task Manager, services, [T099](../../tasks/T099-research-windows-strict-circumvention-paths.md)) · Linux — research · iOS — n/a
 
 ### PROT-009 Warning about possible circumvention
 If protection can be disabled on a platform by bypassing the application (on iOS — revoking Screen Time

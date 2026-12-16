@@ -5,32 +5,34 @@
 - Status: Accepted (owner, 2026-12-16; [decisions R](../../spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16), with the R1 condition: a no-service approach is used if [T157](../../../tasks/T157-assess-closing-tray-and-task-manager-exit-without-a-service.md) shows it closes the tray and Task Manager exits). Text alignment: [T158](../../../tasks/T158-align-accepted-adr-texts-with-owner-decisions.md).
 - Date: 2026-11-17 (revised 2026-11-18 after independent review; D6 and D10 clarified by T056 on 2026-11-18 and 2026-11-19; reconciled with owner decisions K1 and L1–L6 by T058 on 2026-12-11)
 - Extends: ADR-0007 (desktop architecture)
-- Amends (if accepted): ADR-0007, "UI–Agent Communication": the line "access limited to the current user"
+- Amends (on acceptance, subject to the R1 condition): ADR-0007, "UI–Agent Communication": the line "access limited to the current user"
   is replaced by D4 and D5 (interactive local users, each limited to their own data by service-side
   authorization). It also refines the Components table entry "Windows service (administrator/root
   privileges)" to LocalSystem plus a per-session helper (D1, D2). WIN-002 ("accessible only to the current
   user, administrators, and SYSTEM") changes accordingly (Q8). ADR-0007 is not edited by this record.
-- Acceptance: pending owner review (T027). This record proposes choices; none of them is accepted,
-  and nothing in it is an approved requirement. Product questions are listed under
-  [Open Questions for the Owner](#open-questions-for-the-owner) and must be answered in `docs/spec/`
-  before an implementation relies on them. The implementation tasks T047–T052 and T016 do not start
-  until this ADR is accepted.
-- Post-review clarification ([T056 result](../../../tasks/T056-clarify-proposed-service-design-after-review.md#result),
-  2026-11-18 and 2026-11-19): D6 now defines how the service-owned data tree is created and opened safely
-  (rules R1–R8 and R2g, adversarial checks DT1–DT14 with the sub-rows DT1b, DT3b, DT8b, DT11b and DT13b, check V13);
-  D10 states how the retained console tray is kept out of session 0, and which test seams that needs (checks V14,
-  V15, M15, M16); Q17–Q18 and assumptions A21–A30 were added. An independent read-only review of 2026-11-19
-  (verdict accept-with-fixes) was applied on 2026-11-19: its findings and what was done with each are listed in
-  the T056 Result. These are
-  technical clarifications of the proposal. The status stays Proposed, Q1–Q16 are not edited or answered by this
-  revision (Q17 was extended; no other question was added), and nothing here has been built, run or tested. See
-  [Source status for D6](#source-status-for-d6).
-- Owner answers of 2026-11-18 (decisions K1 and L1–L6 in [docs/spec/decisions.md](../../spec/decisions.md))
-  govern the target product behavior. [T058](../../../tasks/T058-reconcile-service-design-with-owner-decisions.md)
-  reconciled this proposal with K1 and L1–L6 on 2026-12-11 while preserving all T056 technical clarifications
-  (D6 rules R1–R8/R2g, DT1–DT14, D10, Q17–Q18, A21–A30). Those product decisions are not acceptance of this ADR,
-  and the status remains **Proposed** pending explicit owner acceptance (T027) and resolution of the remaining
-  design gates (`Q17`, `Q18`, `G-ISO-1`, `G-STOP-1`). Nothing in this revision has been built, run or tested.
+- Acceptance: accepted by the owner on 2026-12-16 ([decisions R1](../../spec/decisions.md#r1-adr-0009-windows-service-and-user-session-boundary)),
+  with one condition: this service design is implemented only if [T157](../../../tasks/T157-assess-closing-tray-and-task-manager-exit-without-a-service.md)
+  shows that closing FocusManager through its tray menu and ending it through Task Manager cannot be closed without a
+  Windows service. See [Owner decisions in force](#owner-decisions-in-force-r1-oa-q). The service implementation
+  tasks (T048 and its dependents T049–T052 and T016) do not start until T157 has reported and its result has been
+  presented to the owner. Acceptance does not mean the design was built or verified: the assumptions A1–A34 and the
+  checks V1–V17 and M1–M19 are verified by the implementing tasks on the isolated VM.
+- Historical record of the proposal revisions (the status was then Proposed; the points below are kept as history and
+  are superseded by the Acceptance line above and by [Owner decisions in force](#owner-decisions-in-force-r1-oa-q)):
+  - Post-review clarification ([T056 result](../../../tasks/T056-clarify-proposed-service-design-after-review.md#result),
+    2026-11-18 and 2026-11-19): D6 defines how the service-owned data tree is created and opened safely
+    (rules R1–R8 and R2g, adversarial checks DT1–DT14 with the sub-rows DT1b, DT3b, DT8b, DT11b and DT13b, check V13);
+    D10 states how the retained console tray is kept out of session 0, and which test seams that needs (checks V14,
+    V15, M15, M16); Q17–Q18 and assumptions A21–A30 were added. An independent read-only review of 2026-11-19
+    (verdict accept-with-fixes) was applied on 2026-11-19: its findings and what was done with each are listed in
+    the T056 Result. Nothing was built, run or tested by those revisions. See
+    [Source status for D6](#source-status-for-d6).
+  - Owner answers of 2026-11-18 (decisions K1 and L1–L6 in [docs/spec/decisions.md](../../spec/decisions.md))
+    govern the target product behavior. [T058](../../../tasks/T058-reconcile-service-design-with-owner-decisions.md)
+    reconciled this proposal with K1 and L1–L6 on 2026-12-11 while preserving all T056 technical clarifications
+    (D6 rules R1–R8/R2g, DT1–DT14, D10, Q17–Q18, A21–A30). The design gates `Q17`, `Q18`, `G-ISO-1` and `G-STOP-1`
+    named then were closed by the owner answers OA of 2026-12-14 and R1 of 2026-12-16 (see
+    [Open Questions for the Owner](#open-questions-for-the-owner)).
 
 ## Context
 
@@ -98,28 +100,85 @@ reconciled design section, verification checks, owning tasks, and any residual o
 | `K1 Q1` (+ follow-up) | One Windows service serves all protection levels. Installing or running the service alone does not activate blocking. | D1, D2, D8 | M1, M17 | T052, T079. No residual product question. |
 | `K1 Q2` | Each Windows user has their own data, profiles/settings, and sessions; no shared cross-user administration. | D1, D4, D5, D6 | V2, V10, M4 | T050, T051, T052. Amends ADR-0007 / WIN-002 upon ADR acceptance. |
 | `K1 Q3` | Account switching is an accepted protection boundary; optional user-enabled switch restriction is separate and must respect session isolation. | D5, D8 | M4 | T059 / PROT-012 (separate research/design). |
-| `K1 Q4` | Closing/hiding the UI leaves enforcement running; ending a session follows its protection-level check; stopping the service is a separate lifecycle action enforcing allowed-exit conditions first. | D1, D4, D8.2, D10 | V8, M13, M16, M18 | T016, T052, T034. Residual gate `G-STOP-1` for machine-wide stop vs multi-user sessions. |
-| `K1 Q5` | On service start or recovery, active rules apply immediately to already-running forbidden applications as well as new launches (no blanket recovery snapshot exemption). Preserve system/essential exceptions and verified identity; never terminate another user's process speculatively when owner identity is unavailable. | D5, D7, D8.1 | V4, V12, V16, M7, M9 | T048, T052. Residual confirmation: initial manual/scheduled start (`SM-003`) vs recovery (`SM-002`/`K1 Q5`); `Q17` tension if partition is refused at boot. |
+| `K1 Q4` | Closing/hiding the UI leaves enforcement running; ending a session follows its protection-level check; stopping the service is a separate lifecycle action enforcing allowed-exit conditions first. | D1, D4, D8.2, D10 | V8, M13, M16, M18 | T016, T052, T034. `G-STOP-1` resolved by OA A5: a normal machine-wide stop is refused while any strict session is active. |
+| `K1 Q5` | On service start or recovery, active rules apply immediately to already-running forbidden applications as well as new launches (no blanket recovery snapshot exemption). Preserve system/essential exceptions and verified identity; never terminate another user's process speculatively when owner identity is unavailable. | D5, D7, D8.1 | V4, V12, V16, M7, M9 | T048, T052. Resolved by OA A6: the same immediate enforcement applies at every start and at recovery (no `SM-003` start exemption); the `Q17` tension is resolved by OA A1/A1.1. |
 | `K1 Q6` | Enabled blocking notifications (`NTF-001`, `NTF-002`) must be delivered even when the main Tauri UI window is closed. | D1, D3, D9, D10 | V7 (protocol), T014/T068 checks | T014 (UI channel & setting) + T068 (closed-UI delivery via session helper without duplicate delivery when UI is open). |
 | `K1 Q7`, `L1` (`PRF-007`) | UI starts at OS login by default (disableable in settings). Separately, auto-starting a new blocking session on app launch is configurable and disabled by default (uses last-used profile selection by default or explicit user selection; no seeded profiles). Active-session recovery (`Q5`) is distinct. Never force-reopen a deliberately closed UI. | D1, D8 | T017/T079 checks | T017, T079. |
-| `K1 Q8` | No application/API panel to view, change, or terminate another Windows user's data or session, including for administrators (does not promise resistance to OS-level admin powers). | D4, D5, D6 | V2, M4 | T051, T052. Residual file-ACL question `Q18` (Administrators access to `%ProgramData%\FocusManager`). |
+| `K1 Q8` | No application/API panel to view, change, or terminate another Windows user's data or session, including for administrators (does not promise resistance to OS-level admin powers). | D4, D5, D6 | V2, M4 | T051, T052. `Q18` resolved by OA A2: LocalSystem and Administrators keep file access to `%ProgramData%\FocusManager` for maintenance. |
 | `K1 Q9`, `Q16(a)` | Show truthful per-category enforcement state (`applications`, `folders`, `sites`: `active`, `inactive`, `unavailable`, `helperUnavailable`) plus whether the caller's session is enforced; distinguish unavailable agent, incompatible protocol version (`UnsupportedProtocolVersion`), and authorization failure (`Unauthorized`). Internal codes need not be UI labels. | D5, D9 | V2, V3, V9 | T047 (schema unblocked), T051, T017. |
 | `K1 Q10` | Helper termination is a technical degraded state: relaunch with backoff and report `helperUnavailable`. No punitive or intent-based reaction. | D3, D8 | M8 | T049, T052. |
 | `K1 Q11` | Preserve and migrate real user data across updates. Current development databases are test data and may be recreated/deleted if migration effort is disproportionate (exception does not cover future real user data). | D6 | T050, T079 checks | T050 (dev exception / schema migration), T079 (in-place upgrade). |
 | `K1 Q12` | Exempt FocusManager's own verified installed components by verified full install path (and signature/ACL when installed), never by bare filename alone. | D7 | V4, V16, M7 | T048, T079. |
 | `K1 Q13` | Permitted uninstall offers an explicit choice to retain settings vs full removal (no implicit default selected). Applied restrictions/policies are cleaned up in both paths. | D8.2 | M12 | T052 (dev script), T079 (installer). Residual UI detail: unselected vs pre-selected choice (`T079`). |
-| `K1 Q14` | Higher Windows minimum for Store/service package is acceptable in principle; keep `WIN-009` at Windows 10 1809 until packaging/install/update/uninstall evidence selects a change. | Consequences | T080 packaging checks | T080 (Store verification). |
-| `K1 Q15` | Restrictions/policies must affect only the associated Windows OS session, not other sessions or users. Machine-wide `HKLM` policies that affect other sessions are excluded (supersedes that part of I5). | D5, D7.1 | V5, M2, M4, M19 | T048, T052, T034. Explicit unresolved gate `G-ISO-1` for simultaneous sessions of the *same* Windows account. |
-| `K1 Q16(b)` (+ follow-up) | Controlled stop (after allowed-exit checks) removes all ongoing FocusManager restrictions; crash or forced termination also removes ongoing restrictions via an independent mechanism. Active-session recovery reapplies rules (`Q5`). Terminated apps are not resurrected; zero-delay cleanup is not guaranteed. | D7, D8.2 | V17, M9, M18 | T050 (ledger), T052 (controlled stop + independent cleanup). Residual gate `G-STOP-1` and bounded proof of `A31`/`A32`. |
-| `L1` / `L6` | No seeded profiles; combined active-profile rules (`PRF-005`); removable **Default Exceptions** (Windows: File Explorer, Clock, Calculator) separate from non-removable **Protected System Components** (`APP-005`/`APP-007`); emergency exit removes all session restrictions including `PROT-012`. | D7, D8.1 | V4, V16 | T012, T048, T052, T034. |
+| `K1 Q14` | Higher Windows minimum for Store/service package is acceptable in principle; keep `WIN-009` at Windows 10 1809 until packaging/install/update/uninstall evidence selects a change. Superseded in part by decision Q1 of 2026-12-16: the minimum supported Windows is Windows 10 22H2 (build 19045) and Windows 11. | Consequences | T080 packaging checks | T080 (Store verification; the packaging choice stays open). |
+| `K1 Q15` | Restrictions/policies must affect only the associated Windows OS session, not other sessions or users. Machine-wide `HKLM` policies that affect other sessions are excluded (supersedes that part of I5). | D5, D7.1 | V5, M2, M4, M19 | T048, T052, T034. `G-ISO-1` resolved by R1: option A (per-user browser policies; when the same account is open in two sessions, FocusManager detects it and warns honestly). |
+| `K1 Q16(b)` (+ follow-up) | Controlled stop (after allowed-exit checks) removes all ongoing FocusManager restrictions; crash or forced termination also removes ongoing restrictions via an independent mechanism. Active-session recovery reapplies rules (`Q5`). Terminated apps are not resurrected; zero-delay cleanup is not guaranteed. | D7, D8.2 | V17, M9, M18 | T050 (ledger), T052 (controlled stop + independent cleanup). `G-STOP-1` resolved by OA A4/A5; `A31`/`A32` still need bounded proof (V17, M18). |
+| `L1` / `L6` | No seeded profiles; combined active-profile rules (`PRF-005`); removable **Default Exceptions** (Windows: Clock and Calculator only; File Explorer is a fixed, non-removable default exception under decision Q4 of 2026-12-16, which supersedes the L6 entry) separate from non-removable **Protected System Components** (`APP-005`/`APP-007`); emergency exit removes all session restrictions including `PROT-012`. | D7, D8.1 | V4, V16 | T012, T048, T052, T034. |
 | `L2` / `L5` | All local enforcement and blocked-notifications viewing work offline without cloud requests; no cross-device live session control (`SYNC-004` removed). | D1, D6 | V10 | T050, T067, T068. |
-| `Q17`, `Q18` (T056) | Still **Open** for owner decision (not answered by K1/L): recovery action after D6 R2 refusal (and reboot-unavailable tension with `K1 Q5`), and whether Administrators keep file ACL access to `%ProgramData%\FocusManager`. | D6 | V13 (DT1–DT14) | T050, T052. |
+| `Q17`, `Q18` (T056) | Resolved by OA A1/A1.1 and A2 (2026-12-14): after a D6 R2 refusal show an error and offer an explicit administrator-assisted repair that preserves displaced data (see Owner decisions in force); LocalSystem and Administrators keep file ACL access to `%ProgramData%\FocusManager` for maintenance. | D6 | V13 (DT1–DT14) | T050, T052. |
+
+## Owner decisions in force (R1, OA, Q)
+
+The owner accepted this ADR on 2026-12-16 ([decisions R1](../../spec/decisions.md#r1-adr-0009-windows-service-and-user-session-boundary)).
+The decisions below govern. Where later text in this ADR conflicts with them, the decisions win and the conflicting
+text is historical. The design in D1–D10 is the service design that applies if the service route is confirmed
+(first item).
+
+1. **R1 condition (service only if needed).** The weaknesses the owner confirms as real are (a) closing
+   FocusManager through its tray menu and (b) ending it through Task Manager during a session. The other hazards
+   listed here (H1–H13, for example the restart snapshot, recognition by file name or an editable database) are not
+   treated as serious by the owner; they stay in this ADR only as the engineering list of what must be handled if
+   the service route is used. If both confirmed weaknesses can be closed without a Windows service, that
+   approach is used; if a service is the only way, this design is implemented as proposed.
+   [T157](../../../tasks/T157-assess-closing-tray-and-task-manager-exit-without-a-service.md) determines this with
+   evidence from the isolated VM, before the service implementation tasks (T048 and its dependents) start, and its
+   result is presented to the owner. This amends WIN-010: a Windows service is required only if T157 shows that
+   the confirmed weaknesses cannot be closed without one.
+2. **Owner answers OA of 2026-12-14** ([decisions O](../../spec/decisions.md#o-owner-answers-a-through-f--2026-12-14)):
+   - A1/A1.1 (resolves `Q17`): refuse unsafe storage, show an error and offer an explicit administrator-assisted
+     repair that preserves displaced data where possible. Valid in-memory restrictions continue during a temporary
+     outage and changes that cannot be persisted are rejected. After a restart without recoverable rules the
+     service reports unavailable and offers repair. Confirmed loss releases blocking (B7).
+   - A2 (resolves `Q18`): LocalSystem and Windows administrators keep file access for maintenance. There is no
+     cross-user administration in FocusManager, and ordinary users stay isolated.
+   - A3: enforcement stays local to the installed, active device; nothing handles consequences on another device.
+     This does not permit affecting another local user. Separate simultaneous local sessions under one Windows
+     identity remain a technical isolation constraint under `K1 Q15` (see item 4).
+   - A4 (resolves part of `G-STOP-1`): a separate lightweight cleanup service handles crashes and forced
+     termination, restores prior policies and avoids races with recovery or other users. It is verified
+     independently in isolated Windows (V17, M18, A31, A32).
+   - A5 (resolves the rest of `G-STOP-1`): a normal machine-wide service stop is rejected while any strict session
+     is active, including an administrator's request. Once no strict session is active, a normal authorized stop
+     and cleanup apply. Administrative OS powers stay outside the guarantee ([ADR-0013](0013-windows-strict-circumvention-limits.md)).
+   - A6 and D2: no start exemption and no snapshot. Forbidden Windows applications are closed immediately and
+     further access is blocked at every session start and at every recovery (D8.1). Essential exceptions are kept.
+     Uncertain process ownership is retried within a bound, reported `unavailable` and never guessed.
+   - A7: the service is protected from ordinary users and the website uninstaller checks active protection.
+     Task Manager or individual-settings restrictions are opt-in and need proven isolation. No machine-wide
+     restrictive policies. Account switching stays a separate optional study (T059). Real capabilities are
+     disclosed at the initial strict setup and after material changes (details in ADR-0013).
+3. **Q4 default exceptions.** File Explorer is a fixed Windows default exception that cannot be removed or disabled in
+   the application; only Clock and Calculator are removable Windows defaults. Folder rules still apply in Explorer.
+   This supersedes the L6 entry that listed File Explorer as removable (D7, `APP-007`).
+4. **`G-ISO-1`: option A.** Browser policies are written per Windows user. When the same account is open in two
+   simultaneous sessions, FocusManager detects it and warns honestly (D7.1, M19). Option C (per-session proxy or
+   WFP) is not pursued; it would need a new ADR and a new owner decision.
+5. **N1 and OA A4 (prior policies).** Before temporarily replacing a pre-existing user or administrator browser
+   policy, the original is saved and it is restored when the restriction ends (D7). Restoring a saved policy
+   replaces "delete" wherever this ADR says that ledger-tracked policy values are cleared.
+6. **Minimum Windows (decision Q1 of 2026-12-16).** Windows 10 22H2 (build 19045) and Windows 11. This is above the
+   Windows 10 2004 requirement for an MSIX package with a service; the packaging choice stays with T080.
+7. **Linux** is not decided here (J1 hold).
+
+> ❓ Question: R1 does not say which parts of D1–D10 (for example the session helper D3, IPC authorization D4/D5,
+> service-owned storage D6) still apply if T157 shows that both confirmed weaknesses can be closed without a service.
+> T157 reports, and the owner decides after its result; this ADR does not.
 
 ## Decision
 
-Proposed. D1–D10 (including D7.1, D8.1, D8.2) below, together with the identifiers H1–H13, Q1–Q18,
-design gates G-ISO-1 and G-STOP-1, assumptions A1–A34, and the checks V1–V17 and M1–M19, are stable references
-for tasks.
+Accepted under the R1 condition above. D1–D10 (including D7.1, D8.1, D8.2) below, together with the identifiers H1–H13, Q1–Q18,
+design gates G-ISO-1 and G-STOP-1 (both resolved, see above), assumptions A1–A34, and the checks V1–V17 and M1–M19, are stable references
+for tasks. They describe the service design that applies unless T157 shows that no service is needed.
 
 ### D1. Components and responsibilities
 
@@ -127,7 +186,7 @@ for tasks.
 | --- | --- | --- | --- |
 | Agent service (`FocusManager.Agent`) | One Windows service for all protection levels (`K1 Q1`), LocalSystem, session 0, automatic start; running alone does not activate blocking | Process-start monitoring, active-rule recovery sweep (D8.1), and termination; rule evaluation and session state through the shared controller from T003, one instance per OS-user partition (D5) with per-session runtime tracking; storage (D6); browser-policy application, incarnation-tagged ledger, controlled-stop cleanup and reconciliation (D7, D8.2); session tracking, helper supervision and notification suppression/dispatch (D3, D8, `K1 Q6`); IPC server, caller identity and authorization (D4, D5); service logging (D2) | Windows, tray icons and message boxes; shell COM and ShellExecute; `Registry.CurrentUser` and `%LOCALAPPDATA%`; opening files in user profiles as LocalSystem; connecting as a client to an endpoint created in a user session; machine-wide `HKLM` policies that affect other sessions (`K1 Q15`) |
 | Session helper (`FocusManager.SessionHelper`, new) | One per enforced interactive session, running with that session user's token, `asInvoker`, no visible window, started by the service | Monitoring Explorer windows and applying corrective navigation (`ExplorerInterop`); reporting folder events; executing navigation commands; delivering closed-UI blocking notifications (`K1 Q6`, T068) when no Tauri UI client is connected for that session; exiting when its service connection closes | Rules, storage, repeat-suppression and decisions; tray; duplicate notifications when the Tauri UI is open |
-| Independent cleanup watchdog (`FocusManager.CleanupWatchdog` or equivalent companion, proposed in D8.2) | Minimal LocalSystem companion separate from `FocusManager.Agent` (proposed, unverified; see D8.2 and `G-STOP-1`) | Detecting unexpected `FocusManager.Agent` crash or forced termination (`K1 Q16` follow-up) and clearing stale ledger-tracked restrictions for the crashed incarnation without racing a recovered service or another session | Enforcement, UI, IPC serving, resurrecting terminated apps, modifying active newer incarnations |
+| Independent cleanup watchdog (`FocusManager.CleanupWatchdog` or equivalent companion, selected by OA A4, D8.2) | Minimal LocalSystem companion separate from `FocusManager.Agent` (selected by the owner, unverified until V17 and M18 pass; see D8.2) | Detecting unexpected `FocusManager.Agent` crash or forced termination (`K1 Q16` follow-up) and clearing stale ledger-tracked restrictions for the crashed incarnation without racing a recovered service or another session | Enforcement, UI, IPC serving, resurrecting terminated apps, modifying active newer incarnations |
 | Desktop UI (Tauri, T017) | User process at medium integrity; starts at OS login by default with a setting to disable it (`K1 Q7`), separate from the default-off toggle to auto-start a new blocking session (`K1 Q7`, `L1` `PRF-007`) | Screens, tray, notifications when open (T014), later sign-in; IPC only from the Rust core and only after verifying the server (D4); closing/hiding the UI leaves enforcement running (`K1 Q4`) and the UI is never forced to reopen (`K1 Q7`) | Being required for enforcement; IPC from WebView JavaScript; cross-user administration (`K1 Q2/Q8`) |
 
 ### D2. Service account and installation constraints
@@ -224,8 +283,8 @@ for tasks.
 - Amendment of ADR-0007: ADR-0007 says "access limited to the current user". Under a LocalSystem service there is
   no "current user" at the service, and several interactive users may use one computer. D4 and D5 replace the
   sentence with: any local interactive user may connect, and the service limits each caller to that caller's own
-  data. This is a change of an accepted decision and of WIN-002, so it needs the owner's acceptance of this ADR
-  (Q2, Q8).
+  data. This is a change of an accepted decision and of WIN-002; the owner accepted it by accepting this ADR on
+  2026-12-16 (Q2, Q8), subject to the R1 condition.
 - Security descriptor (illustrative SDDL; tests check the effective descriptor):
   `O:SYG:SYD:P(D;;GA;;;NU)(A;;GA;;;SY)(A;;0x12019b;;;IU)S:(ML;;NW;;;ME)`.
   - The owner is LocalSystem, set explicitly because the LocalSystem token also contains the Administrators SID
@@ -405,7 +464,7 @@ not findings about code:
   code and rules, by the elevated install step (T052 scripts; the T041 installer later) and not first by the
   running service after boot, so that a refusal under R2 appears at install time and not at the first boot after
   it. This narrows the window; it does not remove the case of a root that a user created before the install, which
-  R2 refuses and Q17 covers.
+  R2 refuses and OA A1/A1.1 (formerly Q17) covers.
 - **R2. Validate every pre-existing object; refuse, never repair.** The order is root, `users`, partition, then
   files, and a child is created or opened only after its parent passed R2 and is held (R4), so a create never runs
   through an unvalidated parent (a planted junction at `users` cannot receive a new partition). When `CreateDirectoryW` reports
@@ -428,7 +487,7 @@ not findings about code:
     file that the service creates must be protected (`SE_DACL_PROTECTED` "prevents the DACL ... from being
     modified by inheritable ACEs") and carry the R1 ACEs. A sidecar file that SQLite itself creates must carry
     only ACEs inherited from the partition, for LocalSystem and Administrators and nobody else (A26). An exact
-    match is testable; an administrator-edited ACL is refused and handled under Q17. The comparison covers the
+    match is testable; an administrator-edited ACL is refused and handled under OA A1/A1.1 (formerly Q17). The comparison covers the
     DACL only; the SACL and any mandatory integrity label are neither compared nor changed.
   - e. For a file: it is a regular file and `nNumberOfLinks` is 1 ([BY_HANDLE_FILE_INFORMATION]).
   - f. For a directory: it contains only entries the service itself creates. Root: `users`. `users`: names
@@ -445,12 +504,15 @@ not findings about code:
   contents are not changed, deleted or renamed. The service logs the failed sub-rule with rate limiting and
   reports storage `unavailable` (D9) for the affected partition, or for every partition when the root is
   refused. There is no fallback to a path outside the tree: a fallback would reintroduce H6. What happens next is
-  Q17. Consequence to state plainly: a standard user who pre-creates `%ProgramData%\FocusManager` before the
+  decided by OA A1/A1.1 (formerly Q17): the service shows an error and offers an explicit administrator-assisted
+  repair that preserves displaced data where possible; valid in-memory restrictions continue during a temporary
+  outage and changes that cannot be persisted are rejected; after a restart without recoverable rules it reports
+  unavailable and offers repair; a confirmed loss releases blocking (B7). Consequence to state plainly: a standard user who pre-creates `%ProgramData%\FocusManager` before the
   tree exists leaves the service without a rule store. Owner answer K1 Q5 requires active rules to apply
   immediately after a start or recovery, and an in-memory session does not survive a reboot, so after a reboot
   with an unavailable partition there is no enforcement for that user until the object is repaired. The elevated
   install step of R1 is what makes this a visible install-time failure instead of a boot-time one. This is
-  recorded for T058 (reconciliation with K1 Q5) and Q17; it is not answered here.
+  answered by OA A1/A1.1 and B7 (report unavailable and offer repair; a confirmed loss releases blocking).
 - **R3. Partition names come from the service.** The SID is the authenticated caller's (D5, T051) or, in console
   mode, the process token's. It is parsed to a SID object and re-serialized, the directory name must equal that
   canonical string and match `S-1-<digits>(-<digits>)+`, and no client-supplied text is ever joined into a path.
@@ -633,7 +695,8 @@ data streams. It cannot make SQLite's own open-by-name atomic (R5). It is untest
   location; optional Authenticode check once signed binaries exist in T079), never by bare filename alone. This
   closes the H8 rename bypass and updates WIN-003. System and essential exceptions (`APP-005`/`APP-007`) follow
   `L6`: **Protected System Components** are non-removable technical exemptions, separate from user-removable
-  **Default Exceptions** (File Explorer, Clock, Calculator).
+  **Default Exceptions** (Clock and Calculator). File Explorer is a fixed default exception that cannot be removed or
+  disabled (decision Q4 of 2026-12-16; folder rules still apply in Explorer).
 - Browser policies target the owner's hive, subject to the session-isolation gate in D7.1 below. Preferred: the
   service writes while impersonating the owner and opens the hive through `RegOpenCurrentUser`, never through
   `Registry.CurrentUser`, which is cached per process ([RegOpenCurrentUser]). No privilege then crosses the
@@ -651,6 +714,12 @@ data streams. It cannot make SQLite's own open-by-name atomic (R5). It is untest
   the ledger, then removes the record (or marks `PendingCleanup` if the user's hive is currently unloaded).
   Reconciliation runs at service start, at logon, at session start and end, on controlled stop, and during
   independent crash cleanup (D8.2).
+- Prior policies (N1, OA A4): before the first write at a browser policy key, the service saves any pre-existing
+  user or administrator policy value found there (in the ledger entry or a record linked to it) and restores it when
+  the restriction ends. Wherever this ADR says that ledger-tracked policy values are cleared or removed (session end,
+  controlled stop, crash cleanup, uninstall), the saved original is restored, and a FocusManager-owned value with no
+  saved original is deleted. Open browsers are restarted when blocking starts, and Microsoft Edge is restarted when
+  blocking ends if it is still running in the background (decisions E1.1 and E1.2); the policies take effect at that restart.
 
 #### D7.1. Windows OS session isolation and same-user multi-session browser-policy gate (`K1 Q15`, `G-ISO-1`)
 
@@ -671,42 +740,45 @@ Candidate options for the owner / design gate **`G-ISO-1`**:
 
 | Option | Isolation for different users | Isolation for same-user simultaneous sessions | Trade-offs |
 | --- | --- | --- | --- |
-| **Option A (Proposed baseline for desktop Windows)**: Per-SID `HKEY_USERS\<SID>` / `RegOpenCurrentUser` + active detection of simultaneous same-user sessions via `WTSEnumerateSessions` | Yes (verified by M4/M19) | **No** — if two active sessions share the same SID, the service detects it, logs it, and surfaces an explicit warning/degraded isolation state (`G-ISO-1`) rather than silently claiming isolation | Preserves supported Chromium/Firefox/Opera policy mechanism (`WIN-005`); on standard Windows 10/11 Home and Pro desktop editions, RDP typically disconnects the local console session for the same user (assumption A33, unverified). |
+| **Option A (selected by the owner, R1, 2026-12-16)**: Per-SID `HKEY_USERS\<SID>` / `RegOpenCurrentUser` + active detection of simultaneous same-user sessions via `WTSEnumerateSessions` | Yes (verified by M4/M19) | **No** — if two active sessions share the same SID, the service detects it, logs it, and surfaces an explicit warning/degraded isolation state (`G-ISO-1`) rather than silently claiming isolation | Preserves supported Chromium/Firefox/Opera policy mechanism (`WIN-005`); on standard Windows 10/11 Home and Pro desktop editions, RDP typically disconnects the local console session for the same user (assumption A33, unverified). |
 | **Option B**: Per-session browser launch flags or managed browser extensions | Yes | Partial/fragile | Cannot restrict already-running browsers without restart, requires extension store distribution/force-install (which itself uses registry policies), and is easily bypassed by new profiles. Not recommended. |
 | **Option C**: Per-session local filtering proxy or Windows Filtering Platform (WFP) callout scoped by PID/`SessionId` | Yes | Yes | Major architectural change (TLS/SNI inspection or proxy configuration, VPN/certificate conflicts, kernel/WFP complexity, driver signing if kernel-mode). Unverified; would require a new ADR and prototype. |
 
-**Gate `G-ISO-1` (unresolved before T048/T052 implementation)**: Verify assumption A33 on Windows 10/11 desktop
-(check M19) and obtain explicit owner confirmation on whether Option A (per-SID registry policies + explicit
-detection/disclosure if simultaneous same-user sessions occur) is acceptable for desktop Windows, or whether
-Option C must be researched in a separate ADR.
+**Gate `G-ISO-1` (resolved by the owner on 2026-12-16, R1: option A)**: per-user browser policies; when the same
+Windows account is open in two simultaneous sessions, FocusManager detects it and warns honestly instead of
+claiming isolation. Assumption A33 is still verified on Windows 10/11 desktop by check M19. Option C (per-session
+proxy or WFP) is not pursued; it would need a separate ADR and a new owner decision.
 
 ### D8. Lifecycle and failure handling
 
-#### D8.1. Active-rule recovery sweep versus initial session start (`K1 Q5`, `SM-002`, `SM-003`)
+#### D8.1. Immediate enforcement at session start and recovery sweep (`K1 Q5`, `OA A6`, `SM-002`; the `SM-003` start exemption is superseded)
 
-Owner decision `K1 Q5` supersedes the previous recovery snapshot-recapture behavior (`H13`, earlier D8):
+Owner decisions `K1 Q5` and OA A6/D2 supersede the earlier recovery snapshot-recapture behavior (`H13`, earlier
+D8) and the `SM-003` start exemption (the pre-start snapshot that let applications already open stay allowed).
+There is no snapshot and no start exemption at any start:
 
-- **Initial manual/scheduled session start (`SM-003`)**: When a user starts a new FocusManager session while the
-  service is already running, existing `SM-003` behavior (capturing the pre-start snapshot so apps already open
-  before the user clicked Start continue running) applies unless the owner explicitly changes `SM-003` (residual
-  confirmation noted under Open Questions).
+- **Initial session start (manual or scheduled)**: When a user starts a session while the service is running,
+  forbidden applications that are already open are closed immediately and further access is blocked, by the same
+  sweep as for recovery below. Essential exceptions are retained. No pre-start snapshot is captured.
 - **Service start, reboot recovery, or crash recovery (`SM-002`, `K1 Q5`)**: Whenever the service starts or
   recovers and a user partition has an active FocusManager session:
-  1. **No blanket recovery snapshot** is captured.
+  1. **No blanket snapshot** is captured.
   2. The service starts `Win32_ProcessStartTrace` monitoring (with bounded retry, H9) **before or overlapping
      with** the enumeration sweep so newly launched processes during the sweep cannot slip through.
   3. For each active session `(UserSid, SessionId, LogonId)`, the service enumerates currently running processes
      (`WTSEnumerateProcesses` / process query, assumption A34), verifies session ownership (`D5`), exempts
      verified FocusManager own components (`K1 Q12`), **Protected System Components** (`L6`, `APP-005`), and the
-     active profile's allowed apps / non-removed **Default Exceptions** (`L6`, `APP-007`), and terminates
-     already-running forbidden processes together with their child trees (`WIN-004`).
+     active profile's allowed apps / non-removed **Default Exceptions** (`L6`, `APP-007`; File Explorer is
+     always among them, decision Q4), and terminates already-running forbidden processes together with their
+     child trees (`WIN-004`).
   4. **Unresolved process/session identity**: If a process's session owner cannot be resolved yet (for example
      early during logon), the service performs bounded retries (`D5`, assumption A20). If still unresolved, it
      **never** guesses another user's rules and **never** terminates the process speculatively; it logs with rate
-     limiting and reports application enforcement as `unavailable`.
-  5. **Interaction with `D6 R2` refusal (`Q17`)**: If a user's partition is refused as unsafe at boot, the service
-     cannot load persisted rules for that user and reports storage/enforcement `unavailable` rather than falling
-     back to an unsafe path; remediation remains open under `Q17`.
+     limiting and reports application enforcement as `unavailable` (OA A6).
+  5. **Interaction with `D6 R2` refusal (formerly `Q17`)**: If a user's partition is refused as unsafe at boot, the
+     service cannot load persisted rules for that user and reports storage/enforcement `unavailable` rather than
+     falling back to an unsafe path. Under OA A1/A1.1 it offers an explicit administrator-assisted repair; a
+     confirmed loss of the rules releases blocking (B7).
 
 #### D8.2. Controlled-stop, UI-close, and crash/forced-termination independent cleanup protocol (`K1 Q4`, `K1 Q16`)
 
@@ -724,19 +796,21 @@ Three lifecycle actions are strictly separated (`K1 Q4`, `K1 Q16`):
      ~20-second shutdown window ([HandlerEx]) while keeping active session state persisted so `SM-002` + `D8.1`
      recovers enforcement on next boot.
    - **Controlled stop (`SERVICE_CONTROL_STOP`, e.g., admin stop, update, uninstall)**: First checks applicable
-     allowed-exit / protection-level conditions (`PROT-001`, M7/T034; before M7, controlled stop is allowed).
+     allowed-exit / protection-level conditions (`PROT-001`, M7/T034; before M7, controlled stop is allowed). Under
+     OA A5 a normal stop is refused while any strict session is active (see `G-STOP-1` below).
      Once a controlled stop is permitted to proceed, the service **removes all ongoing FocusManager restrictions**
      before exiting with code 0: stops process monitoring, closes helper pipes, clears all ledger-tracked browser
      policies for loaded hives (marking unloaded hives `PendingCleanup`), writes `exitMode = CleanStop` for its
      `IncarnationId`, and stops. Strict mode does not justify leaving restrictions behind after an allowed stop
      (`K1 Q16(b)`).
-   - **Explicit gate `G-STOP-1` (machine-wide stop vs multi-user sessions)**: One user's ordinary UI exit never
-     stops the service or another user's enforcement. Because a Windows service is machine-wide, an OS
-     administrator invoking `sc stop` is an OS-level action (`K1 Q8`) that affects all users on the machine once
-     the stop proceeds; M7 (`T034`) and owner review must confirm how `SERVICE_ACCEPT_STOP` interacts with
-     another user's active strict session.
+   - **Gate `G-STOP-1` (machine-wide stop vs multi-user sessions), resolved by OA A5**: One user's ordinary UI exit
+     never stops the service or another user's enforcement. A normal machine-wide stop (`SERVICE_CONTROL_STOP`,
+     including an administrator's `sc stop`) is rejected while any strict session is active. Once no strict
+     session is active, a normal authorized stop and cleanup apply. Administrative OS powers (forced termination,
+     disabling recovery, deleting the service, safe mode) stay outside the guarantee (`K1 Q8`, ADR-0013). The
+     exact `SERVICE_ACCEPT_STOP` handling is checked in the implementing task (M7/T034 and ADR-0013).
 
-**Independent crash and forced-termination cleanup protocol (`K1 Q16` follow-up, proposed — unverified):**
+**Independent crash and forced-termination cleanup protocol (`K1 Q16` follow-up, OA A4; design selected, unverified until V17 and M18 pass):**
 
 - **Honest guarantees and boundaries**:
   - Applications already terminated before a crash are **not** resurrected.
@@ -752,7 +826,7 @@ Three lifecycle actions are strictly separated (`K1 Q4`, `K1 Q16`):
   - Every ledger entry written by the service carries `(UserSid, SessionId, LogonId, IncarnationId, BrowserKey,
     Values, State)`.
 - **Independent mechanism (Watchdog companion)**:
-  - A separate, minimal LocalSystem companion service (`FocusManager.CleanupWatchdog`, proposed; alternative
+  - A separate, minimal LocalSystem companion service (`FocusManager.CleanupWatchdog`, selected by OA A4; alternative
     comparison in Alternatives below) monitors the `FocusManager.Agent` process by holding a `SYNCHRONIZE`
     handle to the live agent PID (or via SCM `NotifyServiceStatusChange` + process wait, assumption A31).
   - When `FocusManager.Agent` exits unexpectedly (unhandled crash, `TerminateProcess`, Task Manager, `Stop-Process -Force`):
@@ -779,11 +853,10 @@ Three lifecycle actions are strictly separated (`K1 Q4`, `K1 Q16`):
        `PendingCleanup` in the durable ledger; the next service start (or uninstall cleanup) reconciles them and
        surfaces degraded cleanup diagnostics in Event Log / `GetAgentInfo`.
   - **Verification requirement**: Assumptions `A31` and `A32` are **unverified**; bounded proof checks (`V17`,
-    `M18`) must pass before this mechanism is claimed to work. If the owner prefers not to add a second service
-    (`FocusManager.CleanupWatchdog`), the fallback (`SC_ACTION_RUN_COMMAND` invoked by SCM) is compared under
-    Alternatives and gated by `G-STOP-1`.
+    `M18`) must pass before this mechanism is claimed to work. The owner chose the separate cleanup service
+    (OA A4); the SCM fallback (`SC_ACTION_RUN_COMMAND`), compared under Alternatives, is only a secondary safety net.
 
-| Event | Proposed handling |
+| Event | Handling |
 | --- | --- |
 | Service start (boot or recovery) | Open storage and partitions (D6). Increment `IncarnationId`, acquire active-service lease, and record `Running`. Reconcile the ledger for loaded hives (clearing `PendingCleanup` entries and reapplying active sessions). Enable session-change notifications, enumerate existing sessions ([WTSEnumerateSessions]), start process monitoring (with retry, H9), run the **D8.1 active-rule recovery sweep** on already-running processes for every active session (no blanket recovery snapshot exemption, `K1 Q5`), and launch needed helpers. Open the UI pipe. Report running. The SCM delivers a logon notification only if the service is fully loaded before the logon ([HandlerEx]), so enumeration is mandatory and duplicate handling is idempotent. The control handler returns at once and work runs on another thread ([HandlerEx]). |
 | Logon of user U in session S ([WM_WTSSESSION_CHANGE]) | Refresh the owner of S (it may already be cached by an on-demand resolution, D5; the refresh is idempotent). Reconcile U's policies immediately (clearing any `PendingCleanup` or applying active rules, because browsers may start automatically, assumption A7). If U has an active FocusManager session, run the D8.1 sweep for S and launch the helper. Process events that arrive before this notification are handled by on-demand resolution, not ignored. |
@@ -796,7 +869,7 @@ Three lifecycle actions are strictly separated (`K1 Q4`, `K1 Q16`):
 | Service crash or forced termination | `FocusManager.CleanupWatchdog` detects process exit (D8.2). If SCM restarts the service within `T_grace`, the new `IncarnationId` takes the lease, aborts stale watchdog cleanup, reconciles the ledger, and runs the D8.1 active-rule recovery sweep (no recovery snapshot exemption, `K1 Q5`). Old helpers exit when their pipe breaks and new ones are launched. If the service stays down, the watchdog clears all ongoing ledger-tracked restrictions for `crashedIncarnationId` within bounded latency (`K1 Q16` follow-up). |
 | Controlled service stop (administrator, update) | Verify allowed-exit / protection-level conditions (`K1 Q4`, `K1 Q16`, M7/T034). Once permitted to stop: stop accepting IPC, close helper pipes so helpers exit, stop process monitoring, **clear all ongoing ledger-tracked restrictions** for loaded hives (marking unloaded hives `PendingCleanup`), write `ExitMode = CleanStop`, flush storage, report stopped with exit code 0 (`K1 Q16(b)`). |
 | Shutdown or reboot during a session | Within the shutdown limit of about 20 seconds ([HandlerEx]), without preshutdown handling: close helper pipes, stop monitoring, flush storage while keeping persisted active-session state so `SM-002` + `D8.1` restores enforcement before logon at next boot. |
-| FocusManager session start (fresh) | Persist the intent, capture initial pre-start snapshot per `SM-003` (distinct from recovery under `D8.1`/`K1 Q5`), start monitoring, apply policies for the associated session through the ledger, launch helper. |
+| FocusManager session start (fresh) | Persist the intent, start monitoring (bounded retry, H9), run the D8.1 sweep so forbidden applications that are already open are closed immediately (OA A6; no pre-start snapshot and no start exemption), apply policies for the associated session through the ledger (saving prior policies, N1), launch helper. |
 | FocusManager session end | Verify `PROT-001`–`PROT-006` check in the service. Persist the intent, stop the process monitor when no session needs it, end the owner's helper (it exits when its pipe is closed, D3), clear only that session/profile's removed restrictions through the ledger (recomputing any remaining active profiles under `PRF-005`). If the owner's hive is not loaded, the entry stays `PendingCleanup` and is cleared at the next logon. |
 | Fatal error | Log, then exit with a non-zero code so that SCM recovery (and D8.2 watchdog if recovery fails) runs. |
 | Permitted uninstall (`K1 Q13`) | Offer explicit choice to retain user settings vs full removal (no implicit default selected). In **both** paths, run the elevated cleanup command to clear every ledger entry (loaded hives directly; unloaded hives handled or reported by T079), stop and delete the service (and watchdog), and remove binaries. Delete `%ProgramData%\FocusManager` user data only when full removal is chosen (following D6 R7: no path-based recursive delete that could cross a reparse point). |
@@ -808,8 +881,8 @@ Ordering constraints:
 3. A session change is persisted before it is applied, so reconciliation after a crash converges.
 4. At logon, policies are reconciled before the helper is launched.
 5. On service start/recovery, process monitoring starts before or overlapping with the D8.1 active-rule recovery
-   sweep (no blanket recovery snapshot exemption, `K1 Q5`). For a fresh initial session start (`SM-003`), the
-   initial snapshot is taken before monitoring starts.
+   sweep (no blanket recovery snapshot exemption, `K1 Q5`). A fresh session start follows the same order (OA A6);
+   no snapshot is taken.
 6. A helper never outlives its service connection.
 7. Cleanup never depends on the UI. Controlled stop removes all ongoing restrictions (`K1 Q16(b)`); independent
    watchdog cleanup removes ongoing restrictions on crash/forced termination (`K1 Q16` follow-up).
@@ -953,6 +1026,8 @@ mode means anything).
 
 ## Alternatives
 
+In the tables below, "(proposed)" marks the option that this design chose, as originally written. The owner accepted the design on 2026-12-16 under the R1 condition.
+
 ### Service account
 
 | Option | Assessment |
@@ -1014,15 +1089,15 @@ mode means anything).
 
 | Option | Assessment |
 | --- | --- |
-| The owner's hive (`RegOpenCurrentUser` / `HKEY_USERS\<SID>`) with multi-session detection (proposed baseline, D7.1 Option A) | Matches WIN-005 and `K1 Q15` across different Windows accounts. Does **not** isolate two simultaneous active sessions of the *same* Windows account; gated by `G-ISO-1` and assumption A33 (M19). |
-| Per-session local proxy or WFP callout (D7.1 Option C) | Capable of true per-session isolation even for simultaneous same-user sessions, but adds major TLS/SNI, VPN/certificate, and kernel/driver complexity. Unverified; requires a separate ADR if `G-ISO-1` rejects Option A. |
+| The owner's hive (`RegOpenCurrentUser` / `HKEY_USERS\<SID>`) with multi-session detection (selected by the owner, R1; D7.1 Option A) | Matches WIN-005 and `K1 Q15` across different Windows accounts. Does **not** isolate two simultaneous active sessions of the *same* Windows account; `G-ISO-1` is resolved for this option; assumption A33 is verified by M19. |
+| Per-session local proxy or WFP callout (D7.1 Option C) | Capable of true per-session isolation even for simultaneous same-user sessions, but adds major TLS/SNI, VPN/certificate, and kernel/driver complexity. Unverified; not pursued, because the owner chose Option A (R1); it would need a separate ADR and a new owner decision. |
 | Machine-wide `HKLM` policies (historical I5 proposal) | **Excluded by `K1 Q15`**: applies to every OS user and breaks session isolation. Historical only; not proposed for M2 or M7. |
 
 ### Independent crash-cleanup mechanism (`K1 Q16` follow-up)
 
 | Option | Assessment |
 | --- | --- |
-| Separate minimal LocalSystem watchdog service (`FocusManager.CleanupWatchdog`, proposed in D8.2) | Holds a wait handle on `FocusManager.Agent` (or uses `NotifyServiceStatusChange`) and cleans up ledger entries for `crashedIncarnationId` after `T_grace` if no newer incarnation takes the active lease (A31, A32). Works even when SCM restart is disabled or exhausted, and regardless of whether a user session helper is running. Adds a second lightweight service; requires bounded proof (`V17`, `M18`) and owner review (`G-STOP-1`). |
+| Separate minimal LocalSystem watchdog service (`FocusManager.CleanupWatchdog`, selected by OA A4 in D8.2) | Holds a wait handle on `FocusManager.Agent` (or uses `NotifyServiceStatusChange`) and cleans up ledger entries for `crashedIncarnationId` after `T_grace` if no newer incarnation takes the active lease (A31, A32). Works even when SCM restart is disabled or exhausted, and regardless of whether a user session helper is running. Adds a second lightweight service; requires bounded proof (`V17`, `M18`). |
 | SCM `SERVICE_CONFIG_FAILURE_ACTIONS` with `SC_ACTION_RUN_COMMAND` | Built into SCM without a second long-running service, but each failure slot executes only one action (restarting vs running cleanup), and it does not run if the service is stopped/killed while recovery actions are disabled or reset. Useful as a secondary safety net, not sufficient alone when immediate cleanup is required after recovery stops. |
 | Session-helper-initiated cleanup on pipe disconnect | Rejected as primary mechanism: a user can kill the helper (`D3`), no helper runs for site-only blocking without folder rules or after logoff, and the helper cannot clean another user's hive or coordinate machine-wide incarnation state. |
 
@@ -1035,22 +1110,21 @@ mode means anything).
   descriptors in `FocusManager.Platform.Windows`. LocalSystem code is a high-value target and needs the
   independent review that the orchestration policy recommends for privileged IPC. Development needs an elevated
   install step, and many checks are manual on real Windows sessions; a virtual machine is recommended.
-- Specification updates before implementation, each made by the step that changes the behavior:
+- Specification updates before implementation (if the service route is confirmed, R1), each made by the step that changes the behavior:
   - WIN-001: source of privilege.
   - WIN-002: principals.
   - WIN-003: definition of "other sessions" and the exemption list.
   - WIN-006: storage location note.
   - WIN-007: tray ownership and Exit.
   - WIN-008: script behavior.
-  - WIN-010: status and its existing question.
+  - WIN-010: status and its existing question (amended by R1: a service only if T157 shows it is needed).
   - SM-007: UI states, if Q9 or Q16 ask for them.
-- `docs/architecture/README.md` is not changed by this proposal and gets no ADR-0009 entry until the ADR is
-  accepted. After acceptance, S2 (T049) adds `FocusManager.SessionHelper`, which references
+- `docs/architecture/README.md` is not changed by this record. If the service route is confirmed (R1), S2 (T049) adds `FocusManager.SessionHelper`, which references
   `FocusManager.Platform.Windows` and `FocusManager.Contracts`, and states that folder blocking on Windows needs
   the helper in the user's session.
-- Proposed implementation sequence. Each step keeps the agent runnable, so S1–S4 can be verified in console mode
+- Implementation sequence (applies if the service route is confirmed, R1). Each step keeps the agent runnable, so S1–S4 can be verified in console mode
   with `Start-FocusManager.cmd` before S5 changes the host. The steps are planned as tasks T047–T052 and T016
-  (all `planned`, none ready until this ADR is accepted):
+  (planned; the service tasks start only after T157 has reported to the owner, R1):
   - D9 contract: **T047** (schema, rules, types; before T017 and S4).
   - S1, **T048**: session-aware targeting (D5 ownership and on-demand owner resolution; D7 application filter,
     policy target and ledger port, monitor retry, self-exemption).
@@ -1105,7 +1179,9 @@ mode means anything).
 - Store: an MSIX package with services requires Windows 10 version 2004 and a restricted capability
   ([MSIX services]), while WIN-009 names version 1809. Under `K1 Q14`, a higher Store/service minimum is
   acceptable in principle, but `WIN-009` stays 1809 until T080 records actual packaging/install/update/uninstall
-  evidence.
+  evidence. Decision Q1 of 2026-12-16 then set the minimum supported Windows to Windows 10 22H2 (build 19045)
+  and Windows 11, which is above the 2004 requirement, so the MSIX service requirement no longer constrains the
+  minimum; the packaging choice stays with T080.
 - Linux (T020): the authorization semantics carry over (partition by OS user, no client-supplied identity); the
   mechanism is Linux's own and is not verified here.
 
@@ -1114,8 +1190,10 @@ mode means anything).
 `Q1–Q16` were answered as product decisions by the owner on 2026-11-18
 ([decisions K1](../../spec/decisions.md#k1-windows-service-and-session-behavior) and
 [L1–L6](../../spec/decisions.md#l1-profiles-default-exceptions-and-protection)) and reconciled
-into this proposal by T058. Their historical text is preserved below with current status. `Q17`, `Q18`, and the
-explicit design gates (`G-ISO-1`, `G-STOP-1`, plus residual subquestions) remain **Open** before ADR acceptance.
+into this design by T058. Their historical text is preserved below with current status. `Q17`, `Q18` and the
+design gates `G-ISO-1` and `G-STOP-1` were answered by OA (2026-12-14) and R1 (2026-12-16); see
+[Owner decisions in force](#owner-decisions-in-force-r1-oa-q). The one open item is the question under that
+section (scope of the design if T157 shows no service is needed).
 
 | # | Requirement | Status | Question & Reconciled Disposition |
 | --- | --- | --- | --- |
@@ -1123,7 +1201,7 @@ explicit design gates (`G-ISO-1`, `G-STOP-1`, plus residual subquestions) remain
 | Q2 | WIN-002, WIN-003 | **Answered (`K1 Q2`)** | Each Windows user has separate data, profiles/settings, and sessions; no shared cross-user administration (D1, D4, D5, D6). |
 | Q3 | WIN-003, PROT-012 | **Answered (`K1 Q3`)** | Account switching is an accepted protection boundary; optional user-enabled switch restriction is separate (T059, PROT-012) and must respect session isolation. |
 | Q4 | WIN-007 | **Answered (`K1 Q4`)** | Closing/hiding the UI leaves enforcement running; ending a session follows its protection-level check; stopping the service is a separate lifecycle action enforcing allowed-exit conditions first (D8.2, T016). |
-| Q5 | SM-002, SM-003 | **Answered (`K1 Q5`) — residual confirmation** | Service start/recovery applies active rules immediately to already-running forbidden apps as well as new launches (no blanket recovery snapshot, D8.1). Unresolved process owner uses bounded retry and never terminates speculatively (`unavailable` reported, D5). Residual: confirm `SM-003` initial pre-start snapshot still applies to fresh manual/scheduled starts while `K1 Q5` governs recovery; `Q17` covers boot-time refused-partition tension. |
+| Q5 | SM-002, SM-003 | **Answered (`K1 Q5`, `OA A6`)** | Service start/recovery applies active rules immediately to already-running forbidden apps as well as new launches (no blanket recovery snapshot, D8.1). Unresolved process owner uses bounded retry and never terminates speculatively (`unavailable` reported, D5). The earlier residual (whether the `SM-003` pre-start snapshot still applies to fresh starts) is closed by OA A6: no snapshot and no start exemption at any start; the boot-time refused-partition tension is closed by OA A1/A1.1. |
 | Q6 | NTF-001 | **Answered (`K1 Q6`)** | Enabled blocking notifications must be delivered even when the main Tauri UI is closed (D1, D3, D9; T014 + T068 via session helper without duplicate delivery when UI is open). |
 | Q7 | WIN-007, PRF-007 | **Answered (`K1 Q7`, `L1`)** | UI starts at OS login by default (disableable in settings); separately, auto-starting a new blocking session on app launch is configurable and disabled by default (uses last-used profile selection by default or explicit selection; no seeded profiles). Active-session recovery (`Q5`) is distinct. No forced UI reopening. |
 | Q8 | WIN-002 | **Answered (`K1 Q8`)** | No application/API panel to view, change, or end another Windows user's data/session, including for administrators (application authorization, not a promise against OS-level admin powers; D4, D5). File-ACL aspect remains open in `Q18`. |
@@ -1132,22 +1210,29 @@ explicit design gates (`G-ISO-1`, `G-STOP-1`, plus residual subquestions) remain
 | Q11 | WIN-006, T002 | **Answered (`K1 Q11`)** | Preserve and migrate real user data across updates. Current development databases are test data and may be recreated/deleted if migration effort is disproportionate (exception does not cover future real user data; D6, T050, T079). |
 | Q12 | WIN-003 | **Answered (`K1 Q12`)** | Exempt FocusManager's own verified installed components by verified full install path (never bare filename alone; D7, T048, T079). |
 | Q13 | WIN-010, GEN-007 | **Answered (`K1 Q13`) — residual UI detail** | Permitted uninstall offers an explicit choice to retain settings vs full removal, cleaning up all applied restrictions/policies in both paths (D8.2, T079). Residual (`T079`): whether the uninstall UI requires an unselected explicit choice or pre-selects an option. |
-| Q14 | GEN-006, WIN-009 | **Answered (`K1 Q14`) — gated by T080** | Higher Windows minimum for Store/service package is acceptable in principle; keep `WIN-009` at 1809 until T080 packaging/install/update/uninstall evidence selects a change. |
-| Q15 | WIN-005, I5 | **Answered (`K1 Q15`) — gated by `G-ISO-1`** | Machine-wide `HKLM` policies affecting other sessions are excluded (supersedes that part of I5). Same-user simultaneous multi-session browser-policy limitation is an explicit unresolved design gate (`D7.1`, `G-ISO-1`). |
-| Q16 | SM-007, WIN-010 | **Answered (`K1 Q16` + follow-up) — gated by `G-STOP-1`** | (a) Truthful per-category state (`applications`, `folders`, `sites`: `active`, `inactive`, `unavailable`, `helperUnavailable`) plus `sessionEnforced` (D9, T047 unblocked). (b) Controlled stop (after allowed-exit checks) and crash/forced termination both remove ongoing FocusManager restrictions, using an independent mechanism for crashes (D8.2, `G-STOP-1`, unverified assumptions A31/A32). |
-| Q17 | WIN-006, WIN-010 (silent) | **Open (T056)** | If the service finds an object of its data tree unsafe (D6, R2: unexpected owner or DACL, reparse point, extra link, unexpected entry) it refuses it, repairs nothing and reports storage `unavailable`. What then? (a) Proposal: it stays unavailable until an administrator runs an explicit repair command that moves the object aside, so nothing is deleted silently. (b) The service moves the object aside itself, which is automatic but means that the service renames an object it did not create. (c) Only documented manual steps. Also: while a partition is unavailable the service can neither load nor persist that user's rules; should an already active in-memory session keep enforcing? Consequences to weigh (D6, R1 and the refusal paragraph): the elevated install step creates the tree, so a user-precreated root makes the install fail visibly instead of the first boot after it; but if a root appears or drifts later, an unavailable partition after a reboot means no enforcement for that user until it is repaired, because an in-memory session does not survive a reboot, which is in tension with owner answer `K1 Q5` (active rules apply immediately after a start or recovery). |
-| Q18 | WIN-002, PROT-004 | **Open (T056)** | D6 gives LocalSystem and the built-in Administrators group full control of the data tree, because administrators are inside the trust boundary and need repair and uninstall access. Owner answer `K1 Q8` promises no FocusManager panel for another user's data and no resistance to an administrator acting outside FocusManager, which is consistent with this. Is Administrators access to the files acceptable, or should the tree be LocalSystem only (an administrator could still take ownership, and repair and uninstall would be harder, `K1 Q13`)? |
+| Q14 | GEN-006, WIN-009 | **Answered (`K1 Q14`; minimum set by decision Q1 of 2026-12-16)** | Higher Windows minimum for Store/service package is acceptable in principle. Decision Q1 of 2026-12-16 set the minimum to Windows 10 22H2 (build 19045) and Windows 11, above the MSIX service requirement (Windows 10 2004). The packaging choice and install/update/uninstall evidence stay with T080. |
+| Q15 | WIN-005, I5 | **Answered (`K1 Q15`; `G-ISO-1` resolved by R1: option A)** | Machine-wide `HKLM` policies affecting other sessions are excluded (supersedes that part of I5). The same-user simultaneous multi-session browser-policy limitation is handled by detecting it and warning honestly (`D7.1`); M19 verifies A33. |
+| Q16 | SM-007, WIN-010 | **Answered (`K1 Q16` + follow-up; `G-STOP-1` resolved by OA A4/A5)** | (a) Truthful per-category state (`applications`, `folders`, `sites`: `active`, `inactive`, `unavailable`, `helperUnavailable`) plus `sessionEnforced` (D9, T047 unblocked). (b) Controlled stop (after allowed-exit checks) and crash/forced termination both remove ongoing FocusManager restrictions, using an independent mechanism for crashes (D8.2, `G-STOP-1`, unverified assumptions A31/A32). |
+| Q17 | WIN-006, WIN-010 (silent) | **Answered (`OA A1/A1.1`, 2026-12-14)** | Resolution: refuse the unsafe object, show an error and offer an explicit administrator-assisted repair that preserves displaced data where possible; valid in-memory restrictions continue during a temporary outage and changes that cannot be persisted are rejected; after a restart without recoverable rules report unavailable and offer repair; a confirmed loss releases blocking (B7). Historical question (T056): If the service finds an object of its data tree unsafe (D6, R2: unexpected owner or DACL, reparse point, extra link, unexpected entry) it refuses it, repairs nothing and reports storage `unavailable`. What then? (a) Proposal: it stays unavailable until an administrator runs an explicit repair command that moves the object aside, so nothing is deleted silently. (b) The service moves the object aside itself, which is automatic but means that the service renames an object it did not create. (c) Only documented manual steps. Also: while a partition is unavailable the service can neither load nor persist that user's rules; should an already active in-memory session keep enforcing? Consequences to weigh (D6, R1 and the refusal paragraph): the elevated install step creates the tree, so a user-precreated root makes the install fail visibly instead of the first boot after it; but if a root appears or drifts later, an unavailable partition after a reboot means no enforcement for that user until it is repaired, because an in-memory session does not survive a reboot, which is in tension with owner answer `K1 Q5` (active rules apply immediately after a start or recovery). |
+| Q18 | WIN-002, PROT-004 | **Answered (`OA A2`, 2026-12-14)** | Resolution: LocalSystem and Windows administrators keep file access for maintenance; no cross-user administration in FocusManager; ordinary users stay isolated. Historical question (T056): D6 gives LocalSystem and the built-in Administrators group full control of the data tree, because administrators are inside the trust boundary and need repair and uninstall access. Owner answer `K1 Q8` promises no FocusManager panel for another user's data and no resistance to an administrator acting outside FocusManager, which is consistent with this. Is Administrators access to the files acceptable, or should the tree be LocalSystem only (an administrator could still take ownership, and repair and uninstall would be harder, `K1 Q13`)? |
 
 ### Remaining Unresolved Design Gates for Owner
 
-Before accepting ADR-0009 (T027) and moving T047–T052 to `ready`, the owner must resolve or acknowledge:
+The gates that stood before acceptance are all resolved. They are kept here with their resolution (the heading and
+anchor are kept because other documents link to it):
 
-1. **`Q17`**: Post-refusal repair path for an unsafe `%ProgramData%\FocusManager` object and acceptance of the boot-time unavailable-partition tension with `K1 Q5`.
-2. **`Q18`**: Whether Administrators retain ACL access to `%ProgramData%\FocusManager` alongside LocalSystem.
-3. **`G-ISO-1` (D7.1, `K1 Q15`)**: Confirm whether **Option A** (per-SID `HKEY_USERS\<SID>` browser policies + active detection/warning if two simultaneous sessions of the *same* Windows account exist, verified by M19/A33) is acceptable for desktop Windows, or whether a per-session proxy/WFP architecture (Option C, new ADR) is required.
-4. **`G-STOP-1` (D8.2, `K1 Q4`/`Q16`)**: Confirm (a) adding the separate lightweight `FocusManager.CleanupWatchdog` LocalSystem service as the independent crash-cleanup mechanism (subject to bounded proof `V17`/`M18`, A31/A32) rather than relying solely on SCM `SC_ACTION_RUN_COMMAND`, and (b) machine-wide administrator `sc stop` semantics when another user has an active strict session (detailed in M7/T034).
-5. **`SM-003` vs `K1 Q5` confirmation**: Confirm that fresh initial manual/scheduled session start retains `SM-003` pre-start snapshot while service start/recovery performs the `D8.1` active-rule sweep (`K1 Q5`).
-6. **Downstream packaging residuals (do not block M2 design acceptance)**: `K1 Q13` uninstall dialog default selection (`T079`) and `K1 Q14` Store minimum Windows version (`T080`).
+1. **`Q17`**: resolved by OA A1/A1.1 (explicit administrator-assisted repair, preserve displaced data, valid in-memory
+   restrictions continue, confirmed loss releases blocking). The repair command itself is delivered by T050/T052.
+2. **`Q18`**: resolved by OA A2 (LocalSystem and Administrators keep file access for maintenance).
+3. **`G-ISO-1` (D7.1, `K1 Q15`)**: resolved by R1, option A (per-user browser policies, detect and warn honestly when the
+   same account is open in two sessions). Assumption A33 is still verified by M19.
+4. **`G-STOP-1` (D8.2, `K1 Q4`/`Q16`)**: resolved by OA A4 (separate lightweight cleanup service; bounded proof `V17`/`M18`,
+   A31/A32 still required) and OA A5 (normal stop refused while any strict session is active; details in ADR-0013).
+5. **`SM-003` vs `K1 Q5`**: resolved by OA A6 (no start exemption or snapshot at any start, D8.1).
+6. **Downstream packaging residuals (do not block the design)**: `K1 Q13` uninstall dialog default selection (`T079`)
+   and the packaging choice for the Store (`T080`); the minimum Windows is set by decision Q1 (Windows 10 22H2).
+7. **R1 condition**: the T157 result decides whether the service design is implemented. The scope question under
+   [Owner decisions in force](#owner-decisions-in-force-r1-oa-q) is open until then.
 
 ## Verification Plan
 
@@ -1212,7 +1297,7 @@ These were not confirmed in Microsoft documentation and must be checked by the s
 | A4 | The session's `winsta0\default` already grants that session's logon SID, so no DACL change is needed. The `CreateProcessAsUser` documentation says the DACLs "must grant access" to the token's user or logon session and that the caller must change them (D3). That the interactive session already satisfies this is expected but not verified; M2, M3 and M14 test it, and a failure stops S5 for an owner decision | S5 |
 | A5 | Whether a standard user can write their own `HKEY_CURRENT_USER\Software\Policies` browser keys | S1 |
 | A6 | Whether Windows stops a privileged process from following registry links that a user created in their own hive | S1 |
-| A7 | Supported browsers apply changed registry policies without a restart | S1, T013 |
+| A7 | Supported browsers apply changed registry policies without a restart. Superseded by decisions E1.1 and E1.2 and the T013 live check: a browser restart applies or removes the policies, open browsers are restarted when blocking starts, and Edge is restarted when blocking ends if it still runs in the background; how long an open browser takes to pick up a change by itself is not measured | S1, T013 |
 | A8 | `Win32_ProcessStartTrace` requires administrative rights (WIN-001), and the WMI service to depend on is `Winmgmt` | S5 |
 | A9 | Whether .NET `NamedPipeServerStream` sets `PIPE_REJECT_REMOTE_CLIENTS`; otherwise native creation is needed | S4 |
 | A10 | A lifetime derived from `WindowsServiceLifetime` receives `OnSessionChange` under the generic host | S5 |

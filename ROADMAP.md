@@ -64,7 +64,7 @@ Exit criteria:
 | [T123](tasks/T123-record-statistics-sync-and-release-decisions.md) | Record statistics sync and release decisions | — | done |
 | [T127](tasks/T127-finalize-data-decisions-and-handoff.md) | Finalize data decisions and implementation handoff | — | done |
 | [T148](tasks/T148-record-second-delegated-acceptance.md) | Record the second delegated acceptance pass and the owner acceptance queue | — | done |
-| [T158](tasks/T158-align-accepted-adr-texts-with-owner-decisions.md) | Align the accepted ADR-0009 to ADR-0016 texts with the owner decisions | — | in_progress |
+| [T158](tasks/T158-align-accepted-adr-texts-with-owner-decisions.md) | Align the accepted ADR-0009 to ADR-0016 texts with the owner decisions | — | done |
 
 ## M1 — PC storage rules and repeatable checks
 

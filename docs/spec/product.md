@@ -96,9 +96,11 @@ Platforms: Android — planned · Windows — partial (local SQLite storage, no 
 Platforms: Android — planned · Windows — planned · Linux — research · iOS — deferred
 Note: a new personal Google Play account requires closed testing (12 testers, 14 days)
 before release. For Microsoft Store, whether an agent with administrator privileges is allowed needs to be checked.
-> ❓ Question (proposed [ADR-0009](../architecture/decisions/0009-windows-service-and-user-session-boundary.md), Q14; not accepted): an MSIX package with a service may require a Windows
-> version higher than WIN-009's 1809. Is a higher minimum acceptable for the Store listing, or should the Store
-> listing use an unpackaged installer?
+> ✅ Resolved (owner decision [Q1](decisions.md#q1-limits-and-triggers), 2026-12-16; ADR-0009, Q14): the earlier question
+> was whether an MSIX package with a service, which needs a Windows version higher than WIN-009's 1809, may raise the
+> minimum for the Store listing. The minimum supported Windows is now Windows 10 22H2 (build 19045) and Windows 11,
+> which is above the Windows 10 2004 requirement for an MSIX package with a service. The packaging choice (Store
+> package and unpackaged installer) stays with T080.
 
 ### GEN-007 Product website
 The product has a simple website: description, desktop downloads, privacy policy (decision H3, TEL-005).
