@@ -1,0 +1,32 @@
+report-A3 (guest 2026-12-16 13:41 UTC+1 host time; db copied out one-way from stopped guest)
+procs: [] pipes: []
+file focusmanager.db len=40960 sha256=A8B1DC99EE6F9F9C54C2970A55EC8C34B2F71C63B1A461A48D2DCEA1F63F3C3C
+host copy sha256 A8B1DC99EE6F9F9C54C2970A55EC8C34B2F71C63B1A461A48D2DCEA1F63F3C3C
+file.name        : A3.db
+file.length      : 40960
+file.sha256      : A8B1DC99EE6F9F9C54C2970A55EC8C34B2F71C63B1A461A48D2DCEA1F63F3C3C
+side files       : none  (none expected when the agent is stopped)
+--- sqlite_master (normalized sql) ---
+table allowed_apps: CREATE TABLE allowed_apps ( id INTEGER PRIMARY KEY AUTOINCREMENT, display_name TEXT NOT NULL, executable_path TEXT NOT NULL UNIQUE COLLATE NOCASE )
+table allowed_folders: CREATE TABLE allowed_folders ( id INTEGER PRIMARY KEY AUTOINCREMENT, display_name TEXT NOT NULL, folder_path TEXT NOT NULL UNIQUE COLLATE NOCASE, allow_subfolders INTEGER NOT NULL DEFAULT 0 )
+table allowed_sites: CREATE TABLE allowed_sites ( id INTEGER PRIMARY KEY AUTOINCREMENT, display_name TEXT NOT NULL, host_pattern TEXT NOT NULL UNIQUE COLLATE NOCASE )
+table settings: CREATE TABLE settings ( key TEXT PRIMARY KEY, value TEXT NOT NULL )
+--- columns ---
+settings column key TEXT notnull=0 default=none pk=1
+settings column value TEXT notnull=1 default=none pk=0
+allowed_apps column id INTEGER notnull=0 default=none pk=1
+allowed_apps column display_name TEXT notnull=1 default=none pk=0
+allowed_apps column executable_path TEXT notnull=1 default=none pk=0
+allowed_folders column id INTEGER notnull=0 default=none pk=1
+allowed_folders column display_name TEXT notnull=1 default=none pk=0
+allowed_folders column folder_path TEXT notnull=1 default=none pk=0
+allowed_folders column allow_subfolders INTEGER notnull=1 default=0 pk=0
+allowed_sites column id INTEGER notnull=0 default=none pk=1
+allowed_sites column display_name TEXT notnull=1 default=none pk=0
+allowed_sites column host_pattern TEXT notnull=1 default=none pk=0
+--- rows (id order) ---
+[settings] count=1
+  key=study_mode_enabled | value=0
+[allowed_apps] count=0
+[allowed_folders] count=0
+[allowed_sites] count=0

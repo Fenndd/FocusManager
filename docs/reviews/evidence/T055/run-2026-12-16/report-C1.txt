@@ -1,0 +1,39 @@
+report-C1 (guest 2026-12-16 13:57 UTC+1 host time; db copied out one-way from stopped guest)
+procs: [] pipes: []
+file focusmanager.db len=40960 sha256=02BE3C2E45AD76E9128E46FEA7850A28CF435040260E1E7BC68BD8061B3E507C
+host copy sha256 02BE3C2E45AD76E9128E46FEA7850A28CF435040260E1E7BC68BD8061B3E507C
+file.name        : C1.db
+file.length      : 40960
+file.sha256      : 02BE3C2E45AD76E9128E46FEA7850A28CF435040260E1E7BC68BD8061B3E507C
+side files       : none  (none expected when the agent is stopped)
+--- sqlite_master (normalized sql) ---
+table allowed_apps: CREATE TABLE allowed_apps ( id INTEGER PRIMARY KEY AUTOINCREMENT, display_name TEXT NOT NULL, executable_path TEXT NOT NULL UNIQUE COLLATE NOCASE )
+table allowed_folders: CREATE TABLE allowed_folders ( id INTEGER PRIMARY KEY AUTOINCREMENT, display_name TEXT NOT NULL, folder_path TEXT NOT NULL UNIQUE COLLATE NOCASE, allow_subfolders INTEGER NOT NULL DEFAULT 0 )
+table allowed_sites: CREATE TABLE allowed_sites ( id INTEGER PRIMARY KEY AUTOINCREMENT, display_name TEXT NOT NULL, host_pattern TEXT NOT NULL UNIQUE COLLATE NOCASE )
+table settings: CREATE TABLE settings ( key TEXT PRIMARY KEY, value TEXT NOT NULL )
+--- columns ---
+settings column key TEXT notnull=0 default=none pk=1
+settings column value TEXT notnull=1 default=none pk=0
+allowed_apps column id INTEGER notnull=0 default=none pk=1
+allowed_apps column display_name TEXT notnull=1 default=none pk=0
+allowed_apps column executable_path TEXT notnull=1 default=none pk=0
+allowed_folders column id INTEGER notnull=0 default=none pk=1
+allowed_folders column display_name TEXT notnull=1 default=none pk=0
+allowed_folders column folder_path TEXT notnull=1 default=none pk=0
+allowed_folders column allow_subfolders INTEGER notnull=1 default=0 pk=0
+allowed_sites column id INTEGER notnull=0 default=none pk=1
+allowed_sites column display_name TEXT notnull=1 default=none pk=0
+allowed_sites column host_pattern TEXT notnull=1 default=none pk=0
+--- rows (id order) ---
+[settings] count=1
+  key=study_mode_enabled | value=0
+[allowed_apps] count=2
+  id=1 | display_name=FMT055 Notepad | executable_path=C:\Windows\System32\notepad.exe
+  id=2 | display_name=FMT055 Current Tool | executable_path=C:\FMT055\Apps\CurrentTool.exe
+[allowed_folders] count=3
+  id=1 | display_name=System Root (C:) | folder_path=C:\ | allow_subfolders=0
+  id=2 | display_name=FMT055 Current Study | folder_path=C:\FMT055\Study | allow_subfolders=1
+  id=3 | display_name=FMT055 Current Notes | folder_path=C:\FMT055\Notes | allow_subfolders=0
+[allowed_sites] count=2
+  id=1 | display_name=FMT055 Wiki | host_pattern=fmt055-wiki.example.org
+  id=2 | display_name=FMT055 Docs | host_pattern=*.fmt055-docs.example.org

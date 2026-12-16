@@ -1,0 +1,43 @@
+04:58:24 cmd: nav|Folders
+04:58:27 cmd: dump|c2-folders
+04:58:27 --- dump c2-folders ---
+04:58:27 Button id= name=? Dashboard
+04:58:27 Text id= name=Folders Whitelist
+04:58:27 Text id= name=Allow only new Explorer folder opens from this list.
+04:58:27 Edit id=FolderDisplayNameInput name=Display name value=
+04:58:27 Text id= name=Display name
+04:58:27 Edit id=FolderPathInput name=Folder path value=
+04:58:27 Text id= name=Folder path
+04:58:27 CheckBox id=AllowSubfoldersInput name=Allow subfolders state=Off
+04:58:27 Button id= name=Browse folder...
+04:58:27 Button id= name=Add
+04:58:27 Button id= name=Remove Selected
+04:58:27 Text id=StatusText name=Status: saved
+04:58:27 ListItem id= name=FocusManager.App.Views.FoldersWhitelistPage+FolderListItem
+04:58:27 Text id= name=System Root (C:)
+04:58:27 Text id= name=C:\
+04:58:27 CheckBox id= name=Allow subfolders state=Off
+04:58:27 ListItem id= name=FocusManager.App.Views.FoldersWhitelistPage+FolderListItem
+04:58:27 Text id= name=FMT055 Current Study
+04:58:27 Text id= name=C:\FMT055\Study
+04:58:27 CheckBox id= name=Allow subfolders state=On
+04:58:27 ListItem id= name=FocusManager.App.Views.FoldersWhitelistPage+FolderListItem
+04:58:27 Text id= name=FMT055 Current Notes
+04:58:27 Text id= name=C:\FMT055\Notes
+04:58:27 CheckBox id= name=Allow subfolders state=Off
+04:58:27 cmd: shot|C2-folders
+04:58:27 cmd: nav|Dashboard
+04:58:28 cmd: dump|c2-dash
+04:58:28 --- dump c2-dash ---
+04:58:28 Text id= name=FocusManager
+04:58:28 Text id= name=Control study mode and manage whitelist categories.
+04:58:28 Button id=StudyModeSwitch name=Study Mode OFF
+04:58:28 Button id=RefreshButton name=Refresh
+04:58:28 Text id=StatusText name=Agent status: connected
+04:58:28 Text id=ModeStatusText name=Current mode: disabled
+04:58:28 Text id=ReadinessText name=Whitelist status: all categories configured.
+04:58:28 Button id=AppsButton name=Applications (2)
+04:58:28 Button id=FoldersButton name=Folders (3)
+04:58:28 Button id=SitesButton name=Sites (2)
+04:58:28 cmd: shot|C2-dashboard
+04:58:28 RESULT ok

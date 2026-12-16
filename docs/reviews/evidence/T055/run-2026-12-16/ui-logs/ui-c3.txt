@@ -1,0 +1,74 @@
+05:00:22 cmd: nav|Folders
+05:00:24 cmd: rowcheck|FMT055 Current Study|Off
+05:00:26 cmd: wait|2
+05:00:27 cmd: dump|c3-folders
+05:00:27 --- dump c3-folders ---
+05:00:27 Button id= name=? Dashboard
+05:00:28 Text id= name=Folders Whitelist
+05:00:28 Text id= name=Allow only new Explorer folder opens from this list.
+05:00:28 Edit id=FolderDisplayNameInput name=Display name value=
+05:00:28 Text id= name=Display name
+05:00:28 Edit id=FolderPathInput name=Folder path value=
+05:00:28 Text id= name=Folder path
+05:00:28 CheckBox id=AllowSubfoldersInput name=Allow subfolders state=Off
+05:00:28 Button id= name=Browse folder...
+05:00:28 Button id= name=Add
+05:00:28 Button id= name=Remove Selected
+05:00:28 Text id=StatusText name=Status: saved
+05:00:28 ListItem id= name=FocusManager.App.Views.FoldersWhitelistPage+FolderListItem
+05:00:28 Text id= name=System Root (C:)
+05:00:28 Text id= name=C:\
+05:00:28 CheckBox id= name=Allow subfolders state=Off
+05:00:28 ListItem id= name=FocusManager.App.Views.FoldersWhitelistPage+FolderListItem
+05:00:28 Text id= name=FMT055 Current Study
+05:00:28 Text id= name=C:\FMT055\Study
+05:00:28 CheckBox id= name=Allow subfolders state=Off
+05:00:28 ListItem id= name=FocusManager.App.Views.FoldersWhitelistPage+FolderListItem
+05:00:28 Text id= name=FMT055 Current Notes
+05:00:28 Text id= name=C:\FMT055\Notes
+05:00:28 CheckBox id= name=Allow subfolders state=Off
+05:00:28 cmd: shot|C3-folders
+05:00:28 cmd: nav|Dashboard
+05:00:29 cmd: nav|Apps
+05:00:30 cmd: set|AppDisplayNameInput|FMT055 Tool
+05:00:30 cmd: set|AppPathInput|C:\FMT055\Apps\FMT055Tool.exe
+05:00:30 cmd: click|Add
+05:00:31 cmd: wait|2
+05:00:33 cmd: dump|c3-apps
+05:00:33 --- dump c3-apps ---
+05:00:33 Button id= name=? Dashboard
+05:00:33 Text id= name=Applications Whitelist
+05:00:33 Text id= name=Allow only new app launches from this list.
+05:00:33 Edit id=AppDisplayNameInput name=Display name value=
+05:00:33 Text id= name=Display name
+05:00:33 Edit id=AppPathInput name=Executable path value=
+05:00:33 Text id= name=Executable path
+05:00:33 Button id= name=Browse .exe...
+05:00:33 Button id= name=Add
+05:00:33 Button id= name=Remove Selected
+05:00:33 Text id=StatusText name=Status: saved
+05:00:33 ListItem id= name=FocusManager.App.Views.AppsWhitelistPage+AppListItem
+05:00:33 Text id= name=FMT055 Notepad
+05:00:33 Text id= name=C:\Windows\System32\notepad.exe
+05:00:33 ListItem id= name=FocusManager.App.Views.AppsWhitelistPage+AppListItem
+05:00:33 Text id= name=FMT055 Current Tool
+05:00:33 Text id= name=C:\FMT055\Apps\CurrentTool.exe
+05:00:33 ListItem id= name=FocusManager.App.Views.AppsWhitelistPage+AppListItem
+05:00:33 Text id= name=FMT055 Tool
+05:00:33 Text id= name=C:\FMT055\Apps\FMT055Tool.exe
+05:00:33 cmd: shot|C3-apps
+05:00:34 cmd: nav|Dashboard
+05:00:34 cmd: dump|c3-dash
+05:00:34 --- dump c3-dash ---
+05:00:34 Text id= name=FocusManager
+05:00:34 Text id= name=Control study mode and manage whitelist categories.
+05:00:34 Button id=StudyModeSwitch name=Study Mode OFF
+05:00:34 Button id=RefreshButton name=Refresh
+05:00:34 Text id=StatusText name=Agent status: connected
+05:00:34 Text id=ModeStatusText name=Current mode: disabled
+05:00:34 Text id=ReadinessText name=Whitelist status: all categories configured.
+05:00:34 Button id=AppsButton name=Applications (3)
+05:00:34 Button id=FoldersButton name=Folders (3)
+05:00:34 Button id=SitesButton name=Sites (2)
+05:00:34 cmd: shot|C3-dashboard
+05:00:35 RESULT ok

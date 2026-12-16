@@ -1,0 +1,106 @@
+04:42:35 cmd: nav|Apps
+04:42:40 cmd: set|AppDisplayNameInput|FMT055 Tool
+04:42:42 cmd: set|AppPathInput|C:\FMT055\Apps\FMT055Tool.exe
+04:42:45 cmd: click|Add
+04:42:48 cmd: wait|2
+04:42:49 cmd: dump|a4-apps
+04:42:49 --- dump a4-apps ---
+04:42:50 Button id= name=? Dashboard
+04:42:50 Text id= name=Applications Whitelist
+04:42:50 Text id= name=Allow only new app launches from this list.
+04:42:50 Edit id=AppDisplayNameInput name=Display name value=
+04:42:50 Text id= name=Display name
+04:42:50 Edit id=AppPathInput name=Executable path value=
+04:42:50 Text id= name=Executable path
+04:42:50 Button id= name=Browse .exe...
+04:42:50 Button id= name=Add
+04:42:50 Button id= name=Remove Selected
+04:42:50 Text id=StatusText name=Status: saved
+04:42:50 ListItem id= name=FocusManager.App.Views.AppsWhitelistPage+AppListItem
+04:42:50 Text id= name=FMT055 Tool
+04:42:50 Text id= name=C:\FMT055\Apps\FMT055Tool.exe
+04:42:50 cmd: shot|A4-apps
+04:42:50 cmd: nav|Dashboard
+04:42:53 cmd: nav|Folders
+04:42:57 cmd: set|FolderDisplayNameInput|FMT055 Study
+04:42:58 cmd: set|FolderPathInput|C:\FMT055\Study
+04:43:00 cmd: check|AllowSubfoldersInput|On
+04:43:02 cmd: click|Add
+04:43:05 cmd: wait|2
+04:43:06 cmd: set|FolderDisplayNameInput|FMT055 Notes
+04:43:08 cmd: set|FolderPathInput|C:\FMT055\Notes
+04:43:10 cmd: check|AllowSubfoldersInput|Off
+04:43:10 cmd: click|Add
+04:43:12 cmd: wait|2
+04:43:14 cmd: dump|a4-folders
+04:43:14 --- dump a4-folders ---
+04:43:14 Button id= name=? Dashboard
+04:43:14 Text id= name=Folders Whitelist
+04:43:14 Text id= name=Allow only new Explorer folder opens from this list.
+04:43:14 Edit id=FolderDisplayNameInput name=Display name value=
+04:43:14 Text id= name=Display name
+04:43:14 Edit id=FolderPathInput name=Folder path value=
+04:43:14 Text id= name=Folder path
+04:43:14 CheckBox id=AllowSubfoldersInput name=Allow subfolders state=Off
+04:43:14 Button id= name=Browse folder...
+04:43:14 Button id= name=Add
+04:43:14 Button id= name=Remove Selected
+04:43:14 Text id=StatusText name=Status: saved
+04:43:14 ListItem id= name=FocusManager.App.Views.FoldersWhitelistPage+FolderListItem
+04:43:14 Text id= name=System Root (C:)
+04:43:14 Text id= name=C:\
+04:43:14 CheckBox id= name=Allow subfolders state=Off
+04:43:14 ListItem id= name=FocusManager.App.Views.FoldersWhitelistPage+FolderListItem
+04:43:14 Text id= name=FMT055 Study
+04:43:14 Text id= name=C:\FMT055\Study
+04:43:14 CheckBox id= name=Allow subfolders state=On
+04:43:14 ListItem id= name=FocusManager.App.Views.FoldersWhitelistPage+FolderListItem
+04:43:14 Text id= name=FMT055 Notes
+04:43:14 Text id= name=C:\FMT055\Notes
+04:43:14 CheckBox id= name=Allow subfolders state=Off
+04:43:14 cmd: shot|A4-folders
+04:43:14 cmd: nav|Dashboard
+04:43:16 cmd: nav|Sites
+04:43:20 cmd: set|SiteDisplayNameInput|FMT055 Wiki
+04:43:22 cmd: set|SiteHostInput|fmt055-wiki.example.org
+04:43:24 cmd: click|Add
+04:43:27 cmd: wait|2
+04:43:29 cmd: set|SiteDisplayNameInput|FMT055 Docs
+04:43:31 cmd: set|SiteHostInput|*.fmt055-docs.example.org
+04:43:33 cmd: click|Add
+04:43:36 cmd: wait|2
+04:43:38 cmd: dump|a4-sites
+04:43:38 --- dump a4-sites ---
+04:43:38 Button id= name=? Dashboard
+04:43:38 Text id= name=Sites Whitelist
+04:43:38 Text id= name=Allow only these sites in Chrome policy (host patterns).
+04:43:38 Text id= name=Examples: wikipedia.org, *.wikipedia.org
+04:43:38 Edit id=SiteDisplayNameInput name=Display name value=
+04:43:38 Text id= name=Display name
+04:43:38 Edit id=SiteHostInput name=Host pattern or URL value=
+04:43:38 Text id= name=Host pattern or URL
+04:43:38 Button id= name=Add
+04:43:38 Button id= name=Remove Selected
+04:43:38 Text id=StatusText name=Status: saved
+04:43:38 ListItem id= name=FocusManager.App.Views.SitesWhitelistPage+SiteListItem
+04:43:38 Text id= name=FMT055 Wiki
+04:43:38 Text id= name=fmt055-wiki.example.org
+04:43:38 ListItem id= name=FocusManager.App.Views.SitesWhitelistPage+SiteListItem
+04:43:38 Text id= name=FMT055 Docs
+04:43:38 Text id= name=*.fmt055-docs.example.org
+04:43:38 cmd: shot|A4-sites
+04:43:38 cmd: nav|Dashboard
+04:43:41 cmd: dump|a4-dash
+04:43:41 --- dump a4-dash ---
+04:43:41 Text id= name=FocusManager
+04:43:41 Text id= name=Control study mode and manage whitelist categories.
+04:43:41 Button id=StudyModeSwitch name=Study Mode OFF
+04:43:41 Button id=RefreshButton name=Refresh
+04:43:41 Text id=StatusText name=Agent status: connected
+04:43:41 Text id=ModeStatusText name=Current mode: disabled
+04:43:41 Text id=ReadinessText name=Whitelist status: all categories configured.
+04:43:41 Button id=AppsButton name=Applications (1)
+04:43:41 Button id=FoldersButton name=Folders (3)
+04:43:41 Button id=SitesButton name=Sites (2)
+04:43:41 cmd: shot|A4-dashboard
+04:43:42 RESULT ok

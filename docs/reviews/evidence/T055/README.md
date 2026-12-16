@@ -3,6 +3,15 @@
 Date: 2026-11-18. Task: [T055](../../../../tasks/T055-verify-windows-sqlite-startup-and-restarts.md). Context:
 [independent review](../../2026-11-18-uncommitted.md), T002 AC1.
 
+## Update 2026-12-16
+
+The blocker below was resolved by the owner-provisioned `T055-VM` guest. The real launcher, agent and UI were run
+at revision `950d842` through runbook scenarios A, B and C, and both `dotnet test` suites passed in the guest. See
+[toolchain-session-2026-12-16.md](toolchain-session-2026-12-16.md) (outcomes, hashes, deviations, one UI observation)
+and the raw reports, UI dumps and screenshots in [run-2026-12-16/](run-2026-12-16/). Earlier sessions:
+[vm-session-2026-12-15.md](vm-session-2026-12-15.md), [toolchain-session-2026-12-15.md](toolchain-session-2026-12-15.md).
+The sections below are the original 2026-11-18 blocked-state record and are kept for history.
+
 ## Outcome
 
 **Blocked at the execution prerequisite.** No safe isolated Windows environment exists on the machine that holds the

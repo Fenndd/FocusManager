@@ -1,0 +1,87 @@
+04:49:51 cmd: dump|b2-dash
+04:49:51 --- dump b2-dash ---
+04:49:51 Text id= name=FocusManager
+04:49:51 Text id= name=Control study mode and manage whitelist categories.
+04:49:51 Button id=StudyModeSwitch name=Study Mode OFF
+04:49:51 Button id=RefreshButton name=Refresh
+04:49:51 Text id=StatusText name=Agent status: connected
+04:49:51 Text id=ModeStatusText name=Current mode: disabled
+04:49:51 Text id=ReadinessText name=Whitelist status: all categories configured.
+04:49:51 Button id=AppsButton name=Applications (2)
+04:49:51 Button id=FoldersButton name=Folders (3)
+04:49:51 Button id=SitesButton name=Sites (2)
+04:49:51 cmd: shot|B2-dashboard
+04:49:51 cmd: nav|Folders
+04:49:54 cmd: dump|b2-folders
+04:49:54 --- dump b2-folders ---
+04:49:54 Button id= name=? Dashboard
+04:49:54 Text id= name=Folders Whitelist
+04:49:54 Text id= name=Allow only new Explorer folder opens from this list.
+04:49:54 Edit id=FolderDisplayNameInput name=Display name value=
+04:49:54 Text id= name=Display name
+04:49:54 Edit id=FolderPathInput name=Folder path value=
+04:49:54 Text id= name=Folder path
+04:49:54 CheckBox id=AllowSubfoldersInput name=Allow subfolders state=Off
+04:49:54 Button id= name=Browse folder...
+04:49:54 Button id= name=Add
+04:49:54 Button id= name=Remove Selected
+04:49:54 Text id=StatusText name=Status: ready
+04:49:54 ListItem id= name=FocusManager.App.Views.FoldersWhitelistPage+FolderListItem
+04:49:54 Text id= name=System Root (C:)
+04:49:54 Text id= name=C:\
+04:49:54 CheckBox id= name=Allow subfolders state=Off
+04:49:54 ListItem id= name=FocusManager.App.Views.FoldersWhitelistPage+FolderListItem
+04:49:54 Text id= name=FMT055 Legacy Study
+04:49:54 Text id= name=C:\FMT055\Study
+04:49:54 CheckBox id= name=Allow subfolders state=Off
+04:49:54 ListItem id= name=FocusManager.App.Views.FoldersWhitelistPage+FolderListItem
+04:49:54 Text id= name=FMT055 Legacy Notes
+04:49:54 Text id= name=C:\FMT055\Notes
+04:49:54 CheckBox id= name=Allow subfolders state=Off
+04:49:54 cmd: shot|B2-folders
+04:49:54 cmd: nav|Dashboard
+04:49:55 cmd: nav|Apps
+04:49:57 cmd: dump|b2-apps
+04:49:57 --- dump b2-apps ---
+04:49:57 Button id= name=? Dashboard
+04:49:57 Text id= name=Applications Whitelist
+04:49:57 Text id= name=Allow only new app launches from this list.
+04:49:57 Edit id=AppDisplayNameInput name=Display name value=
+04:49:57 Text id= name=Display name
+04:49:57 Edit id=AppPathInput name=Executable path value=
+04:49:57 Text id= name=Executable path
+04:49:57 Button id= name=Browse .exe...
+04:49:57 Button id= name=Add
+04:49:57 Button id= name=Remove Selected
+04:49:57 Text id=StatusText name=Status: ready
+04:49:57 ListItem id= name=FocusManager.App.Views.AppsWhitelistPage+AppListItem
+04:49:57 Text id= name=FMT055 Notepad
+04:49:57 Text id= name=C:\Windows\System32\notepad.exe
+04:49:57 ListItem id= name=FocusManager.App.Views.AppsWhitelistPage+AppListItem
+04:49:57 Text id= name=FMT055 Legacy Tool
+04:49:57 Text id= name=C:\FMT055\Apps\LegacyTool.exe
+04:49:57 cmd: shot|B2-apps
+04:49:57 cmd: nav|Dashboard
+04:49:58 cmd: nav|Sites
+04:50:00 cmd: dump|b2-sites
+04:50:00 --- dump b2-sites ---
+04:50:00 Button id= name=? Dashboard
+04:50:00 Text id= name=Sites Whitelist
+04:50:00 Text id= name=Allow only these sites in Chrome policy (host patterns).
+04:50:00 Text id= name=Examples: wikipedia.org, *.wikipedia.org
+04:50:00 Edit id=SiteDisplayNameInput name=Display name value=
+04:50:00 Text id= name=Display name
+04:50:00 Edit id=SiteHostInput name=Host pattern or URL value=
+04:50:00 Text id= name=Host pattern or URL
+04:50:00 Button id= name=Add
+04:50:00 Button id= name=Remove Selected
+04:50:00 Text id=StatusText name=Status: ready
+04:50:00 ListItem id= name=FocusManager.App.Views.SitesWhitelistPage+SiteListItem
+04:50:00 Text id= name=FMT055 Wiki
+04:50:00 Text id= name=fmt055-wiki.example.org
+04:50:00 ListItem id= name=FocusManager.App.Views.SitesWhitelistPage+SiteListItem
+04:50:00 Text id= name=FMT055 Docs
+04:50:00 Text id= name=*.fmt055-docs.example.org
+04:50:00 cmd: shot|B2-sites
+04:50:00 cmd: nav|Dashboard
+04:50:01 RESULT ok

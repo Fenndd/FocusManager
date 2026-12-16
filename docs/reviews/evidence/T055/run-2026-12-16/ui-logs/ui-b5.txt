@@ -1,0 +1,88 @@
+04:55:42 cmd: nav|Folders
+04:55:43 cmd: dump|b5-folders
+04:55:43 --- dump b5-folders ---
+04:55:44 Button id= name=? Dashboard
+04:55:44 Text id= name=Folders Whitelist
+04:55:44 Text id= name=Allow only new Explorer folder opens from this list.
+04:55:44 Edit id=FolderDisplayNameInput name=Display name value=
+04:55:44 Text id= name=Display name
+04:55:44 Edit id=FolderPathInput name=Folder path value=
+04:55:44 Text id= name=Folder path
+04:55:44 CheckBox id=AllowSubfoldersInput name=Allow subfolders state=Off
+04:55:44 Button id= name=Browse folder...
+04:55:44 Button id= name=Add
+04:55:44 Button id= name=Remove Selected
+04:55:44 Text id=StatusText name=Status: saved
+04:55:44 ListItem id= name=FocusManager.App.Views.FoldersWhitelistPage+FolderListItem
+04:55:44 Text id= name=System Root (C:)
+04:55:44 Text id= name=C:\
+04:55:44 CheckBox id= name=Allow subfolders state=Off
+04:55:44 ListItem id= name=FocusManager.App.Views.FoldersWhitelistPage+FolderListItem
+04:55:44 Text id= name=FMT055 Legacy Study
+04:55:44 Text id= name=C:\FMT055\Study
+04:55:44 CheckBox id= name=Allow subfolders state=On
+04:55:44 ListItem id= name=FocusManager.App.Views.FoldersWhitelistPage+FolderListItem
+04:55:44 Text id= name=FMT055 Legacy Notes
+04:55:44 Text id= name=C:\FMT055\Notes
+04:55:44 CheckBox id= name=Allow subfolders state=Off
+04:55:44 cmd: shot|B5-folders
+04:55:44 cmd: nav|Dashboard
+04:55:44 cmd: nav|Apps
+04:55:46 cmd: dump|b5-apps
+04:55:46 --- dump b5-apps ---
+04:55:46 Button id= name=? Dashboard
+04:55:46 Text id= name=Applications Whitelist
+04:55:46 Text id= name=Allow only new app launches from this list.
+04:55:46 Edit id=AppDisplayNameInput name=Display name value=
+04:55:46 Text id= name=Display name
+04:55:46 Edit id=AppPathInput name=Executable path value=
+04:55:46 Text id= name=Executable path
+04:55:46 Button id= name=Browse .exe...
+04:55:46 Button id= name=Add
+04:55:46 Button id= name=Remove Selected
+04:55:46 Text id=StatusText name=Status: ready
+04:55:46 ListItem id= name=FocusManager.App.Views.AppsWhitelistPage+AppListItem
+04:55:46 Text id= name=FMT055 Notepad
+04:55:46 Text id= name=C:\Windows\System32\notepad.exe
+04:55:46 ListItem id= name=FocusManager.App.Views.AppsWhitelistPage+AppListItem
+04:55:46 Text id= name=FMT055 Legacy Tool
+04:55:46 Text id= name=C:\FMT055\Apps\LegacyTool.exe
+04:55:46 cmd: nav|Dashboard
+04:55:46 cmd: nav|Sites
+04:55:47 cmd: dump|b5-sites
+04:55:47 --- dump b5-sites ---
+04:55:47 Button id= name=? Dashboard
+04:55:47 Text id= name=Sites Whitelist
+04:55:47 Text id= name=Allow only these sites in Chrome policy (host patterns).
+04:55:47 Text id= name=Examples: wikipedia.org, *.wikipedia.org
+04:55:47 Edit id=SiteDisplayNameInput name=Display name value=
+04:55:47 Text id= name=Display name
+04:55:47 Edit id=SiteHostInput name=Host pattern or URL value=
+04:55:47 Text id= name=Host pattern or URL
+04:55:47 Button id= name=Add
+04:55:47 Button id= name=Remove Selected
+04:55:47 Text id=StatusText name=Status: ready
+04:55:47 ListItem id= name=FocusManager.App.Views.SitesWhitelistPage+SiteListItem
+04:55:47 Text id= name=FMT055 Wiki
+04:55:47 Text id= name=fmt055-wiki.example.org
+04:55:47 ListItem id= name=FocusManager.App.Views.SitesWhitelistPage+SiteListItem
+04:55:47 Text id= name=FMT055 Docs
+04:55:47 Text id= name=*.fmt055-docs.example.org
+04:55:47 ListItem id= name=FocusManager.App.Views.SitesWhitelistPage+SiteListItem
+04:55:47 Text id= name=FMT055 Added
+04:55:47 Text id= name=fmt055-added.example.org
+04:55:47 cmd: nav|Dashboard
+04:55:48 cmd: dump|b5-dash
+04:55:48 --- dump b5-dash ---
+04:55:48 Text id= name=FocusManager
+04:55:48 Text id= name=Control study mode and manage whitelist categories.
+04:55:48 Button id=StudyModeSwitch name=Study Mode OFF
+04:55:48 Button id=RefreshButton name=Refresh
+04:55:48 Text id=StatusText name=Agent status: connected
+04:55:48 Text id=ModeStatusText name=Current mode: disabled
+04:55:48 Text id=ReadinessText name=Whitelist status: all categories configured.
+04:55:48 Button id=AppsButton name=Applications (2)
+04:55:48 Button id=FoldersButton name=Folders (3)
+04:55:48 Button id=SitesButton name=Sites (3)
+04:55:48 cmd: shot|B5-dashboard
+04:55:48 RESULT ok
