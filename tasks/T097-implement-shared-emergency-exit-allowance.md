@@ -2,7 +2,7 @@
 id: T097
 title: Implement the shared strict-level emergency exit allowance and wait
 milestone: M7
-status: review
+status: done
 depends_on: ["T021", "T088", "T096"]
 area: ["tasks/T097-implement-shared-emergency-exit-allowance.md", "src/Shared/FocusManager.Core/Protection/Emergency/**", "tests/Shared/FocusManager.Core.Tests/Protection/Emergency/**", "test-vectors/emergency-exit.json", "test-vectors/README.md"]
 ---
@@ -93,3 +93,5 @@ Implemented the shared strict-level emergency exit state machine, allowance ledg
 - `git diff --check`: **verified** — clean (no whitespace/conflict-marker issues).
 - Shared isolation check (`src/Shared/FocusManager.Core/Protection/Emergency/*.cs`): **verified** — no references to `src/Windows`, `src/Linux`, or OS APIs.
 - Not verified here (out of scope): Android Kotlin consumption of `test-vectors/emergency-exit.json` (T102), durable SQLite ledger/wait persistence (T098), IPC/host/UI wiring (T100, T101, T103).
+
+Accepted by the owner on 2026-12-16 in chat, with the answers recorded in [Q2](../docs/spec/decisions.md#q2-protection). [T151](T151-apply-owner-answers-to-protection.md) owns the changes these answers require (schema bounds, one user-level allowance, final confirmation after the wait).

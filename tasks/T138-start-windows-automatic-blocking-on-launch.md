@@ -3,7 +3,7 @@ id: T138
 title: Start Windows automatic blocking on launch with the startup selection
 milestone: M5
 status: planned
-depends_on: ["T130", "T135"]
+depends_on: ["T130", "T135", "T153"]
 area: ["src/Windows/FocusManager.Agent/Services/AgentHostedService.cs", "src/Windows/FocusManager.Agent/Startup/**", "tests/Windows/FocusManager.Agent.Tests/Startup/**", "tasks/T138-start-windows-automatic-blocking-on-launch.md"]
 ---
 

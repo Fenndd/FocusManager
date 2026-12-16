@@ -4,13 +4,13 @@ Updated: 2026-12-16.
 
 ## Current Focus
 
-**Acceptance pass on 2026-12-16; no new implementation is started** (owner instruction; run `fm1214-dev` paused). Recorded in [T148](tasks/T148-record-second-delegated-acceptance.md). The owner queue, in Russian, is [2026-12-16-owner-acceptance.ru.md](docs/reviews/2026-12-16-owner-acceptance.ru.md).
+**Owner answers recorded on 2026-12-16** ([decisions Q](docs/spec/decisions.md#q-owner-answers-to-the-acceptance-queue--2026-12-16)); acceptance pass [T148](tasks/T148-record-second-delegated-acceptance.md); run `fm1214-dev` paused. The owner queue was [2026-12-16-owner-acceptance.ru.md](docs/reviews/2026-12-16-owner-acceptance.ru.md); the ADR overview for the owner is [2026-12-16-adr-0009-0016-overview.ru.md](docs/reviews/2026-12-16-adr-0009-0016-overview.ru.md).
 
-- [T013](tasks/T013-support-major-browsers-on-windows.md) is `done`: the owner checked it live on VM snapshot `t013-owner-ready` (revision 4e67755) and accepted it. Owner decision [E1.2](docs/spec/decisions.md#oe-browsers-and-content): restart open browsers at activation and a background Edge at release; [T147](tasks/T147-restart-windows-browsers-at-activation-and-release.md) is planned after [T122](tasks/T122-assess-windows-browser-restart.md) (`ready`, not started).
-- Accepted under the owner's delegation (T148): T002, T029, T032, T055, T088, T128, T129, T131, T139. Checks re-run on main a8a8efe: Windows suite 1765 passed, contract checks passed, Android build with 50 unit tests passed.
-- `review`, awaiting the owner: T090, T096, T097, T098, T104, T130 (provisional behavior pending spec answers), T112 (ADR-0012 gate), T121, T123, T127 (decision records).
-- `partial`: T001, T003, T006, T007, T008, T011, T022, T027, T030, T089, T110, T116, T117; open items are listed in each task. T003 AC3, T007 AC2, T116 and T117 are agent-operated checks on the isolated VM; the rest need the J1 lift, a real device, an ADR decision or push authorization.
-- [T146](tasks/T146-stop-winui-folders-page-rewrite-on-open.md) is planned with an owner question. T055-VM is powered off and free for agent checks again.
+- Done on 2026-12-16: T013 (owner), T002, T029, T032, T055, T088, T128, T129, T131, T139 (delegated), and T090, T096, T097, T098, T104, T112, T130, T121, T123, T127, T011 (with ADR-0011 accepted) and T030 (owner). T146 is cancelled.
+- Planned follow-ups from the answers: T149 (limit engines), T150 (schedules and combination), T151 (protection), T152 (statistics), T153 (last-used profiles and the fixed File Explorer default), T154 (CI scope and the hosted test failure), T147 (browser restart, after T122 `ready`).
+- Agent-operated checks authorized by the owner: T003 AC3 and T007 AC2 on the isolated VM for application and folder blocking only; Windows website blocking is accepted and not re-tested.
+- Push: one push of the local commits was allowed and done (`2e2c13a`); push is forbidden again. Hosted CI run 49898972388 failed one host-environment test (T006, T154).
+- `partial`: T001, T003, T006, T007, T008, T022, T027, T089, T110, T116, T117. ADR-0009, ADR-0010 and ADR-0012 to ADR-0016 remain proposed.
 
 [T127](tasks/T127-finalize-data-decisions-and-handoff.md) is in review. [P5](docs/spec/decisions.md#p5-final-clarifications-and-session-boundary) closes the data follow-up. Only gaps from this session may be added to their owning milestones. Further product decisions remain paused.
 
@@ -27,7 +27,7 @@ T032 owns the profile planning split. T029 starts empty under N3. T119 is accept
 Android VPN work T113 is cancelled. T112, T114 and T115 use a single non-VPN path.
 Opera/GX share one primary Windows support path. [T122](tasks/T122-assess-windows-browser-restart.md)
 is ready for automatic restart and strict navigation denial; T147 implements the restart.
-ADR-0009 through ADR-0016 remain proposed, with dated directions for reconciliation.
+ADR-0011 is accepted (2026-12-16); ADR-0009, ADR-0010 and ADR-0012 to ADR-0016 remain proposed.
 
 ## Waiting on the User
 
@@ -46,7 +46,7 @@ T001, T003, T011 and T022 retain J1-deferred Linux criteria. No Linux work is au
 
 ## Next Step
 
-Await the owner's answers to [2026-12-16-owner-acceptance.ru.md](docs/reviews/2026-12-16-owner-acceptance.ru.md); then record them in the owning specifications and tasks and continue acceptance. New implementation (including T122 and T147) starts only on the owner's instruction. Planning, product decisions, commercial research and Linux work remain paused. Earlier status reports below are historical.
+Separate the Linux and physical-device parts of all tasks into blocked tasks (owner, Q5); run the authorized T003/T007 VM checks and T154. Await the owner's ADR decisions. Other new implementation (T122, T147, T149–T153) starts only on the owner's instruction; push only with a new instruction. Planning, product decisions, commercial research and Linux work remain paused. Earlier status reports below are historical.
 
 ## Historical Autonomous Orchestration State — 2026-12-12
 

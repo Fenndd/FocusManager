@@ -2,7 +2,7 @@
 id: T123
 title: Record statistics sync and release decisions
 milestone: M0
-status: review
+status: done
 depends_on: []
 area: ["AGENTS.md", "docs/**", "tasks/**", "ROADMAP.md", "STATUS.md"]
 ---
@@ -40,3 +40,5 @@ See [STATUS](../STATUS.md#waiting-on-the-user).
 Verified the three documentation criteria. P1–P4 and the owning specifications record the answers and G9/H6 conflict. Updated task gates, coverage, roadmap and handoff. T124–T126 are planned only. The catalog contains 60 candidates. Release questions I1–I6 are deferred. The preliminary policy screen links primary sources and separates proposed retention from authority to process.
 
 Checked affected paths and decision coverage, task dependency graph, roadmap and whitespace. No platform tests or code changes. Legal and channel approval, market validation and implementation remain outside this task.
+
+Accepted by the owner on 2026-12-16 in chat, with the answers recorded in [Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository). The owner confirmed that the record matches the owner's decisions.

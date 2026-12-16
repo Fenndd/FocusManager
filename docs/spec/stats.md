@@ -56,14 +56,4 @@ Recorded by T104 from the owner answers [G1–G9](decisions.md#p2-statistics-and
 - **Blocked attempts (G5).** Every real attempt counts, including fast repeats. Re-delivering the same recorded event (same platform event identifier) does not create a second attempt.
 - **Retention and deletion (P5, STAT-005).** Personal history, sessions, attempts, usage, progress and streak history have no age-based expiry. A 91-day-old session remains visible. Technical cleanup never deletes personal statistics. Only an explicit user deletion removes local statistics.
 
-> ❓ Question (T104, interval anchor): aggregation anchors each session at `startedAtUtc` plus `actualDurationSeconds` and ignores `endedAtUtc` when they disagree. This is provisional until the owner or T105 measurement rules confirm which instant the completion day uses after a clock change.
-
-> ❓ Question (T104, time zone): day buckets are computed with the device time zone supplied when statistics are read. Whether a zone change re-buckets earlier history, or each record keeps the zone it was made in, is not specified. Provisional: read-time zone.
-
-> ❓ Question (T104, end-early count): `DailyProgressSummary.endedEarlySessionCount` counts `endedEarly` only. `emergencyExit` and `interrupted` are reported in their own counts. Provisional, to keep the schema field name meaning.
-
-> ❓ Question (T104, current streak): the streak is evaluated through a caller-supplied date. A non-rest day without a qualifying session breaks the streak even when that day is still in progress. Whether an in-progress day gets a grace period is not specified.
-
-> ❓ Question (T104, rest-day setting): rest days are passed to the calculation as a parameter. Where the user designates them (profile or preferences) is not specified; a later task owns the setting.
-
-> ❓ Question (T104, deletion scope): the store offers only deletion of all local statistics. Per-day, per-profile or per-target deletion, and the account-deletion handover, are not specified; a later task owns them.
+Owner answers (T104, 2026-12-16, [Q3](decisions.md#q3-statistics)): a session's day comes from its start plus its actual duration on the protected clock; each record keeps the time zone in which it was made; "ended early" counts manual early ends only; the current day does not break a streak until it has ended; rest days are a profile setting (the user picks weekdays off in each profile); the first version offers only deletion of all local statistics, and account deletion deletes everything. Changes: [T152](../../tasks/T152-apply-owner-answers-to-statistics.md).

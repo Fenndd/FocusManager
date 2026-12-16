@@ -3,7 +3,7 @@ id: T100
 title: Integrate the protection runtime into the Windows agent and IPC contract
 milestone: M7
 status: planned
-depends_on: ["T096", "T097", "T098", "T099", "T088", "T091", "T003", "T047", "T048", "T050", "T051", "T052"]
+depends_on: ["T096", "T097", "T098", "T099", "T088", "T091", "T003", "T047", "T048", "T050", "T051", "T052", "T151"]
 area: ["tasks/T100-integrate-protection-runtime-into-windows-agent.md", "contracts/ui-agent-ipc.schema.json", "contracts/generated/**", "src/Windows/FocusManager.Contracts/**", "src/Windows/FocusManager.Agent/Protection/**", "src/Windows/FocusManager.Agent/Services/AgentHostedService.cs", "src/Windows/FocusManager.Platform.Windows/Protection/**", "tests/Windows/FocusManager.Agent.Tests/Protection/**", "tests/Windows/FocusManager.Platform.Windows.Tests/Protection/**"]
 ---
 

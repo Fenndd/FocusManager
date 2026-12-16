@@ -2,7 +2,7 @@
 id: T096
 title: Implement shared protection levels, weakening rules and exit challenges
 milestone: M7
-status: review
+status: done
 depends_on: ["T021", "T088"]
 area: ["tasks/T096-implement-shared-protection-levels-and-exit-challenges.md", "src/Shared/FocusManager.Core/Protection/Levels/**", "src/Shared/FocusManager.Core/Protection/Challenges/**", "tests/Shared/FocusManager.Core.Tests/Protection/Levels/**", "tests/Shared/FocusManager.Core.Tests/Protection/Challenges/**", "test-vectors/protection-policy.json", "test-vectors/README.md"]
 ---
@@ -89,3 +89,5 @@ Checks (integrated on `main`, Windows):
 - Mutation check: widening the freshness window made 3 timeline cases fail, so the vectors do exercise the crediting rule.
 - Architecture rule 1: `FocusManager.Core` gained no project reference; only `System.Security.Cryptography` of the base library is used.
 - Not verified: Kotlin consumption (T102), real waiting-screen visibility, persistence of the saved wait, service stop and host session integration (T098, T100, T101, T103), Linux (J1 hold).
+
+Accepted by the owner on 2026-12-16 in chat, with the answers recorded in [Q2](../docs/spec/decisions.md#q2-protection). [T151](T151-apply-owner-answers-to-protection.md) owns the changes these answers require (password lengths, fixed recovery phrase and its wait field, friction wait schema maximum).

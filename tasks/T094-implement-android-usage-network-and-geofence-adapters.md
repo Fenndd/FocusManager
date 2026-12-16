@@ -3,7 +3,7 @@ id: T094
 title: Implement Android usage, launch, Wi-Fi and geofence adapters
 milestone: M6
 status: planned
-depends_on: ["T093", "T089", "T090", "T030", "T031"]
+depends_on: ["T093", "T089", "T090", "T030", "T031", "T149"]
 area: ["src/Android/app/src/main/java/com/focusmanager/android/triggers/adapters/**", "src/Android/app/src/main/java/com/focusmanager/android/triggers/permissions/**", "src/Android/app/src/main/AndroidManifest.xml", "src/Android/app/src/test/java/com/focusmanager/android/triggers/adapters/**", "docs/spec/platforms/android.md", "tasks/T094-*"]
 ---
 

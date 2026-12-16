@@ -3,7 +3,7 @@ id: T137
 title: Implement the desktop Default Exceptions view, installed-app picker and startup selection
 milestone: M5
 status: planned
-depends_on: ["T134", "T136"]
+depends_on: ["T134", "T136", "T153"]
 area: ["src/Desktop/src/exceptions/**", "src/Desktop/src/profiles/apps/**", "src/Desktop/src/settings/startup/**", "src/Desktop/src/locales/**", "src/Desktop/tests/exceptions/**", "tasks/T137-implement-desktop-default-exceptions-and-app-picker.md"]
 ---
 

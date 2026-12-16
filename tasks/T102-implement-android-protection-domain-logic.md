@@ -3,7 +3,7 @@ id: T102
 title: Implement the Android protection domain logic against shared vectors
 milestone: M7
 status: planned
-depends_on: ["T009", "T021", "T093", "T096", "T097"]
+depends_on: ["T009", "T021", "T093", "T096", "T097", "T151"]
 area: ["tasks/T102-implement-android-protection-domain-logic.md", "src/Android/app/src/main/java/com/focusmanager/android/protection/domain/**", "src/Android/app/src/test/java/com/focusmanager/android/protection/domain/**", "src/Android/app/build.gradle.kts"]
 ---
 

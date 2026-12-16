@@ -43,6 +43,7 @@ Out of scope: Default Exceptions view, installed-app picker and startup selectio
 
 ## Checks
 
+- Opening the Folders editor with stored entries, including one with subfolders allowed, writes nothing to storage (from cancelled T146, owner 2026-12-16).
 - Desktop UI build and test commands defined by T017 (not yet available; T017 creates them).
 - `node contracts/generate.mjs --check`.
 - Manual run against the agent from T135 when available, otherwise not verified.

@@ -59,9 +59,8 @@ Ending one active session removes only that session's contribution and recompute
 
 Desktop session set (T130): each active session is an independent device-local record with its own session ID, its profile and its trigger kind. A session can only be started for an existing profile that is not deleted. Active sessions are stored only on the device (L2) and are never part of a synchronized document. The storage allows several sessions (activation reasons) for one profile, as owner decision C6 requires: the profile stays active while any remains, and T089 to T091 add further activation reasons.
 
-Provisional T130 behavior, not a settled requirement: a manual or automatic-start request for a profile that already has an active session creates no second session; the existing one is reported and the profile's contribution is unchanged. The edit guard rejects edits while any session of the profile exists.
+T130 behavior, confirmed by the owner on 2026-12-16 ([Q4](decisions.md#q4-profiles-folders-and-default-exceptions)): a manual or automatic-start request for a profile that already has an active session creates no second session; the existing one is reported and the profile's contribution is unchanged. The edit guard rejects edits while any session of the profile exists.
 
-> ❓ Question (T130, PRF-005, C6): When a profile is already active (for example through an automatic start or a later trigger), does a manual start of it add a second activation reason, or is it reported as already active? Until the owner answers, T130 reports the existing session and adds none.
 Active profiles cannot be edited or deleted under any protection level. See [SM-005](study-mode.md#sm-005-editing-a-profile-during-a-session).
 
 [Shared examples](../../test-vectors/profile-composition.json) encode active-profile edit rejection across all protection levels, post-deactivation editing, and distinct session actions (T128). Runtime adoption remains with T032. The composition rules above still apply.
@@ -80,10 +79,9 @@ This selection does not replace restoration of already-active sessions under SM-
 
 Desktop resolution (T130): the selection is kept in local storage on the device. With the setting off, resolution starts nothing. In explicit mode it yields the configured profiles; in last-used mode, the last-used profiles. Profiles that no longer exist or are deleted are skipped and the rest are used. Resolution only decides which profiles to start: it never ends, replaces or restarts a session that is already active or being recovered.
 
-Provisional T130 interpretation of "last used", not a settled requirement: the last-used profiles are the profiles that became active in the most recent manual start request (one request may name several profiles). A request replaces the previous last-used list even while profiles started by earlier requests stay active, a request that activates no profile leaves it unchanged, and an automatic start does not change it.
+"Last used" (owner, 2026-12-16, [Q4](decisions.md#q4-profiles-folders-and-default-exceptions)): the last-used profiles are all manually started profiles that are still active; an automatic start does not change them. The current T130 code still uses the earlier provisional rule (the most recent manual request replaces the list); [T153](../../tasks/T153-apply-owner-answers-to-session-set-and-explorer.md) changes it.
 
-> ❓ Question (T130, PRF-007, L1, K1 Q7): Does a manual start replace the last-used profiles even while profiles from earlier manual starts stay active (or should last-used be all manually started profiles that are still active)? Does an automatic start on launch leave the last-used profiles unchanged? Until the owner answers, T130 uses the interpretation above.
 
-> ❓ Question (T032 Q3, PRF-007): Which event counts as "launching FocusManager" for the automatic-blocking toggle: on Windows the service start at boot, user sign-in or opening the desktop UI; on Android opening the app, process start or device boot? Gates T138 and T144.
+"Launching FocusManager" for automatic blocking (owner, 2026-12-16, [Q4](decisions.md#q4-profiles-folders-and-default-exceptions)) means user sign-in on Windows, and device boot or the first app open after boot on Android (T138, T144).
 
 Platforms: Android — planned · Windows — planned · Linux — planned (on owner hold) · iOS — deferred

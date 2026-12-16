@@ -3,7 +3,7 @@ id: T107
 title: Implement Android local statistics store and collection
 milestone: M9
 status: planned
-depends_on: ["T104", "T009", "T031", "T111", "T115"]
+depends_on: ["T104", "T009", "T031", "T111", "T115", "T152"]
 area: ["tasks/T107-implement-android-local-statistics-store-and-collection.md", "src/Android/app/src/main/java/com/focusmanager/android/statistics/**", "src/Android/app/src/main/java/com/focusmanager/android/data/FocusManagerDatabase.kt", "src/Android/app/src/test/java/com/focusmanager/android/statistics/**", "src/Android/app/build.gradle.kts"]
 ---
 

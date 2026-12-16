@@ -2,7 +2,7 @@
 id: T098
 title: Implement the shared SQLite protection state store
 milestone: M7
-status: review
+status: done
 depends_on: ["T029", "T088", "T096", "T097"]
 area: ["tasks/T098-implement-shared-sqlite-protection-state-store.md", "src/Shared/FocusManager.Persistence.Sqlite/Protection/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/Protection/**"]
 ---
@@ -105,3 +105,5 @@ Checks after fix round 1:
 - `git diff --check` (staged): **verified**, clean.
 
 Confirmation review (2026-12-16, Codex gpt-6.1-sol high, same REVIEW-W2 reviewer, at main 628ddf6): both findings fixed (`{}` and a null `EmergencyExit` now return `Corrupt` without throwing, reproduced by an independent probe); no new T098 findings. Status `review`, awaiting owner acceptance.
+
+Accepted by the owner on 2026-12-16 in chat, with the answers recorded in [Q2](../docs/spec/decisions.md#q2-protection). The answers confirm the implemented behavior; the B7 host action stays with T100.

@@ -47,7 +47,7 @@ C10. Keep consumption across edits. A change from 30 to 60 minutes after using 3
 A maximum daily launch count is set for an application; after it is reached, the application is blocked until the end of the day.
 
 Platforms: Android — planned · Windows — planned · Linux — planned · iOS — n/a (no system mechanism)
-C8. Count deliberate main-window opens or Android foreground entries. Coalesce rapid repeats over 10 seconds. Ignore helpers and technical restarts. Allow launch N, block N+1 and record denied attempts separately.
+C8. Count deliberate main-window opens or Android foreground entries. Coalesce rapid repeats over 10 seconds (superseded by [Q1](decisions.md#q1-limits-and-triggers): every deliberate open counts). Ignore helpers and technical restarts. Allow launch N, block N+1 and record denied attempts separately.
 
 ### TRG-005 Location or network
 A session is active while the device is in a specified location (geofence) or connected to a specified Wi-Fi network
@@ -99,13 +99,9 @@ This section records how the shared evaluators and `test-vectors/trigger-schedul
 - Active profiles are read-only (B1). Removing, disabling or editing a trigger while the profile has a session is refused and changes nothing, at every protection level. After the session ends the new trigger set applies, and sources that were removed no longer count. Usage counters survive edits (C10, owned by T090).
 - Several profiles whose triggers are active together are composed only by PRF-005. The combiner reports per-profile results and does not read profile rules.
 
-### Open questions (T089)
+### Owner answers (T089)
 
-> ❓ Question (T089, schedule time zone): the profile data model stores an optional IANA `timeZone` on each schedule trigger, while C3 says there is no fixed profile time-zone selector. The shared evaluator ignores the stored value and uses the device zone. Should the field be removed from the data model, or does it keep a meaning?
-> ❓ Question (T089, all-day): P1 C3.1 requires a distinct all-day option for equal endpoints, but `ScheduleTrigger` has no such field. The evaluator takes an all-day flag in its own model and treats equal endpoints without it as an empty window. The data model needs the option, and the stored form of equal endpoints needs a decision, before the editors (T092, T095) are built.
-> ❓ Question (T089, repeated and skipped hours — provisional): C3.1 says a repeated hour must not duplicate a session and a skipped start activates only when still inside the window. The rule above for a skipped or repeated end (the clock skipping past it, or its first occurrence) is a provisional worker interpretation pending owner confirmation. Is it the intended behavior, or should a repeated end use its second occurrence?
-> ❓ Question (T089, unavailable below strict — provisional): C11 keeps a strict session while a network reason is unavailable. For normal, friction and password protection the combiner provisionally treats an unavailable reason as not contributing, so the session ends if it was the only reason. Should those levels also keep the session, so that revoking a permission cannot end it?
-> ❓ Question (T089, wired and VPN — provisional): C11 selects a Wi-Fi network by name. A device that is connected only by wired Ethernet, mobile data or VPN is provisionally treated as not connected to the Wi-Fi network. Confirm, or decide whether a wired connection can satisfy a Wi-Fi trigger.
+The T089 questions were answered on 2026-12-16 ([Q1](decisions.md#q1-limits-and-triggers)): minimum Windows 10 22H2 (19045) and Windows 11 for IANA identifiers; remove the per-schedule `timeZone` field; add an explicit all-day option and reject equal endpoints without it; a skipped or repeated end uses its first occurrence; an unavailable network reason keeps the session at friction and password as at strict; wired, mobile data or VPN never satisfy a Wi-Fi trigger. The code changes are owned by [T150](../../tasks/T150-apply-owner-answers-to-schedules-and-combination.md).
 
 ## Daily time budgets and launch limits (T090)
 
@@ -152,15 +148,16 @@ This section records how the shared engines and `test-vectors/trigger-budgets.js
 - Each limit implements `IActivationSource` with kind `TimeLimit` (time budget) or `LaunchLimit` (launch limit). The report is `Active` while the limit is exhausted or reached, `Inactive` when it is not, and `Unavailable` when its stored state cannot be read.
 - The contract has no reason code for limit exhaustion, so the report reason is `Unspecified`. The engine's own status carries the detail (see questions).
 
-### Open questions (T090)
+### Owner answers (T090)
 
-> ❓ Question (T090, group pooling — provisional): a group limit is charged with the union of its members' usage, so time in which two members are both in use counts once. C7 says "pool group usage" without saying whether simultaneous use adds up. Should the group be charged the sum of member durations instead?
-> ❓ Question (T090, target-only blocking — provisional): C7 blocks only the exhausted target, but an `ActivationReport` asks the combiner to start the whole profile session (TRG-006). The contract cannot express a target-only block. Which runtime action (T091, T093) enforces the target block, and should exhaustion of a target start a session of its profile at all?
-> ❓ Question (T090, reason code — provisional): `ActivationReasonCode` has no limit members, and adding them changes the T089 contract. Add `TimeLimitExhausted` and `LaunchLimitReached` in a T089 change, or keep `Unspecified`?
-> ❓ Question (T090, suspend and reboot — provisional): the engine cannot see sleep inside an interval. Adapters must end intervals at sleep, shutdown and lock (T091, T093). Confirm this, or decide whether foreground time before an unreported shutdown should count.
-> ❓ Question (T090, coalescing window — provisional): the window is "less than 10 seconds after the first open of the group", with no sliding extension, and the boundary at exactly 10 seconds is a new open. Confirm the boundary and anchor.
-> ❓ Question (T090, denied attempts — provisional): denied attempts are coalesced like launches. G5 counts every real blocked attempt for statistics, which is a separate consumer (T036). Confirm that the launch engine's denied counter should stay coalesced.
-> ❓ Question (T090, removed limits — provisional): when a limit is removed, its counters are deleted in this design. C10 says counters survive edits, and removal may or may not count as an edit. Should counters survive removal and reinstatement under the same identifier?
+The T090 questions were answered on 2026-12-16 ([Q1](decisions.md#q1-limits-and-triggers)); the code changes are owned by [T149](../../tasks/T149-apply-owner-answers-to-limit-engines.md) and supersede the conflicting statements above until it is done:
+
+- Group limits keep the union of member usage.
+- Exhaustion blocks only the target, or every member of a group limit; it starts no profile session.
+- The activation contract gains reason codes for an exhausted time limit and a reached launch limit.
+- Adapters end intervals at sleep, shutdown and lock; time before an unreported shutdown does not count.
+- Every deliberate open is a launch and every denied attempt is counted; there is no 10-second coalescing (supersedes that part of C8).
+- Daily usage counters are kept per target and device date independently of limits; adding, changing or removing a limit never resets them.
 
 ## Planning ownership (T033)
 

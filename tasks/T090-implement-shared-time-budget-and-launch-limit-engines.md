@@ -2,7 +2,7 @@
 id: T090
 title: Implement shared daily time-budget and launch-limit engines
 milestone: M6
-status: review
+status: done
 depends_on: ["T088", "T089", "T029"]
 area: ["src/Shared/FocusManager.Core/Triggers/Limits/**", "src/Shared/FocusManager.Persistence.Sqlite/Triggers/Limits/**", "tests/Shared/FocusManager.Core.Tests/Triggers/Limits/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/Triggers/Limits/**", "test-vectors/trigger-budgets.json", "test-vectors/trigger-launches.json", "test-vectors/README.md", "docs/spec/triggers.md", "tasks/T090-*"]
 ---
@@ -110,3 +110,5 @@ Not done or not verified:
 - Coverage pruning limit (two days of monotonic time in the current boot, four boots): usage delivered after its span was dropped is charged in full (documented in `docs/spec/triggers.md`).
 - Real foreground-usage and launch measurement (T091, T094) and Android (T093/T094) not verified. Linux not verified (J1 hold).
 - `ActivationReasonCode` has no limit members; the engines report `Unspecified`. Adding members touches T089 and is left open.
+
+Accepted by the owner on 2026-12-16 in chat, with the answers recorded in [Q1](../docs/spec/decisions.md#q1-limits-and-triggers). [T149](T149-apply-owner-answers-to-limit-engines.md) owns the changes these answers require (no launch coalescing, every denied attempt counted, counters independent of limits, target or group blocking without a profile session, new reason codes).

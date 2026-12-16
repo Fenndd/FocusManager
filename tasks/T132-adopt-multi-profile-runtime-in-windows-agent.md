@@ -3,7 +3,7 @@ id: T132
 title: Adopt multi-profile sessions in the shared controller and Windows agent
 milestone: M5
 status: planned
-depends_on: ["T003", "T013", "T048", "T129", "T130"]
+depends_on: ["T003", "T013", "T048", "T129", "T130", "T153"]
 area: ["src/Shared/FocusManager.Core/Session/**", "src/Shared/FocusManager.Core/Abstractions/**", "src/Windows/FocusManager.Agent/Enforcement/**", "src/Windows/FocusManager.Agent/Program.cs", "src/Windows/FocusManager.Agent/Services/AgentHostedService.cs", "src/Windows/FocusManager.Agent/Tray/TrayHost.cs", "tests/Shared/FocusManager.Core.Tests/SessionControllerTests.cs", "tests/Windows/FocusManager.Agent.Tests/**", "tasks/T132-adopt-multi-profile-runtime-in-windows-agent.md"]
 ---
 

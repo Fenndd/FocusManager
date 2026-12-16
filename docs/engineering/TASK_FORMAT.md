@@ -94,7 +94,7 @@ Filled in when implementation is complete and kept current: it describes the tas
 | `planned` | Defined, but a dependency is not yet satisfied or an open question is unresolved. |
 | `ready` | All dependencies are satisfied and there are no open questions. |
 | `in_progress` | Work has started. |
-| `blocked` | Work started but stopped without a usable result; the reason is recorded in the task and in `STATUS.md`. |
+| `blocked` | Work started but stopped without a usable result, or the task is held by an explicit owner hold (such as the Linux hold J1 or the final physical-device validation); the reason is recorded in the task and in `STATUS.md`. |
 | `partial` | The agent finished what it could and verified it, and the result is usable, but an acceptance criterion is unmet or partly met, a required check could not be run, or a blocker remains. Result lists each open item. |
 | `review` | Every acceptance criterion is met, every required check has run and passed, and nothing blocks the result. It awaits the user's acceptance. |
 | `done` | Accepted by the user, or under explicit prior acceptance authority whose conditions are met and recorded. |

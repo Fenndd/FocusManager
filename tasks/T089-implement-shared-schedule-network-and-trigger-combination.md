@@ -101,7 +101,7 @@ Status `partial`: the implementation, vectors and unit tests are complete and pa
 
 ### Open item
 
-- Required check "IANA identifiers resolve through `TimeZoneInfo` on the minimum supported Windows build": the specification defines no minimum Windows build, and no isolated Windows VM was used (T055). To close it, define the minimum build and run `LocalTimeConverterTests.IanaIdentifiersFromTheProfileFormatResolve` there; if an identifier does not resolve, add the mapping to Windows identifiers in the Windows adapter (T091). Device zones come from the platform adapter, so the shared code needs the identifiers only in tests and any future per-schedule zone.
+- Required check "IANA identifiers resolve through `TimeZoneInfo` on the minimum supported Windows build": the owner set the minimum to Windows 10 22H2 (build 19045) and Windows 11 on 2026-12-16 ([Q1](../docs/spec/decisions.md#q1-limits-and-triggers)); the check needs an isolated Windows 10 22H2 VM (agent-operated), which does not exist yet. To close it, define the minimum build and run `LocalTimeConverterTests.IanaIdentifiersFromTheProfileFormatResolve` there; if an identifier does not resolve, add the mapping to Windows identifiers in the Windows adapter (T091). Device zones come from the platform adapter, so the shared code needs the identifiers only in tests and any future per-schedule zone.
 
 ### Notes for dependent tasks
 
@@ -110,3 +110,5 @@ Status `partial`: the implementation, vectors and unit tests are complete and pa
 - Android must reproduce the local-time rule exactly (see `test-vectors/README.md`): `java.time` defaults differ for skipped times.
 - There is no mapper from the stored `ScheduleTrigger` or `NetworkOrLocationTrigger` documents to the evaluator's models, because the C# profile model does not carry triggers yet and the schema questions above are open.
 - Delegation: executor (L3 worker) under Syndicate run fm1214-dev, parent L2-1215; requested route claude / claude-sonnet-5-5 / high, observed model claude-sonnet-5-5 (effort not verified). Acceptance: not given; awaiting the user.
+
+Owner answers of 2026-12-16 ([Q1](../docs/spec/decisions.md#q1-limits-and-triggers)) settle the five T089 questions; the code changes they require are owned by [T150](T150-apply-owner-answers-to-schedules-and-combination.md). T089 stays `partial` only for the minimum-build check.

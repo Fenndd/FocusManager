@@ -3,7 +3,7 @@ id: T093
 title: Implement the Android trigger runtime and shared-vector tests
 milestone: M6
 status: planned
-depends_on: ["T088", "T089", "T090", "T009", "T030", "T031"]
+depends_on: ["T088", "T089", "T090", "T009", "T030", "T031", "T149", "T150"]
 area: ["src/Android/app/src/main/java/com/focusmanager/android/triggers/core/**", "src/Android/app/src/main/java/com/focusmanager/android/triggers/data/**", "src/Android/app/src/main/java/com/focusmanager/android/triggers/runtime/**", "src/Android/app/src/main/java/com/focusmanager/android/data/FocusManagerDatabase.kt", "src/Android/app/src/test/java/com/focusmanager/android/triggers/**", "src/Android/app/build.gradle.kts", "src/Android/app/src/main/AndroidManifest.xml", "docs/spec/platforms/android.md", "tasks/T093-*"]
 ---
 

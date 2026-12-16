@@ -60,9 +60,9 @@ Exit criteria:
 | [T065](tasks/T065-track-shared-codex-infrastructure.md) | Track shared Codex infrastructure | — | done |
 | [T118](tasks/T118-reconcile-owner-gates.md) | Reconcile owner decisions and implementation gates | — | done |
 | [T120](tasks/T120-record-delegated-acceptance.md) | Record delegated acceptance and outstanding decisions | — | done |
-| [T121](tasks/T121-record-owner-decisions-a-f.md) | Record owner decisions A through F | — | review |
-| [T123](tasks/T123-record-statistics-sync-and-release-decisions.md) | Record statistics sync and release decisions | — | review |
-| [T127](tasks/T127-finalize-data-decisions-and-handoff.md) | Finalize data decisions and implementation handoff | — | review |
+| [T121](tasks/T121-record-owner-decisions-a-f.md) | Record owner decisions A through F | — | done |
+| [T123](tasks/T123-record-statistics-sync-and-release-decisions.md) | Record statistics sync and release decisions | — | done |
+| [T127](tasks/T127-finalize-data-decisions-and-handoff.md) | Finalize data decisions and implementation handoff | — | done |
 | [T148](tasks/T148-record-second-delegated-acceptance.md) | Record the second delegated acceptance pass and the owner acceptance queue | — | done |
 
 ## M1 — PC storage rules and repeatable checks
@@ -81,6 +81,7 @@ Exit criteria:
 | [T054](tasks/T054-fix-windows-path-compatibility-after-review.md) | Fix Windows path compatibility after review | — | done |
 | [T063](tasks/T063-resolve-uncommitted-rereview-findings.md) | Resolve the uncommitted rereview findings | — | done |
 | [T055](tasks/T055-verify-windows-sqlite-startup-and-restarts.md) | Verify Windows SQLite startup and restarts | — | done |
+| [T154](tasks/T154-limit-ci-to-necessary-checks.md) | Limit GitHub Actions CI to checks that need CI | T006 | planned |
 | [T007](tasks/T007-migrate-to-dotnet-10.md) | Migrate to .NET 10 LTS | T002 | partial |
 | [T001](tasks/T001-make-core-path-rules-os-independent.md) | Make Core path rules independent of the host OS | — | partial |
 | [T012](tasks/T012-align-core-rules-with-spec.md) | Align Core rules with the new specification | T001 | done |
@@ -119,11 +120,11 @@ Exit criteria:
 | [T051](tasks/T051-harden-agent-ipc-authorization.md) | Harden the agent IPC with token-based caller authorization | T047, T048, T050, T027 | planned |
 | [T052](tasks/T052-host-windows-agent-as-service.md) | Host the Windows agent as a LocalSystem service with session supervision | T049, T050, T051, T027 | planned |
 | [T018](tasks/T018-migrate-screens-and-remove-winui.md) | Migrate screens to Tauri and remove the WinUI application | T017, T016, T012, T022 | planned |
-| [T146](tasks/T146-stop-winui-folders-page-rewrite-on-open.md) | Stop the WinUI Folders page from rewriting storage when it opens | — | planned |
+| [T146](tasks/T146-stop-winui-folders-page-rewrite-on-open.md) | Stop the WinUI Folders page from rewriting storage when it opens | — | cancelled |
 | [T013](tasks/T013-support-major-browsers-on-windows.md) | Support major Windows browsers and block unsupported browsers | T012 | done |
 | [T122](tasks/T122-assess-windows-browser-restart.md) | Assess automatic Windows browser restart and navigation denial | T013 | ready |
 | [T147](tasks/T147-restart-windows-browsers-at-activation-and-release.md) | Restart open Windows browsers at activation and a background Edge at release | T013, T122 | planned |
-| [T011](tasks/T011-research-opera-site-filtering.md) | Find a site-filtering mechanism for Opera | — | partial |
+| [T011](tasks/T011-research-opera-site-filtering.md) | Find a site-filtering mechanism for Opera | — | done |
 | [T086](tasks/T086-implement-windows-opera-site-policy.md) | Implement Windows Opera and Opera GX site-policy enforcement | T011, T013 | planned |
 | [T014](tasks/T014-enable-block-notifications-with-setting.md) | Enable configurable blocking notifications | T016, T017 | planned |
 
@@ -145,11 +146,11 @@ Exit criteria:
 | [T031](tasks/T031-plan-android-enforcement.md) | Plan Android application and website enforcement | T008, T009, T044 | done |
 | [T110](tasks/T110-implement-android-installed-app-picker-and-exceptions.md) | Implement Android installed-app picker and essential exceptions | T008, T009 | partial |
 | [T111](tasks/T111-implement-android-baseline-app-enforcement-and-recovery.md) | Implement Android baseline app enforcement and session recovery | T008, T009, T110 | planned |
-| [T112](tasks/T112-implement-android-site-vectors-and-method-selector.md) | Implement Android site matching vectors and website editor | T009, T044 | review |
+| [T112](tasks/T112-implement-android-site-vectors-and-method-selector.md) | Implement Android site matching vectors and website editor | T009, T044 | done |
 | [T113](tasks/T113-implement-android-local-dns-vpn-site-filtering.md) | Implement Android local DNS VpnService website filtering | T009, T044, T111, T112 | cancelled |
 | [T114](tasks/T114-implement-android-browser-accessibility-site-filtering.md) | Implement Android browser Accessibility site filtering and SITE-006 | T009, T044, T111, T112 | planned |
 | [T115](tasks/T115-implement-android-permission-onboarding-and-battery-guide.md) | Implement Android permission onboarding and battery guidance | T008, T009, T111, T114 | planned |
-| [T030](tasks/T030-research-android-advanced-capabilities.md) | Research Android content triggers and protection | T008 | partial |
+| [T030](tasks/T030-research-android-advanced-capabilities.md) | Research Android content triggers and protection | T008 | done |
 
 ## M4 — Linux service and enforcement foundation
 
@@ -190,15 +191,16 @@ Exit criteria:
 | [T032](tasks/T032-plan-profile-runtime-and-editors.md) | Plan profile runtime and platform editors | T021, T029 | done |
 | [T128](tasks/T128-align-active-profile-edit-vectors.md) | Align profile transition examples and validation with active edit rejection | T021, T028 | done |
 | [T129](tasks/T129-implement-shared-profile-composition-and-edit-guard.md) | Implement shared multi-profile composition and active profile edit guard | T021, T028, T029, T128 | done |
-| [T130](tasks/T130-implement-shared-session-set-and-startup-selection.md) | Implement the shared active session set, default-exception overrides and startup selection | T029, T129 | review |
+| [T130](tasks/T130-implement-shared-session-set-and-startup-selection.md) | Implement the shared active session set, default-exception overrides and startup selection | T029, T129 | done |
 | [T131](tasks/T131-implement-windows-app-discovery-and-exception-resolver.md) | Implement Windows installed-app discovery and essential exception resolution | — | done |
-| [T132](tasks/T132-adopt-multi-profile-runtime-in-windows-agent.md) | Adopt multi-profile sessions in the shared controller and Windows agent | T003, T013, T048, T129, T130 | planned |
-| [T133](tasks/T133-enforce-windows-default-exceptions-without-broad-exemptions.md) | Enforce Windows Default Exceptions without broad directory exemptions | T131, T132 | planned |
+| [T153](tasks/T153-apply-owner-answers-to-session-set-and-explorer.md) | Apply the owner's last-used and File Explorer answers | T130, T131 | planned |
+| [T132](tasks/T132-adopt-multi-profile-runtime-in-windows-agent.md) | Adopt multi-profile sessions in the shared controller and Windows agent | T003, T013, T048, T129, T130, T153 | planned |
+| [T133](tasks/T133-enforce-windows-default-exceptions-without-broad-exemptions.md) | Enforce Windows Default Exceptions without broad directory exemptions | T131, T132, T153 | planned |
 | [T134](tasks/T134-define-profile-and-session-ipc-contract.md) | Define the profile, session and default-exception IPC contract | T021, T047 | planned |
 | [T135](tasks/T135-serve-profile-and-session-ipc-in-windows-agent.md) | Serve profile, session and default-exception IPC in the Windows agent | T051, T130, T131, T132, T134 | planned |
 | [T136](tasks/T136-implement-desktop-profile-list-and-editors.md) | Implement desktop profile management and list editors | T017, T018, T134 | planned |
-| [T137](tasks/T137-implement-desktop-default-exceptions-and-app-picker.md) | Implement the desktop Default Exceptions view, installed-app picker and startup selection | T134, T136 | planned |
-| [T138](tasks/T138-start-windows-automatic-blocking-on-launch.md) | Start Windows automatic blocking on launch with the startup selection | T130, T135 | planned |
+| [T137](tasks/T137-implement-desktop-default-exceptions-and-app-picker.md) | Implement the desktop Default Exceptions view, installed-app picker and startup selection | T134, T136, T153 | planned |
+| [T138](tasks/T138-start-windows-automatic-blocking-on-launch.md) | Start Windows automatic blocking on launch with the startup selection | T130, T135, T153 | planned |
 | [T139](tasks/T139-implement-android-profile-composition-and-edit-guard.md) | Implement Android profile composition and active profile edit guard | T009, T112, T128, T129 | done |
 | [T140](tasks/T140-implement-android-profile-storage-and-session-set.md) | Implement Android profile storage and the active session set | T110, T111, T112, T139 | planned |
 | [T141](tasks/T141-implement-android-profile-screens.md) | Implement Android profile management screens | T140 | planned |
@@ -222,11 +224,13 @@ Exit criteria:
 | [T033](tasks/T033-plan-triggers-and-timers.md) | Plan launch methods and resilient session timers | T021 | done |
 | [T088](tasks/T088-implement-shared-protected-clock-and-session-timers.md) | Implement the shared protected clock and timed session timers | T003, T021, T022, T029 | done |
 | [T089](tasks/T089-implement-shared-schedule-network-and-trigger-combination.md) | Implement shared schedules, network matching and trigger combination | T088, T021, T028 | partial |
-| [T090](tasks/T090-implement-shared-time-budget-and-launch-limit-engines.md) | Implement shared daily time-budget and launch-limit engines | T088, T089, T029 | review |
-| [T091](tasks/T091-implement-windows-trigger-runtime-and-adapters.md) | Implement the Windows trigger runtime and platform adapters | T088–T090, T003, T048, T050, T052 | planned |
+| [T150](tasks/T150-apply-owner-answers-to-schedules-and-combination.md) | Apply the owner's schedule and combination answers | T089 | planned |
+| [T090](tasks/T090-implement-shared-time-budget-and-launch-limit-engines.md) | Implement shared daily time-budget and launch-limit engines | T088, T089, T029 | done |
+| [T149](tasks/T149-apply-owner-answers-to-limit-engines.md) | Apply the owner's limit answers to the shared limit engines | T089, T090 | planned |
+| [T091](tasks/T091-implement-windows-trigger-runtime-and-adapters.md) | Implement the Windows trigger runtime and platform adapters | T088–T090, T003, T048, T050, T052, T149, T150 | planned |
 | [T092](tasks/T092-implement-desktop-trigger-editors-and-status.md) | Implement desktop trigger editors, IPC and status display | T091, T017, T032, T047 | planned |
-| [T093](tasks/T093-implement-android-trigger-runtime.md) | Implement the Android trigger runtime and shared-vector tests | T088–T090, T009, T030, T031 | planned |
-| [T094](tasks/T094-implement-android-usage-network-and-geofence-adapters.md) | Implement Android usage, launch, Wi-Fi and geofence adapters | T093, T089, T090, T030, T031 | planned |
+| [T093](tasks/T093-implement-android-trigger-runtime.md) | Implement the Android trigger runtime and shared-vector tests | T088–T090, T009, T030, T031, T149, T150 | planned |
+| [T094](tasks/T094-implement-android-usage-network-and-geofence-adapters.md) | Implement Android usage, launch, Wi-Fi and geofence adapters | T093, T089, T090, T030, T031, T149 | planned |
 | [T095](tasks/T095-implement-android-trigger-editors.md) | Implement Android trigger editors and status screens | T093, T094, T032 | planned |
 
 ## M7 — Protection levels and emergency exit
@@ -242,13 +246,14 @@ Exit criteria:
 | Task | Title | Depends on | Status |
 | --- | --- | --- | --- |
 | [T034](tasks/T034-plan-protection-levels.md) | Plan protection levels and bypass handling | T021 | done |
-| [T096](tasks/T096-implement-shared-protection-levels-and-exit-challenges.md) | Implement shared protection levels, weakening rules and exit challenges | T021, T088 | review |
-| [T097](tasks/T097-implement-shared-emergency-exit-allowance.md) | Implement the shared strict-level emergency exit allowance and wait | T021, T088, T096 | review |
-| [T098](tasks/T098-implement-shared-sqlite-protection-state-store.md) | Implement the shared SQLite protection state store | T029, T088, T096, T097 | review |
+| [T096](tasks/T096-implement-shared-protection-levels-and-exit-challenges.md) | Implement shared protection levels, weakening rules and exit challenges | T021, T088 | done |
+| [T097](tasks/T097-implement-shared-emergency-exit-allowance.md) | Implement the shared strict-level emergency exit allowance and wait | T021, T088, T096 | done |
+| [T098](tasks/T098-implement-shared-sqlite-protection-state-store.md) | Implement the shared SQLite protection state store | T029, T088, T096, T097 | done |
+| [T151](tasks/T151-apply-owner-answers-to-protection.md) | Apply the owner's protection answers to the shared protection domain | T096, T097, T098 | planned |
 | [T099](tasks/T099-research-windows-strict-circumvention-paths.md) | Research Windows strict-level uninstall, process and settings protection | T027, T058 | done |
-| [T100](tasks/T100-integrate-protection-runtime-into-windows-agent.md) | Integrate the protection runtime into the Windows agent and IPC contract | T096, T097, T098, T099, T088, T091, T003, T047, T048, T050, T051, T052 | planned |
+| [T100](tasks/T100-integrate-protection-runtime-into-windows-agent.md) | Integrate the protection runtime into the Windows agent and IPC contract | T096, T097, T098, T099, T088, T091, T003, T047, T048, T050, T051, T052, T151 | planned |
 | [T101](tasks/T101-implement-desktop-protection-settings-and-exit-screens.md) | Implement desktop protection settings, exit screens and warnings | T100, T017, T018 | planned |
-| [T102](tasks/T102-implement-android-protection-domain-logic.md) | Implement the Android protection domain logic against shared vectors | T009, T021, T093, T096, T097 | planned |
+| [T102](tasks/T102-implement-android-protection-domain-logic.md) | Implement the Android protection domain logic against shared vectors | T009, T021, T093, T096, T097, T151 | planned |
 | [T103](tasks/T103-implement-android-protection-flows-and-truthful-warnings.md) | Implement Android protection flows, storage and truthful limit warnings | T102, T093, T030, T031 | planned |
 | [T059](tasks/T059-research-optional-windows-account-switch-restriction.md) | Research an optional Windows account switching restriction | T034 | planned |
 
@@ -287,10 +292,11 @@ Exit criteria:
 | Task | Title | Depends on | Status |
 | --- | --- | --- | --- |
 | [T036](tasks/T036-plan-statistics-and-progress.md) | Plan local statistics and progress views | T021 | done |
-| [T104](tasks/T104-implement-shared-local-statistics-store-and-aggregation.md) | Implement shared local statistics store and aggregation rules | T021, T022, T029 | review |
-| [T105](tasks/T105-collect-windows-usage-session-and-blocked-attempt-statistics.md) | Collect Windows application usage, session and blocked-attempt statistics | T104, T003, T048, T049, T050 | planned |
+| [T104](tasks/T104-implement-shared-local-statistics-store-and-aggregation.md) | Implement shared local statistics store and aggregation rules | T021, T022, T029 | done |
+| [T152](tasks/T152-apply-owner-answers-to-statistics.md) | Apply the owner's statistics answers to the shared statistics store | T104 | planned |
+| [T105](tasks/T105-collect-windows-usage-session-and-blocked-attempt-statistics.md) | Collect Windows application usage, session and blocked-attempt statistics | T104, T003, T048, T049, T050, T152 | planned |
 | [T106](tasks/T106-implement-desktop-statistics-ipc-and-screens.md) | Implement desktop statistics IPC and Tauri screens | T104, T105, T017, T018, T047 | planned |
-| [T107](tasks/T107-implement-android-local-statistics-store-and-collection.md) | Implement Android local statistics store and collection | T104, T009, T031, T111, T115 | planned |
+| [T107](tasks/T107-implement-android-local-statistics-store-and-collection.md) | Implement Android local statistics store and collection | T104, T009, T031, T111, T115, T152 | planned |
 | [T108](tasks/T108-implement-android-statistics-screens.md) | Implement Android statistics and progress screens | T107, T009 | planned |
 | [T124](tasks/T124-plan-achievement-catalog.md) | Plan achievement rules and progress views | T036 | planned |
 | [T126](tasks/T126-plan-site-usage-measurement.md) | Assess active website time measurement | T036 | planned |

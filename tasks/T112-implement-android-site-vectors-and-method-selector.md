@@ -2,7 +2,7 @@
 id: T112
 title: Implement Android site matching vectors and website editor
 milestone: M3
-status: review
+status: done
 depends_on: ["T009", "T044"]
 area: ["tasks/T112-implement-android-site-vectors-and-method-selector.md", "src/Android/app/src/main/java/com/focusmanager/android/sites/**", "src/Android/app/src/main/java/com/focusmanager/android/data/FocusManagerDatabase.kt", "src/Android/app/src/main/java/com/focusmanager/android/ui/sites/**", "src/Android/app/build.gradle.kts", "src/Android/app/src/main/res/values/strings.xml", "src/Android/app/src/main/res/values-ru/strings.xml", "src/Android/app/src/test/java/com/focusmanager/android/sites/**", "src/Android/app/schemas/**", "src/Android/app/src/main/java/com/focusmanager/android/MainActivity.kt", "src/Android/app/src/main/java/com/focusmanager/android/FocusManagerApplication.kt", "src/Android/app/src/main/java/com/focusmanager/android/ui/FocusSessionScreen.kt", "src/Android/README.md"]
 ---
@@ -48,7 +48,7 @@ Out of scope: browser enforcement (T114), onboarding (T115) and publication.
 
 ## Open Questions
 
-1. **Owner gate (`ADR-0012`):** Proposed [ADR-0012](../docs/architecture/decisions/0012-android-website-filtering.md) must be accepted by the owner before `T112` moves to `done`.
+1. Former owner gate (`ADR-0012`): moved to [T114](T114-implement-android-browser-accessibility-site-filtering.md) by the owner on 2026-12-16.
 
 ## Result
 
@@ -68,4 +68,6 @@ Checks:
 - The supervisor installed the debug APK on a dedicated API 29 AVD and followed Android README step 5 using adb and UI Automator. Empty-list and inactive filtering messages appeared. A URL normalized to `docs.example.com`, the uppercase duplicate and an internal space were rejected, and the blocklist and entry survived force-stop and relaunch. Active mode disabled editing, mode changes and removal. Ending the session restored editing and removing the entry restored the warning.
 - The independent review's locale concern was ruled out. `javap -p -c` showed `Locale.ROOT` in the compiled matcher.
 
-The Android bootstrap has one local website rule set and no seeded profile. Multi-profile integration and browser enforcement remain separate. No physical device or live filtering claim. ADR-0012 revision and owner acceptance remain open before done.
+The Android bootstrap has one local website rule set and no seeded profile. Multi-profile integration and browser enforcement remain separate. No physical device or live filtering claim. ADR-0012 revision and owner acceptance remain open before T114 done.
+
+Accepted by the owner on 2026-12-16 in chat, with the answers recorded in [Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository). The ADR-0012 gate moved to [T114](T114-implement-android-browser-accessibility-site-filtering.md), where website enforcement starts; T112 has no enforcement.

@@ -2,7 +2,7 @@
 id: T146
 title: Stop the WinUI Folders page from rewriting storage when it opens
 milestone: M2
-status: planned
+status: cancelled
 depends_on: []
 area: [windows, ui]
 ---
@@ -41,3 +41,5 @@ Out of scope: storage behavior, the Tauri screens (T018), and other WinUI pages 
 ## Result
 
 Not started.
+
+Cancelled on 2026-12-16 by the owner's answer ([Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository)): the WinUI page is not fixed because T018 replaces it; [T136](T136-implement-desktop-profile-list-and-editors.md) checks that opening the new Folders editor writes nothing.

@@ -2,7 +2,7 @@
 id: T121
 title: Record owner decisions A through F
 milestone: M0
-status: review
+status: done
 depends_on: []
 area: ["AGENTS.md", "docs/**", "tasks/**", "ROADMAP.md", "STATUS.md"]
 ---
@@ -39,3 +39,5 @@ See the [current handoff](../STATUS.md#waiting-on-the-user).
 Verified both documentation criteria on 2026-12-14. Decision O records A1–F4. Updated the controlling specifications, proposed ADR notices, coverage, release matrix, task gates and handoff. T113 is cancelled, T122 planned. T032 retains follow-up for historical fixtures. Prior implementation evidence is unchanged.
 
 Checked affected paths and local links, task/roadmap parity, no live dependency on T113, graph acyclicity and diff whitespace. No implementation, platform checks or broader ADR acceptance. Remaining B4 and schedule details are recorded in STATUS.md. Awaiting acceptance of this documentation.
+
+Accepted by the owner on 2026-12-16 in chat, with the answers recorded in [Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository). The owner confirmed that the record matches the owner's decisions.

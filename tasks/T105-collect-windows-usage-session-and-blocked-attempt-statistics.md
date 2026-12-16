@@ -3,7 +3,7 @@ id: T105
 title: Collect Windows application usage, session and blocked-attempt statistics
 milestone: M9
 status: planned
-depends_on: ["T104", "T003", "T048", "T049", "T050"]
+depends_on: ["T104", "T003", "T048", "T049", "T050", "T152"]
 area: ["tasks/T105-collect-windows-usage-session-and-blocked-attempt-statistics.md", "src/Windows/FocusManager.Platform.Windows/Statistics/**", "src/Windows/FocusManager.Agent/Statistics/**", "src/Shared/FocusManager.Core/Session/**", "tests/Windows/FocusManager.Platform.Windows.Tests/Statistics/**", "tests/Windows/FocusManager.Agent.Tests/Statistics/**", "tests/Shared/FocusManager.Core.Tests/Session/**"]
 ---
 

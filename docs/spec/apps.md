@@ -49,7 +49,7 @@ and can be removed from the list. Nonexistent applications and duplicates cannot
 Platforms: Android — planned · Windows — done · Linux — planned · iOS — deferred
 Note: on Windows, the path must end in `.exe` and the file must exist.
 
-> ❓ Question (T032 Q2, APP-002/APP-006 on Windows): A packaged (Microsoft Store/MSIX) application's executable path contains a versioned package folder that changes on update. How should a user-picked packaged application be identified so that the entry survives updates? Gates adding packaged applications in T137.
+Owner answer (T032 Q2, 2026-12-16, [Q4](decisions.md#q4-profiles-folders-and-default-exceptions)): a user-picked packaged (Microsoft Store/MSIX) application is identified by its package family name and application ID (T137).
 
 ### APP-007 Basic essential applications
 In allowlist mode, enabled default app exceptions supplement the profile's application list (E6,
@@ -63,7 +63,7 @@ Under the owner's explicit delegation, T061 selects these ordinary starting defa
 | Platform | Default ordinary exceptions | Resolution |
 | --- | --- | --- |
 | Android | Contacts; Messages (default SMS handler); Clock (alarms/timers); Calculator | Resolve one installed application per function; no duplicate Contacts entry if integrated into Phone, and no assumption of Google/OEM package names |
-| Windows | File Explorer; Clock; Calculator | Resolve actual installed identity/path; do not grant every executable in Windows or WindowsApps a default app permission |
+| Windows | Clock; Calculator (File Explorer is a fixed, non-removable default under [Q4](decisions.md#q4-profiles-folders-and-default-exceptions)) | Resolve actual installed identity/path; do not grant every executable in Windows or WindowsApps a default app permission |
 
 Desktop override state (T130): which ordinary default entries the user removed or re-enabled is stored on the device,
 keyed by the stable entry key that the platform resolver gives each default. An entry with no stored override is
@@ -75,7 +75,7 @@ stores, installers, command shells or Task Manager. Users may configure other pr
 Do not install a missing utility or silently allow every installed app in a category. Allowing a utility
 does not allow a separate app/site opened through an integration; folder rules still apply to Explorer.
 
-> ❓ Question (T032 Q4, APP-007 on Windows): Explorer is also the desktop shell and is never terminated. What should removing Explorer's ordinary default do to File Explorer windows? Gates the Explorer part of the Default Exceptions removal test in T133.
+Owner answer (T032 Q4, 2026-12-16, [Q4](decisions.md#q4-profiles-folders-and-default-exceptions)): File Explorer is a fixed Windows default exception; it cannot be removed or disabled in the application. Folder rules still apply in Explorer. The Windows code change is [T153](../../tasks/T153-apply-owner-answers-to-session-set-and-explorer.md).
 
 The dedicated view is **Default Exceptions** / **«Исключения по умолчанию»**. Show every resolved ordinary
 default entry with its actual name/identifier, reason and current enabled state; users can remove ordinary

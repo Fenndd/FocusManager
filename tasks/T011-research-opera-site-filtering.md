@@ -2,7 +2,7 @@
 id: T011
 title: Find a site-filtering mechanism for Opera
 milestone: M2
-status: partial
+status: done
 depends_on: []
 area: ["docs/architecture/decisions/**", "docs/spec/sites.md", "docs/spec/platforms/*.md", "tasks/**", "ROADMAP.md"]
 ---
@@ -197,3 +197,5 @@ Accessibility / address-bar reading (anecdotal):
 - The researcher's source list also named "kiwix.lim.org" as "not used"; no URL was given and none was consulted.
 
 Supervisor disposition on 2026-12-14 under T120. Acceptance withheld. The per-platform criteria remain open under J1. E1 subsequently removed the separate standard Opera check. The family shares one Windows support path.
+
+Accepted by the owner on 2026-12-16 in chat, with the answers recorded in [Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository). ADR-0011 is accepted. Standard Opera needs no separate verification under E1; Opera One belongs to T086. The Linux part is separated into the Linux hold task.

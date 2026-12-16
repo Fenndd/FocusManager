@@ -3,7 +3,7 @@ id: T133
 title: Enforce Windows Default Exceptions without broad directory exemptions
 milestone: M5
 status: planned
-depends_on: ["T131", "T132"]
+depends_on: ["T131", "T132", "T153"]
 area: ["src/Windows/FocusManager.Agent/Enforcement/AppEnforcer.cs", "src/Windows/FocusManager.Agent/Program.cs", "tests/Windows/FocusManager.Agent.Tests/**", "tasks/T133-enforce-windows-default-exceptions-without-broad-exemptions.md"]
 ---
 
@@ -11,7 +11,7 @@ area: ["src/Windows/FocusManager.Agent/Enforcement/AppEnforcer.cs", "src/Windows
 
 ## Goal
 
-Replace the Windows agent's blanket exemption of the Windows directory and `Program Files\WindowsApps` with the resolved Protected System Components and enabled ordinary Default Exceptions, so that removing Explorer, Clock or Calculator from Default Exceptions has a real, tested effect.
+Replace the Windows agent's blanket exemption of the Windows directory and `Program Files\WindowsApps` with the resolved Protected System Components and enabled ordinary Default Exceptions, so that removing Clock or Calculator from Default Exceptions has a real, tested effect. File Explorer is a fixed default that cannot be removed ([Q4](../docs/spec/decisions.md#q4-profiles-folders-and-default-exceptions), 2026-12-16).
 
 ## Sources
 
@@ -26,16 +26,16 @@ Created by [T032](T032-plan-profile-runtime-and-editors.md) to satisfy its Defau
 In scope:
 1. Feed the T131 Protected System Components and the enabled ordinary Default Exceptions (T130 overrides) into the T129 evaluator inputs at each session start and recovery.
 2. Remove the broad `Windows` directory, `WindowsApps` and known-system-name exemptions from `AppEnforcer`, keeping only unresolved-path handling that never terminates speculatively.
-3. Explorer stays the desktop shell: removing its ordinary exception never terminates the shell process, and folder rules still apply to Explorer (APP-007). The visible effect on File Explorer windows after removal is T032 Q4 and is not implemented here.
+3. Explorer stays the desktop shell and a fixed default exception ([Q4](../docs/spec/decisions.md#q4-profiles-folders-and-default-exceptions)): it is never terminated and cannot be removed, and folder rules still apply to Explorer (APP-007).
 4. Tests and a VM run proving the removal effect and that critical OS functions keep working.
 
-Out of scope: the File Explorer window effect of removing Explorer's ordinary default (T032 Q4), UI for overrides (T137), IPC (T135), FocusManager component verification (T048), service mode (T052), Linux (J1). Specification status lines are updated by the orchestrator at integration.
+Out of scope: UI for overrides (T137), IPC (T135), FocusManager component verification (T048), service mode (T052), Linux (J1). Specification status lines are updated by the orchestrator at integration.
 
 ## Acceptance Criteria
 
 1. Agent tests: with an allowlist profile that does not list them, Clock and Calculator are allowed while their ordinary defaults are enabled and blocked once each is removed; a blocklist profile naming Calculator blocks it even while its default is enabled.
 2. No code path allows an executable merely because it lies under the Windows directory or `Program Files\WindowsApps`; a synthetic unlisted executable there is blocked under an allowlist profile.
-3. With Explorer's ordinary default removed, the shell process is not terminated and folder rules still apply to Explorer windows.
+3. File Explorer stays allowed as a fixed default under every profile, the shell process is never terminated, and folder rules still apply to Explorer windows.
 4. In a disposable Windows VM with an allowlist session that excludes all ordinary defaults, sign-in, Start menu, taskbar, input, lock and unlock keep working; the Windows version and each observation are recorded, or the live check is reported as not verified.
 
 ## Checks
@@ -46,7 +46,7 @@ Out of scope: the File Explorer window effect of removing Explorer's ordinary de
 
 ## Open Questions
 
-T032 Q4 (what removing Explorer's ordinary default should do to File Explorer windows, given that the shell is never terminated) is excluded from scope; once answered, implement it here or in a follow-up task.
+T032 Q4 was answered on 2026-12-16 ([Q4](../docs/spec/decisions.md#q4-profiles-folders-and-default-exceptions)): File Explorer is a fixed default and cannot be removed; [T153](T153-apply-owner-answers-to-session-set-and-explorer.md) changes the resolver and override store.
 
 ## Result
 

@@ -2,7 +2,7 @@
 id: T104
 title: Implement shared local statistics store and aggregation rules
 milestone: M9
-status: review
+status: done
 depends_on: ["T021", "T022", "T029"]
 area: ["tasks/T104-implement-shared-local-statistics-store-and-aggregation.md", "docs/spec/stats.md", "test-vectors/statistics-aggregation.json", "test-vectors/README.md", "src/Shared/FocusManager.Core/Statistics/**", "src/Shared/FocusManager.Persistence.Sqlite/Statistics/**", "tests/Shared/FocusManager.Core.Tests/Statistics/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/Statistics/**", "src/Shared/FocusManager.Persistence.Sqlite/SqliteProfileStoreMigrations.cs", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/SqliteProfileStoreTests.cs", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/FocusManager.Persistence.Sqlite.Tests.csproj"]
 ---
@@ -98,3 +98,5 @@ Implemented in run `fm1214-dev` (L3 worker, claude-haiku-5-5). Status `review`. 
 - Source scan: see criterion 7.
 
 **Limitations.** The Kotlin run of the vectors belongs to T107 (not verified). Reads load the full local data set (no paging). Only explicit deletion of all statistics is implemented; per-day or per-profile deletion is not. Revision and `updatedAtUtc` in the local export come from the store's write counter until T037 defines sync revisions. Windows and shared checks were run on Windows; Linux is out of scope under the J1 hold.
+
+Accepted by the owner on 2026-12-16 in chat, with the answers recorded in [Q3](../docs/spec/decisions.md#q3-statistics). [T152](T152-apply-owner-answers-to-statistics.md) owns the changes these answers require (record time zone, current-day streak grace, rest days in the profile).

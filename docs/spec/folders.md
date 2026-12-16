@@ -58,7 +58,7 @@ allowed folder.
 
 Platforms: Android — n/a · Windows — done · Linux — research · iOS — n/a
 
-> ❓ Question (T032 Q1): May a blocklist folder entry target the system drive root, with or without subfolders (FLD-004)? In blocklist mode there is no allowed list, so what is the last FLD-005 fallback ("redirect to the first allowed folder")? Gates root-targeting blocklist vectors in T129 and the blocklist fallback in T132.
+Owner answer (T032 Q1, 2026-12-16, [Q4](decisions.md#q4-profiles-folders-and-default-exceptions)): the system drive root `C:\` is always allowed, without its subfolders, and cannot be blocked, also in blocklist mode. When no nearer allowed folder exists, the window is redirected to `C:\` or to File Explorer's Home page, which is also always allowed and cannot be changed in the application.
 
 ### FLD-006 Virtual folders are not blocked
 Virtual shell locations (for example, “This PC”, `shell:` paths) are not blocked.

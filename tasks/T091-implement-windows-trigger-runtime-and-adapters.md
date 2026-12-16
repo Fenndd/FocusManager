@@ -3,7 +3,7 @@ id: T091
 title: Implement the Windows trigger runtime and platform adapters
 milestone: M6
 status: planned
-depends_on: ["T088", "T089", "T090", "T003", "T048", "T050", "T052"]
+depends_on: ["T088", "T089", "T090", "T003", "T048", "T050", "T052", "T149", "T150"]
 area: ["src/Windows/FocusManager.Platform.Windows/Triggers/**", "src/Windows/FocusManager.Agent/Triggers/**", "src/Windows/FocusManager.Agent/Program.cs", "tests/Windows/FocusManager.Platform.Windows.Tests/Triggers/**", "tests/Windows/FocusManager.Agent.Tests/Triggers/**", "docs/spec/platforms/windows.md", "tasks/T091-*"]
 ---
 

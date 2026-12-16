@@ -524,7 +524,7 @@ Decision: **Stop Linux development and conserve the current Linux work until the
 
 This is a scheduling decision. B1 and B5 remain the historical platform and functionality targets; Linux is not cancelled. Preserve existing Linux research, specifications, task records and source placement, including their unverified findings and unanswered questions.
 
-The hold covers Linux research and prototypes, implementation, environment/tool provisioning, platform tests, CI, packaging and other Linux-specific work, including Linux-only parts of mixed future tasks. A new explicit owner instruction is required before any of that work resumes; an agent must not infer resumption from dependency completion or a general request to continue the backlog. Future work described in preserved Linux records is deferred, not authorized.
+The hold covers Linux research and prototypes, implementation, environment/tool provisioning, platform tests, CI, packaging and other Linux-specific work, including Linux-only parts of mixed future tasks. On 2026-12-16 the owner directed that the Linux parts of all tasks be separated into their own tasks with status `blocked` ([Q5](#q5-holds-verification-and-repository)). A new explicit owner instruction is required before any of that work resumes; an agent must not infer resumption from dependency completion or a general request to continue the backlog. Future work described in preserved Linux records is deferred, not authorized.
 
 Windows work and shared code work performed on Windows may continue under their own task gates. Keep the future Windows/Linux sharing architecture and platform boundaries intact. Tests of pure Unix-style path data on Windows are permitted shared-code checks; they do not verify Linux platform behavior or resume Linux implementation.
 
@@ -566,7 +566,7 @@ The owner accepted all six Android recommendations from the preceding chat respo
 3. A persistent foreground-service notification is acceptable when needed for the selected working mechanism.
 4. Do not automatically transfer desktop snapshot exemptions to Android background applications. Use explicit allowed/essential applications; any special foreground-at-start exception requires further prototype-backed definition.
 5. Essential exceptions follow necessary phone functions (including emergency use); Settings, Play Store and the installer are not automatically exempted wholesale. The exact resolved package/default matrix remains implementation/research work within the existing essential-app requirements.
-6. Mechanism acceptance needs emulator coverage plus actual physical-device evidence. No device/SDK run, prototype, permissions grant or Android ADR acceptance is established by these answers.
+6. Mechanism acceptance needs emulator coverage plus actual physical-device evidence. Timing amended by [Q5](#q5-holds-verification-and-repository) (2026-12-16): physical-device evidence is collected once, in a final validation task after main development is complete; until then emulator evidence suffices. No device/SDK run, prototype, permissions grant or Android ADR acceptance is established by these answers.
 
 The application remains a self-control tool. Historical Android anti-disable/uninstall assumptions must be checked against these decisions in T008/T030/T031/T044; they are not an authorization to violate Play policy. Linux work remains on hold.
 
@@ -638,7 +638,7 @@ by the agent at the owner's explicit request, not a claim that an OS vendor mand
 | Platform | Ordinary removable defaults |
 | --- | --- |
 | Android | Contacts, the default SMS Messages application, Clock (alarms/timers), Calculator |
-| Windows | File Explorer, Clock, Calculator |
+| Windows | Clock, Calculator; File Explorer is a fixed, non-removable default ([Q4](#q4-profiles-folders-and-default-exceptions), 2026-12-16) |
 
 Use the installed app fulfilling the function rather than assuming vendor package names or installing a
 missing utility. Do not duplicate Contacts if it is integrated into Phone. No automatic browser, maps,
@@ -802,3 +802,64 @@ Owner follow-up, 2026-12-14. These clarifications supersede conflicting defaults
 - Participation (4). Keep the initial explanation short, with supporting detail in accessible terms. Make purpose, choice, recipients and material effects clear at the decision point. Optimize voluntary participation without hiding refusal or withdrawal. Retain H8 defaults.
 - Commercial objective (2, 3.3). Maximize the amount and value of data eligible for sale within applicable laws and distribution rules. Prefer indefinite retention where permitted, otherwise respect the applicable limits. Assess anonymization at each stage. The owner deferred all business-model work, including StayFree, comparable apps and the wider market. No commercial processing is authorized.
 - Stop further planning and decision work here, except for documenting tasks arising from this session as subsequently authorized. The next session is for implementation of existing prepared tasks only. No new implementation in this recording session. Group I and J1 remain deferred.
+
+## Q. Owner answers to the acceptance queue — 2026-12-16
+
+The owner answered the queue in [2026-12-16-owner-acceptance.ru.md](../reviews/2026-12-16-owner-acceptance.ru.md) in chat on 2026-12-16 ("+" means "accept without comments"). Where an answer differs from the provisional behavior of an implemented task, the change is owned by a follow-up task named below. Earlier decisions are superseded only where stated.
+
+### Q1. Limits and triggers
+
+T090 (time budgets and launch limits; follow-up [T149](../../tasks/T149-apply-owner-answers-to-limit-engines.md)):
+
+1. A group limit is charged with the union of its members' foreground time (time in which any member is in use counts once).
+2. Exhausting a limit blocks only what the limit names: a limit on one target (for example YouTube) blocks that target; a group limit blocks every member of the group. Exhaustion does not start a session of the profile and applies none of the profile's other rules. It follows that a target with its own limit that is also in a group is blocked when either limit is exhausted.
+3. Add reason codes for an exhausted time limit and a reached launch limit to the activation contract.
+4. Platform adapters end usage intervals at sleep, shutdown and screen lock; foreground time before an unreported shutdown does not count.
+5. Every deliberate open counts as a launch; there is no coalescing window. Opens at 0, 5 and 10 seconds are three launches. This supersedes "Coalesce rapid repeats over 10 seconds" in C8; helpers and technical restarts are still ignored.
+6. Every denied launch attempt is counted separately.
+7. Daily usage counters are independent of limits: usage of each target is always counted per device date, whether or not a limit exists, and adding, changing or removing a limit never resets or deletes it. A limit only reads the counters.
+
+T089 (schedules, Wi-Fi and combination; follow-up [T150](../../tasks/T150-apply-owner-answers-to-schedules-and-combination.md)):
+
+0. Minimum supported Windows: Windows 10 22H2 (build 19045) and Windows 11. IANA time-zone identifiers must resolve there.
+1. Remove the per-schedule `timeZone` field from the profile data model (C3: device time zone, no selector).
+2. Schedules get an explicit all-day option; equal start and end without it are rejected by the editor and the validator.
+3. A skipped or repeated schedule end uses its first occurrence, so a clock change never lengthens a window.
+4. When a network reason becomes unavailable, the session is kept at the friction and password levels as at strict (C11); only the normal level may end it.
+5. Wired Ethernet, mobile data or VPN never satisfy a Wi-Fi trigger.
+
+### Q2. Protection
+
+Follow-up [T151](../../tasks/T151-apply-owner-answers-to-protection.md).
+
+- T096: a text password has 4–64 characters; a numeric code has 4–12 digits; a string of 13 or more digits is accepted as a text password. Password recovery requires a fixed localized phrase (for example «Я осознанно отключаю защиту»), typed manually; its wait (1–30 minutes, default 5) is a profile schema field. The schema maximum of the friction wait is 1800 seconds (B2).
+- T097: the schema limits the emergency allowance to 1–10 uses and a 1–60 minute wait (B6). The allowance is a single user-level setting per OS user and device, not a profile setting. After the visible wait the user confirms the exit with a final button; cancelling, even at 0:00, charges nothing.
+- T098: a corrupt emergency ledger is handled by the host under B7 (lift the affected restrictions and report the loss; T100); an empty ledger after a restart is accepted as no uses. Protection against deleting the database belongs to service isolation (ADR-0009, ADR-0013).
+
+### Q3. Statistics
+
+Follow-up [T152](../../tasks/T152-apply-owner-answers-to-statistics.md). T104 answers:
+
+1. A session's day is taken from its start plus its actual duration on the protected clock.
+2. Each record keeps the time zone in which it was made; a later zone change does not move earlier history.
+3. "Ended early" counts manual early ends only; emergency exits and interruptions are counted separately.
+4. The current day does not break a streak until it has ended.
+5. Rest days are a profile setting: in each profile the user chooses the weekdays that are days off.
+6. The first version offers only "delete all local statistics"; deleting the account deletes everything.
+
+### Q4. Profiles, folders and default exceptions
+
+- T130 (follow-up [T153](../../tasks/T153-apply-owner-answers-to-session-set-and-explorer.md)): a manual start of a profile that is already active reports it as already active and adds no second reason. The last-used profiles are all manually started profiles that are still active; an automatic start does not change them.
+- FLD-004/FLD-005 (T032 Q1): the system drive root `C:\` is always allowed, without its subfolders, and cannot be blocked, also in blocklist mode. When no nearer allowed folder exists, a blocked folder window is redirected to `C:\` or to File Explorer's Home page, which is also always allowed and cannot be changed in the application.
+- APP-002/APP-006 (T032 Q2): a user-picked packaged (Microsoft Store/MSIX) application is identified by its package family name and application ID.
+- PRF-007 (T032 Q3): "launching FocusManager" for automatic blocking means user sign-in on Windows, and device boot or the first app open after boot on Android.
+- APP-007 (T032 Q4): File Explorer is a fixed Windows default exception. It cannot be removed or disabled in the application; only Clock and Calculator are removable Windows defaults. This supersedes the File Explorer entry of the L6 ordinary removable defaults. Folder rules still apply in Explorer.
+
+### Q5. Holds, verification and repository
+
+- Linux (J1 stays in force): the Linux parts of all tasks are separated into their own tasks with status `blocked` until the owner resumes Linux.
+- Physical Android devices: real-device testing happens only after all tasks are closed and main development is complete. Until then emulator testing by agents is sufficient. This replaces the timing in K2 item 6: physical-device evidence is collected in one final validation task, not as a precondition of individual tasks.
+- Windows website blocking is accepted after T013 and is not re-tested; agents verify application and folder blocking on the isolated VM (T003, T007).
+- Push was allowed once for the local commits of 2026-12-16; afterwards push is again forbidden without a new instruction. CI must run only the checks that need CI; checks that are reliable and representative locally stay local, because CI minutes are limited ([T154](../../tasks/T154-limit-ci-to-necessary-checks.md)).
+- T146 (WinUI Folders page rewrite) is not fixed in WinUI; the new desktop Folders screen is checked for it instead.
+- Accepted: ADR-0011 with T011; T030 as research; the decision records T121, T123 and T127; T112 with the ADR-0012 gate moved to T114.

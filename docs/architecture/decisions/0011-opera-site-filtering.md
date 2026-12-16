@@ -2,7 +2,7 @@
 
 > **Owner update, 2026-12-14 (T121).** E1 makes Opera including GX one primary family. No separate standard Opera proof. Prefer automatic restart where feasible under N1. See [owner decisions O](../../spec/decisions.md#o-owner-answers-a-through-f--2026-12-14). Conflicting proposal text below is historical. ADR remains proposed.
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-16, with T011; [decisions Q5](../../spec/decisions.md#q5-holds-verification-and-repository))
 - Date: 2026-12-11
 
 ## Context

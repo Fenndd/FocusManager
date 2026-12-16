@@ -2,7 +2,7 @@
 id: T127
 title: Finalize data decisions and implementation handoff
 milestone: M0
-status: review
+status: done
 depends_on: []
 area: ["AGENTS.md", "docs/**", "tasks/**", "ROADMAP.md", "STATUS.md"]
 ---
@@ -39,3 +39,5 @@ None for recording these decisions.
 Recorded P5 and reconciled STAT, SYNC, TEL, the purpose assessment, downstream task criteria and the implementation handoff. Checked decision references, local paths, task graph, roadmap parity and diff. Business analysis, runtime changes and platform checks were outside this pass.
 
 Owner-requested roadmap follow-up. Checked all 128 rows against task milestones, titles, dependencies and status. Kept each outcome in its owning milestone. Updated M2, M3, M9, M10 and the M11 hold. The owner allowed tasks arising from this session. T128 assigns the four outdated transition examples to M5 before runtime adoption. No priority promotion or milestone acceptance.
+
+Accepted by the owner on 2026-12-16 in chat, with the answers recorded in [Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository). The owner confirmed that the record matches the owner's decisions.

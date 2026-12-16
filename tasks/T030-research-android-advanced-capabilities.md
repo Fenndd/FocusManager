@@ -2,7 +2,7 @@
 id: T030
 title: Research Android content triggers and protection
 milestone: M3
-status: partial
+status: done
 depends_on: ["T008"]
 area: ["docs/spec/platforms/android.md", "docs/architecture/decisions/**", "tasks/**", "ROADMAP.md"]
 ---
@@ -61,3 +61,5 @@ Primary-source feasibility and Google Play policy research completed on `2026-12
   - Relative Markdown link validation and `git diff --check` on the three touched files: **verified** (see final check output).
 
 Supervisor disposition on 2026-12-14 under T120. Acceptance withheld. The documentation research is usable. The prototype check lacks device commands and observations. Collect the evidence via T069, T070, T093, T094 and T103 before claiming runtime support.
+
+Accepted by the owner on 2026-12-16 in chat, with the answers recorded in [Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository). Accepted as research. Runtime evidence is owned by T069, T070, T093, T094 and T103; physical-device evidence is collected in the final device validation task.

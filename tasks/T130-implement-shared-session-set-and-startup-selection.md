@@ -2,7 +2,7 @@
 id: T130
 title: Implement the shared active session set, default-exception overrides and startup selection
 milestone: M5
-status: review
+status: done
 depends_on: ["T029", "T129"]
 area: ["src/Shared/FocusManager.Core/Profiles/Sessions/**", "src/Shared/FocusManager.Persistence.Sqlite/Profiles/**", "src/Shared/FocusManager.Persistence.Sqlite/SqliteProfileStoreMigrations.cs", "tests/Shared/FocusManager.Core.Tests/Profiles/Sessions/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/Profiles/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/SqliteProfileStoreTests.cs", "tests/Shared/FocusManager.Core.Tests/FocusManager.Core.Tests.csproj", "test-vectors/startup-selection.json", "test-vectors/README.md", "docs/spec/profiles.md", "docs/spec/apps.md", "docs/architecture/profile-data-model-and-sync.md", "tasks/T130-implement-shared-session-set-and-startup-selection.md"]
 ---
@@ -91,3 +91,5 @@ Review round 1 fixes (2026-12-15, commit `4b1853d` addressing 1 High and 3 Mediu
 - Review round 2 (2026-12-15, Antigravity Gemini 4 Neon medium, batch review #1, `97e2117..e505d7c`): NO FINDINGS — all 4 round-1 fixes and task bookkeeping confirmed resolved. Integrated into `main` (`--no-ff`).
 
 Checks (Windows host, worktree fm1214-t130, after round 1 fixes): `dotnet test FocusManager.Shared.slnf` passed (688 Core, 152 SQLite); `dotnet test FocusManager.Windows.slnf` passed (688 Core, 152 SQLite, 73 Agent, 190 Platform.Windows); `node contracts/validate-profile-model.mjs` passed; `node contracts/generate.mjs --check` up to date; `git diff --check` clean. Not verified: Linux (J1), Kotlin consumption (T139), platform wiring (T132, T133, T138, T144) and the open T032 Q3 event.
+
+Accepted by the owner on 2026-12-16 in chat, with the answers recorded in [Q4](../docs/spec/decisions.md#q4-profiles-folders-and-default-exceptions). The "already active" rule is confirmed. [T153](T153-apply-owner-answers-to-session-set-and-explorer.md) owns the change of the last-used rule and the fixed File Explorer default.

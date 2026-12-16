@@ -201,14 +201,7 @@ What a protected action requires, by the level of the session it affects (PROT-0
   `scrypt`, which are not implemented), malformed stored value (the host then offers recovery). The result, its diagnostics and every
   exception never contain the entered code.
 
-> ❓ Question (T096): the lengths of text passwords are not specified (B4.1 gives 4–12 only for numeric codes). Implemented provisionally:
-> a text password only needs to be non-empty, and an entry made only of digits must have 4–12 digits. Should text passwords have a
-> minimum or maximum length, and may a password of 13 or more digits be used?
-> ❓ Question (T096): which phrase does recovery require (B4.1 says only a "required phrase" entered manually)? The challenge takes
-> the phrase from the caller: a fixed localized sentence, a phrase chosen at password setup, or a generated one. Also, the profile
-> schema has no field for the recovery wait (1–30 minutes, default five); until one exists, hosts use the default.
-> ❓ Question (T096): the profile schema allows `waitSeconds` up to 3600, but B2 limits the friction wait to 30 minutes. The shared
-> validator follows B2; the schema maximum is owned by T021.
+Owner answers (T096, 2026-12-16, [Q2](decisions.md#q2-protection)): a text password has 4–64 characters, a numeric code 4–12 digits, and 13 or more digits are accepted as a text password; recovery requires a fixed localized phrase typed manually, with its wait (1–30 minutes, default 5) as a profile schema field; the schema maximum of the friction wait is 1800 seconds (B2). Changes: [T151](../../tasks/T151-apply-owner-answers-to-protection.md).
 
 ## Shared strict-level emergency exit (T097)
 
@@ -274,17 +267,7 @@ enforcement and UI belong to other tasks.
     (`true`) and `ReleaseAccountSwitchRestriction` (`true` when the profile had `WindowsAccountSwitchRestriction`
     enabled under PROT-012 / L1).
 
-> ❓ Question (T097, schema-bounds): `contracts/profile-data-model.schema.json` allows `maxUsesPerPeriod` up to `100`
-> and `delayMinutes` up to `1440`, whereas OB B6 specifies `1–10` uses and `1–60` minutes. The shared validator follows
-> B6; should `profile-data-model.schema.json` be updated to match `10` and `60`?
-> ❓ Question (T097, multi-profile-limits): B6 sets one shared emergency allowance per OS user per device across
-> profiles, while `EmergencyExitConfig` is currently configured per profile. Implemented provisionally: the shared
-> ledger counts all grants by device date, and each request checks the requesting session's `maxUsesPerPeriod` and
-> `period` against that shared count. When multiple strict profiles with different limits are active, should the
-> strictest active profile cap all of them, or should the allowance move to a single user-level setting?
-> ❓ Question (T097, post-wait-confirmation): Implemented provisionally: `waiting` transitions directly to `granted`
-> and charges the allowance once the visible wait completes (`Credited >= Required`). Should the waiting screen require
-> a final explicit confirm click after the timer reaches zero (allowing cancellation without charge even at 0:00)?
+Owner answers (T097, 2026-12-16, [Q2](decisions.md#q2-protection)): the schema follows B6 (1–10 uses, 1–60 minute wait); the emergency allowance is a single user-level setting per OS user and device, not a profile setting; after the visible wait the user confirms with a final button, and cancelling, even at 0:00, charges nothing. Changes: [T151](../../tasks/T151-apply-owner-answers-to-protection.md).
 
 ## Device-local protection state store (T098)
 
@@ -308,10 +291,4 @@ exported or referenced by a synchronized type; the profile data model does not d
   twice. A `Corrupt` or `UnsupportedVersion` ledger is never charged and never reset by the store.
 - Interrupted writes: every write is one transaction. An uncommitted write leaves the earlier complete state.
 
-> ❓ Question (T098, corrupt-ledger-recovery): When the emergency-exit ledger is `Corrupt`, the store charges nothing and
-> resets nothing. B7 says to lift affected restrictions and report the loss. Which host action performs that recovery, and
-> must an emergency exit still be possible while the ledger is corrupt? Deferred to the host integration task (T100).
-
-> ❓ Question (T098, whole-ledger-loss): An empty ledger is treated as no uses recorded. Deleting every ledger row is not
-> detectable by this store, so the loss of the whole table depends on the backup and recovery route of B7. Is an empty
-> ledger after a restart acceptable without a recovery marker?
+Owner answers (T098, 2026-12-16, [Q2](decisions.md#q2-protection)): a corrupt ledger is handled by the host under B7 (lift the affected restrictions and report the loss; T100); an empty ledger after a restart is accepted as no uses; protection against deleting the database belongs to service isolation (ADR-0009, ADR-0013).

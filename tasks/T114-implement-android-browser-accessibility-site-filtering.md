@@ -48,6 +48,7 @@ Out of scope: keyword/section filtering (`T069`), first-launch onboarding consol
 
 ## Open Questions
 
+- Owner gate moved here from T112 on 2026-12-16 ([Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository)): revised [ADR-0012](../docs/architecture/decisions/0012-android-website-filtering.md) must be accepted by the owner before T114 moves to `done`.
 1. **Owner gate (`ADR-0012`):** Proposed [ADR-0012](../docs/architecture/decisions/0012-android-website-filtering.md) must be accepted by the owner (with `K2` real-device evidence) before `T114` moves to `done`.
 2. **Browser matrix (`SITE-005` / `SITE-006`):** Samsung Internet, Android Opera / Opera GX, and Firefox node IDs and Incognito behavior were unverified on the `T044` stock emulator image and must be verified before removing any of them from `SITE-006` blocking.
 3. **Release gate (`T082`):** Google Play Console Accessibility Permission Declaration approval (with demonstration video) is required before Play Store release.
