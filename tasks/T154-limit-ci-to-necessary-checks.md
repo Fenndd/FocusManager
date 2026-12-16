@@ -46,14 +46,14 @@ Implementation (worker t154, uncommitted; the parent commits):
 - Reproduction: a clean `git archive HEAD` copy, mapped as `D:` with `subst`, fails this test as on run 49898972388 (exit 1). With the fix it passes on `D:` (exit 0) and in the repository on `C:` (exit 0). The `subst` mapping was removed afterwards.
 - AC1, workflow (`.github/workflows/ci.yml`), kept checks and reasons:
   - Clean-checkout build of `FocusManager.Windows.slnf` including WinUI (about 73 s on the hosted runner). Only a clean checkout proves that the tracked tree compiles with the pinned SDK; the WinUI app is the main consumer of those tracked files. The owner may drop the WinUI part (about 1 min) if that gap is acceptable; not done.
-  - Non-Integration tests of the Windows solution (1711 of 1765): shared Core and Persistence.Sqlite, Agent and Platform.Windows unit tests. They prove the clean tree for test code and fixtures.
+  - Non-Integration tests of the Windows solution (1711 of 1765): shared Core and Persistence.Sqlite, Agent and Platform.Windows unit tests. They prove the clean tree for test code and fixtures. Superseded by the revision below: Persistence.Sqlite moved to local runs.
 - AC1, excluded checks and where they run instead:
   - `[Trait("Category", "Integration")]` tests (54): real registry keys with synthetic values, Explorer COM, IPC schema. They depend on the local Windows environment; run locally with `dotnet test FocusManager.Windows.slnf` without filter. Their runtime is about 0.5 s, so this is a scope decision, not a minute saving; removing the filter costs almost nothing if the owner wants them in CI.
   - Shared-only solution run: redundant, its tests are part of the Windows solution run.
   - `node contracts/generate.mjs --check` and `node contracts/validate-profile-model.mjs`: deterministic, seconds long; run locally.
   - Android Gradle: no CI job yet; run locally (`gradlew build testDebugUnitTest`). Linux: no job (owner hold J1; T155).
 - AC2, minute-saving settings: `paths-ignore` for `docs/**`, `tasks/**` and `**/*.md` on push and pull request (docs-only changes start no run); `concurrency` with `cancel-in-progress: true` per ref; NuGet cache through `actions/setup-dotnet` `cache: true` keyed on `**/*.csproj` and `**/Directory.Build.props`; `timeout-minutes: 20` on the job.
-- Estimated run time when a run starts: about 2.5 to 3 minutes on `windows-latest` (estimate from run 49898972388: checkout 9 s, SDK setup 29 s, build 73 s, test step 87 s); a docs-only change costs 0 minutes. The cache and filter savings are not measured on the hosted runner.
+- Estimated run time when a run starts: about 2.5 to 3 minutes on `windows-latest` (estimate from run 49898972388: checkout 9 s, SDK setup 29 s, build 73 s, test step 87 s); a docs-only change costs 0 minutes. The cache and filter savings are not measured on the hosted runner. Superseded by the revision below (about 2.5 minutes).
 - AC3: AGENTS.md "Build and Tests" CI paragraph lists the CI checks and the local-only checks.
 
 Checks (local, Windows; no push):
@@ -73,5 +73,7 @@ Risks:
 - `cancel-in-progress` on `main` can leave an intermediate pushed commit without a run; the latest commit is still validated.
 
 Hosted run 49903240252 on d732e44 (old workflow; pushed by L1 with the owner's force-push authorization) failed only this test, as expected: `UiPersistedDriveRoot_StillAllowsTheDriveRoot_AfterReload_RealGetFullPath` in Platform.Windows (219 of 220 passed; Agent 76 and Core 1193 passed). The fix above is local and not pushed.
+
+Revision after the hosted timing of run 49903240252 (L1, 2026-12-16; actionlint 1.7.12 rerun exit 0): the job took about 4 minutes (20:58:25 to 21:02:31 UTC) and the Persistence.Sqlite suite alone took 1 min 27 s, while Core, Agent and Platform.Windows took seconds. The owner wants minutes saved, so `FocusManager.Persistence.Sqlite.Tests` (276 tests, deterministic and file-local) moved from CI to local runs; the CI test filter is now `Category!=Integration&FullyQualifiedName!~FocusManager.Persistence.Sqlite.Tests` (1435 tests: Core 1193, Platform.Windows 181, Agent 61). The estimate drops to about 2.5 minutes per started run (checkout, SDK setup and the WinUI build dominate). AGENTS.md updated. Check: the new filter locally, exit 0, 1435 passed.
 
 Orchestrator (L2-1219, 2026-12-16): diff inspected; status `review`. Independent batch review (Codex) is pending; its outcome will be recorded here. Executor: claude-haiku-5-5 high (requested; execution settings not independently verified).

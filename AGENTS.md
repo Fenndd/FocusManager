@@ -151,8 +151,9 @@ ADR numbers remain unchanged. ADR-0008 records the adoption of this workflow.
 
 The [Windows CI job](.github/workflows/ci.yml) runs on pull requests and pushes to main, skipping docs-only
 changes. It builds `FocusManager.Windows.slnf` from a clean checkout (including WinUI) and runs its
-non-Integration tests. CI minutes are limited, so run these locally before relying on the result:
-`[Trait("Category", "Integration")]` tests (`dotnet test FocusManager.Windows.slnf` without filter),
+non-Integration unit tests of Core, Agent and Platform.Windows. CI minutes are limited, so run these locally
+before relying on the result: `[Trait("Category", "Integration")]` tests and the Persistence.Sqlite suite
+(`dotnet test FocusManager.Windows.slnf` without filter),
 `node contracts/generate.mjs --check`, `node contracts/validate-profile-model.mjs`, and Android/Linux checks
 (Linux is on hold, J1). Check the run for the relevant commit before claiming CI success. Live verification
 still requires the isolated environment below.

@@ -1,8 +1,9 @@
 # CI minutes are limited (owner instruction, 2026-12-16; decision Q5). This workflow runs only checks that need a
 # clean GitHub-hosted checkout. Everything else is verified locally; see AGENTS.md, "Build and Tests".
 #
-# Estimated run time: about 2.5 to 3 minutes per run on windows-latest. Basis: run 49898972388 (unfiltered suite)
-# measured checkout 9 s, SDK setup 29 s, WinUI-inclusive build 73 s, test step 87 s. Docs-only pushes and pull
+# Estimated run time: about 2.5 minutes per run on windows-latest. Basis: hosted runs 49898972388 (checkout 9 s,
+# SDK setup 29 s, WinUI-inclusive build 73 s) and 49903240252 (job about 4 min unfiltered, of which the
+# Persistence.Sqlite suite took 1 min 27 s; Core, Agent and Platform.Windows took seconds each). Docs-only pushes and pull
 # requests start no run (paths-ignore); superseded runs for the same ref are cancelled (concurrency).
 name: CI
 
@@ -35,12 +36,15 @@ jobs:
     #   and ignored files, so only a clean checkout proves that the tracked tree compiles with the pinned SDK
     #   (global.json). The WinUI app is the main consumer of those files. Owner may drop the WinUI part (about 1 min
     #   saved) if the gap is acceptable; not done here.
-    # - Non-Integration tests of the Windows solution (1711 of 1765 tests: shared Core and Persistence.Sqlite, Agent,
-    #   Platform.Windows unit tests). They prove the clean tree and fixtures for the test code (about 1 min hosted).
+    # - Non-Integration unit tests of Core, Agent and Platform.Windows (1435 tests, seconds each on the hosted runner).
+    #   They prove the clean tree and fixtures for the test code at almost no cost.
     # Excluded from CI (run locally with the same commands, see AGENTS.md):
     # - [Trait("Category", "Integration")] tests (54 tests: real registry keys with synthetic values, Explorer COM,
     #   IPC schema). They depend on the local Windows environment. Their runtime is about 0.5 s, so this exclusion is a
     #   scope decision, not a minute saving; removing the filter adds almost no time.
+    # - FocusManager.Persistence.Sqlite.Tests (276 tests): the slowest suite on the hosted runner (1 min 27 s in run
+    #   49903240252), deterministic and file-local, so a local run is as reliable. Run locally with
+    #   `dotnet test FocusManager.Shared.slnf` or the full Windows solution.
     # - Shared-only solution run: redundant, its unit tests are part of the Windows solution run above.
     # - contracts/generate.mjs --check and contracts/validate-profile-model.mjs: deterministic and seconds-long; run locally.
     # - Android (Gradle) and Linux jobs: Android is not yet in CI; Linux is on owner hold (J1) and tracked by T155.
@@ -60,5 +64,5 @@ jobs:
           msbuild-architecture: x64
       - name: Build Windows solution including WinUI
         run: msbuild FocusManager.Windows.slnf /restore /m /p:Configuration=Debug /nologo /v:minimal
-      - name: Run non-Integration shared and Windows tests
-        run: dotnet test FocusManager.Windows.slnf --configuration Debug --no-build --nologo --filter "Category!=Integration"
+      - name: Run Core, Agent and Platform.Windows unit tests
+        run: dotnet test FocusManager.Windows.slnf --configuration Debug --no-build --nologo --filter "Category!=Integration&FullyQualifiedName!~FocusManager.Persistence.Sqlite.Tests"
