@@ -56,18 +56,41 @@ Out of scope:
 
 ## Open Questions
 
-Resolved by [N1](../docs/spec/decisions.md#n1-temporary-replacement-and-restoration) on 2026-12-14.
+Backup, restoration and repeated apply were resolved by [N1](../docs/spec/decisions.md#n1-temporary-replacement-and-restoration) on 2026-12-14.
+
+Raised by the 2026-12-16 live session, for the owner:
+
+Settled without the owner: DEFECT-2 (`[*.]host` rejected by Chromium) is fixed under [sites.md](../docs/spec/sites.md) decision I3, where `*.example.com` means the same as `example.com`, the domain and all its subdomains (orchestrator, 2026-12-16).
+
+> ❓ Question: Chrome, Edge and Brave applied a policy change to an already open browser only after about 1 to 15 minutes, and Firefox only after a restart. Is that latency acceptable when a session starts with a browser already open, or must the product close or restart open browsers (T122 tracks the automatic-restart feasibility)?
 
 ## Result
 
-Partial on 2026-12-14. The automated implementation is committed for isolated desktop validation. Owner acceptance remains open.
+Status `partial` (2026-12-16 live session on the disposable `T055-VM`, revision 334e119; HEAD has identical `src` and `tests`). Evidence: [live session](../docs/reviews/evidence/T013/live-session-2026-12-16.md) with raw registry exports, logs, screenshots and the diagnostic harness source under `docs/reviews/evidence/T013/`. T013 is not ready for `review`.
 
-- AC1 remains unverified in live Chrome, Edge, Firefox and Brave. BrowserPolicyCatalog, ChromePolicyRegistry, FirefoxPolicyRegistry, WindowsBrowserPolicyRegistry, IBrowserPolicyRegistry, RegistryPolicyBackup and RegistryPolicyHelpers implement site rules and N1 backup and restoration for six browsers. Program and SiteEnforcer connect the writers. Backups are outside the policy tree and persist across writer recreation. Service recovery and same-account session isolation remain separate ADR-0009 work.
-- AC2 passed synthetic AppEnforcer and SessionController tests for known unsupported browsers. Live launch blocking remains unverified.
-- AC3 verified in WIN-005 and SITE-005/006. The owner selected temporary replacement under N1.
+Implementation (unchanged from the earlier partial result): BrowserPolicyCatalog, ChromePolicyRegistry, FirefoxPolicyRegistry, WindowsBrowserPolicyRegistry, IBrowserPolicyRegistry, RegistryPolicyBackup and RegistryPolicyHelpers implement site rules and N1 backup and restoration for six browsers; Program and SiteEnforcer connect them. Automated tests use isolated test keys (`dotnet test FocusManager.Shared.slnf` 501/501 and `FocusManager.Windows.slnf` 730/730 with T119, `git diff --check` passed, earlier). Service recovery and same-account session isolation remain ADR-0009 work.
 
-BrowserPolicyRegistryTests, ChromePolicyRegistryTests and SitePolicyIntegrationTests use isolated test keys. Empty clears now preserve 6/6 seeded policies, compared with 0/6 before the fix. Tests cover repeated application, recovery after writer recreation, value types, nested keys, cancellation and partial failures. The platform project grants test access to internals. Independent review found missing revalidation on reapply and inconsistent absence flags with snapshots. Both were fixed with regression tests and re-reviewed without further findings.
+Acceptance criteria:
 
-Combined with T119, dotnet test FocusManager.Shared.slnf passed 501/501 and dotnet test FocusManager.Windows.slnf passed 730/730. git diff --check passed. No live policy changes or Linux checks. To close AC1 and AC2, use a disposable Windows desktop, verify site restrictions and original-policy restoration in the four required browsers, and attempt an unsupported browser launch during restriction.
+- AC1 (site restrictions confirmed live in Chrome, Edge, Firefox and Brave): failed through the real app. With study mode ON and three sites, the agent wrote no browser policy for any browser (registry unchanged, no backup key). Through the same registry class built with its default constructor (diagnostic harness, not the app path), Chrome 159, Edge 159 and Brave 159 enforced the policy while open after a delay of about 1 to 15 minutes, and Firefox 162 only after a restart; exact allowed sites worked in all four, wildcard sites failed in the three Chromium browsers.
+- AC2 (unsupported browser cannot start): verified live with the real app. Opera 142 was killed within about 1.1 s of launch with the SITE-006 log line; with study mode OFF it ran normally.
+- AC3: verified earlier in WIN-005 and SITE-005/006; not re-examined.
+- N1 (registry level through the harness, six policy trees): verified. Original policies were backed up before replacement, restored byte-identically on release (three times, including after a changed list), repeated apply was idempotent, and empty clears were harmless. Not verified through the real app.
 
-Syndicate requested Gemini 4 Neon medium for L2, Gemini 4 Hydrogen medium for L3 implementation and GPT-6.1 Sol high for independent L3 review. Runtime model settings were not independently verified.
+Defects found, not fixed (product code is out of this session's scope; follow-up tasks are for the coordinator to create):
+
+1. DEFECT-1 (blocks AC1): `Program.cs:45` registers `WindowsBrowserPolicyRegistry` with `AddSingleton<T>()`; the DI container picks the public `(IEnumerable<SupportedBrowserDefinition>)` constructor (`WindowsBrowserPolicyRegistry.cs:19`) and supplies an empty list, so the registry holds 0 writers instead of 6. Applies, clears and restores are no-ops in the running agent. Evidence: `logs/harness-diag-output.txt`, `raw-registry/session-on/`.
+2. DEFECT-2: `ChromePolicyRegistry.cs:122-126` writes `*.host` as `[*.]host`; Chromium reports "Policy parsing error: [*.]example.net" and the wildcard allowlist entry does not work. The unit tests assert the `[*.]` form (`BrowserPolicyRegistryTests.cs:82,182`, `ChromePolicyRegistryTests.cs:44`, `SitePolicyIntegrationTests.cs:36,127`).
+3. Observation: after a restoration an empty `HKCU\Software\FocusManager\BrowserPolicyBackups` key remains.
+
+Open items to close T013 (`partial`):
+
+1. Fix DEFECT-1 and DEFECT-2 under a separate task with regression tests (the DI registration, and a test that builds the registry through the container; the Chromium wildcard form), after the owner answers the first open question.
+2. Repeat AC1 through the real app on the disposable VM: all four browsers with the app writing policy, including live-apply behavior with the browser open versus restarted, and restoration of the seeded policies when study mode is turned OFF.
+3. Repeat N1 through the real agent (restore after toggling study mode OFF and after an agent restart).
+4. Owner decision on the second open question (latency of already open browsers, T122).
+5. Vivaldi and Chromium were verified at registry level only (not installed).
+
+Limits: the live run used a harness outside the repository; no Linux checks; no commit made. Owner acceptance remains open.
+
+Delegation: tier 2 advanced_executor, requested claude-sonnet-5-5 at high effort; observed model id claude-sonnet-5-5, effort not independently verified. The earlier implementation used Gemini 4 Neon medium (L2), Gemini 4 Hydrogen medium (L3 implementation) and GPT-6.1 Sol high (independent L3 review); runtime model settings were not independently verified.

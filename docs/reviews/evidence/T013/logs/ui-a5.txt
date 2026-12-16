@@ -1,0 +1,15 @@
+05:54:47 cmd: check|StudyModeSwitch|On
+05:54:47 cmd: wait|3
+05:54:49 cmd: dump|dash-on2
+05:54:49 --- dump dash-on2 ---
+05:54:49 Text id= name=FocusManager
+05:54:49 Text id= name=Control study mode and manage whitelist categories.
+05:54:49 Button id=StudyModeSwitch name=Study Mode ON
+05:54:49 Button id=RefreshButton name=Refresh
+05:54:49 Text id=StatusText name=Agent status: connected
+05:54:49 Text id=ModeStatusText name=Current mode: enabled
+05:54:49 Text id=ReadinessText name=Whitelist status: incomplete. Add at least one app, folder, and site before strict focus sessions.
+05:54:49 Button id=AppsButton name=Applications (0)
+05:54:49 Button id=FoldersButton name=Folders (1)
+05:54:49 Button id=SitesButton name=Sites (3)
+05:54:49 RESULT ok

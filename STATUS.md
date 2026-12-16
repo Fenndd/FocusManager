@@ -20,7 +20,7 @@ Updated: 2026-12-15.
 
 [T006](tasks/T006-add-ci-workflow.md) is `partial`. Windows CI is configured and passed local checks. A hosted run needs an authorized push. The shared job is deferred under J1.
 
-[T055](tasks/T055-verify-windows-sqlite-startup-and-restarts.md) is `review` (2026-12-16, independent batch review pending). Real launcher startup, legacy upgrade and current-schema restarts were verified with synthetic data on the disposable VM at 950d842; evidence in `docs/reviews/evidence/T055/toolchain-session-2026-12-16.md`. T013 residual live browser checks can use the `toolchain-ready` snapshot.
+[T055](tasks/T055-verify-windows-sqlite-startup-and-restarts.md) is `review` (2026-12-16, independent batch review pending). Real launcher startup, legacy upgrade and current-schema restarts were verified with synthetic data on the disposable VM at 950d842; evidence in `docs/reviews/evidence/T055/toolchain-session-2026-12-16.md`. [T013](tasks/T013-support-major-browsers-on-windows.md) is `partial` (2026-12-16): AC2 passed live on the VM (Opera blocked); AC1 failed through the real app because the agent registers `WindowsBrowserPolicyRegistry` with no browser writers (DEFECT-1), and Chromium browsers reject the `[*.]host` wildcard form (DEFECT-2); evidence in `docs/reviews/evidence/T013/live-session-2026-12-16.md`. A fix round and a repeat of AC1 through the real app follow.
 
 [T029](tasks/T029-migrate-whitelists-to-profiles.md) is `review`. The versioned SQLite profile store starts empty under N3 and preserves new profile documents on upgrade. The current agent still uses the legacy store. Owner acceptance is pending.
 

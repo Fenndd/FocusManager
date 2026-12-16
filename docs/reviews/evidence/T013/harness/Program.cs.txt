@@ -1,0 +1,56 @@
+// T013 diagnostic harness (guest only, outside the repository). It does not change product code.
+// diag  : constructs WindowsBrowserPolicyRegistry through Microsoft.Extensions.DependencyInjection exactly as
+//         src/Windows/FocusManager.Agent/Program.cs registers it, and through its public default constructor,
+//         then reports the number of per-browser writers each instance holds.
+// apply : ApplyWhitelistAsync on a default-constructed WindowsBrowserPolicyRegistry (the writer list the catalog defines).
+// clear : ClearWhitelistAsync on the same.
+using System.Collections;
+using System.Reflection;
+using FocusManager.Platform.Windows;
+using Microsoft.Extensions.DependencyInjection;
+
+static int WriterCount(WindowsBrowserPolicyRegistry r)
+{
+    var f = typeof(WindowsBrowserPolicyRegistry).GetField("_writers", BindingFlags.NonPublic | BindingFlags.Instance)!;
+    return ((ICollection)f.GetValue(r)!).Count;
+}
+
+var mode = args.Length > 0 ? args[0] : "diag";
+switch (mode)
+{
+    case "diag":
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<ChromePolicyRegistry>();
+        services.AddSingleton<WindowsBrowserPolicyRegistry>();
+        services.AddSingleton<IBrowserPolicyRegistry>(sp => sp.GetRequiredService<WindowsBrowserPolicyRegistry>());
+        using var provider = services.BuildServiceProvider();
+        var viaDi = provider.GetRequiredService<WindowsBrowserPolicyRegistry>();
+        var direct = new WindowsBrowserPolicyRegistry();
+        Console.WriteLine($"catalog supported browsers: {BrowserPolicyCatalog.SupportedBrowsers.Count}");
+        Console.WriteLine($"writers when built through DI (Program.cs registration): {WriterCount(viaDi)}");
+        Console.WriteLine($"writers when built with the public default constructor:  {WriterCount(direct)}");
+        foreach (var c in typeof(WindowsBrowserPolicyRegistry).GetConstructors(BindingFlags.Public | BindingFlags.Instance))
+        {
+            Console.WriteLine("public ctor: (" + string.Join(", ", c.GetParameters().Select(p => p.ParameterType.Name + " " + p.Name)) + ")");
+        }
+        break;
+    }
+    case "apply":
+    {
+        var hosts = args.Skip(1).ToList();
+        await new WindowsBrowserPolicyRegistry().ApplyWhitelistAsync(hosts);
+        Console.WriteLine("applied: " + string.Join(", ", hosts));
+        break;
+    }
+    case "clear":
+    {
+        await new WindowsBrowserPolicyRegistry().ClearWhitelistAsync();
+        Console.WriteLine("cleared");
+        break;
+    }
+    default:
+        Console.WriteLine("unknown mode");
+        return 2;
+}
+return 0;

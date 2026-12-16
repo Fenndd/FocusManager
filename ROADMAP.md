@@ -118,6 +118,7 @@ Exit criteria:
 | [T051](tasks/T051-harden-agent-ipc-authorization.md) | Harden the agent IPC with token-based caller authorization | T047, T048, T050, T027 | planned |
 | [T052](tasks/T052-host-windows-agent-as-service.md) | Host the Windows agent as a LocalSystem service with session supervision | T049, T050, T051, T027 | planned |
 | [T018](tasks/T018-migrate-screens-and-remove-winui.md) | Migrate screens to Tauri and remove the WinUI application | T017, T016, T012, T022 | planned |
+| [T146](tasks/T146-stop-winui-folders-page-rewrite-on-open.md) | Stop the WinUI Folders page from rewriting storage when it opens | — | planned |
 | [T013](tasks/T013-support-major-browsers-on-windows.md) | Support major Windows browsers and block unsupported browsers | T012 | partial |
 | [T122](tasks/T122-assess-windows-browser-restart.md) | Assess automatic Windows browser restart and navigation denial | T013 | planned |
 | [T011](tasks/T011-research-opera-site-filtering.md) | Find a site-filtering mechanism for Opera | — | partial |

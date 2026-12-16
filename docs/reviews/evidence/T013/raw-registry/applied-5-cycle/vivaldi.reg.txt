@@ -1,0 +1,12 @@
+Windows Registry Editor Version 5.00
+
+[HKEY_CURRENT_USER\Software\Policies\Vivaldi]
+"ShowHomeButton"=dword:00000000
+
+[HKEY_CURRENT_USER\Software\Policies\Vivaldi\URLAllowlist]
+"1"="example.com"
+"2"="[*.]example.net"
+"3"="example.edu"
+
+[HKEY_CURRENT_USER\Software\Policies\Vivaldi\URLBlocklist]
+"1"="*"

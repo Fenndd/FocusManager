@@ -1,0 +1,13 @@
+Windows Registry Editor Version 5.00
+
+[HKEY_CURRENT_USER\Software\Policies\Microsoft\Edge]
+"ShowHomeButton"=dword:00000000
+
+[HKEY_CURRENT_USER\Software\Policies\Microsoft\Edge\URLAllowlist]
+"1"="example.com"
+"2"="[*.]example.net"
+"3"="example.edu"
+"4"="example.net"
+
+[HKEY_CURRENT_USER\Software\Policies\Microsoft\Edge\URLBlocklist]
+"1"="*"

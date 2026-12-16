@@ -1,0 +1,12 @@
+info: FocusManager.Agent.Services.AgentHostedService[0]
+      FocusManager.Agent starting. IPC server booting on pipe FocusManager.Agent.Pipe.
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Production
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: C:\t013\fm\src\Windows\FocusManager.Agent\bin\Debug\net10.0-windows\
+info: FocusManager.Agent.Services.AgentHostedService[0]
+      Study mode enabled. Snapshot captured at 2026-12-16T13:47:05.8025974+00:00 with 153 active processes and 0 open folder targets. AppMonitorStarted=True, FolderMonitorStarted=True.
+info: FocusManager.Agent.Enforcement.AppEnforcer[0]
+      Blocked application launch: C:\Program Files\Opera\opera.exe. Reason: Unsupported browser (Opera) is blocked during a site-restricted session (SITE-006).

@@ -1,0 +1,57 @@
+05:45:47 cmd: dump|dash0
+05:45:47 --- dump dash0 ---
+05:45:47 Text id= name=FocusManager
+05:45:47 Text id= name=Control study mode and manage whitelist categories.
+05:45:47 Button id=StudyModeSwitch name=Study Mode OFF
+05:45:47 Button id=RefreshButton name=Refresh
+05:45:47 Text id=StatusText name=Agent status: connected
+05:45:47 Text id=ModeStatusText name=Current mode: disabled
+05:45:47 Text id=ReadinessText name=Whitelist status: incomplete. Add at least one app, folder, and site before strict focus sessions.
+05:45:47 Button id=AppsButton name=Applications (0)
+05:45:47 Button id=FoldersButton name=Folders (1)
+05:45:47 Button id=SitesButton name=Sites (0)
+05:45:47 cmd: nav|Sites
+05:45:50 cmd: set|SiteDisplayNameInput|T013 Allowed
+05:45:50 cmd: set|SiteHostInput|example.com
+05:45:50 cmd: click|Add
+05:45:51 cmd: wait|2
+05:45:53 cmd: set|SiteDisplayNameInput|T013 Wild
+05:45:53 cmd: set|SiteHostInput|*.example.net
+05:45:53 cmd: click|Add
+05:45:54 cmd: wait|2
+05:45:57 cmd: dump|sites1
+05:45:57 --- dump sites1 ---
+05:45:57 Button id= name=? Dashboard
+05:45:57 Text id= name=Sites Whitelist
+05:45:57 Text id= name=Allow only these sites in Chrome policy (host patterns).
+05:45:57 Text id= name=Examples: wikipedia.org, *.wikipedia.org
+05:45:57 Edit id=SiteDisplayNameInput name=Display name value=
+05:45:57 Text id= name=Display name
+05:45:57 Edit id=SiteHostInput name=Host pattern or URL value=
+05:45:57 Text id= name=Host pattern or URL
+05:45:57 Button id= name=Add
+05:45:57 Button id= name=Remove Selected
+05:45:57 Text id=StatusText name=Status: saved
+05:45:57 ListItem id= name=FocusManager.App.Views.SitesWhitelistPage+SiteListItem
+05:45:57 Text id= name=T013 Allowed
+05:45:57 Text id= name=example.com
+05:45:57 ListItem id= name=FocusManager.App.Views.SitesWhitelistPage+SiteListItem
+05:45:57 Text id= name=T013 Wild
+05:45:57 Text id= name=*.example.net
+05:45:57 cmd: shot|ui-sites-added
+05:45:57 cmd: nav|Dashboard
+05:45:58 cmd: wait|2
+05:46:00 cmd: dump|dash1
+05:46:00 --- dump dash1 ---
+05:46:00 Text id= name=FocusManager
+05:46:00 Text id= name=Control study mode and manage whitelist categories.
+05:46:00 Button id=StudyModeSwitch name=Study Mode OFF
+05:46:00 Button id=RefreshButton name=Refresh
+05:46:00 Text id=StatusText name=Agent status: connected
+05:46:01 Text id=ModeStatusText name=Current mode: disabled
+05:46:01 Text id=ReadinessText name=Whitelist status: incomplete. Add at least one app, folder, and site before strict focus sessions.
+05:46:01 Button id=AppsButton name=Applications (0)
+05:46:01 Button id=FoldersButton name=Folders (1)
+05:46:01 Button id=SitesButton name=Sites (2)
+05:46:01 cmd: shot|ui-dashboard-before
+05:46:01 RESULT ok

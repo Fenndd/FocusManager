@@ -1,0 +1,11 @@
+Windows Registry Editor Version 5.00
+
+[HKEY_CURRENT_USER\Software\Policies\Chromium]
+"ShowHomeButton"=dword:00000000
+
+[HKEY_CURRENT_USER\Software\Policies\Chromium\URLAllowlist]
+"1"="t013-seed-allow-1.invalid"
+
+[HKEY_CURRENT_USER\Software\Policies\Chromium\URLBlocklist]
+"1"="t013-seed-block-1.invalid"
+"2"="t013-seed-block-2.invalid/path"

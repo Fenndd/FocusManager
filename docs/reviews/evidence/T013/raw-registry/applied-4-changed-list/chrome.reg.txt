@@ -1,0 +1,10 @@
+Windows Registry Editor Version 5.00
+
+[HKEY_CURRENT_USER\Software\Policies\Google\Chrome]
+"ShowHomeButton"=dword:00000000
+
+[HKEY_CURRENT_USER\Software\Policies\Google\Chrome\URLAllowlist]
+"1"="example.com"
+
+[HKEY_CURRENT_USER\Software\Policies\Google\Chrome\URLBlocklist]
+"1"="*"

@@ -1,0 +1,14 @@
+Windows Registry Editor Version 5.00
+
+[HKEY_CURRENT_USER\Software\Policies\Mozilla\Firefox]
+"DontCheckDefaultBrowser"=dword:00000001
+
+[HKEY_CURRENT_USER\Software\Policies\Mozilla\Firefox\WebsiteFilter]
+
+[HKEY_CURRENT_USER\Software\Policies\Mozilla\Firefox\WebsiteFilter\Block]
+"1"="<all_urls>"
+
+[HKEY_CURRENT_USER\Software\Policies\Mozilla\Firefox\WebsiteFilter\Exceptions]
+"1"="*://*.example.com/*"
+"2"="*://*.example.net/*"
+"3"="*://*.example.edu/*"

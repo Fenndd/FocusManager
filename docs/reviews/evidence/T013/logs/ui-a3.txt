@@ -1,0 +1,28 @@
+05:48:26 cmd: nav|Sites
+05:48:28 cmd: set|SiteDisplayNameInput|T013 Third
+05:48:28 cmd: set|SiteHostInput|example.edu
+05:48:28 cmd: click|Add
+05:48:29 cmd: wait|2
+05:48:30 cmd: dump|sites2
+05:48:30 --- dump sites2 ---
+05:48:30 Button id= name=? Dashboard
+05:48:30 Text id= name=Sites Whitelist
+05:48:30 Text id= name=Allow only these sites in Chrome policy (host patterns).
+05:48:30 Text id= name=Examples: wikipedia.org, *.wikipedia.org
+05:48:30 Edit id=SiteDisplayNameInput name=Display name value=
+05:48:30 Text id= name=Display name
+05:48:30 Edit id=SiteHostInput name=Host pattern or URL value=
+05:48:30 Text id= name=Host pattern or URL
+05:48:30 Button id= name=Add
+05:48:30 Button id= name=Remove Selected
+05:48:30 Text id=StatusText name=Status: saved
+05:48:30 ListItem id= name=FocusManager.App.Views.SitesWhitelistPage+SiteListItem
+05:48:30 Text id= name=T013 Allowed
+05:48:30 Text id= name=example.com
+05:48:30 ListItem id= name=FocusManager.App.Views.SitesWhitelistPage+SiteListItem
+05:48:30 Text id= name=T013 Wild
+05:48:30 Text id= name=*.example.net
+05:48:30 ListItem id= name=FocusManager.App.Views.SitesWhitelistPage+SiteListItem
+05:48:30 Text id= name=T013 Third
+05:48:30 Text id= name=example.edu
+05:48:30 RESULT ok

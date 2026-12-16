@@ -53,7 +53,7 @@ before the real launcher runs; otherwise record the missing VM/machine as the ex
 
 None for the verification scope. Availability of a safe isolated Windows environment is an execution prerequisite to establish before launch; if unavailable, report it as a blocker rather than changing the task's acceptance criteria.
 
-- Deferred to the owner (P5 pauses new planning): the 2026-12-16 run observed that opening the Folders page while a stored folder has "Allow subfolders" set shows "Status: saved" and rewrites the database with unchanged values (A6, B5, C2; see the Result). It fails no criterion here. Should a separate defect task be created for the WinUI `FoldersWhitelistPage` load guard (WinUI is pending replacement by T018)?
+- The Folders-page rewrite observed in the 2026-12-16 run is recorded as [T146](T146-stop-winui-folders-page-rewrite-on-open.md); its owner question is there.
 
 ## Result
 

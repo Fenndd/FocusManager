@@ -1,0 +1,8 @@
+exit=0 2026-12-16T05:51:48.0483864-08:00 (guest clock, UTC-08:00)
+catalog supported browsers: 6
+writers when built through DI (Program.cs registration): 0
+writers when built with the public default constructor:  6
+public ctor: ()
+public ctor: (IEnumerable`1 browsers)
+public ctor: (IEnumerable`1 browsers, String backupRootPath)
+exit=0
