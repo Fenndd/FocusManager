@@ -11,9 +11,12 @@ namespace FocusManager.Core.Triggers.Limits;
 /// See "Daily time budgets and launch limits (T090)" in <c>docs/spec/triggers.md</c>.
 /// </summary>
 /// <remarks>
-/// A launch event is processed for one limit at a time, in the order it was reported. If any stored row needed for a
-/// tick cannot be read or the commit fails, nothing of that limit's tick is stored: its events are retained for the next
-/// tick and reported as <see cref="LaunchOutcome.Unavailable"/>.
+/// A launch event is processed for one limit at a time, in the order it was reported. Reading the counters and the anchor,
+/// deciding Counted, Denied or Coalesced, and writing happen in one atomic step of the store, so two handles on the same
+/// database cannot both pass the last allowed launch. Every event drained from the port is kept for its limit until a tick
+/// has stored it. If a stored row needed for a tick cannot be read, nothing of that limit's tick is stored and its events
+/// are reported as <see cref="LaunchOutcome.Unavailable"/>; if storage throws, nothing is stored either. In both cases the
+/// events are kept and the next tick applies them exactly once.
 /// </remarks>
 public sealed class LaunchLimitEngine
 {
@@ -26,7 +29,7 @@ public sealed class LaunchLimitEngine
     private readonly ILimitLedgerStore _store;
     private readonly SemaphoreSlim _gate = new(1, 1);
 
-    // Events of limits whose last tick could not store them. Guarded by _gate.
+    // Events drained from the port that no tick has stored yet, per limit. Guarded by _gate.
     private readonly Dictionary<string, List<LaunchEvent>> _retained = new(StringComparer.Ordinal);
 
     private readonly ConcurrentDictionary<string, LaunchLimitStatus> _statuses = new(StringComparer.Ordinal);
@@ -53,6 +56,31 @@ public sealed class LaunchLimitEngine
         try
         {
             var drained = await _port.DrainAsync(cancellationToken);
+
+            // Keep every drained event for its limit before anything that can fail, so a failure loses nothing.
+            var activeIds = limits.Select(l => l.LimitId).ToHashSet(StringComparer.Ordinal);
+            foreach (var stale in _retained.Keys.Where(id => !activeIds.Contains(id)).ToList())
+            {
+                _retained.Remove(stale);
+            }
+
+            foreach (var limit in limits)
+            {
+                var arrived = drained.Where(e => string.Equals(e.TargetId, limit.TargetId, StringComparison.Ordinal)).ToList();
+                if (arrived.Count == 0)
+                {
+                    continue;
+                }
+
+                if (!_retained.TryGetValue(limit.LimitId, out var kept))
+                {
+                    kept = [];
+                    _retained[limit.LimitId] = kept;
+                }
+
+                kept.AddRange(arrived);
+            }
+
             var now = _clock.Read();
             var calendar = new TimeZoneDeviceCalendar(_zones.Current);
             var today = calendar.GetLocalDate(now.WallClockUtc);
@@ -62,23 +90,14 @@ public sealed class LaunchLimitEngine
             foreach (var limit in limits)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var pending = new List<LaunchEvent>();
-                if (_retained.TryGetValue(limit.LimitId, out var retained))
-                {
-                    pending.AddRange(retained);
-                }
+                IReadOnlyList<LaunchEvent> pending = _retained.TryGetValue(limit.LimitId, out var kept) ? kept.ToList() : [];
 
-                pending.AddRange(drained.Where(e => string.Equals(e.TargetId, limit.TargetId, StringComparison.Ordinal)));
-
+                // An exception leaves the events retained; the next tick applies them.
                 var (limitResults, status, applied) = await ApplyAsync(limit, pending, calendar, today, cancellationToken);
                 results.AddRange(limitResults);
                 if (applied)
                 {
                     _retained.Remove(limit.LimitId);
-                }
-                else
-                {
-                    _retained[limit.LimitId] = pending;
                 }
 
                 _statuses[limit.LimitId] = status;
@@ -121,100 +140,109 @@ public sealed class LaunchLimitEngine
         var unavailableStatus = new LaunchLimitStatus(limit.LimitId, limit.ProfileId, LaunchLimitState.Unavailable, today, 0, 0, limit.MaxLaunchesPerDay);
         var unavailableResults = events.Select(e => new LaunchEventResult(e, limit.LimitId, LaunchOutcome.Unavailable)).ToList();
 
-        var anchorRead = await _store.ReadAnchorAsync(limit.LimitId, limit.TargetId, cancellationToken);
-        if (!IsReadable(anchorRead.Status))
-        {
-            return (unavailableResults, unavailableStatus, false);
-        }
-
-        var anchor = anchorRead.Anchor;
-        var anchorChanged = false;
-        var working = new Dictionary<LimitCounterKey, long>();
-        var results = new List<LaunchEventResult>(events.Count);
-
-        foreach (var launch in events)
-        {
-            if (launch.Kind != LaunchEventKind.DeliberateOpen)
+        // One atomic step: read the anchor and the counters, decide each event, write, read the status. Nothing is
+        // written unless every row it needs was readable.
+        return await _store.ExecuteAsync(
+            transaction =>
             {
-                results.Add(new LaunchEventResult(launch, limit.LimitId, LaunchOutcome.Ignored));
-                continue;
-            }
-
-            if (IsCoalesced(anchor, launch))
-            {
-                results.Add(new LaunchEventResult(launch, limit.LimitId, LaunchOutcome.Coalesced));
-                continue;
-            }
-
-            var date = calendar.GetLocalDate(launch.At.WallClockUtc);
-            var launchesKey = new LimitCounterKey(limit.LimitId, date, LimitCounter.Launches);
-            var deniedKey = new LimitCounterKey(limit.LimitId, date, LimitCounter.DeniedAttempts);
-            var launches = await LoadAsync(launchesKey, working, cancellationToken);
-            if (launches is null)
-            {
-                return (unavailableResults, unavailableStatus, false);
-            }
-
-            LaunchOutcome outcome;
-            if (launches.Value < limit.MaxLaunchesPerDay)
-            {
-                working[launchesKey] = launches.Value + 1;
-                outcome = LaunchOutcome.Counted;
-            }
-            else
-            {
-                var denied = await LoadAsync(deniedKey, working, cancellationToken);
-                if (denied is null)
+                var anchorRead = transaction.ReadAnchor(limit.LimitId, limit.TargetId);
+                if (!IsReadable(anchorRead.Status))
                 {
                     return (unavailableResults, unavailableStatus, false);
                 }
 
-                working[deniedKey] = denied.Value + 1;
-                outcome = LaunchOutcome.Denied;
-            }
+                var anchor = anchorRead.Anchor;
+                var anchorChanged = false;
+                var working = new Dictionary<LimitCounterKey, long>();
+                var results = new List<LaunchEventResult>(events.Count);
 
-            anchor = new LimitAnchor(limit.LimitId, limit.TargetId, launch.At.BootId, launch.At.Monotonic);
-            anchorChanged = true;
-            results.Add(new LaunchEventResult(launch, limit.LimitId, outcome));
-        }
+                foreach (var launch in events)
+                {
+                    if (launch.Kind != LaunchEventKind.DeliberateOpen)
+                    {
+                        results.Add(new LaunchEventResult(launch, limit.LimitId, LaunchOutcome.Ignored));
+                        continue;
+                    }
 
-        var counters = working.Select(kv => new LimitCounterValue(kv.Key, kv.Value)).ToList();
-        var anchors = anchorChanged && anchor is not null ? new List<LimitAnchor> { anchor } : new List<LimitAnchor>();
-        if ((counters.Count > 0 || anchors.Count > 0)
-            && !await _store.CommitAsync(new LimitLedgerCommit(counters, anchors), cancellationToken))
-        {
-            return (unavailableResults, unavailableStatus, false);
-        }
+                    if (IsCoalesced(anchor, launch))
+                    {
+                        results.Add(new LaunchEventResult(launch, limit.LimitId, LaunchOutcome.Coalesced));
+                        continue;
+                    }
 
-        // The events are stored by now, so they are not retained even when today's counts cannot be read.
-        var todayLaunches = await LoadAsync(new LimitCounterKey(limit.LimitId, today, LimitCounter.Launches), working, cancellationToken);
-        var todayDenied = await LoadAsync(new LimitCounterKey(limit.LimitId, today, LimitCounter.DeniedAttempts), working, cancellationToken);
-        if (todayLaunches is null || todayDenied is null)
-        {
-            return (results, unavailableStatus, true);
-        }
+                    var date = calendar.GetLocalDate(launch.At.WallClockUtc);
+                    var launchesKey = new LimitCounterKey(limit.LimitId, date, LimitCounter.Launches);
+                    var deniedKey = new LimitCounterKey(limit.LimitId, date, LimitCounter.DeniedAttempts);
+                    var launches = Load(transaction, launchesKey, working);
+                    if (launches is null)
+                    {
+                        return (unavailableResults, unavailableStatus, false);
+                    }
 
-        var state = todayLaunches.Value >= limit.MaxLaunchesPerDay ? LaunchLimitState.Reached : LaunchLimitState.Open;
-        var status = new LaunchLimitStatus(
-            limit.LimitId,
-            limit.ProfileId,
-            state,
-            today,
-            (int)Math.Min(todayLaunches.Value, int.MaxValue),
-            (int)Math.Min(todayDenied.Value, int.MaxValue),
-            limit.MaxLaunchesPerDay);
-        return (results, status, true);
+                    LaunchOutcome outcome;
+                    if (launches.Value < limit.MaxLaunchesPerDay)
+                    {
+                        working[launchesKey] = launches.Value + 1;
+                        outcome = LaunchOutcome.Counted;
+                    }
+                    else
+                    {
+                        var denied = Load(transaction, deniedKey, working);
+                        if (denied is null)
+                        {
+                            return (unavailableResults, unavailableStatus, false);
+                        }
+
+                        working[deniedKey] = denied.Value + 1;
+                        outcome = LaunchOutcome.Denied;
+                    }
+
+                    anchor = new LimitAnchor(limit.LimitId, limit.TargetId, launch.At.BootId, launch.At.Monotonic);
+                    anchorChanged = true;
+                    results.Add(new LaunchEventResult(launch, limit.LimitId, outcome));
+                }
+
+                foreach (var (key, value) in working)
+                {
+                    transaction.WriteCounter(key, value);
+                }
+
+                if (anchorChanged && anchor is not null)
+                {
+                    transaction.WriteAnchor(anchor);
+                }
+
+                // The events are stored by now, so they are not retained even when today's counts cannot be read.
+                var todayLaunches = Load(transaction, new LimitCounterKey(limit.LimitId, today, LimitCounter.Launches), working);
+                var todayDenied = Load(transaction, new LimitCounterKey(limit.LimitId, today, LimitCounter.DeniedAttempts), working);
+                if (todayLaunches is null || todayDenied is null)
+                {
+                    return (results, unavailableStatus, true);
+                }
+
+                var state = todayLaunches.Value >= limit.MaxLaunchesPerDay ? LaunchLimitState.Reached : LaunchLimitState.Open;
+                var status = new LaunchLimitStatus(
+                    limit.LimitId,
+                    limit.ProfileId,
+                    state,
+                    today,
+                    (int)Math.Min(todayLaunches.Value, int.MaxValue),
+                    (int)Math.Min(todayDenied.Value, int.MaxValue),
+                    limit.MaxLaunchesPerDay);
+                return (results, status, true);
+            },
+            cancellationToken);
     }
 
-    /// <summary>Reads a counter, preferring a value already changed in this tick. Null when the row cannot be read.</summary>
-    private async Task<long?> LoadAsync(LimitCounterKey key, Dictionary<LimitCounterKey, long> working, CancellationToken cancellationToken)
+    /// <summary>Reads a counter, preferring a value already changed in this step. Null when the row cannot be read.</summary>
+    private static long? Load(ILimitLedgerTransaction transaction, LimitCounterKey key, Dictionary<LimitCounterKey, long> working)
     {
         if (working.TryGetValue(key, out var value))
         {
             return value;
         }
 
-        var read = await _store.ReadCounterAsync(key, cancellationToken);
+        var read = transaction.ReadCounter(key);
         return IsReadable(read.Status) ? read.Value : null;
     }
 

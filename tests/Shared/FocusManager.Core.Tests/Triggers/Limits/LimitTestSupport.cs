@@ -6,15 +6,14 @@ namespace FocusManager.Core.Tests.Triggers.Limits;
 
 /// <summary>
 /// In-memory durable state for limit tests. It outlives engine instances, so a test simulates a restart by creating a new
-/// engine over the same store. Rows can be damaged the way the SQLite store reports them.
+/// engine over the same store. Rows can be damaged the way the SQLite store reports them. A step that throws leaves the
+/// state unchanged, as the SQLite store does.
 /// </summary>
 internal sealed class InMemoryLimitLedgerStore : ILimitLedgerStore
 {
-    private readonly Dictionary<LimitCounterKey, LimitCounterRead> _counters = new();
-    private readonly Dictionary<(string Limit, string Target), LimitAnchorRead> _anchors = new();
-
-    /// <summary>When set, every commit fails, as a storage error would.</summary>
-    public bool FailCommits { get; set; }
+    private Dictionary<LimitCounterKey, LimitCounterRead> _counters = new();
+    private Dictionary<(string Limit, string Target), LimitAnchorRead> _anchors = new();
+    private Dictionary<string, LimitCoverageRead> _coverage = new(StringComparer.Ordinal);
 
     public Task<LimitCounterRead> ReadCounterAsync(LimitCounterKey key, CancellationToken cancellationToken = default) =>
         Task.FromResult(_counters.GetValueOrDefault(key, LimitCounterRead.Missing));
@@ -22,40 +21,22 @@ internal sealed class InMemoryLimitLedgerStore : ILimitLedgerStore
     public Task<LimitAnchorRead> ReadAnchorAsync(string limitId, string targetId, CancellationToken cancellationToken = default) =>
         Task.FromResult(_anchors.GetValueOrDefault((limitId, targetId), LimitAnchorRead.Missing));
 
-    public Task<bool> CommitAsync(LimitLedgerCommit commit, CancellationToken cancellationToken = default)
+    public Task<T> ExecuteAsync<T>(Func<ILimitLedgerTransaction, T> work, CancellationToken cancellationToken = default)
     {
-        if (FailCommits)
+        var counters = new Dictionary<LimitCounterKey, LimitCounterRead>(_counters);
+        var anchors = new Dictionary<(string Limit, string Target), LimitAnchorRead>(_anchors);
+        var coverage = new Dictionary<string, LimitCoverageRead>(_coverage, StringComparer.Ordinal);
+        try
         {
-            return Task.FromResult(false);
+            return Task.FromResult(work(new Step(this)));
         }
-
-        foreach (var counter in commit.Counters)
+        catch
         {
-            if (_counters.GetValueOrDefault(counter.Key, LimitCounterRead.Missing).Status is not (LimitRowStatus.Missing or LimitRowStatus.Valid))
-            {
-                return Task.FromResult(false);
-            }
+            _counters = counters;
+            _anchors = anchors;
+            _coverage = coverage;
+            throw;
         }
-
-        foreach (var anchor in commit.Anchors)
-        {
-            if (_anchors.GetValueOrDefault((anchor.LimitId, anchor.TargetId), LimitAnchorRead.Missing).Status is not (LimitRowStatus.Missing or LimitRowStatus.Valid))
-            {
-                return Task.FromResult(false);
-            }
-        }
-
-        foreach (var counter in commit.Counters)
-        {
-            _counters[counter.Key] = new LimitCounterRead(LimitRowStatus.Valid, counter.Value);
-        }
-
-        foreach (var anchor in commit.Anchors)
-        {
-            _anchors[(anchor.LimitId, anchor.TargetId)] = new LimitAnchorRead(LimitRowStatus.Valid, anchor);
-        }
-
-        return Task.FromResult(true);
     }
 
     public Task DeleteLimitAsync(string limitId, CancellationToken cancellationToken = default)
@@ -70,6 +51,7 @@ internal sealed class InMemoryLimitLedgerStore : ILimitLedgerStore
             _anchors.Remove(key);
         }
 
+        _coverage.Remove(limitId);
         return Task.CompletedTask;
     }
 
@@ -82,9 +64,101 @@ internal sealed class InMemoryLimitLedgerStore : ILimitLedgerStore
     public void SetAnchorStatus(string limitId, string targetId, LimitRowStatus status) =>
         _anchors[(limitId, targetId)] = new LimitAnchorRead(status, null);
 
+    public void SetCoverageStatus(string limitId, LimitRowStatus status) => _coverage[limitId] = new LimitCoverageRead(status, []);
+
     public LimitRowStatus RowStatus(LimitCounterKey key) => _counters.GetValueOrDefault(key, LimitCounterRead.Missing).Status;
 
     public long Value(LimitCounterKey key) => _counters.GetValueOrDefault(key, LimitCounterRead.Missing).Value;
+
+    public IReadOnlyList<LimitCoverageSegment> Coverage(string limitId) =>
+        _coverage.GetValueOrDefault(limitId, LimitCoverageRead.Missing).Segments;
+
+    private static void RequireWritable(LimitRowStatus status)
+    {
+        if (status is not (LimitRowStatus.Missing or LimitRowStatus.Valid))
+        {
+            throw new InvalidOperationException($"A stored limit row is {status}.");
+        }
+    }
+
+    private sealed class Step(InMemoryLimitLedgerStore store) : ILimitLedgerTransaction
+    {
+        public LimitCounterRead ReadCounter(LimitCounterKey key) => store._counters.GetValueOrDefault(key, LimitCounterRead.Missing);
+
+        public LimitAnchorRead ReadAnchor(string limitId, string targetId) =>
+            store._anchors.GetValueOrDefault((limitId, targetId), LimitAnchorRead.Missing);
+
+        public LimitCoverageRead ReadCoverage(string limitId) => store._coverage.GetValueOrDefault(limitId, LimitCoverageRead.Missing);
+
+        public void WriteCounter(LimitCounterKey key, long value)
+        {
+            RequireWritable(ReadCounter(key).Status);
+            store._counters[key] = new LimitCounterRead(LimitRowStatus.Valid, value);
+        }
+
+        public void WriteAnchor(LimitAnchor anchor)
+        {
+            RequireWritable(ReadAnchor(anchor.LimitId, anchor.TargetId).Status);
+            store._anchors[(anchor.LimitId, anchor.TargetId)] = new LimitAnchorRead(LimitRowStatus.Valid, anchor);
+        }
+
+        public void WriteCoverage(string limitId, IReadOnlyList<LimitCoverageSegment> segments)
+        {
+            RequireWritable(ReadCoverage(limitId).Status);
+            store._coverage[limitId] = new LimitCoverageRead(LimitRowStatus.Valid, segments.ToList());
+        }
+    }
+}
+
+/// <summary>Where <see cref="FaultInjectingLedgerStore"/> fails its next step.</summary>
+public enum LedgerFault
+{
+    None,
+
+    /// <summary>Before any read, as an unavailable database would.</summary>
+    BeforeStep,
+
+    /// <summary>After the step has read and written everything but before it is stored, as a failing commit would.</summary>
+    AtCommit
+}
+
+/// <summary>Wraps a store and fails the next step once, so a test can check that nothing is lost or applied twice.</summary>
+internal sealed class FaultInjectingLedgerStore(ILimitLedgerStore inner) : ILimitLedgerStore
+{
+    /// <summary>The fault for the next step; it is cleared when it fires.</summary>
+    public LedgerFault Next { get; set; }
+
+    public Task<LimitCounterRead> ReadCounterAsync(LimitCounterKey key, CancellationToken cancellationToken = default) =>
+        inner.ReadCounterAsync(key, cancellationToken);
+
+    public Task<LimitAnchorRead> ReadAnchorAsync(string limitId, string targetId, CancellationToken cancellationToken = default) =>
+        inner.ReadAnchorAsync(limitId, targetId, cancellationToken);
+
+    public Task<T> ExecuteAsync<T>(Func<ILimitLedgerTransaction, T> work, CancellationToken cancellationToken = default)
+    {
+        var fault = Next;
+        Next = LedgerFault.None;
+        if (fault == LedgerFault.BeforeStep)
+        {
+            throw new IOException("Synthetic temporary storage outage.");
+        }
+
+        return inner.ExecuteAsync(
+            transaction =>
+            {
+                var result = work(transaction);
+                if (fault == LedgerFault.AtCommit)
+                {
+                    throw new IOException("Synthetic commit failure.");
+                }
+
+                return result;
+            },
+            cancellationToken);
+    }
+
+    public Task DeleteLimitAsync(string limitId, CancellationToken cancellationToken = default) =>
+        inner.DeleteLimitAsync(limitId, cancellationToken);
 }
 
 /// <summary>Usage port whose intervals a test queues.</summary>

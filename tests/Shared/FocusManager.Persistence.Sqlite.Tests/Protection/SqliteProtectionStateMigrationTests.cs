@@ -51,7 +51,7 @@ public sealed class SqliteProtectionStateMigrationTests
         // version gives the exact version 3 file.
         database.Execute("""
             DROP TABLE emergency_exit_uses; DROP TABLE started_with_protection; DROP TABLE resumable_exit_waits;
-            DROP TABLE trigger_limit_counters; DROP TABLE trigger_limit_anchors;
+            DROP TABLE trigger_limit_counters; DROP TABLE trigger_limit_anchors; DROP TABLE trigger_limit_coverage;
             DROP TABLE statistics_sessions; DROP TABLE statistics_usage; DROP TABLE statistics_blocked_attempts;
             DROP TABLE statistics_state;
             PRAGMA user_version = 3;

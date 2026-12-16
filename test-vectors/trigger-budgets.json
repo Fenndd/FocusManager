@@ -374,6 +374,130 @@
         { "op": "tick" },
         { "op": "check", "limit": "L1", "expect": { "state": "running", "consumedSeconds": 600, "remainingSeconds": 1200, "stored": { "date": "2026-03-10", "status": "valid", "seconds": 600 } } }
       ]
+    },
+    {
+      "id": "overlap-across-ticks-counts-once",
+      "requirements": ["TRG-003", "C7"],
+      "description": "The first tick delivers 0 s to 600 s, the second tick 300 s to 900 s of one app; the union is 900 s, not 1200 s, so a 1000 s budget is still running with 100 s left.",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
+      "limits": [{ "id": "L1", "profile": "p1", "kind": "app", "targets": ["app-a"], "allowanceSeconds": 1000 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 300 },
+        { "op": "mark", "name": "m2" },
+        { "op": "advance", "seconds": 300 },
+        { "op": "interval", "target": "app-a", "startMark": "m1" },
+        { "op": "tick" },
+        { "op": "advance", "seconds": 300 },
+        { "op": "interval", "target": "app-a", "startMark": "m2" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "running", "consumedSeconds": 900, "remainingSeconds": 100 } }
+      ]
+    },
+    {
+      "id": "earlier-interval-delivered-late-counts-union",
+      "requirements": ["TRG-003", "C7"],
+      "description": "The later interval (300 s to 900 s) is delivered and charged first; the earlier overlapping interval (0 s to 600 s) arrives in a later tick and adds only its uncovered 300 s: 900 s in total.",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
+      "limits": [{ "id": "L1", "profile": "p1", "kind": "app", "targets": ["app-a"], "allowanceSeconds": 1000 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 300 },
+        { "op": "mark", "name": "m2" },
+        { "op": "advance", "seconds": 300 },
+        { "op": "mark", "name": "m3" },
+        { "op": "advance", "seconds": 300 },
+        { "op": "interval", "target": "app-a", "startMark": "m2" },
+        { "op": "tick" },
+        { "op": "interval", "target": "app-a", "startMark": "m1", "endMark": "m3" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "running", "consumedSeconds": 900, "remainingSeconds": 100 } }
+      ]
+    },
+    {
+      "id": "interval-inside-charged-span-adds-nothing",
+      "requirements": ["TRG-003", "C7"],
+      "description": "An interval delivered in a later tick that lies wholly inside an already charged span adds nothing.",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
+      "limits": [{ "id": "L1", "profile": "p1", "kind": "app", "targets": ["app-a"], "allowanceSeconds": 1000 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 100 },
+        { "op": "mark", "name": "m2" },
+        { "op": "advance", "seconds": 400 },
+        { "op": "mark", "name": "m3" },
+        { "op": "advance", "seconds": 100 },
+        { "op": "interval", "target": "app-a", "startMark": "m1" },
+        { "op": "tick" },
+        { "op": "interval", "target": "app-a", "startMark": "m2", "endMark": "m3" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "running", "consumedSeconds": 600, "remainingSeconds": 400 } }
+      ]
+    },
+    {
+      "id": "overlap-across-restart-counts-once",
+      "requirements": ["TRG-003", "C7", "PROT-006"],
+      "description": "The charged spans are stored with the counter: after a process restart an overlapping interval still adds only its uncovered part.",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
+      "limits": [{ "id": "L1", "profile": "p1", "kind": "app", "targets": ["app-a"], "allowanceSeconds": 1000 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 300 },
+        { "op": "mark", "name": "m2" },
+        { "op": "advance", "seconds": 300 },
+        { "op": "interval", "target": "app-a", "startMark": "m1" },
+        { "op": "tick" },
+        { "op": "restart" },
+        { "op": "advance", "seconds": 300 },
+        { "op": "interval", "target": "app-a", "startMark": "m2" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "running", "consumedSeconds": 900, "remainingSeconds": 100 } }
+      ]
+    },
+    {
+      "id": "same-monotonic-span-in-another-boot-is-not-overlap",
+      "requirements": ["TRG-003", "C7"],
+      "description": "Coverage is kept per boot: after a reboot the monotonic origin restarts, so a span with the same monotonic values belongs to the new boot and counts again (600 s + 600 s).",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
+      "limits": [{ "id": "L1", "profile": "p1", "kind": "app", "targets": ["app-a"], "allowanceSeconds": 1000 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 600 },
+        { "op": "interval", "target": "app-a", "startMark": "m1" },
+        { "op": "tick" },
+        { "op": "reboot", "downtimeSeconds": 60, "monotonicAfterSeconds": 3600 },
+        { "op": "mark", "name": "m2" },
+        { "op": "advance", "seconds": 600 },
+        { "op": "interval", "target": "app-a", "startMark": "m2" },
+        { "op": "tick" },
+        { "op": "check", "limit": "L1", "expect": { "state": "exhausted", "consumedSeconds": 1200, "remainingSeconds": 0 } }
+      ]
+    },
+    {
+      "id": "group-members-overlap-across-ticks-count-once",
+      "requirements": ["TRG-003", "C7"],
+      "provisional": true,
+      "description": "Two members of a group are used in overlapping intervals that arrive in different ticks; the group is charged the union (900 s). (provisional: union rather than sum, see docs/spec/triggers.md, Open questions)",
+      "zone": "Europe/Bratislava",
+      "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
+      "limits": [{ "id": "G1", "profile": "p1", "kind": "group", "targets": ["app-a", "app-b"], "allowanceSeconds": 1000 }],
+      "steps": [
+        { "op": "mark", "name": "m1" },
+        { "op": "advance", "seconds": 300 },
+        { "op": "mark", "name": "m2" },
+        { "op": "advance", "seconds": 300 },
+        { "op": "interval", "target": "app-a", "startMark": "m1" },
+        { "op": "tick" },
+        { "op": "advance", "seconds": 300 },
+        { "op": "interval", "target": "app-b", "startMark": "m2" },
+        { "op": "tick" },
+        { "op": "check", "limit": "G1", "expect": { "state": "running", "consumedSeconds": 900, "remainingSeconds": 100 } }
+      ]
     }
   ]
 }

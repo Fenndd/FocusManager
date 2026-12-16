@@ -50,15 +50,47 @@ public sealed record LimitAnchorRead(LimitRowStatus Status, LimitAnchor? Anchor)
     public static LimitAnchorRead Missing { get; } = new(LimitRowStatus.Missing, null);
 }
 
-/// <summary>An absolute counter value to store.</summary>
-public sealed record LimitCounterValue(LimitCounterKey Key, long Value);
-
-/// <summary>Values to store in one atomic step.</summary>
-public sealed record LimitLedgerCommit(IReadOnlyList<LimitCounterValue> Counters, IReadOnlyList<LimitAnchor> Anchors);
+/// <summary>One end of a covered span: the protected monotonic reading and the wall clock taken with it.</summary>
+public sealed record LimitCoveragePoint(TimeSpan Monotonic, DateTimeOffset WallClockUtc);
 
 /// <summary>
-/// Device-local durable storage of daily limit counters and launch anchors (TRG-003, TRG-004, C9, C10).
-/// Implementations never synchronize this state. A commit is all or nothing.
+/// A span of one boot whose usage is already charged to a limit. The union of these spans is what makes overlapping
+/// intervals count once across ticks, restarts and reboots (TRG-003). Spans of one boot never overlap or touch.
+/// </summary>
+public sealed record LimitCoverageSegment(string BootId, LimitCoveragePoint Start, LimitCoveragePoint End);
+
+/// <summary>The covered spans of one limit as read from the store.</summary>
+public sealed record LimitCoverageRead(LimitRowStatus Status, IReadOnlyList<LimitCoverageSegment> Segments)
+{
+    public static LimitCoverageRead Missing { get; } = new(LimitRowStatus.Missing, []);
+}
+
+/// <summary>
+/// One atomic read-decide-write step on the ledger. The store holds a write lock from the first read to the end of the
+/// step, so no other handle on the same database can change the rows in between; a handle that tries waits. Writes are
+/// stored when the step completes and are discarded when it throws.
+/// </summary>
+public interface ILimitLedgerTransaction
+{
+    LimitCounterRead ReadCounter(LimitCounterKey key);
+
+    LimitAnchorRead ReadAnchor(string limitId, string targetId);
+
+    LimitCoverageRead ReadCoverage(string limitId);
+
+    /// <summary>Stores an absolute counter value. Throws <see cref="InvalidOperationException"/> when the stored row is corrupt or newer.</summary>
+    void WriteCounter(LimitCounterKey key, long value);
+
+    /// <summary>Stores an anchor. Throws <see cref="InvalidOperationException"/> when the stored row is corrupt or newer.</summary>
+    void WriteAnchor(LimitAnchor anchor);
+
+    /// <summary>Replaces all covered spans of a limit. Throws <see cref="InvalidOperationException"/> when a stored span is corrupt or newer.</summary>
+    void WriteCoverage(string limitId, IReadOnlyList<LimitCoverageSegment> segments);
+}
+
+/// <summary>
+/// Device-local durable storage of daily limit counters, launch anchors and charged coverage (TRG-003, TRG-004, C9, C10).
+/// Implementations never synchronize this state.
 /// </summary>
 public interface ILimitLedgerStore
 {
@@ -67,11 +99,12 @@ public interface ILimitLedgerStore
     Task<LimitAnchorRead> ReadAnchorAsync(string limitId, string targetId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Stores every value, or none. Returns <see langword="false"/> and changes nothing when a row that the commit
-    /// would overwrite is corrupt or newer.
+    /// Runs <paramref name="work"/> as one atomic step that excludes every other handle on the same storage: all reads and
+    /// writes of the step happen under one lock, and the writes are stored together or not at all. An exception from the
+    /// work or from storage leaves the stored state unchanged and is passed to the caller.
     /// </summary>
-    Task<bool> CommitAsync(LimitLedgerCommit commit, CancellationToken cancellationToken = default);
+    Task<T> ExecuteAsync<T>(Func<ILimitLedgerTransaction, T> work, CancellationToken cancellationToken = default);
 
-    /// <summary>Removes every counter and anchor of a limit.</summary>
+    /// <summary>Removes every counter, anchor and covered span of a limit.</summary>
     Task DeleteLimitAsync(string limitId, CancellationToken cancellationToken = default);
 }

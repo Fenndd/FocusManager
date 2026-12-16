@@ -5,16 +5,18 @@ using Microsoft.Data.Sqlite;
 namespace FocusManager.Persistence.Sqlite.Triggers.Limits;
 
 /// <summary>
-/// Device-local daily limit counters and launch anchors in the profile database (TRG-003, TRG-004, C9, C10), in the
-/// <c>trigger_limit_counters</c> and <c>trigger_limit_anchors</c> tables that schema version 5 of
-/// <see cref="SqliteProfileStoreMigrations"/> creates. Nothing here is synchronized.
+/// Device-local daily limit counters, launch anchors and charged usage spans in the profile database (TRG-003, TRG-004,
+/// C9, C10), in the <c>trigger_limit_counters</c>, <c>trigger_limit_anchors</c> and <c>trigger_limit_coverage</c> tables
+/// that schema version 5 of <see cref="SqliteProfileStoreMigrations"/> creates. Nothing here is synchronized.
 /// </summary>
 /// <remarks>
 /// Every operation checks the schema version inside its own transaction, as <see cref="Timers.SqliteSessionTimerStore"/>
 /// does: an older database is upgraded through the shared migration list, and a newer or negative one is refused with
 /// <see cref="ProfileStoreVersionException"/> without changes. A row with a newer <c>state_version</c> or unreadable values
 /// is reported as <see cref="LimitRowStatus.UnsupportedVersion"/> or <see cref="LimitRowStatus.Corrupt"/>, is left as it is,
-/// and makes a commit that would overwrite it fail without writing anything.
+/// and makes an <see cref="ExecuteAsync{T}"/> step that would overwrite it throw without writing anything.
+/// <see cref="ExecuteAsync{T}"/> runs the whole read-decide-write step in one <c>BEGIN IMMEDIATE</c> transaction, so a second
+/// handle (another store instance or process) on the same file waits for the first step to finish and then reads its result.
 /// </remarks>
 public sealed class SqliteTriggerLimitLedgerStore : ILimitLedgerStore, IAsyncDisposable, IDisposable
 {
@@ -65,64 +67,13 @@ public sealed class SqliteTriggerLimitLedgerStore : ILimitLedgerStore, IAsyncDis
             Task.FromResult(ReadAnchorRow(connection, transaction, limitId, targetId)));
     }
 
-    public Task<bool> CommitAsync(LimitLedgerCommit commit, CancellationToken cancellationToken = default)
+    public Task<T> ExecuteAsync<T>(Func<ILimitLedgerTransaction, T> work, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(commit);
+        ArgumentNullException.ThrowIfNull(work);
 
-        return RunAsync(write: true, cancellationToken, async (connection, transaction) =>
-        {
-            // Check every row before the first write, so a refused commit changes nothing.
-            foreach (var counter in commit.Counters)
-            {
-                if (ReadCounterRow(connection, transaction, counter.Key).Status is not (LimitRowStatus.Missing or LimitRowStatus.Valid))
-                {
-                    return false;
-                }
-            }
-
-            foreach (var anchor in commit.Anchors)
-            {
-                if (ReadAnchorRow(connection, transaction, anchor.LimitId, anchor.TargetId).Status is not (LimitRowStatus.Missing or LimitRowStatus.Valid))
-                {
-                    return false;
-                }
-            }
-
-            foreach (var counter in commit.Counters)
-            {
-                await using var command = CreateCommand(connection, transaction, @"
-INSERT INTO trigger_limit_counters(limit_id, device_date, counter, state_version, counter_value)
-VALUES ($limit_id, $device_date, $counter, $state_version, $value)
-ON CONFLICT(limit_id, device_date, counter) DO UPDATE SET
-    state_version = excluded.state_version,
-    counter_value = excluded.counter_value;");
-                command.Parameters.AddWithValue("$limit_id", counter.Key.LimitId);
-                command.Parameters.AddWithValue("$device_date", DateText(counter.Key.DeviceDate));
-                command.Parameters.AddWithValue("$counter", CounterText(counter.Key.Counter));
-                command.Parameters.AddWithValue("$state_version", RowVersion);
-                command.Parameters.AddWithValue("$value", counter.Value);
-                await command.ExecuteNonQueryAsync(cancellationToken);
-            }
-
-            foreach (var anchor in commit.Anchors)
-            {
-                await using var command = CreateCommand(connection, transaction, @"
-INSERT INTO trigger_limit_anchors(limit_id, target_id, state_version, boot_id, monotonic_ticks)
-VALUES ($limit_id, $target_id, $state_version, $boot_id, $monotonic)
-ON CONFLICT(limit_id, target_id) DO UPDATE SET
-    state_version = excluded.state_version,
-    boot_id = excluded.boot_id,
-    monotonic_ticks = excluded.monotonic_ticks;");
-                command.Parameters.AddWithValue("$limit_id", anchor.LimitId);
-                command.Parameters.AddWithValue("$target_id", anchor.TargetId);
-                command.Parameters.AddWithValue("$state_version", RowVersion);
-                command.Parameters.AddWithValue("$boot_id", (object?)anchor.BootId ?? DBNull.Value);
-                command.Parameters.AddWithValue("$monotonic", anchor.Monotonic.Ticks);
-                await command.ExecuteNonQueryAsync(cancellationToken);
-            }
-
-            return true;
-        });
+        // An exception from the work leaves the transaction uncommitted, which rolls it back.
+        return RunAsync(write: true, cancellationToken, (connection, transaction) =>
+            Task.FromResult(work(new LedgerTransaction(connection, transaction))));
     }
 
     public Task DeleteLimitAsync(string limitId, CancellationToken cancellationToken = default)
@@ -141,6 +92,12 @@ ON CONFLICT(limit_id, target_id) DO UPDATE SET
             {
                 anchors.Parameters.AddWithValue("$limit_id", limitId);
                 await anchors.ExecuteNonQueryAsync(cancellationToken);
+            }
+
+            await using (var coverage = CreateCommand(connection, transaction, "DELETE FROM trigger_limit_coverage WHERE limit_id = $limit_id;"))
+            {
+                coverage.Parameters.AddWithValue("$limit_id", limitId);
+                await coverage.ExecuteNonQueryAsync(cancellationToken);
             }
 
             return true;
@@ -323,6 +280,175 @@ WHERE limit_id = $limit_id AND target_id = $target_id;");
         var bootId = reader.IsDBNull(1) ? null : reader.GetString(1);
         var anchor = new LimitAnchor(limitId, targetId, bootId, TimeSpan.FromTicks(reader.GetInt64(2)));
         return new LimitAnchorRead(LimitRowStatus.Valid, anchor);
+    }
+
+    private static LimitCoverageRead ReadCoverageRows(SqliteConnection connection, SqliteTransaction transaction, string limitId)
+    {
+        using var command = CreateCommand(connection, transaction, @"
+SELECT boot_id, start_monotonic_ticks, state_version, start_wall_utc_ticks, end_monotonic_ticks, end_wall_utc_ticks
+FROM trigger_limit_coverage WHERE limit_id = $limit_id ORDER BY boot_id, start_monotonic_ticks;");
+        command.Parameters.AddWithValue("$limit_id", limitId);
+        using var reader = command.ExecuteReader();
+
+        var segments = new List<LimitCoverageSegment>();
+        var corrupt = false;
+        var newer = false;
+        var any = false;
+        while (reader.Read())
+        {
+            any = true;
+            if (reader.GetFieldType(2) != typeof(long))
+            {
+                corrupt = true;
+                continue;
+            }
+
+            var version = reader.GetInt64(2);
+            if (version > RowVersion)
+            {
+                newer = true;
+                continue;
+            }
+
+            if (version != RowVersion
+                || reader.GetFieldType(0) != typeof(string)
+                || reader.GetFieldType(1) != typeof(long)
+                || reader.GetFieldType(3) != typeof(long)
+                || reader.GetFieldType(4) != typeof(long)
+                || reader.GetFieldType(5) != typeof(long))
+            {
+                corrupt = true;
+                continue;
+            }
+
+            var startMonotonic = reader.GetInt64(1);
+            var endMonotonic = reader.GetInt64(4);
+            var startWall = reader.GetInt64(3);
+            var endWall = reader.GetInt64(5);
+            if (endMonotonic <= startMonotonic || !IsWallTicks(startWall) || !IsWallTicks(endWall))
+            {
+                corrupt = true;
+                continue;
+            }
+
+            segments.Add(new LimitCoverageSegment(
+                reader.GetString(0),
+                new LimitCoveragePoint(TimeSpan.FromTicks(startMonotonic), new DateTimeOffset(startWall, TimeSpan.Zero)),
+                new LimitCoveragePoint(TimeSpan.FromTicks(endMonotonic), new DateTimeOffset(endWall, TimeSpan.Zero))));
+        }
+
+        if (!any)
+        {
+            return LimitCoverageRead.Missing;
+        }
+
+        if (newer)
+        {
+            return new LimitCoverageRead(LimitRowStatus.UnsupportedVersion, []);
+        }
+
+        return corrupt ? new LimitCoverageRead(LimitRowStatus.Corrupt, []) : new LimitCoverageRead(LimitRowStatus.Valid, segments);
+    }
+
+    private static bool IsWallTicks(long ticks) => ticks >= DateTime.MinValue.Ticks && ticks <= DateTime.MaxValue.Ticks;
+
+    /// <summary>The step handed to <see cref="ExecuteAsync{T}"/>: it works on the connection that already holds the write lock.</summary>
+    private sealed class LedgerTransaction(SqliteConnection connection, SqliteTransaction transaction) : ILimitLedgerTransaction
+    {
+        public LimitCounterRead ReadCounter(LimitCounterKey key)
+        {
+            ArgumentNullException.ThrowIfNull(key);
+            return ReadCounterRow(connection, transaction, key);
+        }
+
+        public LimitAnchorRead ReadAnchor(string limitId, string targetId)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(limitId);
+            ArgumentException.ThrowIfNullOrEmpty(targetId);
+            return ReadAnchorRow(connection, transaction, limitId, targetId);
+        }
+
+        public LimitCoverageRead ReadCoverage(string limitId)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(limitId);
+            return ReadCoverageRows(connection, transaction, limitId);
+        }
+
+        public void WriteCounter(LimitCounterKey key, long value)
+        {
+            ArgumentNullException.ThrowIfNull(key);
+            ArgumentOutOfRangeException.ThrowIfNegative(value);
+            RequireWritable(ReadCounterRow(connection, transaction, key).Status);
+
+            using var command = CreateCommand(connection, transaction, @"
+INSERT INTO trigger_limit_counters(limit_id, device_date, counter, state_version, counter_value)
+VALUES ($limit_id, $device_date, $counter, $state_version, $value)
+ON CONFLICT(limit_id, device_date, counter) DO UPDATE SET
+    state_version = excluded.state_version,
+    counter_value = excluded.counter_value;");
+            command.Parameters.AddWithValue("$limit_id", key.LimitId);
+            command.Parameters.AddWithValue("$device_date", DateText(key.DeviceDate));
+            command.Parameters.AddWithValue("$counter", CounterText(key.Counter));
+            command.Parameters.AddWithValue("$state_version", RowVersion);
+            command.Parameters.AddWithValue("$value", value);
+            command.ExecuteNonQuery();
+        }
+
+        public void WriteAnchor(LimitAnchor anchor)
+        {
+            ArgumentNullException.ThrowIfNull(anchor);
+            RequireWritable(ReadAnchorRow(connection, transaction, anchor.LimitId, anchor.TargetId).Status);
+
+            using var command = CreateCommand(connection, transaction, @"
+INSERT INTO trigger_limit_anchors(limit_id, target_id, state_version, boot_id, monotonic_ticks)
+VALUES ($limit_id, $target_id, $state_version, $boot_id, $monotonic)
+ON CONFLICT(limit_id, target_id) DO UPDATE SET
+    state_version = excluded.state_version,
+    boot_id = excluded.boot_id,
+    monotonic_ticks = excluded.monotonic_ticks;");
+            command.Parameters.AddWithValue("$limit_id", anchor.LimitId);
+            command.Parameters.AddWithValue("$target_id", anchor.TargetId);
+            command.Parameters.AddWithValue("$state_version", RowVersion);
+            command.Parameters.AddWithValue("$boot_id", (object?)anchor.BootId ?? DBNull.Value);
+            command.Parameters.AddWithValue("$monotonic", anchor.Monotonic.Ticks);
+            command.ExecuteNonQuery();
+        }
+
+        public void WriteCoverage(string limitId, IReadOnlyList<LimitCoverageSegment> segments)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(limitId);
+            ArgumentNullException.ThrowIfNull(segments);
+            RequireWritable(ReadCoverageRows(connection, transaction, limitId).Status);
+
+            using (var delete = CreateCommand(connection, transaction, "DELETE FROM trigger_limit_coverage WHERE limit_id = $limit_id;"))
+            {
+                delete.Parameters.AddWithValue("$limit_id", limitId);
+                delete.ExecuteNonQuery();
+            }
+
+            foreach (var segment in segments)
+            {
+                using var insert = CreateCommand(connection, transaction, @"
+INSERT INTO trigger_limit_coverage(limit_id, boot_id, start_monotonic_ticks, state_version, start_wall_utc_ticks, end_monotonic_ticks, end_wall_utc_ticks)
+VALUES ($limit_id, $boot_id, $start_monotonic, $state_version, $start_wall, $end_monotonic, $end_wall);");
+                insert.Parameters.AddWithValue("$limit_id", limitId);
+                insert.Parameters.AddWithValue("$boot_id", segment.BootId);
+                insert.Parameters.AddWithValue("$start_monotonic", segment.Start.Monotonic.Ticks);
+                insert.Parameters.AddWithValue("$state_version", RowVersion);
+                insert.Parameters.AddWithValue("$start_wall", segment.Start.WallClockUtc.UtcTicks);
+                insert.Parameters.AddWithValue("$end_monotonic", segment.End.Monotonic.Ticks);
+                insert.Parameters.AddWithValue("$end_wall", segment.End.WallClockUtc.UtcTicks);
+                insert.ExecuteNonQuery();
+            }
+        }
+
+        private static void RequireWritable(LimitRowStatus status)
+        {
+            if (status is not (LimitRowStatus.Missing or LimitRowStatus.Valid))
+            {
+                throw new InvalidOperationException($"A stored limit row is {status}; it is left unchanged and the step is not stored.");
+            }
+        }
     }
 
     private static SqliteCommand CreateCommand(SqliteConnection connection, SqliteTransaction transaction, string sql)

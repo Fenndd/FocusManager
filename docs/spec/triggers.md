@@ -124,6 +124,8 @@ This section records how the shared engines and `test-vectors/trigger-budgets.js
 - An interval is measured only when its start and end share one boot identifier and the monotonic reading does not decrease. Other intervals count nothing and are reported as unmeasurable. Foreground time that spans a reboot therefore counts only up to the moment the platform closes the interval (provisional, see questions).
 - The platform reports an interval that ends when the device sleeps, shuts down or locks. The engine does not infer sleep from the time between intervals; time between two intervals is never counted.
 - Overlapping intervals of one target count once (their union). A group limit has member targets and counts the union of its members' intervals, so time in which any member is in use counts once (provisional, see questions).
+- Overlap counts once whenever the overlapping intervals are delivered: in one tick, in different ticks, in either order, and across a process restart. The engine stores the spans it has already charged for each limit (per boot, because monotonic readings of different boots are not comparable) and charges a new interval only for the part outside them. A span of another boot with the same monotonic values is not overlap. Stored spans whose end falls more than two device dates before today are dropped; usage delivered later than that is charged to its own past date and is not matched against them.
+- An interval drained from the port is kept for its limit until a tick has stored it. A storage failure, an exception or an unreadable row never discards it, and the next tick applies it exactly once.
 - Consumption reaches the allowance: consumed equal to or greater than the allowance is exhausted, and the target is blocked immediately, including when it is already open (C7).
 - Kinds that the running platform cannot measure are reported as `unsupported` and accumulate nothing. Which kinds a platform supports is given to the engine by the platform, so shared code does not decide platform support.
 - Changing an allowance or the members of a limit keeps the consumed time (C10). A limit keeps its consumption while its identifier is unchanged.
@@ -141,7 +143,9 @@ This section records how the shared engines and `test-vectors/trigger-budgets.js
 
 - Daily counters are stored per limit identifier and device date, and the last deliberate open per limit and target is stored as the coalescing anchor. This state is device-local and is never synchronized (L2, PROT-010). No synchronized document type references it.
 - A stored row that is corrupt or was written by a newer format makes its limit unavailable for that date. Such a row is left unchanged and never reset, as for timers (TRG-001). Unavailable is neither exhausted nor clear.
-- A commit of one engine step is all or nothing: if any row that the step would change is unreadable, no row of that step changes.
+- One engine step per limit is one atomic read-decide-write transaction on the store: counters, anchor and charged spans are read, the decision is made and every row is written under one write lock, all together or not at all. If any row the step needs is unreadable, or storage fails, no row of that step changes.
+- Two handles on the same database (two store instances or processes) therefore cannot lose each other's usage or both pass the last allowed launch: the second handle waits for the first step and reads its result. Launch events drained from the port are kept for their limit until a tick has stored them, and are decided in the order they were reported.
+- The charged spans are stored in a third device-local table next to the counters and anchors, are deleted with the limit and are left unchanged when a row is corrupt or newer (the limit is then unavailable).
 
 ### Activation contract (T089)
 

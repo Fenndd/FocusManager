@@ -68,30 +68,36 @@ Start check (2026-12-15, L2-1216): dependencies `T088` (`review`) and `T029` (`r
 
 ## Result
 
-Independent batch review REVIEW-W2 (Codex gpt-6.1-sol high, 2026-12-16, at fb46997) raised three findings, all confirmed by the orchestrator against the source. The fix (round 1) and a confirmation review are pending; the status below the list describes the pre-review state:
+Independent batch review REVIEW-W2 (Codex gpt-6.1-sol high, 2026-12-16, at fb46997) raised three findings, all confirmed by the orchestrator against the source. Fix round 1 below addresses all three; the confirmation review is pending:
 - Medium: `TimeBudgetEngine.cs:138`. Overlap is merged only within one tick. Intervals [0,600] and [300,900] in successive ticks charge 1200 s instead of 900 s.
 - Medium: `TimeBudgetEngine.cs:86` and `LaunchLimitEngine.cs:73`. A storage exception during read or commit loses the drained events, so a retry charges nothing.
 - Medium: `SqliteTriggerLimitLedgerStore.cs:98`. Commits write absolute values from an earlier, separate read. Two handles lose updates, and with a limit of 1 both handles count a launch.
 
-Implemented in worktree `fm1214/t090` (base afc61bc). Status `review`; independent batch review pending. Not `partial`: all five acceptance criteria are addressed by the evidence below, with the provisional points listed under Open Questions.
+Implemented in worktree `fm1214/t090` (base afc61bc; fix round 1 on main fb46997, merged into main). Status `in_progress` until the confirmation review of fix round 1 is clean. Not `partial`: all five acceptance criteria are addressed by the evidence below, with the provisional points listed under Open Questions.
 
 Changed or added:
 - `docs/spec/triggers.md`: section "Daily time budgets and launch limits (T090)" with the bounded rules (C7, C8, C9, C10, B1) and seven `> ❓ Question (T090, ...)` items.
 - `src/Shared/FocusManager.Core/Triggers/Limits/`: `DailyPeriod` (device-midnight split of measured usage), `TimeBudgetEngine` and `TimeBudgetActivationSource`, `LaunchLimitEngine` and `LaunchLimitActivationSource`, ledger models and `ILimitLedgerStore`. No OS API or `src/Windows`/`src/Linux` reference (checked by grep).
-- `src/Shared/FocusManager.Persistence.Sqlite/Triggers/Limits/SqliteTriggerLimitLedgerStore.cs` and migration v5 (`trigger_limit_counters`, `trigger_limit_anchors`) in `SqliteProfileStoreMigrations.cs`. Device-local only; not referenced by `contracts/profile-data-model.schema.json`.
-- `test-vectors/trigger-budgets.json` (21 cases) and `test-vectors/trigger-launches.json` (10 cases); both documented in `test-vectors/README.md`.
+- `src/Shared/FocusManager.Persistence.Sqlite/Triggers/Limits/SqliteTriggerLimitLedgerStore.cs` and migration v5 (`trigger_limit_counters`, `trigger_limit_anchors`, and, since fix round 1, `trigger_limit_coverage`; v5 was edited in place because it has not been released) in `SqliteProfileStoreMigrations.cs`. Device-local only; not referenced by `contracts/profile-data-model.schema.json`.
+- `test-vectors/trigger-budgets.json` (27 cases after fix round 1) and `test-vectors/trigger-launches.json` (10 cases); both documented in `test-vectors/README.md`.
 - Tests: `tests/Shared/FocusManager.Core.Tests/Triggers/Limits/` (vector runners, coverage tests, `DailyPeriodTests`), `tests/Shared/FocusManager.Persistence.Sqlite.Tests/Triggers/Limits/SqliteTriggerLimitLedgerStoreTests.cs`. `SqliteProfileStoreTests.cs` table lists extended for the two v5 tables (renumbered from v4 at integration after T098).
 
-Checks (run in `C:/Users/nikit/orca/workspaces/FocusManager/fm1214-t090`):
-- `dotnet test FocusManager.Shared.slnf`: Persistence.Sqlite.Tests 160 passed, 0 failed (baseline 152); Core.Tests 1134 passed, 0 failed (baseline 1093). Exit 0.
-- `dotnet test FocusManager.Windows.slnf`: Agent.Tests 73 passed; Platform.Windows.Tests 218 passed; Core.Tests 1134 and Persistence.Sqlite.Tests 160 as above. Exit 0. Windows-only run, not Linux.
+Fix round 1 (2026-12-16, advanced executor):
+1. Overlap across ticks: the engine stores, per limit and boot, the spans it has already charged (`trigger_limit_coverage`, `UsageCoverage`) and charges a new interval only for the part outside them, so overlap counts once across ticks, late delivery in either order, restarts and (per boot) reboots; spans ended more than two device dates ago are pruned.
+2. Lost events: every drained interval or launch is retained for its limit before anything that can fail, and removed only after a step stored it. An exception from a read or a commit therefore leaves it for the next tick, which applies it exactly once; an exception for one limit no longer loses another limit's events.
+3. Cross-handle atomicity: `ILimitLedgerStore.ExecuteAsync` runs reading, the decision and writing as one `BEGIN IMMEDIATE` transaction (`ILimitLedgerTransaction`), replacing the separate read and absolute-value `CommitAsync`. A second handle waits and reads the first handle's result, so usage is not lost and only one deliberate open passes a limit of 1. Writes still refuse to overwrite a corrupt or newer row (the step throws and nothing is stored); the engines check readability first, so corrupt rows still report Unavailable.
+Regression tests: `TimeBudgetEngineTests` and `LaunchLimitEngineTests` (cross-tick, late, restart, per-boot, group and midnight overlap; fault injection before the step and at commit; multi-limit failure; validation; activation mapping, which closes the earlier-noted engine unit-test gap), six new budget vector cases, and in `SqliteTriggerLimitLedgerStoreTests` deterministic two-handle tests on a temp file (a held first step makes the second wait; checked to fail when the step is not an immediate transaction), a SQLite write-failure retry, coverage row round-trip, damaged coverage and rollback. The existing vectors pass unchanged.
+
+Checks (run in `C:/Users/nikit/orca/workspaces/FocusManager/fm1214-t090`, after fix round 1):
+- `dotnet test FocusManager.Shared.slnf`: Persistence.Sqlite.Tests 237 passed, 0 failed; Core.Tests 1189 passed, 0 failed. Exit 0.
+- `dotnet test FocusManager.Windows.slnf`: Agent.Tests 73 passed; Platform.Windows.Tests 218 passed; Core.Tests 1189 and Persistence.Sqlite.Tests 237 as above. Exit 0. Windows-only run, not Linux.
 - JSON.parse of `trigger-budgets.json` and `trigger-launches.json`: JSON_OK.
-- `node contracts/validate-profile-model.mjs`: all checks passed, exit 0.
-- `node contracts/generate.mjs --check`: contract artifacts up to date, exit 0.
-- `git diff --check`: exit 0.
-- OS/platform reference scan over both `Triggers/Limits` source folders: no matches.
+- `node contracts/validate-profile-model.mjs`: all checks passed, exit 0. `node contracts/generate.mjs --check`: up to date, exit 0.
+- `git diff --check`: exit 0. OS/platform reference scan over both `Triggers/Limits` source folders: no matches.
 
 Not done or not verified:
-- Engine-level unit tests beyond the vectors (commit-failure retry, activation mapping edge cases, `MaxLaunchesPerDay < 1` throw) were planned but not written; the vectors and the SQLite tests cover the rules listed in the acceptance criteria. Recorded as a gap for the review.
+- Truly concurrent separate-process access is exercised only by two store handles in one process; the lock is SQLite's file lock, so separate processes are expected to behave the same but are not separately tested.
+- A commit that fails after SQLite has stored it (an exception from disposing the connection after the commit) is not distinguished from an earlier failure and could count the retained events twice; no such path is known.
+- Stored spans older than two device dates are pruned, so usage delivered later than that is charged to its own past date without matching against them (documented in `docs/spec/triggers.md`).
 - Real foreground-usage and launch measurement (T091, T094) and Android (T093/T094) not verified. Linux not verified (J1 hold).
 - `ActivationReasonCode` has no limit members; the engines report `Unspecified`. Adding members touches T089 and is left open.

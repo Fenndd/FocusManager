@@ -111,7 +111,8 @@ CREATE TABLE resumable_exit_waits (
     credited_ticks INTEGER NOT NULL
 );";
 
-    // Device-local daily limit counters (TRG-003, TRG-004, C9, C10) and launch coalescing anchors (C8); never
+    // Device-local daily limit counters (TRG-003, TRG-004, C9, C10), launch coalescing anchors (C8) and the charged usage
+    // spans that make overlapping usage count once across ticks and restarts (TRG-003); never
     // synchronized. Counters are keyed by limit and device date; a row is read by SqliteTriggerLimitLedgerStore,
     // which reports a damaged or newer row instead of failing the table. The tables start empty (N3).
     private const string CreateTriggerLimitTablesSql = @"
@@ -130,6 +131,16 @@ CREATE TABLE trigger_limit_anchors (
     boot_id TEXT NULL,
     monotonic_ticks INTEGER NOT NULL,
     PRIMARY KEY (limit_id, target_id)
+);
+CREATE TABLE trigger_limit_coverage (
+    limit_id TEXT NOT NULL,
+    boot_id TEXT NOT NULL,
+    start_monotonic_ticks INTEGER NOT NULL,
+    state_version INTEGER NOT NULL,
+    start_wall_utc_ticks INTEGER NOT NULL,
+    end_monotonic_ticks INTEGER NOT NULL,
+    end_wall_utc_ticks INTEGER NOT NULL,
+    PRIMARY KEY (limit_id, boot_id, start_monotonic_ticks)
 );";
 
     // Device-local personal statistics (T104, STAT-001 to STAT-005): session records, usage totals, blocked
