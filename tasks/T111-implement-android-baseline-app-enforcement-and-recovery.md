@@ -48,6 +48,8 @@ Out of scope: installed-app picker & exception resolution (`T110`); website filt
 
 ## Open Questions
 
+Update 2026-12-16: ADR-0010 is accepted by the owner ([decisions R](../docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16)); physical devices are checked in T156 (Q5).
+
 1. SM-003 resolved by A6/D2. No initial exemption.
 2. **Owner gate (`ADR-0010`):** Requires owner acceptance of proposed [ADR-0010](../docs/architecture/decisions/0010-android-app-blocking-mechanisms.md) (physical-device validation moved to [T156](T156-validate-on-physical-android-devices.md)); Play Console `specialUse` FGS and optional `AccessibilityService` declarations remain release gates (`T082`).
 

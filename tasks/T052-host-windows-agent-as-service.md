@@ -56,6 +56,8 @@ Out of scope: removing the tray (T016: `TrayHost`, `TrayNotifier`, `UseWindowsFo
 
 ## Open Questions
 
+Update 2026-12-16: ADR-0009 is accepted by the owner ([decisions R](../docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16)) with the R1 condition; if [T157](T157-assess-closing-tray-and-task-manager-exit-without-a-service.md) leads the owner to a no-service approach, this task is revised or cancelled.
+
 ADR-0009 must be accepted (T027). Owner product decisions `K1 Q1`, `Q5`, `Q7`, `Q10`, `Q13`, and `Q16` (+ follow-up) were confirmed on 2026-11-18 and reconciled into proposed ADR-0009 by [T058](T058-reconcile-service-design-with-owner-decisions.md). Remaining open gates before implementation: `Q17`, `Q18` (from T056), `G-ISO-1` (same-user multi-session browser policy under `K1 Q15`), and `G-STOP-1` (confirming `FocusManager.CleanupWatchdog` vs SCM `SC_ACTION_RUN_COMMAND` and machine-wide stop semantics). The host-mode design of D10 raises no new product question. The elevated install step that creates the data tree (ADR-0009 D6 R1, Q17) is a T052 script item once T050's code exists.
 
 ## Result

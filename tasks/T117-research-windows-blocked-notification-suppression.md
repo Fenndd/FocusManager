@@ -51,6 +51,8 @@ Out of scope:
 
 ## Open Questions
 
+Update 2026-12-16: ADR-0016 is accepted by the owner ([decisions R](../docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16)). The prototype evidence of AC1 remains open, not as an ADR gate.
+
 None
 
 ## Result

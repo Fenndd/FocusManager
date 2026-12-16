@@ -48,6 +48,8 @@ Out of scope: server-side behavior (answering `GetAgentInfo`, authorization, san
 
 ## Open Questions
 
+Update 2026-12-16: ADR-0009 is accepted by the owner ([decisions R](../docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16)), with the R1 condition. This contract task does not depend on the T157 outcome.
+
 ADR-0009 must be accepted first (T027). Owner decisions `K1 Q9` and `Q16(a)` answered the status/error vocabulary requirements and are reconciled into ADR-0009 D9 by [T058](T058-reconcile-service-design-with-owner-decisions.md); item 6 is no longer blocked by Q16 once ADR-0009 is accepted.
 
 ## Result

@@ -48,3 +48,5 @@ Checks on main a8a8efe before the status changes: `dotnet test FocusManager.Wind
 Accepted by the supervisor on 2026-12-16 under the same delegation; this is an administrative record of the owner's instruction and the pass.
 
 Follow-up on 2026-12-16 after the owner answers ([decisions Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository)): the Linux and physical-device parts of all tasks moved to blocked [T155](T155-run-deferred-linux-work-after-j1.md) and [T156](T156-validate-on-physical-android-devices.md); T001 and T022 were then accepted under this delegation, since all their remaining criteria are verified and reviewed. T110 moved to `review`, awaiting ADR-0010.
+
+Follow-up on 2026-12-16 after the owner accepted ADR-0009 to ADR-0016 ([decisions R](../docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16)): T008 and T110 were accepted under this delegation, since their only open gate was ADR-0010. T027 was accepted by the owner's explicit ADR-0009 decision.

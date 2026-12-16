@@ -47,6 +47,8 @@ Out of scope: protection-level checks (PROT-001–PROT-006, M7), the client-side
 
 ## Open Questions
 
+Update 2026-12-16: ADR-0009 is accepted by the owner ([decisions R](../docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16)) with the R1 condition; this task follows the owner's choice after [T157](T157-assess-closing-tray-and-task-manager-exit-without-a-service.md) (through T048).
+
 ADR-0009 must be accepted (T027). Owner decisions `K1 Q2`, `K1 Q3`, `K1 Q8` (no cross-user administration panel even for administrators), `K1 Q9`, and `K1 Q16(a)` (typed refusal/version/availability states) are confirmed and reconciled by [T058](T058-reconcile-service-design-with-owner-decisions.md).
 
 ## Result

@@ -1,8 +1,8 @@
 # ADR-0016: Windows Blocked-Application Notification Suppression and Local Capture
 
-> **Owner update, 2026-12-14 (T121).** F1–F4 require best-effort suppression, accept brief Windows appearance if unavoidable and specify both channels, unknown senders and inbox retention. See [owner decisions O](../../spec/decisions.md#o-owner-answers-a-through-f--2026-12-14). Conflicting proposal text below is historical. ADR remains proposed.
+> **Owner update, 2026-12-14 (T121).** F1–F4 require best-effort suppression, accept brief Windows appearance if unavoidable and specify both channels, unknown senders and inbox retention. See [owner decisions O](../../spec/decisions.md#o-owner-answers-a-through-f--2026-12-14). Conflicting proposal text below is historical. Accepted by the owner on 2026-12-16 (decisions R).
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-16; [decisions R](../../spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16)). Text alignment: [T158](../../../tasks/T158-align-accepted-adr-texts-with-owner-decisions.md).
 - Date: 2026-12-12
 - Related: [T117 research note](../../research/windows-notification-suppression.md), proposed [ADR-0009](0009-windows-service-and-user-session-boundary.md) (`Status: Proposed`), [content.md](../../spec/content.md) (`CNT-003`), [notifications.md](../../spec/notifications.md) (`NTF-001`, `NTF-002`), [apps.md](../../spec/apps.md) (`APP-002`, `APP-005`), [platforms/windows.md](../../spec/platforms/windows.md) (`WIN-001`, `WIN-003`, `WIN-009`, `WIN-010`), [decisions.md](../../spec/decisions.md) (`K1 Q4/Q6/Q14/Q15`, `L5`, `H2` ([Release and distribution](../../spec/decisions.md#h-release-and-distribution)))
 - Acceptance: Pending owner review of [T117](../../../tasks/T117-research-windows-blocked-notification-suppression.md) and owner answers to the [`CNT-003` gating questions](../../research/windows-notification-suppression.md#6-proposed-gating-questions-for-docsspeccontentmd-before-t067) in `docs/spec/content.md`. This ADR does not accept itself, does not authorize implementation, and does not modify `ADR-0009` or `docs/spec/content.md`.

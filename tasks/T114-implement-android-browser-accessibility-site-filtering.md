@@ -48,6 +48,8 @@ Out of scope: keyword/section filtering (`T069`), first-launch onboarding consol
 
 ## Open Questions
 
+Update 2026-12-16: ADR-0010 and ADR-0012 are accepted by the owner ([decisions R](../docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16)); physical devices are checked in T156 (Q5).
+
 - Owner gate moved here from T112 on 2026-12-16 ([Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository)): revised [ADR-0012](../docs/architecture/decisions/0012-android-website-filtering.md) must be accepted by the owner before T114 moves to `done`.
 1. **Owner gate (`ADR-0012`):** Proposed [ADR-0012](../docs/architecture/decisions/0012-android-website-filtering.md) must be accepted by the owner before `T114` moves to `done` (physical-device evidence moved to [T156](T156-validate-on-physical-android-devices.md)).
 2. **Browser matrix (`SITE-005` / `SITE-006`):** Samsung Internet, Android Opera / Opera GX, and Firefox node IDs and Incognito behavior were unverified on the `T044` stock emulator image and must be verified before removing any of them from `SITE-006` blocking.

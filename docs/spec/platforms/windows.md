@@ -112,6 +112,9 @@ update/uninstall evidence; acceptance of that direction alone does not change th
 Platforms: Windows — done (current target; Store/service variant not verified)
 
 ### WIN-010 Agent as a Windows service
+
+> Owner decision [R1](../decisions.md#r1-adr-0009-windows-service-and-user-session-boundary) (2026-12-16): the service is required only if [T157](../../../tasks/T157-assess-closing-tray-and-task-manager-exit-without-a-service.md) shows that closing FocusManager through the tray or Task Manager during a session cannot be prevented without one. The text below describes the service design that applies in that case.
+
 One Windows service serves all protection levels (K1 Q1). A running/installed service alone does not activate
 blocking. The target UI/tray runs in the user's session; the service has no user-facing windows in session 0.
 

@@ -48,6 +48,8 @@ Out of scope: caller identity and authorization (T051), the service host (T052),
 
 ## Open Questions
 
+Update 2026-12-16: ADR-0009 is accepted by the owner ([decisions R](../docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16)) with the R1 condition; this task follows the owner's choice after [T157](T157-assess-closing-tray-and-task-manager-exit-without-a-service.md) (through T048).
+
 ADR-0009 must be accepted (T027), and T002 must be accepted or explicitly authorized for continuation. Owner decisions `K1 Q2`, `K1 Q11`, and `K1 Q13` were confirmed on 2026-11-18 and reconciled into ADR-0009 by [T058](T058-reconcile-service-design-with-owner-decisions.md) (uninstall retain/remove belongs to `T079`). Remaining open owner questions from T056: `Q17` (what happens after the service refuses an unsafe object, including the boot-time unavailable-partition tension with `K1 Q5`) and `Q18` (whether Administrators keep ACL access to the data tree).
 
 ## Result

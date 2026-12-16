@@ -64,6 +64,7 @@ Exit criteria:
 | [T123](tasks/T123-record-statistics-sync-and-release-decisions.md) | Record statistics sync and release decisions | — | done |
 | [T127](tasks/T127-finalize-data-decisions-and-handoff.md) | Finalize data decisions and implementation handoff | — | done |
 | [T148](tasks/T148-record-second-delegated-acceptance.md) | Record the second delegated acceptance pass and the owner acceptance queue | — | done |
+| [T158](tasks/T158-align-accepted-adr-texts-with-owner-decisions.md) | Align the accepted ADR-0009 to ADR-0016 texts with the owner decisions | — | in_progress |
 
 ## M1 — PC storage rules and repeatable checks
 
@@ -107,14 +108,15 @@ Exit criteria:
 | Task | Title | Depends on | Status |
 | --- | --- | --- | --- |
 | [T005](tasks/T005-define-contracts-schema.md) | Define UI-agent JSON Schema contracts and generate types | — | done |
-| [T027](tasks/T027-design-windows-service-session-boundary.md) | Design the Windows service and user-session boundary | — | partial |
+| [T027](tasks/T027-design-windows-service-session-boundary.md) | Design the Windows service and user-session boundary | — | done |
 | [T056](tasks/T056-clarify-proposed-service-design-after-review.md) | Clarify the proposed service design after review | — | done |
 | [T058](tasks/T058-reconcile-service-design-with-owner-decisions.md) | Reconcile the service design with confirmed owner decisions | T056 | done |
+| [T157](tasks/T157-assess-closing-tray-and-task-manager-exit-without-a-service.md) | Assess closing the tray and Task Manager exits without a Windows service | T027 | ready |
 | [T003](tasks/T003-extract-study-mode-orchestration-to-shared.md) | Extract session orchestration from the Windows agent into Shared | T001 | in_progress |
 | [T017](tasks/T017-bootstrap-tauri-desktop-ui.md) | Bootstrap the Tauri 2 and React desktop UI | T005, T047 | planned |
 | [T016](tasks/T016-run-agent-as-windows-service.md) | Run the Windows agent as a service without its own UI | T027, T003, T017, T047–T052 | planned |
 | [T047](tasks/T047-add-contract-versioning-and-agent-info.md) | Add protocol versioning, GetAgentInfo and error codes to the UI-agent contract | T005, T027 | planned |
-| [T048](tasks/T048-make-windows-enforcement-session-aware.md) | Make Windows enforcement session-aware with a policy ledger | T003, T013, T027 | planned |
+| [T048](tasks/T048-make-windows-enforcement-session-aware.md) | Make Windows enforcement session-aware with a policy ledger | T003, T013, T027, T157 | planned |
 | [T049](tasks/T049-add-windows-session-helper.md) | Add the Windows session helper for Explorer interaction | T048, T027 | planned |
 | [T050](tasks/T050-move-windows-storage-to-service-owned-partitions.md) | Move Windows storage to service-owned per-user partitions | T002, T048, T027 | planned |
 | [T051](tasks/T051-harden-agent-ipc-authorization.md) | Harden the agent IPC with token-based caller authorization | T047, T048, T050, T027 | planned |
@@ -140,11 +142,11 @@ Exit criteria:
 
 | Task | Title | Depends on | Status |
 | --- | --- | --- | --- |
-| [T008](tasks/T008-research-android-enforcement-and-ui.md) | Research Android blocking mechanisms | — | partial |
+| [T008](tasks/T008-research-android-enforcement-and-ui.md) | Research Android blocking mechanisms | — | done |
 | [T044](tasks/T044-research-android-site-filtering.md) | Research Android website filtering methods | T008 | done |
 | [T009](tasks/T009-bootstrap-android-projects.md) | Bootstrap the Kotlin and Compose Android application | T008 | done |
 | [T031](tasks/T031-plan-android-enforcement.md) | Plan Android application and website enforcement | T008, T009, T044 | done |
-| [T110](tasks/T110-implement-android-installed-app-picker-and-exceptions.md) | Implement Android installed-app picker and essential exceptions | T008, T009 | review |
+| [T110](tasks/T110-implement-android-installed-app-picker-and-exceptions.md) | Implement Android installed-app picker and essential exceptions | T008, T009 | done |
 | [T111](tasks/T111-implement-android-baseline-app-enforcement-and-recovery.md) | Implement Android baseline app enforcement and session recovery | T008, T009, T110 | planned |
 | [T112](tasks/T112-implement-android-site-vectors-and-method-selector.md) | Implement Android site matching vectors and website editor | T009, T044 | done |
 | [T113](tasks/T113-implement-android-local-dns-vpn-site-filtering.md) | Implement Android local DNS VpnService website filtering | T009, T044, T111, T112 | cancelled |

@@ -1,8 +1,8 @@
 # ADR-0014: Android Advanced Content, Notification, Trigger, and Protection Boundaries
 
-> **Owner update, 2026-12-14 (T121).** D5, C7–C12, E5–E7 and F1–F3 govern capability limits, local triggers, section recognition and notification retention. K2 still applies. See [owner decisions O](../../spec/decisions.md#o-owner-answers-a-through-f--2026-12-14). Conflicting proposal text below is historical. ADR remains proposed.
+> **Owner update, 2026-12-14 (T121).** D5, C7–C12, E5–E7 and F1–F3 govern capability limits, local triggers, section recognition and notification retention. K2 still applies. See [owner decisions O](../../spec/decisions.md#o-owner-answers-a-through-f--2026-12-14). Conflicting proposal text below is historical. Accepted by the owner on 2026-12-16 (decisions R).
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-16; [decisions R](../../spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16)). Text alignment: [T158](../../../tasks/T158-align-accepted-adr-texts-with-owner-decisions.md).
 - Date: 2026-12-12
 
 ## Context

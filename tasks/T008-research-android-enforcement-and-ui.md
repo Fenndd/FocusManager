@@ -2,7 +2,7 @@
 id: T008
 title: Research Android blocking mechanisms
 milestone: M3
-status: partial
+status: done
 depends_on: []
 area: ["docs/architecture/decisions/**", "docs/spec/platforms/android.md", "tasks/**", "ROADMAP.md"]
 ---
@@ -205,3 +205,5 @@ Cited in the researcher's evidence but not in its source list (read only partly)
 Repository files read: this task; [T009](T009-bootstrap-android-projects.md); [T030](T030-research-android-advanced-capabilities.md); [T031](T031-plan-android-enforcement.md); [T044](T044-research-android-site-filtering.md); [android.md](../docs/spec/platforms/android.md); [protection.md](../docs/spec/protection.md); [decisions.md](../docs/spec/decisions.md) (H1: Google Play only); [ADR-0005](../docs/architecture/decisions/0005-native-stack-per-platform.md); [ADR README](../docs/architecture/decisions/README.md); [AI_ORCHESTRATION.md](../docs/engineering/AI_ORCHESTRATION.md).
 
 Supervisor disposition on 2026-12-14 under T120. Acceptance withheld. AC1 requires explicit ADR-0010 acceptance; the physical-device evidence moved to [T156](T156-validate-on-physical-android-devices.md). Emulator research is retained.
+
+Accepted on 2026-12-16 under the owner's delegation ([T148](T148-record-second-delegated-acceptance.md)): the owner accepted ADR-0010 on emulator evidence ([decisions R](../docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16)), which satisfies AC1; the physical-device evidence is in [T156](T156-validate-on-physical-android-devices.md) (Q5). AC2 and AC3 were verified earlier.

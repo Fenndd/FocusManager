@@ -66,6 +66,8 @@ Out of scope: preventing service termination at strict protection levels (M7, T0
 
 ## Open Questions
 
+Update 2026-12-16: ADR-0009 is accepted by the owner ([decisions R](../docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16)) with the R1 condition; if [T157](T157-assess-closing-tray-and-task-manager-exit-without-a-service.md) leads the owner to a no-service approach, this task is revised.
+
 Owner product decisions `K1 Q1–Q16` (including `Q4` tray Exit semantics) were confirmed on 2026-11-18 and reconciled into proposed ADR-0009 by [T058](T058-reconcile-service-design-with-owner-decisions.md). Implementation remains gated by explicit owner acceptance of ADR-0009 (`T027`) and resolution of the remaining design gates (`Q17`, `Q18`, `G-ISO-1`, `G-STOP-1`) carried by the child tasks.
 
 ## Result

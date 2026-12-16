@@ -50,6 +50,8 @@ Out of scope: location / background-location / nearby-Wi-Fi permission flows for
 
 ## Open Questions
 
+Update 2026-12-16: ADR-0010 and ADR-0012 are accepted by the owner ([decisions R](../docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16)); physical devices are checked in T156 (Q5).
+
 1. **Owner gates (`ADR-0010` & `ADR-0012`):** Proposed [ADR-0010](../docs/architecture/decisions/0010-android-app-blocking-mechanisms.md) and [ADR-0012](../docs/architecture/decisions/0012-android-website-filtering.md) must be accepted by the owner before `T115` moves to `done` (physical-device evidence moved to [T156](T156-validate-on-physical-android-devices.md)).
 2. **Release gate (`T083`):** Bilingual EN/RU and TalkBack accessibility verification of this onboarding flow is audited at release in `T083`.
 

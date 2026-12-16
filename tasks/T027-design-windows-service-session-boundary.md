@@ -2,7 +2,7 @@
 id: T027
 title: Design the Windows service and user-session boundary
 milestone: M2
-status: partial
+status: done
 depends_on: []
 area: ["docs/architecture/decisions/**", "tasks/T016*", "tasks/T003*", "tasks/T005*", "tasks/T014*", "tasks/T017*", "tasks/T04[7-9]-*", "tasks/T05[0-2]-*", "docs/spec/**", "contracts/**"]
 ---
@@ -69,3 +69,5 @@ Limitations:
 Delegation: the ADR was drafted by a delegated tier-2 executor, reviewed independently, and revised in a second tier-2 round (this record). The main agent owns integration, the decision-record status and acceptance.
 
 Supervisor disposition on 2026-12-14 under T120. Acceptance withheld. AC3 requires an explicit ADR-0009 decision after the remaining owner questions. T056 and T058 clarify the proposal only.
+
+Accepted on 2026-12-16: the owner accepted ADR-0009 explicitly ([decisions R](../docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16)), with the R1 condition assessed by [T157](T157-assess-closing-tray-and-task-manager-exit-without-a-service.md); this satisfies AC3. AC1 and AC2 were verified earlier; the open items Q17, Q18, G-STOP-1 and SM-003 were closed by OA A1, A2, A4–A6, and G-ISO-1 by R1 (option A). Text alignment: [T158](T158-align-accepted-adr-texts-with-owner-decisions.md).

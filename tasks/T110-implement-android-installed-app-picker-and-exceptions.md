@@ -2,7 +2,7 @@
 id: T110
 title: Implement Android installed-app picker and essential exceptions
 milestone: M3
-status: review
+status: done
 depends_on: ["T008", "T009"]
 area: ["tasks/T110-implement-android-installed-app-picker-and-exceptions.md", "src/Android/app/src/main/java/com/focusmanager/android/apps/**", "src/Android/app/src/main/java/com/focusmanager/android/data/**", "src/Android/app/src/main/java/com/focusmanager/android/ui/apps/**", "src/Android/app/src/main/res/values/strings.xml", "src/Android/app/src/main/res/values-ru/strings.xml", "src/Android/app/src/test/java/com/focusmanager/android/apps/**"]
 ---
@@ -79,3 +79,5 @@ Checks:
 Open items:
 - Physical-device (K2) resolution of OEM dialer, emergency dialer, SMS, Contacts, Clock and Calculator is not verified; moved to [T156](T156-validate-on-physical-android-devices.md).
 - Pending owner-only acceptance: ADR-0010.
+
+Accepted on 2026-12-16 under the owner's delegation ([T148](T148-record-second-delegated-acceptance.md)): the only open gate, ADR-0010, was accepted by the owner ([decisions R](../docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16)); AC6 is in [T156](T156-validate-on-physical-android-devices.md).

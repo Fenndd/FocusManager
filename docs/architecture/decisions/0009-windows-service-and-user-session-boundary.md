@@ -1,8 +1,8 @@
 # ADR-0009: Windows Service and User-Session Boundary
 
-> **Owner update, 2026-12-14 (T121).** OA supersedes the older D8.1 start exemption and the original owner questionnaire. Use immediate enforcement at activation and recovery, administrator repair and file access, separate cleanup service and strict stop refusal. Limit A3 to the local device and demonstrate local session isolation. See [owner decisions O](../../spec/decisions.md#o-owner-answers-a-through-f--2026-12-14). Conflicting proposal text below is historical. ADR remains proposed.
+> **Owner update, 2026-12-14 (T121).** OA supersedes the older D8.1 start exemption and the original owner questionnaire. Use immediate enforcement at activation and recovery, administrator repair and file access, separate cleanup service and strict stop refusal. Limit A3 to the local device and demonstrate local session isolation. See [owner decisions O](../../spec/decisions.md#o-owner-answers-a-through-f--2026-12-14). Conflicting proposal text below is historical. Accepted by the owner on 2026-12-16 (decisions R).
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-16; [decisions R](../../spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16), with the R1 condition: a no-service approach is used if [T157](../../../tasks/T157-assess-closing-tray-and-task-manager-exit-without-a-service.md) shows it closes the tray and Task Manager exits). Text alignment: [T158](../../../tasks/T158-align-accepted-adr-texts-with-owner-decisions.md).
 - Date: 2026-11-17 (revised 2026-11-18 after independent review; D6 and D10 clarified by T056 on 2026-11-18 and 2026-11-19; reconciled with owner decisions K1 and L1–L6 by T058 on 2026-12-11)
 - Extends: ADR-0007 (desktop architecture)
 - Amends (if accepted): ADR-0007, "UI–Agent Communication": the line "access limited to the current user"

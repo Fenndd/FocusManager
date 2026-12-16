@@ -51,6 +51,8 @@ Out of scope:
 
 ## Open Questions
 
+Update 2026-12-16: ADR-0015 is accepted by the owner ([decisions R](../docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16)). The live browser observations of AC1 remain open as evidence, not as an ADR gate.
+
 None
 
 ## Result

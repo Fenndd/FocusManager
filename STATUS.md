@@ -10,10 +10,12 @@ Updated: 2026-12-16.
 - Planned follow-ups from the answers: T149 (limit engines), T150 (schedules and combination), T151 (protection), T152 (statistics), T153 (last-used profiles and the fixed File Explorer default), T154 (CI scope and the hosted test failure), T147 (browser restart, after T122 `ready`).
 - Agent-operated checks authorized by the owner: T003 AC3 and T007 AC2 on the isolated VM for application and folder blocking only; Windows website blocking is accepted and not re-tested.
 - Push: the owner authorized one push and then a force-push of his squashed history; origin/main was d732e44 on 2026-12-16. Push is forbidden again.
-- Linux and physical-device parts are split out (Q5). [T155](tasks/T155-run-deferred-linux-work-after-j1.md) is `blocked` by the owner's J1 Linux hold and collects every deferred Linux criterion. [T156](tasks/T156-validate-on-physical-android-devices.md) is `blocked` until main development is complete and collects the physical Android device checks. T019, T020, T042, T043, T071 and T081 are Linux-only and `blocked` by J1. T001 and T022 are done (delegated) with their Linux parts in T155; T110 is in `review`, awaiting ADR-0010.
+- Linux and physical-device parts are split out (Q5). [T155](tasks/T155-run-deferred-linux-work-after-j1.md) is `blocked` by the owner's J1 Linux hold and collects every deferred Linux criterion. [T156](tasks/T156-validate-on-physical-android-devices.md) is `blocked` until main development is complete and collects the physical Android device checks. T019, T020, T042, T043, T071 and T081 are Linux-only and `blocked` by J1. T001 and T022 are done (delegated) with their Linux parts in T155.
 - `in_progress` (run `fm1214-dev`, L2-1219): T003 AC3 and T007 AC2 (VM checks, applications and folders only).
 - `review`: T154 (CI scope and the drive-dependent test fix; local only, not pushed; batch review pending). Hosted run 49903240252 on d732e44 failed only that test.
-- `partial`: T006, T008, T027, T089, T116, T117. ADR-0009, ADR-0010 and ADR-0012 to ADR-0016 remain proposed.
+- ADR-0009 to ADR-0016 are accepted by the owner ([decisions R](docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16)). ADR-0009 carries the R1 condition: if closing FocusManager through the tray or Task Manager can be prevented without a Windows service, that approach is used; [T157](tasks/T157-assess-closing-tray-and-task-manager-exit-without-a-service.md) (`ready`) assesses it before T048 and its dependents. [T158](tasks/T158-align-accepted-adr-texts-with-owner-decisions.md) (`in_progress`, L1, documentation only) aligns the ADR texts. T027 (owner), T008 and T110 (delegated) are done.
+- The owner allowed fixing the tests and one hosted CI re-run; L1 pushes once after T154 passes review. Next implementation tasks start only after T003 and T007 finish (owner, 2026-12-16).
+- `partial`: T006, T089, T116, T117.
 
 [T127](tasks/T127-finalize-data-decisions-and-handoff.md) is in review. [P5](docs/spec/decisions.md#p5-final-clarifications-and-session-boundary) closes the data follow-up. Only gaps from this session may be added to their owning milestones. Further product decisions remain paused.
 
@@ -30,7 +32,7 @@ T032 owns the profile planning split. T029 starts empty under N3. T119 is accept
 Android VPN work T113 is cancelled. T112, T114 and T115 use a single non-VPN path.
 Opera/GX share one primary Windows support path. [T122](tasks/T122-assess-windows-browser-restart.md)
 is ready for automatic restart and strict navigation denial; T147 implements the restart.
-ADR-0011 is accepted (2026-12-16); ADR-0009, ADR-0010 and ADR-0012 to ADR-0016 remain proposed.
+ADR-0009 to ADR-0016 are accepted (2026-12-16; decisions Q5 and R).
 
 ## Waiting on the User
 
@@ -49,7 +51,7 @@ Deferred Linux criteria are in T155 and physical-device checks in T156; both are
 
 ## Next Step
 
-Run the authorized T003/T007 VM checks and T154 (no push). Await the owner's ADR decisions. Other new implementation (T122, T147, T149–T153) starts only on the owner's instruction; push only with a new instruction. Planning, product decisions, commercial research and Linux work remain paused. Earlier status reports below are historical.
+Finish the T003/T007 VM checks; review T154, then one push and one hosted CI run (owner). T158 (ADR text alignment) runs now under L1. After T003 and T007: T157 (no-service assessment; result to the owner). Other new implementation (T122, T147, T149–T153) starts only on the owner's instruction; further pushes only with a new instruction. Planning, product decisions, commercial research and Linux work remain paused. Earlier status reports below are historical.
 
 ## Historical Autonomous Orchestration State — 2026-12-12
 

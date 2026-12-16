@@ -1,8 +1,8 @@
 # ADR-0012: Android Website-Filtering Mechanisms (Address-Bar Accessibility and Local DNS VpnService)
 
-> **Owner update, 2026-12-14 (T121).** D3 withdraws the VPN and dual-method design. Retain prototype evidence only. Revise this proposal for consented address-bar filtering and D4 before acceptance. See [owner decisions O](../../spec/decisions.md#o-owner-answers-a-through-f--2026-12-14). Conflicting proposal text below is historical. ADR remains proposed.
+> **Owner update, 2026-12-14 (T121).** D3 withdraws the VPN and dual-method design. Retain prototype evidence only. Revise this proposal for consented address-bar filtering and D4 before acceptance. See [owner decisions O](../../spec/decisions.md#o-owner-answers-a-through-f--2026-12-14). Conflicting proposal text below is historical. Accepted by the owner on 2026-12-16 (decisions R).
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-16; [decisions R](../../spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16)). Text alignment: [T158](../../../tasks/T158-align-accepted-adr-texts-with-owner-decisions.md).
 - Date: 2026-12-12
 
 ## Context

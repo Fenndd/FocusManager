@@ -3,7 +3,7 @@ id: T048
 title: Make Windows enforcement session-aware with a policy ledger
 milestone: M2
 status: planned
-depends_on: ["T003", "T013", "T027"]
+depends_on: ["T003", "T013", "T027", "T157"]
 area: ["src/Windows/FocusManager.Agent/**", "src/Windows/FocusManager.Platform.Windows/**", "src/Shared/FocusManager.Core/**", "tests/Windows/**", "tests/Shared/**", "docs/spec/platforms/windows.md", "tasks/T048-*"]
 ---
 
@@ -50,6 +50,8 @@ Out of scope: partitions and durable storage (T050), IPC authorization (T051), t
 - A5, A6, and M19 (A33) need a Windows account/VM setup (standard user, user-created registry link, edition check); record the Windows build and accounts.
 
 ## Open Questions
+
+Update 2026-12-16: ADR-0009 is accepted by the owner ([decisions R](../docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16)) with the R1 condition: a no-service approach is used if [T157](T157-assess-closing-tray-and-task-manager-exit-without-a-service.md) shows it closes the tray and Task Manager exits. T157 must finish, and the owner must choose, before this task starts; its scope may change with that choice.
 
 ADR-0009 requires revision and acceptance. A3 limits scope to the local device, preserving isolation. A6 removes the initial exemption.
 

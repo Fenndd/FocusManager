@@ -46,6 +46,8 @@ Out of scope: launching the helper as another user, relaunch with backoff and se
 
 ## Open Questions
 
+Update 2026-12-16: ADR-0009 is accepted by the owner ([decisions R](../docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16)) with the R1 condition; this task follows the owner's choice after [T157](T157-assess-closing-tray-and-task-manager-exit-without-a-service.md) (through T048).
+
 ADR-0009 must be accepted (T027). Owner decisions `K1 Q6` (closed-UI notifications assigned to [T068](T068-implement-windows-closed-ui-blocking-notifications.md)) and `K1 Q10` (helper termination is a degraded technical state; no punitive reaction) are confirmed and reconciled by [T058](T058-reconcile-service-design-with-owner-decisions.md).
 
 ## Result

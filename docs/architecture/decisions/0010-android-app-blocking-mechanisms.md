@@ -1,8 +1,8 @@
 # ADR-0010: Android Application-Blocking Foundation Mechanisms
 
-> **Owner update, 2026-12-14 (T121).** D1/D2 select the foundation direction and immediate foreground blocking. K2 still applies. See [owner decisions O](../../spec/decisions.md#o-owner-answers-a-through-f--2026-12-14). Conflicting proposal text below is historical. ADR remains proposed.
+> **Owner update, 2026-12-14 (T121).** D1/D2 select the foundation direction and immediate foreground blocking. K2 still applies. See [owner decisions O](../../spec/decisions.md#o-owner-answers-a-through-f--2026-12-14). Conflicting proposal text below is historical. Accepted by the owner on 2026-12-16 (decisions R).
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-16; [decisions R](../../spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16)). Text alignment: [T158](../../../tasks/T158-align-accepted-adr-texts-with-owner-decisions.md).
 - Date: 2026-12-11
 
 ## Context

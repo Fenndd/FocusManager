@@ -863,3 +863,29 @@ Follow-up [T152](../../tasks/T152-apply-owner-answers-to-statistics.md). T104 an
 - Push was allowed once for the local commits of 2026-12-16; afterwards push is again forbidden without a new instruction. CI must run only the checks that need CI; checks that are reliable and representative locally stay local, because CI minutes are limited ([T154](../../tasks/T154-limit-ci-to-necessary-checks.md)).
 - T146 (WinUI Folders page rewrite) is not fixed in WinUI; the new desktop Folders screen is checked for it instead.
 - Accepted: ADR-0011 with T011; T030 as research; the decision records T121, T123 and T127; T112 with the ADR-0012 gate moved to T114.
+
+## R. Owner decisions on ADR-0009 through ADR-0016 — 2026-12-16
+
+The owner answered the ADR overview [2026-12-16-adr-0009-0016-overview.ru.md](../reviews/2026-12-16-adr-0009-0016-overview.ru.md) in chat on 2026-12-16 ("+" means "accept without comments"). The accepted ADR texts are aligned with the owner decisions O, Q and R by [T158](../../tasks/T158-align-accepted-adr-texts-with-owner-decisions.md); where an ADR text conflicts with these decisions, the decisions govern.
+
+### R1. ADR-0009 Windows service and user-session boundary
+
+- Accepted, with this owner condition (verbatim): "Если нет другого подхода, реальные слабые места которые я подтверждаю: закрытие программы через трей или диспетчер задач, остальное не является серьезным слабым местом. Если это можно исключить без службы - сделать так. Если единственный вариант делать то что ты предлагал - значит делать так."
+- Meaning: the weaknesses the owner confirms as real are (1) closing FocusManager through its tray menu and (2) ending it through Task Manager during a session. The other weaknesses listed in the ADR (H1–H13, for example the restart snapshot, recognition by file name or an editable database) are not treated as serious by the owner.
+- If both confirmed weaknesses can be closed without a Windows service, that approach is used. If a service is the only way, the ADR-0009 design is implemented as proposed. [T157](../../tasks/T157-assess-closing-tray-and-task-manager-exit-without-a-service.md) determines this, with evidence from the isolated VM, before the service implementation tasks (T048 and its dependents) start; its result is presented to the owner before implementation.
+- This amends WIN-010: a Windows service is required only if T157 shows that the confirmed weaknesses cannot be closed without one.
+- G-ISO-1: option A (per-user browser policies; when the same account is open in two sessions, FocusManager detects it and warns honestly). The owner answered "A" in chat on 2026-12-16.
+- The Linux part is not decided (J1).
+
+### R2. Android ADRs
+
+- ADR-0010 (baseline app blocking) is accepted on emulator evidence. Physical devices are tested in the final validation task [T156](../../tasks/T156-validate-on-physical-android-devices.md) (Q5); if a mechanism fails there, the ADR is revisited.
+- ADR-0012 (website filtering) is accepted for consented address-bar filtering only, under OD D3 and D4; the VPN design is withdrawn.
+- ADR-0014 (advanced capabilities) is accepted. Each mechanism counts as unverified until its implementing task shows it working on an emulator; devices are checked in T156.
+
+### R3. Windows ADRs
+
+- ADR-0011 was accepted earlier on 2026-12-16 (Q5).
+- ADR-0013 (strict-mode boundaries) is accepted. The owner: "Риск с администратором не проблема" — bypass by an administrator using Windows' own powers is an accepted limit.
+- ADR-0015 (keywords and website sections through a URL-only browser extension) is accepted. The live browser observations of T116 remain open as evidence, not as a gate on the ADR.
+- ADR-0016 (notification suppression through UserNotificationListener) is accepted. The prototype evidence of T117 remains open, not as a gate on the ADR.
