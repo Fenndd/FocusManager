@@ -2,9 +2,9 @@
 id: T157
 title: Assess closing the tray and Task Manager exits without a Windows service
 milestone: M2
-status: in_progress
+status: done
 depends_on: ["T027"]
-area: ["docs/research/**", "docs/architecture/decisions/0009-windows-service-and-user-session-boundary.md", "docs/spec/platforms/windows.md", "tasks/T157-*"]
+area: ["docs/research/T157-no-service-tray-and-task-manager-exit.md", "docs/spec/platforms/windows.md", "tasks/T157-*"]
 ---
 
 # T157 — Assess closing the tray and Task Manager exits without a Windows service
@@ -43,8 +43,32 @@ Out of scope: implementing the chosen approach (T048–T052, T016 or a new task)
 
 ## Open Questions
 
-None before start. The owner's choice after the research is criterion 3.
+None for the assessment. AC3 requires recording the outstanding product choices in WIN-010. The owner decision remains a prerequisite for T048.
 
 ## Result
 
-In progress from 2026-12-16 (run fm1214-dev, L2-1219), after T003 and T007 finished.
+Research completed on 2026-12-16/17 (run fm1214-dev, L3 worker under L2-1219). The assessment is complete; the owner has not chosen a product mechanism.
+
+**Summary.** Evidence from `T055-VM` (Windows 11 Enterprise LTSC 2024 Evaluation 24H2, build 26100.1742, snapshot `t013-owner-ready`, UAC default):
+
+- Tray exit: closable without a service by gating or removing the unconditional "Exit FocusManager Agent" item (code-read: `TrayHost.cs:141-142`, `TrayHost.cs:191-194`, `AgentHostedService.cs:223-226`); the menu click itself was not exercised.
+- Task Manager, standard user (real separate session): the termination step alone was prevented in isolated tests, not in an end-to-end usable product configuration, by default cross-account process security or by a process DACL denying `PROCESS_TERMINATE`, `WRITE_DAC` and `WRITE_OWNER` to Everyone and OWNER RIGHTS (Details "End task", "End process tree" and Processes "End task" all got "Access denied").
+- Task Manager, default administrator (auto-elevated, no UAC prompt, `SeDebugPrivilege` enabled): ended every target, including a deny-DACL process, the unmodified FocusManager agent and a LocalSystem test service. No candidate prevents it, including the ADR-0009 service. Only restarts are possible: SCM recovery about 0.05 s, scheduled-task watchdog pair about 0.17-0.29 s, scheduled-task repetition 27-58 s, restart-on-failure did not restart a terminated process.
+- Recommendation: no Windows service for the two confirmed weaknesses. Whether the default administrator's Task Manager is "ending it in Task Manager" or the R3 administrator limit is ambiguous and recorded as an owner question, not decided.
+- Restart-based candidates must reapply the active session after a forced termination under K1 Q16(b) and Q5; the ADR-0009 cleanup/restart ordering still needs proof (T052/T058).
+
+**Outputs.** [Research note](../docs/research/T157-no-service-tray-and-task-manager-exit.md) (with screenshots in `docs/research/T157-assets/`), two `> ❓ Question:` entries and a result note in [WIN-010](../docs/spec/platforms/windows.md#win-010-agent-as-a-windows-service) (AC3), and the Russian owner summary [docs/reviews/2026-12-16-t157-no-service-assessment.ru.md](../docs/reviews/2026-12-16-t157-no-service-assessment.ru.md).
+
+**Checks.**
+
+- AC1 (threat cases, candidates, evidence, cost): research note sections 3-5; each VM claim names the build, the account type and the steps. Verified by inspection.
+- AC2 (one recommendation, service needed or not): research note sections 1 and 7. Verified by inspection.
+- AC3: the choice and the boundary are two `> ❓ Question:` entries in WIN-010; no product decision taken.
+- AC4: no product code, no host setting or process touched (only `docs/`, this task file and the git-ignored `.agent-local/` changed); no Linux work. The VM was restored from `t013-owner-ready`, no snapshot created, and powered off at the end. Cleanup inside the guest is described in the research note, section 9 (an empty orphan profile directory of the deleted synthetic user remains until the snapshot is restored).
+- Documentation review on 2026-12-17: candidate 7 now cites Microsoft on logon semantics; WIN-009 and the untested baseline follow Q1. Checked the local Markdown links and `git diff --check`.
+
+**Limitations.** Windows 11 24H2 build 26100 only (Windows 10 22H2 build 19045 not tested); agent operation without elevation not tested (the agent manifest requires administrator, `app.manifest:7`); the tray menu click and Task Manager multi-select against a watchdog pair were not exercised; Microsoft Learn pages were read for `OpenProcess`, process access rights, job objects, service failure actions and task restart settings during the original research. The later Run-key citation is documentary evidence only.
+
+**Review.** The independent review of `5b5ed76` (checkpoint `fm1219-t157`) found two P2 issues, both corrected: a usable standard-user setup is not demonstrated, and K1 Q16(b) already requires session recovery. Remaining proof belongs to T052/T058. Original worker: claude-sonnet-5-5 high (tier 2 advanced_executor, requested).
+
+**Acceptance.** Provisionally accepted on 2026-12-17 by the delegated intake agent (Astra 6.3 high requested) under [S2](../docs/spec/decisions.md#s2-t157-research-only). AC1-AC4 cover the assessment, recommendation and explicit questions only. R1 presentation and the owner's choice are still required before T048. No service, process protection or administrator exception was approved.

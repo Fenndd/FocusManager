@@ -1,57 +1,32 @@
 # Current Status
 
-Updated: 2026-12-16.
+Updated: 2026-12-17.
 
 ## Current Focus
 
-**Owner answers recorded on 2026-12-16** ([decisions Q](docs/spec/decisions.md#q-owner-answers-to-the-acceptance-queue--2026-12-16)); acceptance pass [T148](tasks/T148-record-second-delegated-acceptance.md); run `fm1214-dev` paused. The owner queue was [2026-12-16-owner-acceptance.ru.md](docs/reviews/2026-12-16-owner-acceptance.ru.md); the ADR overview for the owner is [2026-12-16-adr-0009-0016-overview.ru.md](docs/reviews/2026-12-16-adr-0009-0016-overview.ru.md).
+The owner resumed prepared implementation on 2026-12-17 and delegated technical decisions, testing and provisional acceptance to subagents. [Section S](docs/spec/decisions.md#s-delegated-implementation-decisions---2026-12-17) records those decisions separately from owner answers [Q](docs/spec/decisions.md#q-owner-answers-to-the-acceptance-queue--2026-12-16) and [R](docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16). Task files and the [roadmap](ROADMAP.md) track integrated results; work in isolated branches does not imply acceptance.
 
-- Done on 2026-12-16: T013 (owner), T002, T029, T032, T055, T088, T128, T129, T131, T139 (delegated), and T090, T096, T097, T098, T104, T112, T130, T121, T123, T127, T011 (with ADR-0011 accepted) and T030 (owner). T146 is cancelled.
-- Planned follow-ups from the answers: T149 (limit engines), T150 (schedules and combination), T151 (protection), T152 (statistics), T153 (last-used profiles and the fixed File Explorer default), T154 (CI scope and the hosted test failure), T147 (browser restart, after T122 `ready`).
-- Agent-operated checks authorized by the owner: T003 AC3 and T007 AC2 on the isolated VM for application and folder blocking only; Windows website blocking is accepted and not re-tested.
-- Push: the owner authorized one push, a force-push of his squashed history, and one push after the T154 review; origin/main is 9597883 (2026-12-16). Push is forbidden again.
-- Linux and physical-device parts are split out (Q5). [T155](tasks/T155-run-deferred-linux-work-after-j1.md) is `blocked` by the owner's J1 Linux hold and collects every deferred Linux criterion. [T156](tasks/T156-validate-on-physical-android-devices.md) is `blocked` until main development is complete and collects the physical Android device checks. T019, T020, T042, T043, T071 and T081 are Linux-only and `blocked` by J1. T001 and T022 are done (delegated) with their Linux parts in T155.
-- T003 and T007 are done (delegated): the VM checks of 2026-12-16 passed for the launcher and application and folder blocking, including the T003 fix that removed the already-open folder exemption at start and recovery; websites rest on the owner's acceptance (T013, Q5); independent reviews found nothing. The K1 Q5 closing sweep and the application snapshot remain with T058/T048.
-- T154 is done (delegated): CI runs only the clean build and Core, Agent and Platform.Windows unit tests; hosted run 49910122684 on 9597883 succeeded in 2 min 37 s.
-- ADR-0009 to ADR-0016 are accepted by the owner ([decisions R](docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16)). ADR-0009 carries the R1 condition: if closing FocusManager through the tray or Task Manager can be prevented without a Windows service, that approach is used; [T157](tasks/T157-assess-closing-tray-and-task-manager-exit-without-a-service.md) (`ready`) assesses it before T048 and its dependents. [T158](tasks/T158-align-accepted-adr-texts-with-owner-decisions.md) aligned the ADR texts (done, delegated). T027 (owner), T008 and T110 (delegated) are done.
-- The owner's single post-review push and hosted CI re-run are used (run 49910122684, success). T003 and T007 are finished, so the owner's hold on the next tasks has ended; T157 (research, no product code) is `in_progress`.
-- `partial`: T006, T089, T116, T117.
-
-[T127](tasks/T127-finalize-data-decisions-and-handoff.md) is in review. [P5](docs/spec/decisions.md#p5-final-clarifications-and-session-boundary) closes the data follow-up. Only gaps from this session may be added to their owning milestones. Further product decisions remain paused.
-
-[T123](tasks/T123-record-statistics-sync-and-release-decisions.md) is in review. [P1–P4](docs/spec/decisions.md#p1-protection-and-calendar) record G, H, B4.1 and C3.1.
-First public release requires sync. Keep personal reporting, developer telemetry and commercial feasibility separate.
-[T124](tasks/T124-plan-achievement-catalog.md) has 60 candidate awards. T125 and all business-model research are deferred.
-T126 covers website measurement. No commercial collection, sale or indefinite retention is approved.
-
-Prepared implementation is authorized for existing prepared tasks in this session while broader planning, product decisions, and commercial research remain paused. [T121](tasks/T121-record-owner-decisions-a-f.md) is in review and records
-[answers A–F](docs/spec/decisions.md#o-owner-answers-a-through-f--2026-12-14) after the [T120 acceptance pass](tasks/T120-record-delegated-acceptance.md).
-Read O before earlier proposals. Immediate blocking and active profile immutability supersede
-snapshot exemptions and live edits. Existing runtime and schemas have not been migrated; [T128](tasks/T128-align-active-profile-edit-vectors.md) aligns the shared active-edit composition vectors in M5 (`done`).
-T032 owns the profile planning split. T029 starts empty under N3. T119 is accepted.
-Android VPN work T113 is cancelled. T112, T114 and T115 use a single non-VPN path.
-Opera/GX share one primary Windows support path. [T122](tasks/T122-assess-windows-browser-restart.md)
-is ready for automatic restart and strict navigation denial; T147 implements the restart.
-ADR-0009 to ADR-0016 are accepted (2026-12-16; decisions Q5 and R).
+- Local baseline: `9ee71b6`. The previous acceptance pass is [T148](tasks/T148-record-second-delegated-acceptance.md). T003, T007, T013, T154 and T158 are done. The owner accepted ADR-0009 through ADR-0016 subject to Q5 and R, including the R1 condition. T113 and T146 are cancelled.
+- [T006](tasks/T006-add-ci-workflow.md): provisionally accepted on the T154 hosted Windows job at `9597883` (run 49910122684); no later push or hosted check is implied. At the local baseline, 1,470 shared tests passed on Windows and both Node contract checks passed.
+- T121, T123 and T127 are done. The owner decisions in O and P supersede earlier proposals.
 
 ## Waiting on the User
 
-- No outstanding G9/H6 decision. Enabled personal sync includes eligible app and domain detail by default with independent exclusions. Personal history and awards have no automatic expiry. The 7/30/90-day limits apply only to diagnostics.
+- [T157](tasks/T157-assess-closing-tray-and-task-manager-exit-without-a-service.md): research provisionally accepted, not implementation. The [assessment for the owner](docs/reviews/2026-12-16-t157-no-service-assessment.ru.md) and [WIN-010](docs/spec/platforms/windows.md#win-010-agent-as-a-windows-service) distinguish isolated termination tests from a usable configuration. R1 presentation and the owner's choice, including the R3 boundary, still precede T048 and its dependents.
 
-- [Release group I](docs/release/owner-release-questions.md) is parked until the owner decides to pursue public release. Do not request it now. B4.1 and C3.1 are resolved.
-- A3 excludes remote-device scenarios. Preserve local Windows user isolation. No separate standard Opera check.
+## Obstacles
+
+- Partial: T089 needs actual IANA resolution on Windows 10 22H2 build 19045, not a Windows 11 substitute. T116 and T117 lack live observations despite acceptance of their ADRs. T149 and T150 may use the tested T089 outputs only when their scopes explicitly exclude that open check.
 
 ## Verification assigned to agents
 
-Use isolated Windows and synthetic data under [AGENTS.md](AGENTS.md). Agent-operated checks include
-T003 AC3 and T007 AC2 (launcher and application/folder enforcement), T086 (one Opera family representative),
-T116 and T117 (live prototypes), T122 and T147 (browser restart). T055 and T013 are done.
-T008 and T030 need Android evidence. K2 still applies before mechanism approval.
-Deferred Linux criteria are in T155 and physical-device checks in T156; both are blocked. No Linux work is authorized.
+Check available test environments first. Reuse the existing Windows test VM with synthetic browser profiles and existing Android emulators, one resource-intensive run at a time. Do not modify the owner's host policies or personal browser profiles. The owner's Windows website acceptance stands; T122 concerns browser restart and denial, not a repeat of T013. Opera and GX count as one family. Physical Android checks belong to [T156](tasks/T156-validate-on-physical-android-devices.md) after main development. Linux work and host validation remain on [J1 hold](docs/spec/decisions.md#j1-linux-development-hold), including [T155](tasks/T155-run-deferred-linux-work-after-j1.md).
 
 ## Next Step
 
-T003, T007, T154 and T158 are done. T157 runs now (no-service assessment on the VM; result to the owner before T048). Other new implementation (T122, T147, T149–T153) starts only on the owner's instruction; further pushes only with a new instruction. Planning, product decisions, commercial research and Linux work remain paused. Earlier status reports below are historical.
+Independent workstreams: T047 IPC and T122 Windows restart assessment (M2), T151 shared protection (M7) and T111 Android baseline (M3), each assigned to a separate agent. Integrate and verify each against its own criteria. Serialize subsequent overlapping schema, migration and vector work. Do not start T147 on incomplete T122 evidence. [P5](docs/spec/decisions.md#p5-final-clarifications-and-session-boundary) still excludes unrelated planning and commercial work. [Release group I](docs/release/owner-release-questions.md) stays parked; no push is authorized.
+
+All earlier reports below are historical, not the current queue.
 
 ## Historical Autonomous Orchestration State — 2026-12-12
 

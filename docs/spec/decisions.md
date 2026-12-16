@@ -889,3 +889,19 @@ The owner answered the ADR overview [2026-12-16-adr-0009-0016-overview.ru.md](..
 - ADR-0013 (strict-mode boundaries) is accepted. The owner: "Риск с администратором не проблема" — bypass by an administrator using Windows' own powers is an accepted limit.
 - ADR-0015 (keywords and website sections through a URL-only browser extension) is accepted. The live browser observations of T116 remain open as evidence, not as a gate on the ADR.
 - ADR-0016 (notification suppression through UserNotificationListener) is accepted. The prototype evidence of T117 remains open, not as a gate on the ADR.
+
+## S. Delegated implementation decisions - 2026-12-17
+
+**Authority.** In chat on 2026-12-17 the owner requested continuation of FocusManager by subagents, tests by subagents, provisional acceptance of completed tasks, and one file for decisions. Sections A-R retain their original provenance. Entries below are agent decisions, not additional owner answers. A task marked `done` under this instruction has evidence for its own criteria and checks, not owner sign-off on a mechanism, milestone or release. Earlier specific holds and conditions still apply.
+
+### S1. T006 hosted CI
+
+Use the accepted T154 job rather than asking for another push or requiring the former unfiltered job. The [T006 evidence](../../tasks/T006-add-ci-workflow.md#result) ties hosted success to `main` at `9597883` and verifies the unchanged SDK selector. A local pass alone would not meet AC1. The delegated acceptance covers the workflow, not CI validation of subsequent local commits.
+
+### S2. T157 research only
+
+Accept the [assessment](../../tasks/T157-assess-closing-tray-and-task-manager-exit-without-a-service.md#result), not implementation. AC3 requires the recommendation and explicit questions in [WIN-010](platforms/windows.md#win-010-agent-as-a-windows-service), not an answer. Neither assuming a service nor adopting the no-service recommendation is justified: the isolated standard-user tests are not a usable end-to-end arrangement, and no tested option prevented termination by a default administrator. Retain the R1 presentation and owner choice before T048, including the R3 boundary. Q1 sets build 19045 as the support floor; the Windows 11 observations are not evidence for it.
+
+### S3. Test environments (owner instruction)
+
+On 2026-12-17 the owner explicitly required checking what exists first: use the existing Windows test VM and Android emulator, not new duplicates. Inspect the available fixtures and preserve their source state; use only isolated synthetic data. If a necessary fixture cannot be located or safely reused, record the missing evidence rather than modifying a personal profile or silently substituting another environment. This does not lift J1 or authorize physical-device checks before T156.

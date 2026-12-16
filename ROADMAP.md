@@ -22,7 +22,7 @@ preserve existing materials and defer Linux-only portions of mixed tasks. See
 [decision J1](docs/spec/decisions.md#j1-linux-development-hold). T025 and T026 were accepted under T120.
 
 T001–T025 retain their legacy numeric identities. T026 audits planning; T027–T044 split oversized work
-and add missing decision/research/decomposition gates. T047–T052 were added on 2026-11-18 by T027 as proposed children of T016 (blocked on acceptance of ADR-0009). Milestones were refined at the owner's request
+and add missing decision/research/decomposition gates. T047–T052 were added on 2026-11-18 by T027 as proposed children of T016 (then blocked on acceptance of ADR-0009). Milestones were refined at the owner's request
 on 2026-11-17; task IDs and requirement meanings are unchanged.
 
 When planning resumes, use the existing planning tasks to create bounded child
@@ -36,7 +36,7 @@ implementation or preparation owner. K3 now permits cloud from the first version
 zero/minimal expense priority; T037 retains detailed account/synchronization/release semantics and T060
 estimates costs before any paid activation. The previous mandatory no-cloud boundary is superseded.
 
-Acceptance on 2026-12-14 is recorded in [T120](tasks/T120-record-delegated-acceptance.md). The second pass on 2026-12-16 is recorded in [T148](tasks/T148-record-second-delegated-acceptance.md); the owner queue is [2026-12-16-owner-acceptance.ru.md](docs/reviews/2026-12-16-owner-acceptance.ru.md). The task index separates accepted deliverables from outstanding checks. ADR-0009 through ADR-0016 remain proposed. No implementation or milestone sign-off is authorized by this pass.
+Acceptance on 2026-12-14 is recorded in [T120](tasks/T120-record-delegated-acceptance.md). The second pass on 2026-12-16 is recorded in [T148](tasks/T148-record-second-delegated-acceptance.md); the owner queue is [2026-12-16-owner-acceptance.ru.md](docs/reviews/2026-12-16-owner-acceptance.ru.md). The task index separates accepted deliverables from outstanding checks. The owner subsequently accepted ADR-0009 through ADR-0016 under [Q5 and R](docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16). The [2026-12-17 delegation](docs/spec/decisions.md#s-delegated-implementation-decisions---2026-12-17) permits prepared implementation and provisional task acceptance, not milestone sign-off. T157 is accepted as research only; R1 presentation and the owner's decision remain prerequisites to T048. T047 is independent of that choice.
 
 ## M0 — Development foundation
 
@@ -90,7 +90,7 @@ Exit criteria:
 | [T087](tasks/T087-align-empty-folder-evaluation-with-prf-004.md) | Align empty folder evaluation with PRF-004 | T012, T022 | done |
 | [T119](tasks/T119-ignore-implicit-root-for-folder-activation.md) | Ignore the implicit Windows root when activating folder restrictions | — | done |
 | [T109](tasks/T109-share-site-input-normalizer-in-core.md) | Share the SITE-003 site input normalizer in Core and run its vectors against the real implementation | T022 | done |
-| [T006](tasks/T006-add-ci-workflow.md) | Add GitHub Actions CI | T001, T002, T007 | partial |
+| [T006](tasks/T006-add-ci-workflow.md) | Add GitHub Actions CI | T001, T002, T007 | done |
 | [T045](tasks/T045-make-app-enforcer-kill-test-path-independent.md) | Make the AppEnforcer termination test independent of PATH | — | done |
 | [T004](tasks/T004-extract-whitelist-editing-logic-to-shared.md) | Extract whitelist input validation from WinUI into Shared | T001 | cancelled |
 | [T010](tasks/T010-migrate-data-from-sqlite.md) | Migrate legacy SQLite data to PostgreSQL | — | cancelled |
@@ -111,7 +111,7 @@ Exit criteria:
 | [T027](tasks/T027-design-windows-service-session-boundary.md) | Design the Windows service and user-session boundary | — | done |
 | [T056](tasks/T056-clarify-proposed-service-design-after-review.md) | Clarify the proposed service design after review | — | done |
 | [T058](tasks/T058-reconcile-service-design-with-owner-decisions.md) | Reconcile the service design with confirmed owner decisions | T056 | done |
-| [T157](tasks/T157-assess-closing-tray-and-task-manager-exit-without-a-service.md) | Assess closing the tray and Task Manager exits without a Windows service | T027 | in_progress |
+| [T157](tasks/T157-assess-closing-tray-and-task-manager-exit-without-a-service.md) | Assess closing the tray and Task Manager exits without a Windows service | T027 | done |
 | [T003](tasks/T003-extract-study-mode-orchestration-to-shared.md) | Extract session orchestration from the Windows agent into Shared | T001 | done |
 | [T017](tasks/T017-bootstrap-tauri-desktop-ui.md) | Bootstrap the Tauri 2 and React desktop UI | T005, T047 | planned |
 | [T016](tasks/T016-run-agent-as-windows-service.md) | Run the Windows agent as a service without its own UI | T027, T003, T017, T047–T052 | planned |

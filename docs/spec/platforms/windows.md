@@ -105,15 +105,22 @@ elevation, and launches the UI. This development launcher is not evidence of the
 Platforms: Windows — done
 
 ### WIN-009 Minimum version
-The current declared minimum is Windows 10 version 1809 (build 17763), x64. The owner allows a higher minimum
-for Store/service packaging in principle (K1 Q14). Select the actual minimum only after packaging/install/
-update/uninstall evidence; acceptance of that direction alone does not change this minimum.
+The supported Windows baseline is Windows 10 22H2 (build 19045) and Windows 11, x64, per
+[owner decision Q1](../decisions.md#q1-limits-and-triggers). The earlier Windows 10 1809
+(build 17763) target is historical, not the current support floor. A target declaration does
+not verify installation, updates, removal or IANA time-zone resolution on build 19045.
 
-Platforms: Windows — done (current target; Store/service variant not verified)
+Platforms: Windows - done (support target only; T089 minimum-build check and packaging verification remain open)
 
 ### WIN-010 Agent as a Windows service
 
 > Owner decision [R1](../decisions.md#r1-adr-0009-windows-service-and-user-session-boundary) (2026-12-16): the service is required only if [T157](../../../tasks/T157-assess-closing-tray-and-task-manager-exit-without-a-service.md) shows that closing FocusManager through the tray or Task Manager during a session cannot be prevented without one. The text below describes the service design that applies in that case.
+
+> T157 result (2026-12-16, VM evidence): [research note](../../research/T157-no-service-tray-and-task-manager-exit.md). Closing through the tray is closable without a service. Task Manager is closed without a service for a standard user (process owned by another account, or a process DACL denying terminate, `WRITE_DAC` and `WRITE_OWNER` to Everyone and OWNER RIGHTS). For a default administrator, whose Task Manager auto-elevates without a UAC prompt, no candidate prevents the termination, including the ADR-0009 service; only a restart is possible (about 0.05 s for service recovery, about 0.2 s for a scheduled-task watchdog pair).
+
+> ❓ Question: Which approach closes the two confirmed weaknesses (R1)? Recommendation of the T157 research: no service. (1) Gate or remove the tray Exit while a session is active. (2) Protect the agent process with default cross-account Windows security or a DACL denying terminate and DACL/owner changes; the agent running un-elevated for a standard user needs its own assessment (T058). (3) Treat the default administrator's Task Manager as the R3 limit unless the answer to the next question says otherwise. Alternatives: the ADR-0009 service (installer, session-0 service, helper, IPC trust; for an administrator it only restarts faster, about 0.05 s), or a scheduled-task watchdog pair without a service (about 0.2 s, defeated when both halves end at once). Both restart-based options reapply the active session after a forced termination, as K1 Q16(b) and Q5 already require; the cleanup/restart ordering in ADR-0009 still needs proof (T052, T058). A usable standard-user arrangement without a service (non-elevated agent, or agent under another account with IPC, data and per-user browser-policy routing) is not yet demonstrated or costed; see the research note, section 1. The product choice is the owner's.
+
+> ❓ Question: Where does "ending FocusManager in Task Manager" (confirmed weakness, R1) end and the accepted administrator limit (R3) begin? On a default Windows administrator account, Task Manager opens elevated with no UAC prompt and ends any process, including a service process, so nothing in a no-service or a service design can prevent it. Is that default-administrator case (a) a bypass by an administrator using Windows' own powers (R3, accepted, no mitigation needed), or (b) still in scope of the confirmed Task Manager weakness, so that the product should at least restore enforcement after it (restart in about 0.05 s with a service, about 0.2 s with a watchdog pair)?
 
 One Windows service serves all protection levels (K1 Q1). A running/installed service alone does not activate
 blocking. The target UI/tray runs in the user's session; the service has no user-facing windows in session 0.
