@@ -1,0 +1,495 @@
+{
+  "version": 1,
+  "suite": "statistics-aggregation",
+  "description": "Personal statistics aggregation (T104): device-date day and Monday-start week bucketing, midnight split, daylight-saving day lengths, session outcomes, the union of overlapping focused time, the 15-minute qualifying day, streaks with rest days, blocked attempts including fast repeats and retried deliveries, previous-period comparisons, and retention of old records. Each case records the input through the recorder and checks the listed fields of the reader results. Expectations list only the fields a case asserts; arrays are compared in full. Times are UTC unless a case names another zone. Cases marked provisional rely on a detail the owner has not decided; see docs/spec/stats.md (T104 clarifications).",
+  "cases": [
+    {
+      "id": "day-device-date-and-usage",
+      "requirement": "STAT-001, STAT-002, G6",
+      "zone": "Europe/Bratislava",
+      "provisional": false,
+      "input": {
+        "sessions": [
+          { "sessionId": "c1-s1", "profileId": "study", "startedAtUtc": "2026-12-14T08:00:00Z", "endedAtUtc": "2026-12-14T09:00:00Z", "actualDurationSeconds": 3600, "plannedDurationSeconds": 3600, "outcome": "completed" }
+        ],
+        "usage": [
+          { "date": "2026-12-14", "category": "app", "target": "Code.exe", "durationSeconds": 5400 },
+          { "date": "2026-12-13", "category": "app", "target": "Code.exe", "durationSeconds": 100 },
+          { "date": "2026-12-14", "category": "website", "target": "docs.example.com", "durationSeconds": 2100 }
+        ],
+        "attempts": []
+      },
+      "expect": {
+        "days": [
+          {
+            "date": "2026-12-14",
+            "focusedSeconds": 3600,
+            "completedSessionCount": 1,
+            "endedEarlySessionCount": 0,
+            "emergencyExitSessionCount": 0,
+            "interruptedSessionCount": 0,
+            "qualifyingDay": true,
+            "usage": [
+              { "category": "app", "target": "Code.exe", "durationSeconds": 5400 },
+              { "category": "website", "target": "docs.example.com", "durationSeconds": 2100 }
+            ],
+            "blockedAttempts": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "session-outcomes-by-day",
+      "requirement": "STAT-002, G3",
+      "zone": "Europe/Bratislava",
+      "provisional": false,
+      "input": {
+        "sessions": [
+          { "sessionId": "c2-a", "profileId": "study", "startedAtUtc": "2026-12-14T09:00:00Z", "endedAtUtc": "2026-12-14T09:20:00Z", "actualDurationSeconds": 1200, "plannedDurationSeconds": 1200, "outcome": "completed" },
+          { "sessionId": "c2-b", "profileId": "study", "startedAtUtc": "2026-12-14T10:00:00Z", "endedAtUtc": "2026-12-14T10:30:00Z", "actualDurationSeconds": 1800, "plannedDurationSeconds": 3600, "outcome": "endedEarly" },
+          { "sessionId": "c2-c", "profileId": "work", "startedAtUtc": "2026-12-14T11:00:00Z", "endedAtUtc": "2026-12-14T11:10:00Z", "actualDurationSeconds": 600, "plannedDurationSeconds": 1800, "outcome": "emergencyExit" },
+          { "sessionId": "c2-d", "profileId": "work", "startedAtUtc": "2026-12-14T12:00:00Z", "endedAtUtc": "2026-12-14T12:05:00Z", "actualDurationSeconds": 300, "plannedDurationSeconds": null, "outcome": "interrupted" }
+        ],
+        "usage": [],
+        "attempts": []
+      },
+      "expect": {
+        "days": [
+          {
+            "date": "2026-12-14",
+            "focusedSeconds": 3900,
+            "completedSessionCount": 1,
+            "endedEarlySessionCount": 1,
+            "emergencyExitSessionCount": 1,
+            "interruptedSessionCount": 1,
+            "qualifyingDay": true
+          }
+        ],
+        "progress": [
+          { "asOf": "2026-12-14", "totalFocusedSeconds": 3900, "completedSessionCount": 1, "endedEarlySessionCount": 1, "currentStreakDays": 1, "bestStreakDays": 1 }
+        ]
+      }
+    },
+    {
+      "id": "overlapping-profiles-count-focus-once",
+      "requirement": "STAT-002, G4",
+      "zone": "Europe/Bratislava",
+      "provisional": false,
+      "input": {
+        "sessions": [
+          { "sessionId": "c3-a", "profileId": "study", "startedAtUtc": "2026-12-14T10:00:00Z", "endedAtUtc": "2026-12-14T12:00:00Z", "actualDurationSeconds": 7200, "plannedDurationSeconds": 7200, "outcome": "completed" },
+          { "sessionId": "c3-b", "profileId": "work", "startedAtUtc": "2026-12-14T11:00:00Z", "endedAtUtc": "2026-12-14T13:00:00Z", "actualDurationSeconds": 7200, "plannedDurationSeconds": 7200, "outcome": "endedEarly" }
+        ],
+        "usage": [],
+        "attempts": []
+      },
+      "expect": {
+        "days": [
+          { "date": "2026-12-14", "focusedSeconds": 10800, "completedSessionCount": 1, "endedEarlySessionCount": 1, "qualifyingDay": true }
+        ],
+        "progress": [
+          { "asOf": "2026-12-14", "totalFocusedSeconds": 10800, "completedSessionCount": 1, "endedEarlySessionCount": 1 }
+        ]
+      }
+    },
+    {
+      "id": "qualifying-threshold-899-and-900-seconds",
+      "requirement": "G6, STAT-004",
+      "zone": "Europe/Bratislava",
+      "provisional": false,
+      "input": {
+        "sessions": [
+          { "sessionId": "c4-a", "profileId": "study", "startedAtUtc": "2026-12-14T09:00:00Z", "endedAtUtc": "2026-12-14T09:14:59Z", "actualDurationSeconds": 899, "plannedDurationSeconds": 900, "outcome": "completed" },
+          { "sessionId": "c4-b", "profileId": "study", "startedAtUtc": "2026-12-15T09:00:00Z", "endedAtUtc": "2026-12-15T09:15:00Z", "actualDurationSeconds": 900, "plannedDurationSeconds": 900, "outcome": "completed" }
+        ],
+        "usage": [],
+        "attempts": []
+      },
+      "expect": {
+        "days": [
+          { "date": "2026-12-14", "focusedSeconds": 899, "completedSessionCount": 1, "qualifyingDay": false },
+          { "date": "2026-12-15", "focusedSeconds": 900, "completedSessionCount": 1, "qualifyingDay": true }
+        ],
+        "progress": [
+          { "asOf": "2026-12-15", "currentStreakDays": 1, "bestStreakDays": 1 }
+        ]
+      }
+    },
+    {
+      "id": "several-sessions-need-one-qualifying-session",
+      "requirement": "G6",
+      "zone": "Europe/Bratislava",
+      "provisional": false,
+      "input": {
+        "sessions": [
+          { "sessionId": "c5-a", "profileId": "study", "startedAtUtc": "2026-12-14T09:00:00Z", "endedAtUtc": "2026-12-14T09:10:00Z", "actualDurationSeconds": 600, "plannedDurationSeconds": 600, "outcome": "completed" },
+          { "sessionId": "c5-b", "profileId": "study", "startedAtUtc": "2026-12-14T10:00:00Z", "endedAtUtc": "2026-12-14T10:10:00Z", "actualDurationSeconds": 600, "plannedDurationSeconds": 600, "outcome": "completed" },
+          { "sessionId": "c5-c", "profileId": "study", "startedAtUtc": "2026-12-15T09:00:00Z", "endedAtUtc": "2026-12-15T09:10:00Z", "actualDurationSeconds": 600, "plannedDurationSeconds": 600, "outcome": "completed" },
+          { "sessionId": "c5-d", "profileId": "study", "startedAtUtc": "2026-12-15T10:00:00Z", "endedAtUtc": "2026-12-15T10:10:00Z", "actualDurationSeconds": 600, "plannedDurationSeconds": 600, "outcome": "completed" },
+          { "sessionId": "c5-e", "profileId": "study", "startedAtUtc": "2026-12-15T11:00:00Z", "endedAtUtc": "2026-12-15T11:15:00Z", "actualDurationSeconds": 900, "plannedDurationSeconds": 900, "outcome": "completed" }
+        ],
+        "usage": [],
+        "attempts": []
+      },
+      "expect": {
+        "days": [
+          { "date": "2026-12-14", "focusedSeconds": 1200, "completedSessionCount": 2, "qualifyingDay": false },
+          { "date": "2026-12-15", "focusedSeconds": 2100, "completedSessionCount": 3, "qualifyingDay": true }
+        ]
+      }
+    },
+    {
+      "id": "midnight-crossing-split-and-completion-day",
+      "requirement": "G6, STAT-004",
+      "zone": "Europe/Bratislava",
+      "provisional": false,
+      "input": {
+        "sessions": [
+          { "sessionId": "c6-a", "profileId": "study", "startedAtUtc": "2026-12-14T22:30:00Z", "endedAtUtc": "2026-12-14T23:30:00Z", "actualDurationSeconds": 3600, "plannedDurationSeconds": 3600, "outcome": "completed" }
+        ],
+        "usage": [],
+        "attempts": []
+      },
+      "expect": {
+        "days": [
+          { "date": "2026-12-14", "focusedSeconds": 1800, "completedSessionCount": 0, "qualifyingDay": false },
+          { "date": "2026-12-15", "focusedSeconds": 1800, "completedSessionCount": 1, "qualifyingDay": true }
+        ],
+        "progress": [
+          { "asOf": "2026-12-15", "totalFocusedSeconds": 3600, "currentStreakDays": 1, "bestStreakDays": 1 }
+        ]
+      }
+    },
+    {
+      "id": "streak-consecutive-days",
+      "requirement": "G6, STAT-004",
+      "zone": "Europe/Bratislava",
+      "provisional": false,
+      "input": {
+        "sessions": [
+          { "sessionId": "c7-a", "profileId": "study", "startedAtUtc": "2026-12-14T09:00:00Z", "endedAtUtc": "2026-12-14T09:30:00Z", "actualDurationSeconds": 1800, "plannedDurationSeconds": 1800, "outcome": "completed" },
+          { "sessionId": "c7-b", "profileId": "study", "startedAtUtc": "2026-12-15T09:00:00Z", "endedAtUtc": "2026-12-15T09:30:00Z", "actualDurationSeconds": 1800, "plannedDurationSeconds": 1800, "outcome": "completed" },
+          { "sessionId": "c7-c", "profileId": "study", "startedAtUtc": "2026-12-16T09:00:00Z", "endedAtUtc": "2026-12-16T09:30:00Z", "actualDurationSeconds": 1800, "plannedDurationSeconds": 1800, "outcome": "completed" }
+        ],
+        "usage": [],
+        "attempts": []
+      },
+      "expect": {
+        "progress": [
+          { "asOf": "2026-12-16", "totalFocusedSeconds": 5400, "completedSessionCount": 3, "currentStreakDays": 3, "bestStreakDays": 3 }
+        ]
+      }
+    },
+    {
+      "id": "streak-gap-breaks-and-best-survives",
+      "requirement": "G6, STAT-004, STAT-005",
+      "zone": "Europe/Bratislava",
+      "provisional": false,
+      "input": {
+        "sessions": [
+          { "sessionId": "c8-a", "profileId": "study", "startedAtUtc": "2026-12-14T09:00:00Z", "endedAtUtc": "2026-12-14T09:30:00Z", "actualDurationSeconds": 1800, "plannedDurationSeconds": 1800, "outcome": "completed" },
+          { "sessionId": "c8-b", "profileId": "study", "startedAtUtc": "2026-12-15T09:00:00Z", "endedAtUtc": "2026-12-15T09:30:00Z", "actualDurationSeconds": 1800, "plannedDurationSeconds": 1800, "outcome": "completed" },
+          { "sessionId": "c8-c", "profileId": "study", "startedAtUtc": "2026-12-16T09:00:00Z", "endedAtUtc": "2026-12-16T09:30:00Z", "actualDurationSeconds": 1800, "plannedDurationSeconds": 1800, "outcome": "completed" },
+          { "sessionId": "c8-d", "profileId": "study", "startedAtUtc": "2026-12-18T09:00:00Z", "endedAtUtc": "2026-12-18T09:30:00Z", "actualDurationSeconds": 1800, "plannedDurationSeconds": 1800, "outcome": "completed" }
+        ],
+        "usage": [],
+        "attempts": []
+      },
+      "expect": {
+        "days": [
+          { "date": "2026-12-17", "focusedSeconds": 0, "qualifyingDay": false }
+        ],
+        "progress": [
+          { "asOf": "2026-12-18", "totalFocusedSeconds": 7200, "completedSessionCount": 4, "currentStreakDays": 1, "bestStreakDays": 3 }
+        ]
+      }
+    },
+    {
+      "id": "streak-several-sessions-one-day-count-once",
+      "requirement": "G6",
+      "zone": "Europe/Bratislava",
+      "provisional": false,
+      "input": {
+        "sessions": [
+          { "sessionId": "c9-a", "profileId": "study", "startedAtUtc": "2026-12-14T09:00:00Z", "endedAtUtc": "2026-12-14T09:15:00Z", "actualDurationSeconds": 900, "plannedDurationSeconds": 900, "outcome": "completed" },
+          { "sessionId": "c9-b", "profileId": "work", "startedAtUtc": "2026-12-14T11:00:00Z", "endedAtUtc": "2026-12-14T11:30:00Z", "actualDurationSeconds": 1800, "plannedDurationSeconds": 1800, "outcome": "completed" },
+          { "sessionId": "c9-c", "profileId": "study", "startedAtUtc": "2026-12-15T09:00:00Z", "endedAtUtc": "2026-12-15T09:15:00Z", "actualDurationSeconds": 900, "plannedDurationSeconds": 900, "outcome": "completed" }
+        ],
+        "usage": [],
+        "attempts": []
+      },
+      "expect": {
+        "progress": [
+          { "asOf": "2026-12-15", "completedSessionCount": 3, "currentStreakDays": 2, "bestStreakDays": 2 }
+        ]
+      }
+    },
+    {
+      "id": "rest-day-preserves-streak-without-credit",
+      "requirement": "G6, P5",
+      "zone": "Europe/Bratislava",
+      "provisional": false,
+      "restDays": ["2026-12-15"],
+      "input": {
+        "sessions": [
+          { "sessionId": "c10-a", "profileId": "study", "startedAtUtc": "2026-12-14T09:00:00Z", "endedAtUtc": "2026-12-14T09:30:00Z", "actualDurationSeconds": 1800, "plannedDurationSeconds": 1800, "outcome": "completed" },
+          { "sessionId": "c10-b", "profileId": "study", "startedAtUtc": "2026-12-16T09:00:00Z", "endedAtUtc": "2026-12-16T09:30:00Z", "actualDurationSeconds": 1800, "plannedDurationSeconds": 1800, "outcome": "completed" }
+        ],
+        "usage": [],
+        "attempts": []
+      },
+      "expect": {
+        "days": [
+          { "date": "2026-12-15", "focusedSeconds": 0, "completedSessionCount": 0, "qualifyingDay": false }
+        ],
+        "progress": [
+          { "asOf": "2026-12-16", "currentStreakDays": 2, "bestStreakDays": 2 }
+        ]
+      }
+    },
+    {
+      "id": "rest-day-with-qualifying-session-adds-credit",
+      "requirement": "G6, P5",
+      "zone": "Europe/Bratislava",
+      "provisional": false,
+      "restDays": ["2026-12-15"],
+      "input": {
+        "sessions": [
+          { "sessionId": "c11-a", "profileId": "study", "startedAtUtc": "2026-12-14T09:00:00Z", "endedAtUtc": "2026-12-14T09:30:00Z", "actualDurationSeconds": 1800, "plannedDurationSeconds": 1800, "outcome": "completed" },
+          { "sessionId": "c11-b", "profileId": "study", "startedAtUtc": "2026-12-15T09:00:00Z", "endedAtUtc": "2026-12-15T09:15:00Z", "actualDurationSeconds": 900, "plannedDurationSeconds": 900, "outcome": "completed" },
+          { "sessionId": "c11-c", "profileId": "study", "startedAtUtc": "2026-12-16T09:00:00Z", "endedAtUtc": "2026-12-16T09:30:00Z", "actualDurationSeconds": 1800, "plannedDurationSeconds": 1800, "outcome": "completed" }
+        ],
+        "usage": [],
+        "attempts": []
+      },
+      "expect": {
+        "days": [
+          { "date": "2026-12-15", "qualifyingDay": true }
+        ],
+        "progress": [
+          { "asOf": "2026-12-16", "currentStreakDays": 3, "bestStreakDays": 3 }
+        ]
+      }
+    },
+    {
+      "id": "blocked-attempts-every-real-attempt-and-retried-delivery",
+      "requirement": "STAT-003, G5",
+      "zone": "Europe/Bratislava",
+      "provisional": false,
+      "input": {
+        "sessions": [],
+        "usage": [],
+        "attempts": [
+          { "eventId": "c12-a0", "category": "website", "target": "video.example.com", "attemptedAtUtc": "2026-12-14T09:00:00Z" },
+          { "eventId": "c12-a1", "category": "website", "target": "video.example.com", "attemptedAtUtc": "2026-12-14T09:00:01Z" },
+          { "eventId": "c12-a2", "category": "website", "target": "video.example.com", "attemptedAtUtc": "2026-12-14T09:00:02Z" },
+          { "eventId": "c12-a3", "category": "website", "target": "video.example.com", "attemptedAtUtc": "2026-12-14T09:00:03Z" },
+          { "eventId": "c12-a3", "category": "website", "target": "video.example.com", "attemptedAtUtc": "2026-12-14T09:00:03Z" },
+          { "eventId": "c12-a4", "category": "website", "target": "video.example.com", "attemptedAtUtc": "2026-12-14T09:00:04Z" },
+          { "eventId": "c12-a5", "category": "website", "target": "video.example.com", "attemptedAtUtc": "2026-12-14T09:00:05Z" },
+          { "eventId": "c12-a6", "category": "website", "target": "video.example.com", "attemptedAtUtc": "2026-12-14T09:00:06Z" },
+          { "eventId": "c12-a7", "category": "website", "target": "video.example.com", "attemptedAtUtc": "2026-12-14T09:00:07Z" },
+          { "eventId": "c12-a8", "category": "website", "target": "video.example.com", "attemptedAtUtc": "2026-12-14T09:00:08Z" },
+          { "eventId": "c12-a9", "category": "website", "target": "video.example.com", "attemptedAtUtc": "2026-12-14T09:00:09Z" },
+          { "eventId": "c12-app", "category": "app", "target": "game.exe", "attemptedAtUtc": "2026-12-14T09:30:00Z" }
+        ]
+      },
+      "expect": {
+        "days": [
+          {
+            "date": "2026-12-14",
+            "blockedAttempts": [
+              { "category": "app", "target": "game.exe", "count": 1 },
+              { "category": "website", "target": "video.example.com", "count": 10 }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "blocked-attempt-counted-on-local-device-date",
+      "requirement": "STAT-003, G5",
+      "zone": "Europe/Bratislava",
+      "provisional": false,
+      "input": {
+        "sessions": [],
+        "usage": [],
+        "attempts": [
+          { "eventId": "c13-a", "category": "website", "target": "x.example", "attemptedAtUtc": "2026-12-13T23:30:00Z" }
+        ]
+      },
+      "expect": {
+        "days": [
+          { "date": "2026-12-13", "blockedAttempts": [] },
+          { "date": "2026-12-14", "blockedAttempts": [ { "category": "website", "target": "x.example", "count": 1 } ] }
+        ]
+      }
+    },
+    {
+      "id": "previous-day-comparison",
+      "requirement": "STAT-001, STAT-003, T036 comparisons",
+      "zone": "Europe/Bratislava",
+      "provisional": false,
+      "input": {
+        "sessions": [
+          { "sessionId": "c14-a", "profileId": "study", "startedAtUtc": "2026-12-14T09:00:00Z", "endedAtUtc": "2026-12-14T10:00:00Z", "actualDurationSeconds": 3600, "plannedDurationSeconds": 3600, "outcome": "completed" }
+        ],
+        "usage": [
+          { "date": "2026-12-14", "category": "app", "target": "Code.exe", "durationSeconds": 5400 },
+          { "date": "2026-12-15", "category": "app", "target": "Code.exe", "durationSeconds": 3600 },
+          { "date": "2026-12-15", "category": "website", "target": "video.example.com", "durationSeconds": 600 }
+        ],
+        "attempts": [
+          { "eventId": "c14-a1", "category": "website", "target": "video.example.com", "attemptedAtUtc": "2026-12-14T09:10:00Z" },
+          { "eventId": "c14-a2", "category": "website", "target": "video.example.com", "attemptedAtUtc": "2026-12-14T09:11:00Z" },
+          { "eventId": "c14-b1", "category": "website", "target": "video.example.com", "attemptedAtUtc": "2026-12-15T09:10:00Z" }
+        ]
+      },
+      "expect": {
+        "dayComparisons": [
+          {
+            "date": "2026-12-15",
+            "current": { "focusedSeconds": 0, "completedSessionCount": 0, "endedEarlySessionCount": 0, "qualifyingDayCount": 0, "usageSeconds": 4200, "blockedAttemptCount": 1 },
+            "previous": { "focusedSeconds": 3600, "completedSessionCount": 1, "endedEarlySessionCount": 0, "qualifyingDayCount": 1, "usageSeconds": 5400, "blockedAttemptCount": 2 }
+          }
+        ]
+      }
+    },
+    {
+      "id": "week-monday-bucketing-and-previous-week",
+      "requirement": "STAT-001, G6, T036 comparisons",
+      "zone": "Europe/Bratislava",
+      "provisional": false,
+      "input": {
+        "sessions": [
+          { "sessionId": "c15-a", "profileId": "study", "startedAtUtc": "2026-12-14T08:00:00Z", "endedAtUtc": "2026-12-14T08:20:00Z", "actualDurationSeconds": 1200, "plannedDurationSeconds": 1200, "outcome": "completed" },
+          { "sessionId": "c15-b", "profileId": "study", "startedAtUtc": "2026-12-13T10:00:00Z", "endedAtUtc": "2026-12-13T10:10:00Z", "actualDurationSeconds": 600, "plannedDurationSeconds": 600, "outcome": "completed" }
+        ],
+        "usage": [
+          { "date": "2026-12-13", "category": "app", "target": "Code.exe", "durationSeconds": 300 },
+          { "date": "2026-12-14", "category": "app", "target": "Code.exe", "durationSeconds": 600 },
+          { "date": "2026-12-20", "category": "app", "target": "Code.exe", "durationSeconds": 60 }
+        ],
+        "attempts": [
+          { "eventId": "c15-x", "category": "website", "target": "a.example", "attemptedAtUtc": "2026-12-13T09:00:00Z" }
+        ]
+      },
+      "expect": {
+        "weekComparisons": [
+          {
+            "anyDay": "2026-12-17",
+            "current": { "focusedSeconds": 1200, "completedSessionCount": 1, "endedEarlySessionCount": 0, "qualifyingDayCount": 1, "usageSeconds": 660, "blockedAttemptCount": 0 },
+            "previous": { "focusedSeconds": 600, "completedSessionCount": 1, "endedEarlySessionCount": 0, "qualifyingDayCount": 0, "usageSeconds": 300, "blockedAttemptCount": 1 }
+          },
+          {
+            "anyDay": "2026-12-20",
+            "current": { "focusedSeconds": 1200, "usageSeconds": 660 }
+          },
+          {
+            "anyDay": "2026-12-13",
+            "current": { "focusedSeconds": 600, "completedSessionCount": 1, "qualifyingDayCount": 0, "usageSeconds": 300, "blockedAttemptCount": 1 },
+            "previous": { "focusedSeconds": 0, "completedSessionCount": 0, "qualifyingDayCount": 0, "usageSeconds": 0, "blockedAttemptCount": 0 }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ninety-one-day-old-session-remains-visible",
+      "requirement": "STAT-005, P5",
+      "zone": "Europe/Bratislava",
+      "provisional": false,
+      "input": {
+        "sessions": [
+          { "sessionId": "c16-a", "profileId": "study", "startedAtUtc": "2026-09-14T09:00:00Z", "endedAtUtc": "2026-09-14T10:00:00Z", "actualDurationSeconds": 3600, "plannedDurationSeconds": 3600, "outcome": "completed" }
+        ],
+        "usage": [],
+        "attempts": []
+      },
+      "expect": {
+        "days": [
+          { "date": "2026-09-14", "focusedSeconds": 3600, "completedSessionCount": 1, "qualifyingDay": true }
+        ],
+        "progress": [
+          { "asOf": "2026-12-14", "totalFocusedSeconds": 3600, "completedSessionCount": 1, "bestStreakDays": 1 }
+        ]
+      }
+    },
+    {
+      "id": "session-interval-anchored-at-start",
+      "requirement": "STAT-002, G3",
+      "zone": "Europe/Bratislava",
+      "provisional": true,
+      "input": {
+        "sessions": [
+          { "sessionId": "c17-a", "profileId": "study", "startedAtUtc": "2026-12-14T09:00:00Z", "endedAtUtc": "2026-12-14T10:00:00Z", "actualDurationSeconds": 1800, "plannedDurationSeconds": 1800, "outcome": "completed" }
+        ],
+        "usage": [],
+        "attempts": []
+      },
+      "expect": {
+        "days": [
+          { "date": "2026-12-14", "focusedSeconds": 1800, "completedSessionCount": 1, "qualifyingDay": true }
+        ]
+      },
+      "note": "Provisional (T104 interval anchor): the recorded endedAtUtc disagrees with the elapsed duration after a clock change; aggregation uses the elapsed duration from start."
+    },
+    {
+      "id": "time-zone-new-york-day-boundary",
+      "requirement": "G6, STAT-004",
+      "zone": "America/New_York",
+      "provisional": true,
+      "input": {
+        "sessions": [
+          { "sessionId": "c18-a", "profileId": "study", "startedAtUtc": "2026-12-14T03:00:00Z", "endedAtUtc": "2026-12-14T04:00:00Z", "actualDurationSeconds": 3600, "plannedDurationSeconds": 3600, "outcome": "completed" }
+        ],
+        "usage": [],
+        "attempts": []
+      },
+      "expect": {
+        "days": [
+          { "date": "2026-12-13", "focusedSeconds": 3600, "completedSessionCount": 1, "qualifyingDay": true },
+          { "date": "2026-12-14", "focusedSeconds": 0, "completedSessionCount": 0, "qualifyingDay": false }
+        ]
+      },
+      "note": "Provisional (T104 time zone): days follow the zone supplied at read time; 03:00 UTC is 22:00 on the previous device date in New York."
+    },
+    {
+      "id": "dst-spring-forward-23-hour-day",
+      "requirement": "G6, STAT-004",
+      "zone": "Europe/Bratislava",
+      "provisional": false,
+      "input": {
+        "sessions": [
+          { "sessionId": "c19-a", "profileId": "study", "startedAtUtc": "2026-03-28T23:00:00Z", "endedAtUtc": "2026-03-29T22:00:00Z", "actualDurationSeconds": 82800, "plannedDurationSeconds": 82800, "outcome": "completed" }
+        ],
+        "usage": [],
+        "attempts": []
+      },
+      "expect": {
+        "days": [
+          { "date": "2026-03-29", "focusedSeconds": 82800, "completedSessionCount": 0, "qualifyingDay": false },
+          { "date": "2026-03-30", "focusedSeconds": 0, "completedSessionCount": 1, "qualifyingDay": true }
+        ]
+      }
+    },
+    {
+      "id": "dst-fall-back-25-hour-day",
+      "requirement": "G6, STAT-004",
+      "zone": "Europe/Bratislava",
+      "provisional": false,
+      "input": {
+        "sessions": [
+          { "sessionId": "c20-a", "profileId": "study", "startedAtUtc": "2026-10-24T22:00:00Z", "endedAtUtc": "2026-10-25T23:00:00Z", "actualDurationSeconds": 90000, "plannedDurationSeconds": 90000, "outcome": "completed" }
+        ],
+        "usage": [],
+        "attempts": []
+      },
+      "expect": {
+        "days": [
+          { "date": "2026-10-25", "focusedSeconds": 90000, "completedSessionCount": 0, "qualifyingDay": false },
+          { "date": "2026-10-26", "focusedSeconds": 0, "completedSessionCount": 1, "qualifyingDay": true }
+        ]
+      }
+    }
+  ]
+}

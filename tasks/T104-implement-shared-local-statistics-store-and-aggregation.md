@@ -2,9 +2,9 @@
 id: T104
 title: Implement shared local statistics store and aggregation rules
 milestone: M9
-status: in_progress
+status: review
 depends_on: ["T021", "T022", "T029"]
-area: ["tasks/T104-implement-shared-local-statistics-store-and-aggregation.md", "docs/spec/stats.md", "test-vectors/statistics-aggregation.json", "test-vectors/README.md", "src/Shared/FocusManager.Core/Statistics/**", "src/Shared/FocusManager.Persistence.Sqlite/Statistics/**", "tests/Shared/FocusManager.Core.Tests/Statistics/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/Statistics/**"]
+area: ["tasks/T104-implement-shared-local-statistics-store-and-aggregation.md", "docs/spec/stats.md", "test-vectors/statistics-aggregation.json", "test-vectors/README.md", "src/Shared/FocusManager.Core/Statistics/**", "src/Shared/FocusManager.Persistence.Sqlite/Statistics/**", "tests/Shared/FocusManager.Core.Tests/Statistics/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/Statistics/**", "src/Shared/FocusManager.Persistence.Sqlite/SqliteProfileStoreMigrations.cs", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/SqliteProfileStoreTests.cs", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/FocusManager.Persistence.Sqlite.Tests.csproj"]
 ---
 
 # T104 — Implement shared local statistics store and aggregation rules
@@ -61,8 +61,40 @@ T123 update under P2. Test separate session records, union duration for every ou
 2. If the vectors need a schema change (for example a new outcome or a retention field), the change goes through a versioned update of the T021 contract rather than being made here.
 3. Which task finally owns session-history `profileId`/`plannedDurationSeconds` inputs depends on the T032 profile-runtime and T033 timer child tasks; add their IDs to `depends_on` when they exist.
 
+Open items at review (see `docs/spec/stats.md` T104 clarifications): interval anchor and read-time time zone (provisional, vectors marked), end-early count, current-streak grace on the as-of day, rest-day setting owner, and deletion scope owner.
+
 Start check (2026-12-15, L2-1216): dependencies `T021` (`done`), `T029` (`review`, no acceptance gate), and `T022` (`partial` solely for J1-deferred Linux-host execution, which `T104` does not consume) are satisfied. Gating questions `S4`–`S8` are settled by owner decisions `G1`–`G9` (`P2`) and `P5`. Any uncovered product detail must be marked provisional with a `> ❓ Question (T104, ...):` in `docs/spec/stats.md` and Open Questions. Ready and transitioned to `in_progress` under TASK_FORMAT.
 
 ## Result
 
-Not started. Created by T036. No implementation or checks have been completed.
+Implemented in run `fm1214-dev` (L3 worker, claude-haiku-5-5). Status `review`. Independent batch review pending. Not pushed; acceptance is the owner's.
+
+**Planning change recorded (area).** The brief-authorized migration file and `SqliteProfileStoreTests.cs` are added to the area. `FocusManager.Persistence.Sqlite.Tests.csproj` is also added: the shared runner is linked and the vector and contract example are copied into the test output. No other existing test file changed.
+
+**Clarifications.** `docs/spec/stats.md` gained a "T104 clarifications" section recording the G3–G6, G5 and P5 answers for S4–S8. The owner text above it is unchanged. Six silent details are marked `> ❓ Question (T104, ...)` there: interval anchor, read-time time zone, end-early count, current-streak grace on the as-of day, rest-day setting and deletion scope. The first two are also marked `"provisional": true` in the vectors. The rest-day setting and deletion scope have no named later task yet, so criterion 1 is met only with those provisional entries, which is for the owner to accept.
+
+**Implementation.**
+- Core `FocusManager.Core/Statistics/`: models, `IStatisticsRecorder`/`IStatisticsReader` ports, `DeviceCalendar` (device-date and local-midnight arithmetic with no clock read) and the pure `StatisticsCalculator`.
+- SQLite `FocusManager.Persistence.Sqlite/Statistics/`: `SqliteStatisticsStore`, its options, and the `StatisticsDailyDocument` export (bucket `{date}_{deviceId}`). Schema version 6 is appended in `SqliteProfileStoreMigrations.cs` (renumbered from 4 at integration after T098 and T090). It creates four empty tables (`statistics_sessions`, `statistics_usage`, `statistics_blocked_attempts`, `statistics_state`); the state row is created on first write.
+- Vectors: `test-vectors/statistics-aggregation.json`, 20 cases (2 provisional), documented in `test-vectors/README.md`.
+
+**Criteria evidence.**
+1. Spec clarifications written and provisional items marked (see above).
+2. Vector file covers day and week bucketing, midnight split, DST days, outcomes, union focus, qualifying threshold, streaks, rest days, attempts with retries, previous-period comparisons, and a 91-day-old record.
+3. `StatisticsVectorTests`: all 20 cases pass against the in-memory double; 2 file-coverage checks pass.
+4. `StatisticsVectorSqliteTests`: all 20 cases are recorded through the store, the store is closed and reopened, and the aggregates are read back and match.
+5. `MigrationFromVersionThree_PreservesProfiles_AndReopenIsIdempotent`: a schema-version-3 database keeps every non-statistics row and table line after upgrade, and a second open changes nothing.
+6. `Export_MatchesStatisticsDailyWindowsExample_ExceptSyncRevision`: the export equals `statistics-daily-windows.json` as JSON, except `sync`, whose keys match and whose revision is local.
+7. Source scan of both `Statistics/` folders: no `System.Net`, `HttpClient`, telemetry or OS namespaces. The only clock is an injected `TimeProvider` (default `TimeProvider.System`, a BCL clock) used for write and export stamps.
+
+**Checks (in worktree `fm1214-t104`).**
+- `dotnet test FocusManager.Shared.slnf`: Core 1121 passed, Persistence 180 passed, 0 failed, 0 warnings.
+- `dotnet test FocusManager.Windows.slnf`: exit 0. Persistence 180, Agent 73, Core 1121, Platform.Windows 218; all passed.
+- Statistics-filtered counts: Core 28 new tests (22 vector, 6 calendar); Persistence 28 new tests (20 vector, 8 store).
+- Mutation check: one expected value changed in the vector file made exactly one test fail; the file was restored.
+- `node contracts/validate-profile-model.mjs`: exit 0 (8 valid accepted, 8 invalid rejected).
+- `node contracts/generate.mjs --check`: exit 0.
+- `git diff --check`: clean.
+- Source scan: see criterion 7.
+
+**Limitations.** The Kotlin run of the vectors belongs to T107 (not verified). Reads load the full local data set (no paging). Only explicit deletion of all statistics is implemented; per-day or per-profile deletion is not. Revision and `updatedAtUtc` in the local export come from the store's write counter until T037 defines sync revisions. Windows and shared checks were run on Windows; Linux is out of scope under the J1 hold.

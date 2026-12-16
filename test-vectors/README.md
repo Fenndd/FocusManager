@@ -29,6 +29,7 @@ TypeScript desktop UI, Kotlin Android app), equivalent rule behavior is verified
 | `emergency-exit.json` | `PROT-005`, `PROT-010`, `PROT-012`, `SM-004`, `L1`, `B3`, `B6`, `C9` | Strict-level emergency exit config validation (B6 bounds), shared allowance accounting (daily/weekly, Monday reset, device-midnight rollover and clock rollback restoration), visible-wait timelines on the protected clock, cancellation/abandonment without charge, and session-scoped grants with optional account-switch release flag (T097) | `FocusManager.Core.Tests` (`EmergencyExitVectorTests`) against `EmergencyExitStateMachine`, `EmergencyExitAllowanceLedger`, and `EmergencyExitConfigValidator`; Android T102 (not verified before then) |
 | `trigger-budgets.json` | `TRG-003`, `C7`, `C9`, `C10`, `TRG-Q9` | Daily time budgets: foreground usage intervals charged to device-midnight dates, overlap counted once, exhaustion at the exact allowance, wall-clock edits and time-zone/DST days, suspend and reboot, group pooling (provisional), unsupported kinds, allowance edits, removal (provisional), damaged or newer stored rows and restarts (T090) | `FocusManager.Core.Tests` (`TimeBudgetVectorTests`, in-memory ledger) & `FocusManager.Persistence.Sqlite.Tests` (`SqliteTriggerLimitLedgerStoreTests`); Android T093/T094 |
 | `trigger-launches.json` | `TRG-004`, `C8`, `C9`, `C10` | Launch limits: deliberate opens counted, helper and technical restarts ignored, 10-second coalescing of repeated opens (provisional), launch N allowed and N+1 denied with denied attempts recorded separately (provisional), device-midnight reset and rollback, reboot, restarts, allowance edits, damaged counters (T090) | `FocusManager.Core.Tests` (`LaunchLimitVectorTests`, in-memory ledger) & `FocusManager.Persistence.Sqlite.Tests` (`SqliteTriggerLimitLedgerStoreTests`); Android T093/T094 |
+| `statistics-aggregation.json` | `STAT-001`–`STAT-005`, `G3`–`G6`, `P5` | Local personal statistics (T104): device-date day and Monday-start week bucketing with midnight split and daylight-saving day lengths, session outcomes and the focused-time union across profiles, the 15-minute qualifying day, streaks with designated rest days, blocked attempts counted per event with retried deliveries ignored, previous-period comparisons, and a 91-day-old record that remains visible. Two cases carry `"provisional": true` (interval anchor and read-time time zone; see `docs/spec/stats.md`) | `FocusManager.Core.Tests` (`StatisticsVectorTests`, in-memory double) & `FocusManager.Persistence.Sqlite.Tests` (`StatisticsVectorSqliteTests`, SQLite store with reopen); Android T107 (not verified before then) |
 
 ---
 
@@ -257,6 +258,24 @@ Top-level fields: `version`, `suite`, `provenance`, `description`, `cases`. Each
 | `stored` | `limit`, `expect` | `expect.date`, `expect.counter`, `expect.status` and `expect.value` for the persisted counter. |
 
 Consumers: `FocusManager.Core.Tests` runs both files through `TimeBudgetVectorTests` and `LaunchLimitVectorTests` (with `DailyPeriod` and the activation sources). `FocusManager.Persistence.Sqlite.Tests` covers the SQLite ledger store used by the same rules. Android consumers are deferred to T093/T094.
+
+## Format for `statistics-aggregation.json`
+
+Top-level fields: `version` (`1`), `suite` (`"statistics-aggregation"`), `description`, and `cases`. Rules: [STAT-001 to STAT-005](../docs/spec/stats.md) with the T104 clarifications, and [P2 G3–G6](../docs/spec/decisions.md#p2-statistics-and-commercial-scope) and [P5](../docs/spec/decisions.md#p5-final-clarifications-and-session-boundary).
+
+- `cases`: `{ id, requirement, zone, provisional, restDays?, input, expect, note? }`. `zone` is an IANA identifier; `restDays` lists designated rest days as `YYYY-MM-DD`.
+  - `input.sessions`: `{ sessionId, profileId, startedAtUtc, endedAtUtc, actualDurationSeconds, plannedDurationSeconds (or null), outcome }`, where `outcome` is `completed`, `endedEarly`, `emergencyExit` or `interrupted`.
+  - `input.usage`: `{ date, category (app or website), target, durationSeconds }`; each entry adds to the date's total for that target.
+  - `input.attempts`: `{ eventId, category (app, website, folder or content), target, attemptedAtUtc }`; a repeated `eventId` is a retried delivery and adds no attempt.
+- `expect`: optional lists, each entry checking only the fields it names:
+  - `days`: `{ date, focusedSeconds, completedSessionCount, endedEarlySessionCount, emergencyExitSessionCount, interruptedSessionCount, qualifyingDay, usage, blockedAttempts }`.
+  - `dayComparisons`: `{ date, current, previous }`, the day against the previous day, where each period has `focusedSeconds`, `completedSessionCount`, `endedEarlySessionCount`, `qualifyingDayCount`, `usageSeconds` and `blockedAttemptCount`.
+  - `weekComparisons`: `{ anyDay, current, previous }`, the Monday-to-Sunday week containing `anyDay` against the previous week, with the same period fields.
+  - `progress`: `{ asOf, totalFocusedSeconds, completedSessionCount, endedEarlySessionCount, currentStreakDays, bestStreakDays }`.
+- Comparison: each listed field must equal the result; arrays (`usage`, `blockedAttempts`) must match in count and order. Usage and attempt lists are ordered by category (`app` before `website`), then target.
+- `provisional`: `true` marks a case whose rule depends on a detail the owner has not decided; its `note` names the question.
+
+---
 
 ## How Platform Consumers Run These Vectors
 

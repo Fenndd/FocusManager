@@ -1,0 +1,235 @@
+namespace FocusManager.Core.Statistics;
+
+/// <summary>
+/// Pure aggregation rules for personal statistics (STAT-001 to STAT-004, T104 clarifications in <c>docs/spec/stats.md</c>).
+/// Reads only the supplied data and time zone; it has no storage, clock or platform dependency.
+/// </summary>
+public static class StatisticsCalculator
+{
+    /// <summary>A successful session must last at least this long to qualify its completion day (G6).</summary>
+    public const int QualifyingSessionSeconds = 15 * 60;
+
+    /// <summary>The Monday that starts the week containing <paramref name="date"/> (G6).</summary>
+    public static DateOnly WeekStart(DateOnly date) => date.AddDays(-(((int)date.DayOfWeek + 6) % 7));
+
+    /// <summary>One device date: focused time, session counts by outcome, qualifying status, usage and attempts.</summary>
+    public static DayStatistics Day(StatisticsData data, DateOnly day, TimeZoneInfo zone)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(zone);
+
+        var sessions = data.Sessions
+            .Where(session => CompletionDate(session, zone) == day)
+            .OrderBy(session => session.StartedAtUtc)
+            .ThenBy(session => session.SessionId, StringComparer.Ordinal)
+            .ToList();
+
+        var usage = data.Usage
+            .Where(entry => entry.Date == day)
+            .GroupBy(entry => (entry.Category, entry.Target), UsageKeyComparer.Instance)
+            .Select(group => new UsageTotal(group.Key.Category, group.Key.Target, group.Sum(entry => (long)entry.DurationSeconds)))
+            .OrderBy(total => total.Category)
+            .ThenBy(total => total.Target, StringComparer.Ordinal)
+            .ToList();
+
+        var attempts = DistinctAttempts(data.Attempts)
+            .Where(attempt => DeviceCalendar.LocalDate(attempt.AttemptedAtUtc, zone) == day)
+            .GroupBy(attempt => (attempt.Category, attempt.Target), AttemptKeyComparer.Instance)
+            .Select(group => new BlockedAttemptTotal(
+                group.Key.Category,
+                group.Key.Target,
+                group.Count(),
+                group.Max(attempt => attempt.AttemptedAtUtc)))
+            .OrderBy(total => total.Category)
+            .ThenBy(total => total.Target, StringComparer.Ordinal)
+            .ToList();
+
+        return new DayStatistics(
+            Date: day,
+            FocusedSeconds: FocusedSeconds(data.Sessions, day, day, zone),
+            CompletedSessionCount: sessions.Count(session => session.Outcome == SessionOutcome.Completed),
+            EndedEarlySessionCount: sessions.Count(session => session.Outcome == SessionOutcome.EndedEarly),
+            EmergencyExitSessionCount: sessions.Count(session => session.Outcome == SessionOutcome.EmergencyExit),
+            InterruptedSessionCount: sessions.Count(session => session.Outcome == SessionOutcome.Interrupted),
+            QualifyingDay: sessions.Any(IsQualifying),
+            Usage: usage,
+            BlockedAttempts: attempts,
+            Sessions: sessions);
+    }
+
+    /// <summary>The day against the previous day.</summary>
+    public static PeriodComparison DayComparison(StatisticsData data, DateOnly day, TimeZoneInfo zone)
+    {
+        return new PeriodComparison(
+            Period(data, day, day, zone),
+            Period(data, day.AddDays(-1), day.AddDays(-1), zone));
+    }
+
+    /// <summary>The Monday-to-Sunday week containing <paramref name="anyDayInWeek"/> against the previous week.</summary>
+    public static PeriodComparison WeekComparison(StatisticsData data, DateOnly anyDayInWeek, TimeZoneInfo zone)
+    {
+        var start = WeekStart(anyDayInWeek);
+        return new PeriodComparison(
+            Period(data, start, start.AddDays(6), zone),
+            Period(data, start.AddDays(-7), start.AddDays(-1), zone));
+    }
+
+    /// <summary>Totals of an inclusive date range. Focused time is the union of session intervals clipped to the range.</summary>
+    public static PeriodSummary Period(StatisticsData data, DateOnly start, DateOnly end, TimeZoneInfo zone)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(zone);
+        if (end < start)
+        {
+            throw new ArgumentOutOfRangeException(nameof(end), "The end date precedes the start date.");
+        }
+
+        var sessions = data.Sessions
+            .Where(session => InRange(CompletionDate(session, zone), start, end))
+            .ToList();
+
+        return new PeriodSummary(
+            StartDate: start,
+            EndDate: end,
+            FocusedSeconds: FocusedSeconds(data.Sessions, start, end, zone),
+            CompletedSessionCount: sessions.Count(session => session.Outcome == SessionOutcome.Completed),
+            EndedEarlySessionCount: sessions.Count(session => session.Outcome == SessionOutcome.EndedEarly),
+            QualifyingDayCount: sessions
+                .Where(IsQualifying)
+                .Select(session => CompletionDate(session, zone))
+                .Distinct()
+                .Count(),
+            UsageSeconds: data.Usage.Where(entry => InRange(entry.Date, start, end)).Sum(entry => (long)entry.DurationSeconds),
+            BlockedAttemptCount: DistinctAttempts(data.Attempts)
+                .Count(attempt => InRange(DeviceCalendar.LocalDate(attempt.AttemptedAtUtc, zone), start, end)));
+    }
+
+    /// <summary>
+    /// Progress over all history. Focused time and session counts cover every record; the streak walks each calendar
+    /// day up to <paramref name="asOf"/>. A qualifying day adds one. A rest day without a qualifying session keeps the
+    /// streak and adds nothing. Any other day without one ends it. The best streak is the highest value reached.
+    /// </summary>
+    public static ProgressSummary Progress(StatisticsData data, DateOnly asOf, TimeZoneInfo zone, IReadOnlySet<DateOnly> restDays)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(zone);
+        ArgumentNullException.ThrowIfNull(restDays);
+
+        var qualifyingDays = data.Sessions
+            .Where(IsQualifying)
+            .Select(session => CompletionDate(session, zone))
+            .ToHashSet();
+
+        var currentStreak = 0;
+        var bestStreak = 0;
+        if (qualifyingDays.Count > 0)
+        {
+            for (var day = qualifyingDays.Min(); day <= asOf; day = day.AddDays(1))
+            {
+                if (qualifyingDays.Contains(day))
+                {
+                    currentStreak++;
+                    bestStreak = Math.Max(bestStreak, currentStreak);
+                }
+                else if (!restDays.Contains(day))
+                {
+                    currentStreak = 0;
+                }
+            }
+        }
+
+        return new ProgressSummary(
+            AsOfDate: asOf,
+            TotalFocusedSeconds: FocusedSeconds(data.Sessions, DateOnly.MinValue, DateOnly.MaxValue, zone),
+            CompletedSessionCount: data.Sessions.Count(session => session.Outcome == SessionOutcome.Completed),
+            EndedEarlySessionCount: data.Sessions.Count(session => session.Outcome == SessionOutcome.EndedEarly),
+            CurrentStreakDays: currentStreak,
+            BestStreakDays: bestStreak);
+    }
+
+    /// <summary>The instant a session's elapsed time ends: its start plus its actual duration.</summary>
+    public static DateTimeOffset ElapsedEnd(SessionRecord session) => session.StartedAtUtc.AddSeconds(session.ActualDurationSeconds);
+
+    /// <summary>The device date on which a session completes (its <see cref="ElapsedEnd"/>).</summary>
+    public static DateOnly CompletionDate(SessionRecord session, TimeZoneInfo zone) =>
+        DeviceCalendar.LocalDate(ElapsedEnd(session), zone);
+
+    private static bool IsQualifying(SessionRecord session) =>
+        session.Outcome == SessionOutcome.Completed && session.ActualDurationSeconds >= QualifyingSessionSeconds;
+
+    private static bool InRange(DateOnly date, DateOnly start, DateOnly end) => date >= start && date <= end;
+
+    // Attempts are counted once per event identifier, so a retried delivery of one event adds nothing (G5).
+    private static IEnumerable<BlockedAttemptRecord> DistinctAttempts(IEnumerable<BlockedAttemptRecord> attempts) =>
+        attempts.GroupBy(attempt => attempt.EventId, StringComparer.Ordinal).Select(group => group.First());
+
+    /// <summary>
+    /// Union of the elapsed intervals of all sessions (G4: overlapping time counts once), clipped to the device
+    /// dates <paramref name="start"/> to <paramref name="end"/>, in whole seconds.
+    /// </summary>
+    private static long FocusedSeconds(IEnumerable<SessionRecord> sessions, DateOnly start, DateOnly end, TimeZoneInfo zone)
+    {
+        var windowStart = start == DateOnly.MinValue ? DateTimeOffset.MinValue : DeviceCalendar.StartOfDay(start, zone);
+        var windowEnd = end == DateOnly.MaxValue ? DateTimeOffset.MaxValue : DeviceCalendar.StartOfDay(end.AddDays(1), zone);
+
+        long ticks = 0;
+        foreach (var (intervalStart, intervalEnd) in Union(sessions))
+        {
+            var clippedStart = intervalStart > windowStart ? intervalStart : windowStart;
+            var clippedEnd = intervalEnd < windowEnd ? intervalEnd : windowEnd;
+            if (clippedEnd > clippedStart)
+            {
+                ticks += (clippedEnd - clippedStart).Ticks;
+            }
+        }
+
+        return ticks / TimeSpan.TicksPerSecond;
+    }
+
+    private static List<(DateTimeOffset Start, DateTimeOffset End)> Union(IEnumerable<SessionRecord> sessions)
+    {
+        var intervals = sessions
+            .Where(session => session.ActualDurationSeconds > 0)
+            .Select(session => (Start: session.StartedAtUtc, End: ElapsedEnd(session)))
+            .OrderBy(interval => interval.Start)
+            .ToList();
+
+        var merged = new List<(DateTimeOffset Start, DateTimeOffset End)>();
+        foreach (var interval in intervals)
+        {
+            if (merged.Count > 0 && interval.Start <= merged[^1].End)
+            {
+                var last = merged[^1];
+                merged[^1] = (last.Start, interval.End > last.End ? interval.End : last.End);
+            }
+            else
+            {
+                merged.Add(interval);
+            }
+        }
+
+        return merged;
+    }
+
+    private sealed class UsageKeyComparer : IEqualityComparer<(UsageCategory Category, string Target)>
+    {
+        public static readonly UsageKeyComparer Instance = new();
+
+        public bool Equals((UsageCategory Category, string Target) x, (UsageCategory Category, string Target) y) =>
+            x.Category == y.Category && string.Equals(x.Target, y.Target, StringComparison.Ordinal);
+
+        public int GetHashCode((UsageCategory Category, string Target) obj) =>
+            HashCode.Combine(obj.Category, StringComparer.Ordinal.GetHashCode(obj.Target));
+    }
+
+    private sealed class AttemptKeyComparer : IEqualityComparer<(BlockedAttemptCategory Category, string Target)>
+    {
+        public static readonly AttemptKeyComparer Instance = new();
+
+        public bool Equals((BlockedAttemptCategory Category, string Target) x, (BlockedAttemptCategory Category, string Target) y) =>
+            x.Category == y.Category && string.Equals(x.Target, y.Target, StringComparison.Ordinal);
+
+        public int GetHashCode((BlockedAttemptCategory Category, string Target) obj) =>
+            HashCode.Combine(obj.Category, StringComparer.Ordinal.GetHashCode(obj.Target));
+    }
+}

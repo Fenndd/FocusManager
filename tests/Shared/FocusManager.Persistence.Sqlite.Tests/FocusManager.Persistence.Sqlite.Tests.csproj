@@ -14,4 +14,12 @@
     <Compile Include="..\FocusManager.Core.Tests\Triggers\Limits\LimitTestSupport.cs" Link="Shared\LimitTestSupport.cs" />
     <None Include="..\..\..\test-vectors\trigger-timers.json" Link="test-vectors\trigger-timers.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <ItemGroup>
+    <!-- T104: every statistics vector runs through SqliteStatisticsStore; the runner is shared with the Core tests. -->
+    <Compile Include="..\FocusManager.Core.Tests\Statistics\StatisticsVectorRunner.cs" Link="Shared\StatisticsVectorRunner.cs" />
+    <None Include="..\..\..\test-vectors\statistics-aggregation.json" Link="test-vectors\statistics-aggregation.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The export must match the T021 statistics example field for field (T104 criterion 6). -->
+    <None Include="..\..\..\contracts\examples\profile-model\valid\statistics-daily-windows.json" Link="profile-model\valid\statistics-daily-windows.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

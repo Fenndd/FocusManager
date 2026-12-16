@@ -284,7 +284,7 @@ Exit criteria:
 | Task | Title | Depends on | Status |
 | --- | --- | --- | --- |
 | [T036](tasks/T036-plan-statistics-and-progress.md) | Plan local statistics and progress views | T021 | done |
-| [T104](tasks/T104-implement-shared-local-statistics-store-and-aggregation.md) | Implement shared local statistics store and aggregation rules | T021, T022, T029 | in_progress |
+| [T104](tasks/T104-implement-shared-local-statistics-store-and-aggregation.md) | Implement shared local statistics store and aggregation rules | T021, T022, T029 | review |
 | [T105](tasks/T105-collect-windows-usage-session-and-blocked-attempt-statistics.md) | Collect Windows application usage, session and blocked-attempt statistics | T104, T003, T048, T049, T050 | planned |
 | [T106](tasks/T106-implement-desktop-statistics-ipc-and-screens.md) | Implement desktop statistics IPC and Tauri screens | T104, T105, T017, T018, T047 | planned |
 | [T107](tasks/T107-implement-android-local-statistics-store-and-collection.md) | Implement Android local statistics store and collection | T104, T009, T031, T111, T115 | planned |

@@ -24,7 +24,8 @@ internal sealed record SqliteProfileStoreMigration(
 /// adds device-local session, Default Exceptions override and startup selection state (T130); it creates
 /// empty tables and never derives a session, override or selection from legacy data (N3). Version 4 adds
 /// device-local protection state (T098): the emergency-exit ledger, started-with protection and resumable exit waits. Version 5 adds
-/// device-local daily limit counters and launch anchors (T090); it creates empty tables.
+/// device-local daily limit counters and launch anchors (T090); it creates empty tables. Version 6 adds
+/// the local personal statistics tables (T104); they are empty on upgrade and never derived from legacy data (N3).
 /// </remarks>
 internal static class SqliteProfileStoreMigrations
 {
@@ -131,6 +132,41 @@ CREATE TABLE trigger_limit_anchors (
     PRIMARY KEY (limit_id, target_id)
 );";
 
+    // Device-local personal statistics (T104, STAT-001 to STAT-005): session records, usage totals, blocked
+    // attempts and a single write counter. Nothing here is synchronized by this schema (T037 owns merging). The
+    // tables start empty and are never derived from legacy data (N3). Session and attempt rows keep UTC ticks;
+    // device dates are computed when statistics are read. Attempts are keyed by event identifier (G5).
+    private const string CreateStatisticsTablesSql = @"
+CREATE TABLE statistics_sessions (
+    session_id TEXT PRIMARY KEY NOT NULL,
+    profile_id TEXT NOT NULL,
+    started_at_utc_ticks INTEGER NOT NULL,
+    ended_at_utc_ticks INTEGER NOT NULL,
+    actual_duration_seconds INTEGER NOT NULL CHECK (actual_duration_seconds >= 0),
+    planned_duration_seconds INTEGER NULL CHECK (planned_duration_seconds IS NULL OR planned_duration_seconds >= 0),
+    outcome TEXT NOT NULL CHECK (outcome IN ('completed', 'endedEarly', 'emergencyExit', 'interrupted'))
+);
+CREATE INDEX ix_statistics_sessions_started_at ON statistics_sessions(started_at_utc_ticks);
+CREATE TABLE statistics_usage (
+    usage_date TEXT NOT NULL,
+    category TEXT NOT NULL CHECK (category IN ('app', 'website')),
+    target TEXT NOT NULL CHECK (length(target) BETWEEN 1 AND 255),
+    duration_seconds INTEGER NOT NULL CHECK (duration_seconds >= 0),
+    PRIMARY KEY (usage_date, category, target)
+);
+CREATE TABLE statistics_blocked_attempts (
+    event_id TEXT PRIMARY KEY NOT NULL,
+    category TEXT NOT NULL CHECK (category IN ('app', 'website', 'folder', 'content')),
+    target TEXT NOT NULL CHECK (length(target) BETWEEN 1 AND 255),
+    attempted_at_utc_ticks INTEGER NOT NULL
+);
+CREATE INDEX ix_statistics_blocked_attempts_attempted_at ON statistics_blocked_attempts(attempted_at_utc_ticks);
+CREATE TABLE statistics_state (
+    state_id INTEGER PRIMARY KEY NOT NULL CHECK (state_id = 1),
+    write_revision INTEGER NOT NULL CHECK (write_revision >= 0),
+    last_write_utc_ticks INTEGER NULL
+);";
+
     public static IReadOnlyList<SqliteProfileStoreMigration> All { get; } =
     [
         new(1, "Create the profiles table", (connection, transaction, cancellationToken) =>
@@ -142,7 +178,9 @@ CREATE TABLE trigger_limit_anchors (
         new(4, "Create the device-local protection state tables", (connection, transaction, cancellationToken) =>
             ExecuteAsync(connection, transaction, CreateProtectionStateTablesSql, cancellationToken)),
         new(5, "Create the device-local daily limit counter and launch anchor tables", (connection, transaction, cancellationToken) =>
-            ExecuteAsync(connection, transaction, CreateTriggerLimitTablesSql, cancellationToken))
+            ExecuteAsync(connection, transaction, CreateTriggerLimitTablesSql, cancellationToken)),
+        new(6, "Create the local personal statistics tables", (connection, transaction, cancellationToken) =>
+            ExecuteAsync(connection, transaction, CreateStatisticsTablesSql, cancellationToken))
     ];
 
     private static async Task ExecuteAsync(

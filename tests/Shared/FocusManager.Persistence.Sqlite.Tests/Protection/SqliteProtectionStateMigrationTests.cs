@@ -47,11 +47,13 @@ public sealed class SqliteProtectionStateMigrationTests
             VALUES ('session-1', 1, 'work', 'manual', 638000000000000000, NULL);
             """);
 
-        // Versions 4 (T098) and 5 (T090) only add tables, so dropping them and resetting the version gives the exact
-        // version 3 file.
+        // Versions 4 (T098), 5 (T090) and 6 (T104) only add tables and indexes, so dropping them and resetting the
+        // version gives the exact version 3 file.
         database.Execute("""
             DROP TABLE emergency_exit_uses; DROP TABLE started_with_protection; DROP TABLE resumable_exit_waits;
             DROP TABLE trigger_limit_counters; DROP TABLE trigger_limit_anchors;
+            DROP TABLE statistics_sessions; DROP TABLE statistics_usage; DROP TABLE statistics_blocked_attempts;
+            DROP TABLE statistics_state;
             PRAGMA user_version = 3;
             """);
         var profileBefore = Dump(database, "profiles");

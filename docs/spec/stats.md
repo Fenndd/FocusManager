@@ -41,3 +41,29 @@ Platforms: Android — planned · Windows — planned · Linux — planned · iO
 [P5](decisions.md#p5-final-clarifications-and-session-boundary) resolves G8/G9 and H6.1. Preserve usage history, session records, attempts, totals, personal bests, streak history and earned achievements without automatic expiry. The end of a streak changes its current value without erasing its history. A 91-day-old session remains visible. Technical log rotation does not affect personal records. Respect explicit deletion and mandatory limits. Account deletion covers associated statistics and achievements. Offline copies must not repopulate deleted account data.
 
 T104 through T108 are local only. T037 owns synchronization of totals, outcomes, progress, attempts, profile names/IDs and eligible application and domain history under [SYNC-003](sync.md#sync-003-free-synchronization). Exclude raw URLs, local paths, queries and notifications from statistical uploads.
+
+## T104 clarifications (local store and aggregation)
+
+Recorded by T104 from the owner answers [G1–G9](decisions.md#p2-statistics-and-commercial-scope) and [P5](decisions.md#p5-final-clarifications-and-session-boundary) that resolve the `S4`–`S8` questions. These clarify the requirements above; the owner text above is unchanged. The executable rules are in `test-vectors/statistics-aggregation.json`.
+
+- **Session records (G3, G4).** Each profile session is its own record with `completed`, `endedEarly`, `emergencyExit` or `interrupted` as its outcome. Only `completed` is a success. Every outcome keeps its actual focused duration.
+- **Focused time (G4).** Overall focused time is the union of all session intervals across profiles and outcomes, so overlapping sessions count once. Example: 10:00–12:00 and 11:00–13:00 give 2 h each and 3 h overall.
+- **Interval used for aggregation.** A session interval starts at `startedAtUtc` and lasts `actualDurationSeconds`. Aggregation does not use `endedAtUtc` when the two disagree, so a clock edit cannot change elapsed time. See the provisional question below.
+- **Day boundaries (G6, P5).** Days follow the device date. Elapsed focused time is split at device midnight. A session belongs to the day in which it completes for success and session counts.
+- **Week (G6).** Weeks start on Monday. Week comparison is against the previous Monday-to-Sunday week, and day comparison is against the previous day.
+- **Qualifying day (G6).** One `completed` session with an actual duration of at least 15 minutes (900 seconds) qualifies its completion day. Several short sessions on one day do not add up to a qualifying day.
+- **Streaks and personal best (G6, P5).** Streak counting walks the calendar day by day through the evaluated date. A qualifying day adds one. A designated rest day without a qualifying session leaves the streak unchanged and adds no credit. Any other day without a qualifying session ends the streak. The personal best is the highest streak value reached in the whole history. Ending a streak keeps its history.
+- **Blocked attempts (G5).** Every real attempt counts, including fast repeats. Re-delivering the same recorded event (same platform event identifier) does not create a second attempt.
+- **Retention and deletion (P5, STAT-005).** Personal history, sessions, attempts, usage, progress and streak history have no age-based expiry. A 91-day-old session remains visible. Technical cleanup never deletes personal statistics. Only an explicit user deletion removes local statistics.
+
+> ❓ Question (T104, interval anchor): aggregation anchors each session at `startedAtUtc` plus `actualDurationSeconds` and ignores `endedAtUtc` when they disagree. This is provisional until the owner or T105 measurement rules confirm which instant the completion day uses after a clock change.
+
+> ❓ Question (T104, time zone): day buckets are computed with the device time zone supplied when statistics are read. Whether a zone change re-buckets earlier history, or each record keeps the zone it was made in, is not specified. Provisional: read-time zone.
+
+> ❓ Question (T104, end-early count): `DailyProgressSummary.endedEarlySessionCount` counts `endedEarly` only. `emergencyExit` and `interrupted` are reported in their own counts. Provisional, to keep the schema field name meaning.
+
+> ❓ Question (T104, current streak): the streak is evaluated through a caller-supplied date. A non-rest day without a qualifying session breaks the streak even when that day is still in progress. Whether an in-progress day gets a grace period is not specified.
+
+> ❓ Question (T104, rest-day setting): rest days are passed to the calculation as a parameter. Where the user designates them (profile or preferences) is not specified; a later task owns the setting.
+
+> ❓ Question (T104, deletion scope): the store offers only deletion of all local statistics. Per-day, per-profile or per-target deletion, and the account-deletion handover, are not specified; a later task owns them.
