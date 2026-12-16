@@ -2,7 +2,7 @@
 id: T157
 title: Assess closing the tray and Task Manager exits without a Windows service
 milestone: M2
-status: ready
+status: in_progress
 depends_on: ["T027"]
 area: ["docs/research/**", "docs/architecture/decisions/0009-windows-service-and-user-session-boundary.md", "docs/spec/platforms/windows.md", "tasks/T157-*"]
 ---
@@ -47,4 +47,4 @@ None before start. The owner's choice after the research is criterion 3.
 
 ## Result
 
-Not started. Per the owner's instruction of 2026-12-16, the next tasks start only after T003 and T007 finish.
+In progress from 2026-12-16 (run fm1214-dev, L2-1219), after T003 and T007 finished.

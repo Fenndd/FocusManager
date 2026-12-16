@@ -37,11 +37,6 @@ public sealed class ExplorerInterop : IExplorerNavigator
         }
     }
 
-    public IReadOnlyList<ExplorerFolderSnapshot> CaptureOpenFolders()
-    {
-        return TryReadOpenFolders(out var folders) ? folders : [];
-    }
-
     public Task<bool> RedirectToAllowedFolderAsync(string targetFolderPath, CancellationToken cancellationToken = default)
     {
         return RedirectExplorerWindowToAllowedFolderAsync(windowHandle: 0, targetFolderPath, cancellationToken);

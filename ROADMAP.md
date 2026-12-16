@@ -111,8 +111,8 @@ Exit criteria:
 | [T027](tasks/T027-design-windows-service-session-boundary.md) | Design the Windows service and user-session boundary | — | done |
 | [T056](tasks/T056-clarify-proposed-service-design-after-review.md) | Clarify the proposed service design after review | — | done |
 | [T058](tasks/T058-reconcile-service-design-with-owner-decisions.md) | Reconcile the service design with confirmed owner decisions | T056 | done |
-| [T157](tasks/T157-assess-closing-tray-and-task-manager-exit-without-a-service.md) | Assess closing the tray and Task Manager exits without a Windows service | T027 | ready |
-| [T003](tasks/T003-extract-study-mode-orchestration-to-shared.md) | Extract session orchestration from the Windows agent into Shared | T001 | in_progress |
+| [T157](tasks/T157-assess-closing-tray-and-task-manager-exit-without-a-service.md) | Assess closing the tray and Task Manager exits without a Windows service | T027 | in_progress |
+| [T003](tasks/T003-extract-study-mode-orchestration-to-shared.md) | Extract session orchestration from the Windows agent into Shared | T001 | done |
 | [T017](tasks/T017-bootstrap-tauri-desktop-ui.md) | Bootstrap the Tauri 2 and React desktop UI | T005, T047 | planned |
 | [T016](tasks/T016-run-agent-as-windows-service.md) | Run the Windows agent as a service without its own UI | T027, T003, T017, T047–T052 | planned |
 | [T047](tasks/T047-add-contract-versioning-and-agent-info.md) | Add protocol versioning, GetAgentInfo and error codes to the UI-agent contract | T005, T027 | planned |

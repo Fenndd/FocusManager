@@ -16,16 +16,12 @@ public sealed class WindowsSessionPortsTests
     [Fact]
     public async Task SessionSnapshotService_AsISessionSnapshotProvider_IncludesCurrentProcessId()
     {
-        ISessionSnapshotProvider provider = new SessionSnapshotService(new ExplorerInterop());
+        ISessionSnapshotProvider provider = new SessionSnapshotService();
 
         var snapshot = await provider.CaptureSnapshotAsync();
 
         Assert.Contains(Environment.ProcessId, snapshot.ExistingProcessIds);
-        Assert.All(snapshot.ExistingFolderPathsByTargetKey, entry =>
-        {
-            Assert.False(string.IsNullOrWhiteSpace(entry.Key));
-            Assert.False(string.IsNullOrWhiteSpace(entry.Value));
-        });
+        Assert.InRange(snapshot.CapturedAtUtc, DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddMinutes(1));
     }
 
     [Fact]

@@ -11,10 +11,10 @@ Updated: 2026-12-16.
 - Agent-operated checks authorized by the owner: T003 AC3 and T007 AC2 on the isolated VM for application and folder blocking only; Windows website blocking is accepted and not re-tested.
 - Push: the owner authorized one push, a force-push of his squashed history, and one push after the T154 review; origin/main is 9597883 (2026-12-16). Push is forbidden again.
 - Linux and physical-device parts are split out (Q5). [T155](tasks/T155-run-deferred-linux-work-after-j1.md) is `blocked` by the owner's J1 Linux hold and collects every deferred Linux criterion. [T156](tasks/T156-validate-on-physical-android-devices.md) is `blocked` until main development is complete and collects the physical Android device checks. T019, T020, T042, T043, T071 and T081 are Linux-only and `blocked` by J1. T001 and T022 are done (delegated) with their Linux parts in T155.
-- T007 is done (delegated): the VM checks of 2026-12-16 passed for the launcher and application and folder blocking; websites rest on the owner's acceptance (T013, Q5); independent review found nothing. T003 is `in_progress` (run `fm1214-dev`, L2-1219): the refactor exempts already-open folders at session start and after recovery, which changes the pre-refactor behavior (AC3) and conflicts with SM-003 as superseded by A6 and K1 Q5. L1 assigned a narrow T003 fix that removes the folder exemption.
+- T003 and T007 are done (delegated): the VM checks of 2026-12-16 passed for the launcher and application and folder blocking, including the T003 fix that removed the already-open folder exemption at start and recovery; websites rest on the owner's acceptance (T013, Q5); independent reviews found nothing. The K1 Q5 closing sweep and the application snapshot remain with T058/T048.
 - T154 is done (delegated): CI runs only the clean build and Core, Agent and Platform.Windows unit tests; hosted run 49910122684 on 9597883 succeeded in 2 min 37 s.
 - ADR-0009 to ADR-0016 are accepted by the owner ([decisions R](docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16)). ADR-0009 carries the R1 condition: if closing FocusManager through the tray or Task Manager can be prevented without a Windows service, that approach is used; [T157](tasks/T157-assess-closing-tray-and-task-manager-exit-without-a-service.md) (`ready`) assesses it before T048 and its dependents. [T158](tasks/T158-align-accepted-adr-texts-with-owner-decisions.md) aligned the ADR texts (done, delegated). T027 (owner), T008 and T110 (delegated) are done.
-- The owner's single post-review push and hosted CI re-run are used (run 49910122684, success). Next implementation tasks start only after T003 and T007 finish (owner, 2026-12-16).
+- The owner's single post-review push and hosted CI re-run are used (run 49910122684, success). T003 and T007 are finished, so the owner's hold on the next tasks has ended; T157 (research, no product code) is `in_progress`.
 - `partial`: T006, T089, T116, T117.
 
 [T127](tasks/T127-finalize-data-decisions-and-handoff.md) is in review. [P5](docs/spec/decisions.md#p5-final-clarifications-and-session-boundary) closes the data follow-up. Only gaps from this session may be added to their owning milestones. Further product decisions remain paused.
@@ -51,7 +51,7 @@ Deferred Linux criteria are in T155 and physical-device checks in T156; both are
 
 ## Next Step
 
-T007 and T154 are done; T003 gets a narrow fix of the folder exemption (no new task). After T003: T157 (no-service assessment; result to the owner). Other new implementation (T122, T147, T149–T153) starts only on the owner's instruction; further pushes only with a new instruction. Planning, product decisions, commercial research and Linux work remain paused. Earlier status reports below are historical.
+T003, T007, T154 and T158 are done. T157 runs now (no-service assessment on the VM; result to the owner before T048). Other new implementation (T122, T147, T149–T153) starts only on the owner's instruction; further pushes only with a new instruction. Planning, product decisions, commercial research and Linux work remain paused. Earlier status reports below are historical.
 
 ## Historical Autonomous Orchestration State — 2026-12-12
 

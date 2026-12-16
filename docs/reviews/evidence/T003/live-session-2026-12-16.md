@@ -35,6 +35,11 @@ recorded in the T003 Result (re-review limitation (a)); it is not a new defect, 
 Resolving it (the recovery sweep) belongs to T058/T048; accepting the change as is belongs to the competent authority.
 Correction after independent review (Codex gpt-6.1-sol high, 2026-12-16, finding confirmed by the orchestrator).
 
+**Follow-up (2026-12-16, same day):** the folder exemption was removed from `SessionController` and re-checked live on the
+same VM; see [live-session-2026-12-16-fix.md](live-session-2026-12-16-fix.md) (F1-F4 PASS). The folder statements in this
+file (the AC3 exception above, S3 "0 open folder targets", S7a "1 open folder targets" and the exemption of the open folder)
+describe revision 4e67755 before the fix.
+
 ## Environment and provenance
 
 - Host VirtualBox 7.1.10; guest `T055-VM`: Windows 11 Enterprise LTSC Evaluation, build 26100 (G1). NAT only, no shared

@@ -39,7 +39,6 @@ public sealed class SessionController : IDisposable
 
     private bool _isStudyModeEnabled;
     private HashSet<int> _snapshotProcessIds = [];
-    private Dictionary<string, string> _snapshotFolderPathsByTargetKey = new(StringComparer.Ordinal);
     private bool _eventsSubscribed;
     private bool _disposed;
 
@@ -232,11 +231,6 @@ public sealed class SessionController : IDisposable
             return;
         }
 
-        if (ConsumeInitialSnapshotFolderEvent(folderOpened))
-        {
-            return;
-        }
-
         var config = await _whitelistStore.LoadAsync(cancellationToken);
         var decision = _ruleEvaluator.EvaluateFolderOpen(folderOpened.FolderPath, config);
         if (decision.IsAllowed)
@@ -272,9 +266,6 @@ public sealed class SessionController : IDisposable
         lock (_stateLock)
         {
             _snapshotProcessIds = new HashSet<int>(snapshot.ExistingProcessIds);
-            _snapshotFolderPathsByTargetKey = new Dictionary<string, string>(
-                snapshot.ExistingFolderPathsByTargetKey,
-                StringComparer.Ordinal);
             _isStudyModeEnabled = true;
         }
 
@@ -311,7 +302,7 @@ public sealed class SessionController : IDisposable
 
         EmitDiagnostic(
             SessionDiagnosticLevel.Information,
-            $"Study mode enabled. Snapshot captured at {snapshot.CapturedAtUtc:O} with {snapshot.ExistingProcessIds.Count} active processes and {snapshot.ExistingFolderPathsByTargetKey.Count} open folder targets. AppMonitorStarted={appMonitorStarted}, FolderMonitorStarted={folderMonitorStarted}.");
+            $"Study mode enabled. Snapshot captured at {snapshot.CapturedAtUtc:O} with {snapshot.ExistingProcessIds.Count} active processes. AppMonitorStarted={appMonitorStarted}, FolderMonitorStarted={folderMonitorStarted}.");
     }
 
     private async Task DisableStudyModeCoreAsync(CancellationToken cancellationToken)
@@ -331,7 +322,6 @@ public sealed class SessionController : IDisposable
         {
             _isStudyModeEnabled = false;
             _snapshotProcessIds = [];
-            _snapshotFolderPathsByTargetKey = new Dictionary<string, string>(StringComparer.Ordinal);
         }
     }
 
@@ -341,29 +331,6 @@ public sealed class SessionController : IDisposable
         {
             return _snapshotProcessIds;
         }
-    }
-
-    private bool ConsumeInitialSnapshotFolderEvent(FolderOpenedEvent folderOpened)
-    {
-        if (string.IsNullOrEmpty(folderOpened.TargetKey))
-        {
-            return false;
-        }
-
-        string initialFolderPath;
-        lock (_stateLock)
-        {
-            if (!_snapshotFolderPathsByTargetKey.TryGetValue(folderOpened.TargetKey, out var initialPath) ||
-                initialPath is null)
-            {
-                return false;
-            }
-
-            initialFolderPath = initialPath;
-            _snapshotFolderPathsByTargetKey.Remove(folderOpened.TargetKey);
-        }
-
-        return _ruleEvaluator.AreFolderPathsEquivalent(initialFolderPath, folderOpened.FolderPath);
     }
 
     private void UnsubscribeMonitorEvents()

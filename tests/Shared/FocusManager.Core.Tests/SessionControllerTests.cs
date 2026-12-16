@@ -19,8 +19,7 @@ public sealed class SessionControllerTests
                 AllowedApps = [new AllowedApp("Code", @"C:\Apps\Code.exe")],
                 AllowedSites = [new AllowedSite("Docs", "learn.microsoft.com")]
             },
-            snapshotProcessIds: [100],
-            snapshotFolderPathsByTargetKey: FolderSnapshots(("win:0", @"C:\Study")));
+            snapshotProcessIds: [100]);
 
         var isEnabled = await harness.Controller.StartAsync();
 
@@ -84,7 +83,7 @@ public sealed class SessionControllerTests
     }
 
     [Fact]
-    public async Task SnapshotExemptsAlreadyOpenAppsAndFolders_AndBlocksNewDisallowedOnes_SM003()
+    public async Task SnapshotExemptsAlreadyRunningApps_ButNotAlreadyOpenFolders_AndBlocksNewDisallowedOnes_SM003()
     {
         using var harness = CreateHarness(
             initialConfig: new WhitelistConfig
@@ -92,16 +91,14 @@ public sealed class SessionControllerTests
                 AllowedApps = [new AllowedApp("Code", @"C:\Apps\Code.exe")],
                 AllowedFolders = [new AllowedFolder("Study", @"C:\Study", AllowSubfolders: true)]
             },
-            snapshotProcessIds: [1001],
-            snapshotFolderPathsByTargetKey: FolderSnapshots(("hwnd:10:0", @"C:\Games")));
+            snapshotProcessIds: [1001]);
 
         await harness.Controller.SetStudyModeAsync(true);
 
-        // Exempt running PID and the first event for its unchanged open folder are ignored.
+        // The already-running PID stays exempt (application snapshot, outside the folder fix).
         await harness.Controller.HandleAppLaunchedAsync(new AppLaunchedEvent(1001, @"C:\Apps\Game.exe"));
-        await harness.Controller.HandleFolderOpenedAsync(new FolderOpenedEvent("hwnd:10:0", @"C:\Games"));
 
-        // Allowed new app and allowed new folder are ignored.
+        // Allowed new app and allowed folders are ignored.
         await harness.Controller.HandleAppLaunchedAsync(new AppLaunchedEvent(1002, @"C:\Apps\Code.exe"));
         await harness.Controller.HandleFolderOpenedAsync(new FolderOpenedEvent("hwnd:11:0", @"C:\Study\Math"));
 
@@ -118,10 +115,6 @@ public sealed class SessionControllerTests
         Assert.NotNull(appCall.ExemptProcessIds);
         Assert.Contains(1001, appCall.ExemptProcessIds!);
 
-        // Later navigation in the same initial folder target is treated as a new action.
-        await harness.Controller.HandleFolderOpenedAsync(new FolderOpenedEvent("hwnd:10:0", @"C:\Games\Projects"));
-        Assert.Equal("hwnd:10:0", Assert.Single(harness.FolderBlocker.Calls).TargetKey);
-
         // New disallowed folder open via monitor event is blocked with its opaque target key.
         var folderBlockedTcs = harness.FolderBlocker.ExpectNextCall();
         harness.FolderMonitor.RaiseFolderOpened(new FolderOpenedEvent("hwnd:12:1", @"C:\Games"));
@@ -132,21 +125,54 @@ public sealed class SessionControllerTests
     }
 
     [Fact]
-    public async Task SnapshotTargetChangedBeforeFirstMonitorEvent_IsNotExempt_SM003()
+    public async Task FirstFolderEventForForbiddenFolderAfterSessionStart_IsBlocked_NoInitialFolderExemption_SM003()
     {
+        // The already-open folder window (target "hwnd:10:0") is forbidden: its first monitor event after
+        // the session starts must be blocked, whether the path is unchanged or navigated elsewhere.
         using var harness = CreateHarness(
             initialConfig: new WhitelistConfig
             {
                 AllowedFolders = [new AllowedFolder("Study", @"C:\Study", AllowSubfolders: true)]
-            },
-            snapshotFolderPathsByTargetKey: FolderSnapshots(("window:1", @"C:\Study")));
+            });
 
         await harness.Controller.SetStudyModeAsync(true);
-        await harness.Controller.HandleFolderOpenedAsync(new FolderOpenedEvent("window:1", @"C:\Games"));
 
-        var blocked = Assert.Single(harness.FolderBlocker.Calls);
-        Assert.Equal("window:1", blocked.TargetKey);
-        Assert.Equal(@"C:\Games", blocked.FolderPath);
+        await harness.Controller.HandleFolderOpenedAsync(new FolderOpenedEvent("hwnd:10:0", @"C:\Games"));
+        await harness.Controller.HandleFolderOpenedAsync(new FolderOpenedEvent("hwnd:10:0", @"C:\Games"));
+        await harness.Controller.HandleFolderOpenedAsync(new FolderOpenedEvent("hwnd:10:0", @"C:\Games\Projects"));
+        await harness.Controller.HandleFolderOpenedAsync(new FolderOpenedEvent("hwnd:10:0", @"C:\Study"));
+        await harness.Controller.HandleFolderOpenedAsync(new FolderOpenedEvent("hwnd:10:0", @"C:\Study\Math"));
+
+        Assert.Equal(
+            [@"C:\Games", @"C:\Games", @"C:\Games\Projects"],
+            harness.FolderBlocker.Calls.Select(call => call.FolderPath).ToArray());
+        Assert.All(harness.FolderBlocker.Calls, call => Assert.Equal("hwnd:10:0", call.TargetKey));
+    }
+
+    [Fact]
+    public async Task FirstFolderEventForForbiddenFolderAfterRecovery_IsBlocked_NoInitialFolderExemption_SM002_SM003()
+    {
+        // Recovery path: persisted enabled state, controller started with StartAsync (agent restart).
+        using var harness = CreateHarness(
+            initialStudyModeEnabled: true,
+            initialConfig: new WhitelistConfig
+            {
+                AllowedFolders = [new AllowedFolder("Study", @"C:\Study", AllowSubfolders: true)]
+            },
+            snapshotProcessIds: [100]);
+
+        Assert.True(await harness.Controller.StartAsync());
+
+        var firstBlocked = harness.FolderBlocker.ExpectNextCall();
+        harness.FolderMonitor.RaiseFolderOpened(new FolderOpenedEvent("hwnd:10:0", @"C:\Games"));
+        var call = await firstBlocked.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal("hwnd:10:0", call.TargetKey);
+        Assert.Equal(@"C:\Games", call.FolderPath);
+
+        // Allowed folder and subfolder remain usable after recovery.
+        await harness.Controller.HandleFolderOpenedAsync(new FolderOpenedEvent("hwnd:11:0", @"C:\Study"));
+        await harness.Controller.HandleFolderOpenedAsync(new FolderOpenedEvent("hwnd:11:0", @"C:\Study\Math"));
+        Assert.Single(harness.FolderBlocker.Calls);
     }
 
     [Fact]
@@ -160,8 +186,7 @@ public sealed class SessionControllerTests
                 AllowedFolders = [new AllowedFolder("Study", @"C:\Study")],
                 AllowedSites = [new AllowedSite("Wiki", "wikipedia.org")]
             },
-            snapshotProcessIds: [500],
-            snapshotFolderPathsByTargetKey: FolderSnapshots(("tab:1", @"C:\Study")));
+            snapshotProcessIds: [500]);
 
         await harness.Controller.SetStudyModeAsync(true);
         await harness.Controller.SetStudyModeAsync(false);
@@ -178,11 +203,8 @@ public sealed class SessionControllerTests
         Assert.Empty(harness.AppBlocker.Calls);
         Assert.Empty(harness.FolderBlocker.Calls);
 
-        // Re-enabling captures a new snapshot (old PID 500 and old folder key "tab:1" are no longer exempt).
+        // Re-enabling captures a new snapshot (old PID 500 is no longer exempt).
         harness.SnapshotProvider.NextProcessIds = [600];
-        harness.SnapshotProvider.NextFolderPathsByTargetKey = new Dictionary<string, string>(
-            FolderSnapshots(("tab:2", @"C:\Study")),
-            StringComparer.Ordinal);
         await harness.Controller.SetStudyModeAsync(true);
 
         await harness.Controller.HandleAppLaunchedAsync(new AppLaunchedEvent(500, @"C:\Apps\Game.exe"));
@@ -296,8 +318,7 @@ public sealed class SessionControllerTests
                 AllowedFolders = [new AllowedFolder("FolderA", @"C:\FolderA")],
                 AllowedSites = [new AllowedSite("SiteA", "a.example.com")]
             },
-            snapshotProcessIds: [111],
-            snapshotFolderPathsByTargetKey: FolderSnapshots(("win-a:1", @"C:\Blocked")));
+            snapshotProcessIds: [111]);
 
         using var harnessB = CreateHarness(
             targetKey: "user-b",
@@ -307,8 +328,7 @@ public sealed class SessionControllerTests
                 AllowedFolders = [new AllowedFolder("FolderB", @"C:\FolderB")],
                 AllowedSites = [new AllowedSite("SiteB", "b.example.com")]
             },
-            snapshotProcessIds: [222],
-            snapshotFolderPathsByTargetKey: FolderSnapshots(("win-b:1", @"C:\Blocked")));
+            snapshotProcessIds: [222]);
 
         // Enabling A leaves B completely disabled and untouched.
         await harnessA.Controller.SetStudyModeAsync(true);
@@ -334,9 +354,9 @@ public sealed class SessionControllerTests
         Assert.Single(harnessB.AppBlocker.Calls);
         Assert.Equal(111, harnessB.AppBlocker.Calls[0].AppLaunch.ProcessId);
 
-        // Snapshot isolation: folder key "win-b:1" is exempt in B, but NOT exempt in A.
-        await harnessB.Controller.HandleFolderOpenedAsync(new FolderOpenedEvent("win-b:1", @"C:\Blocked"));
-        await harnessA.Controller.HandleFolderOpenedAsync(new FolderOpenedEvent("win-b:1", @"C:\Blocked"));
+        // Folder isolation: each controller evaluates only its own rules and routes to its own blocker.
+        await harnessB.Controller.HandleFolderOpenedAsync(new FolderOpenedEvent("win-b:1", @"C:\FolderB"));
+        await harnessA.Controller.HandleFolderOpenedAsync(new FolderOpenedEvent("win-b:1", @"C:\FolderB"));
         Assert.Empty(harnessB.FolderBlocker.Calls);
         Assert.Single(harnessA.FolderBlocker.Calls);
         Assert.Equal("win-b:1", harnessA.FolderBlocker.Calls[0].TargetKey);
@@ -437,8 +457,7 @@ public sealed class SessionControllerTests
         string targetKey = SessionController.DefaultTargetKey,
         bool initialStudyModeEnabled = false,
         WhitelistConfig? initialConfig = null,
-        IEnumerable<int>? snapshotProcessIds = null,
-        IReadOnlyDictionary<string, string>? snapshotFolderPathsByTargetKey = null)
+        IEnumerable<int>? snapshotProcessIds = null)
     {
         var whitelistStore = store ?? new FakeWhitelistStore(initialStudyModeEnabled, initialConfig);
         var appMonitor = new FakeAppLaunchMonitor();
@@ -446,7 +465,7 @@ public sealed class SessionControllerTests
         var siteFilter = new FakeSiteFilter();
         var folderMonitor = new FakeFolderMonitor();
         var folderBlocker = new FakeFolderBlocker();
-        var snapshotProvider = new FakeSnapshotProvider(snapshotProcessIds, snapshotFolderPathsByTargetKey);
+        var snapshotProvider = new FakeSnapshotProvider(snapshotProcessIds);
 
         var controller = new SessionController(
             whitelistStore,
@@ -706,30 +725,18 @@ public sealed class SessionControllerTests
 
     private sealed class FakeSnapshotProvider : ISessionSnapshotProvider
     {
-        public FakeSnapshotProvider(
-            IEnumerable<int>? processIds = null,
-            IReadOnlyDictionary<string, string>? folderPathsByTargetKey = null)
+        public FakeSnapshotProvider(IEnumerable<int>? processIds = null)
         {
             NextProcessIds = processIds is null ? [] : [.. processIds];
-            NextFolderPathsByTargetKey = folderPathsByTargetKey is null
-                ? new Dictionary<string, string>(StringComparer.Ordinal)
-                : new Dictionary<string, string>(folderPathsByTargetKey, StringComparer.Ordinal);
         }
 
         public HashSet<int> NextProcessIds { get; set; }
-        public Dictionary<string, string> NextFolderPathsByTargetKey { get; set; }
 
         public Task<CapturedSessionSnapshot> CaptureSnapshotAsync(CancellationToken cancellationToken = default)
         {
             return Task.FromResult(new CapturedSessionSnapshot(
                 new HashSet<int>(NextProcessIds),
-                new Dictionary<string, string>(NextFolderPathsByTargetKey, StringComparer.Ordinal),
                 DateTimeOffset.UtcNow));
         }
-    }
-
-    private static IReadOnlyDictionary<string, string> FolderSnapshots(params (string TargetKey, string FolderPath)[] snapshots)
-    {
-        return snapshots.ToDictionary(snapshot => snapshot.TargetKey, snapshot => snapshot.FolderPath, StringComparer.Ordinal);
     }
 }
