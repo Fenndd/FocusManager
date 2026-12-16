@@ -11,7 +11,7 @@ area: ["docs/release/bilingual-onboarding-acceptance.md", "tasks/T083-*"]
 
 ## Goal
 
-Run and record bilingual (Russian and English) localization, accessibility, and first-launch onboarding acceptance checks across Windows (Tauri UI) and Android (Jetpack Compose UI), preserving Linux UI verification as deferred under decision J1.
+Run and record bilingual (Russian and English) localization, accessibility, and first-launch onboarding acceptance checks across Windows (Tauri UI) and Android (Jetpack Compose UI), with Linux UI verification moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, decision J1).
 
 ## Sources
 
@@ -35,17 +35,17 @@ Out of scope: adding languages beyond English and Russian; modifying UI code dir
 
 1. `docs/release/bilingual-onboarding-acceptance.md` records pass/fail evidence for RU and EN key parity, onboarding flows (`AND-004`, `AND-007`, Windows tray/startup `WIN-007`), `L6` exception labels, `K2` disclosures, `L4` consent prompts, and desktop/Android accessibility checks.
 2. Zero missing translation keys or hardcoded user-facing strings remain in the audited Windows and Android UIs (or every gap is tracked in a linked follow-up bug task blocking M12 closure).
-3. Linux UI checks are explicitly marked `not verified (deferred under J1 hold)` rather than omitted or claimed passed.
+3. Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1): Linux UI checks.
 
 ## Checks
 
 - Desktop and Android localization/UI test commands do not exist yet (will be established by `T017`/`T018` and `T009`/`T031`); run the documented desktop i18n/lint check and Android lint/string-parity checks once available.
-- Manual walkthrough in both `en` and `ru` locales on Windows (Tauri UI + tray + Narrator/keyboard navigation) and Android (emulator + physical device + TalkBack/font scaling).
+- Manual walkthrough in both `en` and `ru` locales on Windows (Tauri UI + tray + Narrator/keyboard navigation) and Android (emulator + TalkBack/font scaling). Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete): the same Android walkthrough on a physical device.
 - Verify relative Markdown links and run `git diff --check`.
 
 ## Open Questions
 
-None. (Linux localization/UI verification remains gated on lifting `J1`.)
+None. (Linux localization/UI verification moved to [T155](T155-run-deferred-linux-work-after-j1.md), gated on lifting `J1`.)
 
 ## Result
 

@@ -23,7 +23,7 @@ Provide the desktop-shared, offline, device-local statistics model: recorder and
 
 ## Scope
 
-Prerequisite check (`T022` is `partial`): `T104` does not consume `T022`'s deferred Linux-host execution item (J1 hold); all shared vector conventions and Windows/shared checks in `T022` are verified.
+Prerequisite check (`T022` is `done`): `T104` does not consume `T022`'s Linux-host execution item, which moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1); all shared vector conventions and Windows/shared checks in `T022` are verified.
 
 In scope:
 1. Record the owner answers to `T036 S4`–`S8` in `docs/spec/stats.md` as clarifications next to the requirements (do not rewrite existing owner text). Add `statistics-aggregation.json` (and its `README.md` suite entry) covering day and week bucketing at the answered boundaries, previous-period comparison (day against the previous day, week against the previous week), session-outcome mapping, blocked-attempt counting, focused time, and streaks (consecutive days, gap, several sessions in one day, midnight crossing).
@@ -63,7 +63,7 @@ T123 update under P2. Test separate session records, union duration for every ou
 
 Open items at review (see `docs/spec/stats.md` T104 clarifications): interval anchor and read-time time zone (provisional, vectors marked), end-early count, current-streak grace on the as-of day, rest-day setting owner, and deletion scope owner.
 
-Start check (2026-12-15, L2-1216): dependencies `T021` (`done`), `T029` (`review`, no acceptance gate), and `T022` (`partial` solely for J1-deferred Linux-host execution, which `T104` does not consume) are satisfied. Gating questions `S4`–`S8` are settled by owner decisions `G1`–`G9` (`P2`) and `P5`. Any uncovered product detail must be marked provisional with a `> ❓ Question (T104, ...):` in `docs/spec/stats.md` and Open Questions. Ready and transitioned to `in_progress` under TASK_FORMAT.
+Start check (2026-12-15, L2-1216): dependencies `T021` (`done`), `T029` (`review`, no acceptance gate), and `T022` (its Linux-host execution item moved to [T155](T155-run-deferred-linux-work-after-j1.md) and is not consumed by `T104`) are satisfied. Gating questions `S4`–`S8` are settled by owner decisions `G1`–`G9` (`P2`) and `P5`. Any uncovered product detail must be marked provisional with a `> ❓ Question (T104, ...):` in `docs/spec/stats.md` and Open Questions. Ready and transitioned to `in_progress` under TASK_FORMAT.
 
 ## Result
 

@@ -17,7 +17,7 @@ Implement Android address/search-query keyword matching (passing shared `test-ve
 
 - [Content specification](../docs/spec/content.md) (`CNT-001`, `CNT-002`)
 - [Owner decision L4](../docs/spec/decisions.md#l4-registration-consent-and-deferred-content-collection) (keyword scope limited to addresses and search queries; general visible-text analysis deferred)
-- [Owner decision K2](../docs/spec/decisions.md#k2-android-protection-and-validation) (Google Play policy compliance, per-purpose Accessibility disclosure/consent, emulator + physical-device verification)
+- [Owner decision K2](../docs/spec/decisions.md#k2-android-protection-and-validation) (Google Play policy compliance, per-purpose Accessibility disclosure/consent, emulator verification; physical-device verification moved to [T156](T156-validate-on-physical-android-devices.md) per [decisions Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository))
 - [ADR-0005](../docs/architecture/decisions/0005-native-stack-per-platform.md) (shared matching rules verified via `test-vectors/`)
 - [T030](T030-research-android-advanced-capabilities.md), [T031](T031-plan-android-enforcement.md), [T021](T021-define-profile-data-model.md), [T066](T066-implement-shared-content-rules-and-windows-filtering.md)
 
@@ -41,12 +41,12 @@ Out of scope:
 1. Android unit tests execute and pass every keyword and website-section case in `test-vectors/` with no general visible-text scanning (`L4`).
 2. During an active Android session, configured address/search-query keywords and supported app/website sections (such as Shorts/Reels) are blocked while the rest of the application or website remains usable.
 3. Accessibility permission disclosure and consent follow `K2` Google Play policy requirements, and section-rule definitions can be updated cleanly without requiring online connectivity to enforce already-stored rules.
-4. Emulator and physical-device checks (`K2`) confirm section blocking, keyword matching, and resistance to common navigation bypasses (e.g., deep links, back-stack reentry), recording exact Android and target-app versions.
+4. Emulator checks (`K2`) confirm section blocking, keyword matching, and resistance to common navigation bypasses (e.g., deep links, back-stack reentry), recording exact Android and target-app versions. Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete).
 
 ## Checks
 
 - Android Gradle unit and instrumentation test commands are not yet created in this repository (`T009` bootstraps `src/Android/`); once `T009` lands, run the Gradle unit test task covering `test-vectors/` and rule matching.
-- Emulator and physical-device verification (`K2`): test address-bar/search-query keyword blocking, app/website section blocking (e.g., YouTube Shorts), rule-update reload, and offline operation; record Android OS, browser, and target app versions.
+- Emulator verification (`K2`): test address-bar/search-query keyword blocking, app/website section blocking (e.g., YouTube Shorts), rule-update reload, and offline operation; record Android OS, browser, and target app versions. Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete).
 
 ## Open Questions
 

@@ -2,7 +2,7 @@
 id: T020
 title: Bootstrap the Linux agent
 milestone: M4
-status: planned
+status: blocked
 depends_on: ["T019", "T002", "T003", "T017"]
 area: ["src/Linux/**", "tests/Linux/**", "FocusManager.Linux.slnf", "FocusManager.sln", "scripts/linux/**", "src/Desktop/**", ".github/workflows/ci.yml", "docs/spec/**"]
 ---
@@ -37,7 +37,7 @@ Out of scope: production application/site enforcement (T042), folders/notificati
 
 Planning change (T026, 2026-11-17): Add the missing T017 dependency and separate host/IPC bootstrap from enforcement T042.
 
-Scheduling hold (T053, 2026-11-18): [Owner decision J1](../docs/spec/decisions.md#j1-linux-development-hold) conserves this `planned` task. Do not continue Linux research or prototypes, implementation, environment/tool setup, platform tests, CI or packaging until the owner explicitly decides to resume Linux work and the task's other gates are met. Dependency completion or a general request to continue the backlog does not lift the hold. Existing scope, sources, findings and future Windows/Linux sharing remain preserved; Linux-only portions of mixed future tasks are also deferred.
+Scheduling hold (T053, 2026-11-18): [Owner decision J1](../docs/spec/decisions.md#j1-linux-development-hold) holds this task as `blocked` (separated by [decisions Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository), 2026-12-16). Do not continue Linux research or prototypes, implementation, environment/tool setup, platform tests, CI or packaging until the owner explicitly decides to resume Linux work and the task's other gates are met. Dependency completion or a general request to continue the backlog does not lift the hold. Existing scope, sources, findings and future Windows/Linux sharing remain preserved; Linux-only portions of mixed future tasks are also deferred.
 
 ## Acceptance Criteria
 
@@ -56,5 +56,7 @@ Scheduling hold (T053, 2026-11-18): [Owner decision J1](../docs/spec/decisions.m
 When will the owner explicitly decide to resume Linux work? This scheduling gate remains unresolved independently of the listed dependencies; an agent may not resolve it on the owner's behalf.
 
 ## Result
+
+Blocked by the owner's Linux hold J1 (2026-12-16, decisions Q5): Linux work is held until the owner resumes it.
 
 Not started. No implementation or checks have been completed for this task.

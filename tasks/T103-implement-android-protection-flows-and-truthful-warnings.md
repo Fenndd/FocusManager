@@ -16,7 +16,7 @@ Connect the Android protection domain to the app: persist protection state in Ro
 ## Sources
 
 - [PROT-001](../docs/spec/protection.md#prot-001-four-protection-levels)–[PROT-010](../docs/spec/protection.md#prot-010-time-that-cannot-be-adjusted), [AND-001](../docs/spec/platforms/android.md), [AND-007](../docs/spec/platforms/android.md), [SM-002](../docs/spec/study-mode.md#sm-002-persisting-state).
-- [K2](../docs/spec/decisions.md#k2-android-protection-and-validation): Google Play compliant model; no promise to prevent uninstalling or disabling without technical and policy evidence; Accessibility is not blanket authorization for anti-disable behavior; settings, Play Store and installers are not exempt or blocked wholesale; mechanism acceptance needs emulator coverage plus a physical device. [L1](../docs/spec/decisions.md#l1-profiles-default-exceptions-and-protection) (exit wait only while the waiting screen is visible; display-off and device lock pause it).
+- [K2](../docs/spec/decisions.md#k2-android-protection-and-validation): Google Play compliant model; no promise to prevent uninstalling or disabling without technical and policy evidence; Accessibility is not blanket authorization for anti-disable behavior; settings, Play Store and installers are not exempt or blocked wholesale; mechanism acceptance needs emulator coverage; the physical-device check moved to [T156](T156-validate-on-physical-android-devices.md) per [decisions Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository). [L1](../docs/spec/decisions.md#l1-profiles-default-exceptions-and-protection) (exit wait only while the waiting screen is visible; display-off and device lock pause it).
 - [T102](T102-implement-android-protection-domain-logic.md) (domain logic), [T093](T093-implement-android-trigger-runtime.md) (Kotlin protected clock and shared-vector tests), [T030](T030-research-android-advanced-capabilities.md) (strict-mode uninstall/settings evidence; owns any accepted anti-disable mechanism's own implementation task), [T031](T031-plan-android-enforcement.md) (session service and recovery tasks), proposed [ADR-0010](../docs/architecture/decisions/0010-android-app-blocking-mechanisms.md).
 - Owner questions [P3 and P4](../docs/spec/protection.md#prot-002-friction), [P5](../docs/spec/protection.md#prot-004-strict-level), [P8](../docs/spec/protection.md#prot-009-warning-about-possible-circumvention), [P9](../docs/spec/protection.md#prot-005-emergency-exit) (missing or tampered local records, which Android clear-data and reinstall can cause).
 
@@ -40,13 +40,13 @@ Out of scope: the domain logic (T102); implementing uninstall protection or sett
 3. Device date changes select the correct quota ledger and rollback restores prior usage. Clock edits never shorten elapsed timers or exit waits.
 4. The capability status and warnings match the T030 evidence: no text claims uninstall or disable resistance, or blocks an entire Settings, Play Store or installer, that T030 has not verified and accepted.
 5. All strings exist in `values` and `values-ru`; `.\gradlew.bat build testDebugUnitTest --no-daemon` passes from `src/Android`.
-6. Emulator and physical-device checks are recorded as run or explicitly not verified (K2).
+6. Emulator checks are recorded as run or explicitly not verified (K2). Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete).
 
 ## Checks
 
 - From `src/Android`: `.\gradlew.bat build testDebugUnitTest --no-daemon` (existing command; requires Android SDK and JDK 17/21).
 - Instrumented test command: not yet created for this project; do not invent it. Record the actual command used once `T009`/`T031` tooling provides one.
-- Manual on an emulator and a physical device (K2): run each level, hide and restore the waiting screen, switch the display off, change the date and time, kill and restart the app, and reboot. Not verified until performed.
+- Manual on an emulator (K2) (physical-device part moved to [T156](T156-validate-on-physical-android-devices.md)): run each level, hide and restore the waiting screen, switch the display off, change the date and time, kill and restart the app, and reboot. Not verified until performed.
 
 ## Open Questions
 

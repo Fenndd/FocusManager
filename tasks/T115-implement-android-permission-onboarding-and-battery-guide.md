@@ -17,7 +17,7 @@ Implement the Android first-launch permission onboarding flow, live missing-perm
 
 - [Android platform](../docs/spec/platforms/android.md) (`AND-004`, `AND-006`, `AND-007`)
 - [Product localization](../docs/spec/product.md) (`GEN-002`, `GEN-005`)
-- [Owner decisions](../docs/spec/decisions.md) (`K2` persistent FGS notification, per-feature Accessibility disclosure/consent, honest limits, emulator + physical-device validation)
+- [Owner decisions](../docs/spec/decisions.md) (`K2` persistent FGS notification, per-feature Accessibility disclosure/consent, honest limits, emulator validation; physical-device validation moved to [T156](T156-validate-on-physical-android-devices.md) per [decisions Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository))
 - Proposed [ADR-0010](../docs/architecture/decisions/0010-android-app-blocking-mechanisms.md) (`UsageStats` + `SYSTEM_ALERT_WINDOW` BAL gate on API 29+, `ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS` instead of unapproved `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, optional Accessibility + Android 17 Advanced Protection Mode detection)
 - Proposed [ADR-0012](../docs/architecture/decisions/0012-android-website-filtering.md) (Accessibility site-filtering disclosure)
 - [T008](T008-research-android-enforcement-and-ui.md), [T009](T009-bootstrap-android-projects.md), [T111](T111-implement-android-baseline-app-enforcement-and-recovery.md), [T114](T114-implement-android-browser-accessibility-site-filtering.md)
@@ -40,17 +40,17 @@ Out of scope: location / background-location / nearby-Wi-Fi permission flows for
 2. On first launch on API 26, API 29, and API 36 emulators, the onboarding flow guides through required permissions, honors prominent disclosures before Accessibility intents, and can be revisited from settings/status.
 3. Denying any permission immediately surfaces the missing permission and the exact disabled/degraded feature in both English and Russian (`AND-004`, `GEN-002`).
 4. When battery optimization restricts the app, `AND-007` flags the restriction, opens `ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS` cleanly, and displays localized OEM instructions; once exempted, the restriction warning clears.
-5. `.\gradlew.bat build testDebugUnitTest --no-daemon` passes from `src/Android/`; physical-device (`K2`) verification on at least one OEM phone (confirming real battery-settings intent resolution and OEM behavior) is recorded or marked `not verified`.
+5. `.\gradlew.bat build testDebugUnitTest --no-daemon` passes from `src/Android/`. Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete): physical-device (`K2`) verification on at least one OEM phone, confirming real battery-settings intent resolution and OEM behavior.
 
 ## Checks
 
 - `Push-Location src/Android; .\gradlew.bat build testDebugUnitTest --no-daemon; Pop-Location` (existing command from `src/Android/README.md`).
 - Emulator walkthrough in `en` and `ru` locales on API 26, API 29, and API 36 testing first-launch onboarding, toggling each permission off/on, and verifying battery-optimization settings intent launch. Instrumented Gradle UI test commands do not exist yet; record exact `adb` and manual steps.
-- Physical-device check (`K2`): verify settings intents (`USAGE_ACCESS_SETTINGS`, `MANAGE_OVERLAY_PERMISSION`, `ACCESSIBILITY_SETTINGS`, `IGNORE_BATTERY_OPTIMIZATION_SETTINGS`) and OEM instruction accuracy on real hardware.
+- Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete): verify settings intents (`USAGE_ACCESS_SETTINGS`, `MANAGE_OVERLAY_PERMISSION`, `ACCESSIBILITY_SETTINGS`, `IGNORE_BATTERY_OPTIMIZATION_SETTINGS`) and OEM instruction accuracy on real hardware (`K2`).
 
 ## Open Questions
 
-1. **Owner gates (`ADR-0010` & `ADR-0012`):** Proposed [ADR-0010](../docs/architecture/decisions/0010-android-app-blocking-mechanisms.md) and [ADR-0012](../docs/architecture/decisions/0012-android-website-filtering.md) must be accepted by the owner (with `K2` real-device evidence) before `T115` moves to `done`.
+1. **Owner gates (`ADR-0010` & `ADR-0012`):** Proposed [ADR-0010](../docs/architecture/decisions/0010-android-app-blocking-mechanisms.md) and [ADR-0012](../docs/architecture/decisions/0012-android-website-filtering.md) must be accepted by the owner before `T115` moves to `done` (physical-device evidence moved to [T156](T156-validate-on-physical-android-devices.md)).
 2. **Release gate (`T083`):** Bilingual EN/RU and TalkBack accessibility verification of this onboarding flow is audited at release in `T083`.
 
 ## Result

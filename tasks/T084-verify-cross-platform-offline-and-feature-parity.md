@@ -11,7 +11,7 @@ area: ["docs/release/platform-parity-acceptance.md", "tasks/T084-*"]
 
 ## Goal
 
-Verify end-to-end offline operation, ad-free free-product behavior, and cross-platform feature parity across Windows and Android against the shared test vectors and platform requirements, documenting Linux parity as deferred under decision J1.
+Verify end-to-end offline operation, ad-free free-product behavior, and cross-platform feature parity across Windows and Android against the shared test vectors and platform requirements, with Linux parity moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, decision J1).
 
 ## Sources
 
@@ -26,7 +26,7 @@ In scope:
    - Confirm zero live cloud calls are required for blocking, and network outages do not degrade local enforcement.
 3. Verify platform-specific core invariants:
    - Windows (`WIN-001`–`WIN-007`): per-user IPC isolation, OS-session enforcement boundary (`K1 Q2/Q3/Q8/Q15`), startup/recovery sweep (`K1 Q5`), SQLite persistence, and tray/close-UI behavior (`K1 Q4/Q7`).
-   - Android (`AND-001`–`AND-007`): single-app foreground service, package-name picker, essential/protected system apps (`L6`), permission checks, consented browser address-bar filtering and missing-permission behavior, API 26+ compatibility, and battery-optimization guidance on emulator and physical device (`K2`).
+   - Android (`AND-001`–`AND-007`): single-app foreground service, package-name picker, essential/protected system apps (`L6`), permission checks, consented browser address-bar filtering and missing-permission behavior, API 26+ compatibility, and battery-optimization guidance on emulator (`K2`). Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete).
    - Account sync (`L2`): independent local blocking sessions across devices (confirming `SYNC-004` remote session control is NOT present) while profiles/settings/history synchronize when online.
    - Free, ad-free product (`M1`, `PAY-004`): confirm no advertising, paywalls, or subscription gates appear on any screen.
 4. Record complete matrix results, platform caveats, and any discovered gaps (as separate follow-up tasks) in `docs/release/platform-parity-acceptance.md`.
@@ -37,19 +37,19 @@ Out of scope: fixing code defects directly in this acceptance task (log separate
 
 1. `docs/release/platform-parity-acceptance.md` maps `GEN-001`–`GEN-006`, `WIN-001`–`WIN-007`, `AND-001`–`AND-007`, and `PAY-004` to concrete Windows and Android test evidence (`verified` / `not verified` / `failed`).
 2. Shared `test-vectors/` pass on both Windows and Android test suites with zero unexplained discrepancies.
-3. Offline-without-account scenarios pass on Windows and Android (emulator + physical device), and no advertising or subscription paywall exists.
-4. Linux parity rows are preserved in the report and explicitly marked `not verified (deferred under J1 hold)`.
+3. Offline-without-account scenarios pass on Windows and Android (emulator), and no advertising or subscription paywall exists. Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete): the physical-device run of these Android scenarios.
+4. Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1): Linux parity rows of the report.
 
 ## Checks
 
 - Run `dotnet test FocusManager.Shared.slnf` and `dotnet test FocusManager.Windows.slnf` on Windows.
 - Run Android test suite (command established by `T009`/`T022`, e.g., `.\gradlew.bat test` — not yet created).
-- Manual Windows and Android (emulator + physical device) offline, multi-session, and sync-independence walkthroughs recorded in `docs/release/platform-parity-acceptance.md`.
+- Manual Windows and Android (emulator) offline, multi-session, and sync-independence walkthroughs recorded in `docs/release/platform-parity-acceptance.md`.
 - Verify relative Markdown links and run `git diff --check`.
 
 ## Open Questions
 
-None. (Linux parity remains gated on lifting `J1`.)
+None. (Linux parity moved to [T155](T155-run-deferred-linux-work-after-j1.md), gated on lifting `J1`.)
 
 ## Result
 

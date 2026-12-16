@@ -37,14 +37,11 @@ replace testing. If the simple approach fails on recorded versions, compare the 
 alternatives with measured evidence and owner review before selecting a mechanism. No publication is
 authorized. The research task permits bounded prototypes, not production implementation.
 
-Linux-specific research, prototypes and validation in the original scope below are deferred under
-[decision J1](../docs/spec/decisions.md#j1-linux-development-hold); keep that historical scope and its
-acceptance criteria intact. Deferred checks are unverified, and Windows evidence does not complete
-the per-platform acceptance criteria.
+Linux-specific research, prototypes and validation moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, [decision J1](../docs/spec/decisions.md#j1-linux-development-hold)). They are unverified, and Windows evidence does not establish Linux behavior.
 
 In scope:
-1. Test on Windows and Linux whether current Opera and Opera GX ignore Chromium registry / JSON policies.
-2. Compare desktop alternatives, including a browser extension (installation, removal protection, Opera extension-store rules), system filtering (local DNS / proxy, WFP on Windows) for Opera only or all browsers, and address reading through OS accessibility (Windows UI Automation, Linux AT-SPI).
+1. Test on Windows whether current Opera and Opera GX ignore Chromium registry / JSON policies. Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1). (the same test of Linux policy directories).
+2. Compare desktop alternatives, including a browser extension (installation, removal protection, Opera extension-store rules), system filtering (local DNS / proxy, WFP on Windows) for Opera only or all browsers, and address reading through OS accessibility (Windows UI Automation). Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1). (Linux AT-SPI comparison).
 3. Test Android Opera address-bar Accessibility and VPN filtering; T008 investigates the general Android case.
 4. Assess reliability, bypasses, load, and required rights.
 
@@ -52,7 +49,7 @@ Out of scope: production implementation, extension publication, external account
 
 ## Acceptance Criteria
 
-1. A chosen method is documented for each platform, with an ADR for a new mechanism such as an extension or DNS filter.
+1. A chosen method is documented for each platform (Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1). for Linux), with an ADR for a new mechanism such as an extension or DNS filter.
 2. Implementation tasks exist; SITE-005 and `docs/spec/platforms/*.md` are updated.
 
 ## Checks
@@ -87,7 +84,7 @@ Executed the bounded Windows Chrome-style policy prototype requested by the 2026
 - **Not verified / deferred limitations:**
   - Opera One (`Opera Stable`) and Opera Developer were not installed on this Windows host; `T086` step 1 verifies Opera One and built-in VPN/DoH interaction before removing Opera from `SITE-006`.
   - MV3 extension / Native Messaging / UI Automation fallback prototypes were skipped because the simpler Chrome-style policy mechanism succeeded.
-  - Linux Opera policy directory verification remains deferred under owner hold [J1](../docs/spec/decisions.md#j1-linux-development-hold); per-platform acceptance criteria for Linux remain deferred/unverified.
+  - Linux Opera policy directory verification and the Linux per-platform acceptance criteria moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, [J1](../docs/spec/decisions.md#j1-linux-development-hold)); they are unverified.
   - Android Opera website filtering remains owned by [T044](T044-research-android-site-filtering.md) / [T008](T008-research-android-enforcement-and-ui.md).
   - `ADR-0011` awaits owner acceptance.
 
@@ -99,7 +96,7 @@ policy prototype or extension was tested by T057; the task remains `ready` and t
 research below is retained as unverified historical evidence. Its proposed alternatives, blanket
 capability statements and Linux follow-ups are not accepted conclusions or current execution
 authority. In particular, extension compatibility does not establish Windows registry policy support.
-The Linux hold overrides Linux follow-up steps until explicitly lifted. No mechanism or ADR is accepted.
+Linux follow-up steps moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1). No mechanism or ADR is accepted.
 
 ### Preserved desk research
 
@@ -164,10 +161,10 @@ Evaluate an Opera-specific Manifest V3 extension that enforces the profile rules
 ### Follow-up work needed
 
 1. Windows manual verification on current Opera One, Opera GX and Opera Developer: record the Opera and Chromium versions; test whether Chrome, Chromium and any Opera-specific policy keys under HKCU and HKLM have any effect; check `opera://policy`. Use read-only inspection plus test registry values that are removed afterwards.
-2. Repeat on Linux for Chrome-style policy directories and any Opera-specific path.
+2. Repeat on Linux for Chrome-style policy directories and any Opera-specific path: moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1).
 3. Throwaway (unpublished) MV3 test extension: verify `declarativeNetRequest` and `webNavigation` blocking in Opera and Opera GX, the incognito and all-sites permission flows, the user's ability to disable or remove it, and a heartbeat to a local test endpoint.
 4. Test native messaging registration for Opera on Windows (candidate keys, including the Chrome path).
-5. Draft the Opera ADR from the options above once the manual tests are recorded, then decide the implementation tasks and update SITE-005, WIN-005 and the Linux spec.
+5. Draft the Opera ADR from the options above once the manual tests are recorded, then decide the implementation tasks and update SITE-005 and WIN-005 (the Linux spec update moved to [T155](T155-run-deferred-linux-work-after-j1.md)).
 6. Coordinate with T044 (Android Opera address-bar and VPN matrix) and T013 (Opera executables in the unsupported-browser data).
 
 ### Deferred record edits (proposed only; not made, pending owner decisions and prototypes)
@@ -196,6 +193,6 @@ Accessibility / address-bar reading (anecdotal):
 - https://chromium.googlesource.com/chromium/src/+/HEAD/docs/accessibility/overview.md and https://chromium.googlesource.com/chromium/src/+/HEAD/docs/accessibility/browser/uiautomation.md; https://www.macscripter.net/t/what-appears-in-opera-address-field-is-different-than-actual-url/70014 (macOS displayed-URL quirk); https://kiwix.lema.org/stackoverflow.com_en_all_2023-11/questions/3579649/get-url-from-browser-to-c-application (Opera/Firefox DDE route; unverified for current Opera; cited in the researcher's option D evidence, not in its source list)
 - The researcher's source list also named "kiwix.lim.org" as "not used"; no URL was given and none was consulted.
 
-Supervisor disposition on 2026-12-14 under T120. Acceptance withheld. The per-platform criteria remain open under J1. E1 subsequently removed the separate standard Opera check. The family shares one Windows support path.
+Supervisor disposition on 2026-12-14 under T120. Acceptance withheld. The Linux per-platform criteria moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1). E1 subsequently removed the separate standard Opera check. The family shares one Windows support path.
 
-Accepted by the owner on 2026-12-16 in chat, with the answers recorded in [Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository). ADR-0011 is accepted. Standard Opera needs no separate verification under E1; Opera One belongs to T086. The Linux part is separated into the Linux hold task.
+Accepted by the owner on 2026-12-16 in chat, with the answers recorded in [Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository). ADR-0011 is accepted. Standard Opera needs no separate verification under E1; Opera One belongs to T086. The Linux part is separated into the Linux hold task [T155](T155-run-deferred-linux-work-after-j1.md).

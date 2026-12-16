@@ -30,10 +30,10 @@ ADR-0007 / decision C3 selects Tauri 2 + TypeScript + React for one desktop UI. 
 In scope:
 1. Create `src/Desktop/` with Tauri 2, Vite, React, TypeScript, and README instructions for dependencies, development, build, and tests.
 2. Add a tray menu: open window, start/end session, exit.
-3. Connect to the agent through a Windows named pipe; establish a transport interface for Linux Unix sockets. Use message types generated from `contracts/` by T005.
+3. Connect to the agent through a Windows named pipe. Use message types generated from `contracts/` by T005.
 4. Main screen: agent availability (SM-007), session state, and start/end control (SM-001).
 5. Localize from the start (GEN-002): all UI strings in English/Russian translation files.
-6. Build on Windows and Linux; verify WebKitGTK rendering on Linux, the main ADR-0007 risk, and record the result.
+6. Build on Windows. Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1): the transport interface for Linux Unix sockets, the Linux build, and WebKitGTK rendering verification (the main ADR-0007 risk).
 7. Add UI CI build if T006 is complete; update `AGENTS.md`.
 
 Out of scope: list screens (T018), account sign-in, and Firebase (M10).
@@ -42,15 +42,15 @@ Planning note (T027, 2026-11-18, from proposed ADR-0009; not accepted): this tas
 
 ## Acceptance Criteria
 
-1. The application builds and starts on Windows and Linux; on Windows it controls sessions through the agent.
+1. The application builds and starts on Windows and controls sessions through the agent. Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1): building and starting on Linux.
 2. UI strings exist only in translation files (`en`, `ru`).
-3. Result records WebKitGTK verification; serious issues are escalated to the owner as a question about Electron.
+3. Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1): WebKitGTK verification and the escalation of serious issues to the owner as a question about Electron.
 
 ## Checks
 
 - Run the install/build/test commands established in `src/Desktop/README.md`; no desktop commands exist yet.
 - On Windows, check tray/menu, agent availability, and session start/end through IPC.
-- On Linux, build/start and inspect WebKitGTK rendering; record distribution/runtime versions and limitations.
+- Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1): Linux build/start and WebKitGTK rendering inspection, recording distribution/runtime versions and limitations.
 - Inspect translation files and the conditional UI CI job.
 
 ## Open Questions

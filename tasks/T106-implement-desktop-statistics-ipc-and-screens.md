@@ -50,7 +50,7 @@ T123 update under P2. Include rest-day controls and best streak at first deliver
 - `dotnet test FocusManager.Shared.slnf` if shared types change.
 - Desktop UI build/test commands are not available yet: `src/Desktop` does not exist until T017. Record the exact commands from T017/T018 when they land; until then criteria 3–5 are manual or `not verified`.
 - Manual Windows check with the agent and Tauri UI, network disabled, using data produced by T105 or a seeded database: confirm criteria 3–5 and that Russian labels render.
-- Linux WebKitGTK rendering is not checked (J1 hold).
+- Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1): Linux WebKitGTK rendering check of the statistics screens.
 
 ## Open Questions
 

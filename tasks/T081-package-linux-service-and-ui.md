@@ -2,7 +2,7 @@
 id: T081
 title: Package Linux service and desktop UI for approved distributions
 milestone: M12
-status: planned
+status: blocked
 depends_on: ["T041", "T020", "T042", "T043"]
 area: ["packaging/linux/**", "tasks/T081-*"]
 ---
@@ -19,7 +19,7 @@ Build and verify owner-approved Linux packages for the FocusManager systemd agen
 
 ## Scope
 
-> **Owner Hold (`J1`, 2026-11-18):** Linux development, packaging, environment setup, and Linux-host validation are on explicit owner hold. Keep this task `planned` and do not start it until the owner explicitly resumes Linux work and approves `LNX-001` target distributions and package formats from `T043`.
+> **Owner Hold (`J1`, 2026-11-18):** Linux development, packaging, environment setup, and Linux-host validation are on explicit owner hold. Keep this task `blocked` and do not start it until the owner explicitly resumes Linux work and approves `LNX-001` target distributions and package formats from `T043`.
 
 In scope (only after `J1` hold is lifted):
 1. Create Linux packaging definitions under `packaging/linux/` for the owner-approved formats (candidates in `LNX-001`: `.deb`, `.rpm`, Flatpak, AppImage, per `T043` decision).
@@ -46,4 +46,6 @@ Out of scope: resuming Linux work before explicit owner authorization (`J1`); de
 
 ## Result
 
-Not started. Created by T041 and conserved in `planned` under owner decision J1 (Linux development hold); no implementation or checks have been completed.
+Blocked by the owner's Linux hold J1 (2026-12-16, decisions Q5): Linux work is held until the owner resumes it.
+
+Not started. Created by T041 and held as `blocked` under owner decision J1 (Linux development hold); no implementation or checks have been completed.

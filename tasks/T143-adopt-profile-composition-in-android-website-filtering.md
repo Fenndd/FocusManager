@@ -34,12 +34,12 @@ Out of scope: application enforcement (T142), onboarding (T115), any VPN path (D
 
 1. Unit tests show allowlist intersection, blocklist union and mixed-mode website decisions, and unsupported-browser blocking exactly while some active profile restricts websites.
 2. `.\gradlew.bat build testDebugUnitTest --no-daemon` passes.
-3. Emulator and physical-device runs with one supported browser record both modes, or report them as not verified.
+3. Emulator runs with one supported browser record both modes, or report them as not verified. Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete).
 
 ## Checks
 
 - `Push-Location src/Android; .\gradlew.bat build testDebugUnitTest --no-daemon; Pop-Location`.
-- Emulator and physical-device checks under K2.
+- Emulator checks under K2. Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete).
 
 ## Open Questions
 

@@ -2,7 +2,7 @@
 id: T022
 title: Create shared rule test vectors for all platforms
 milestone: M1
-status: partial
+status: done
 depends_on: ["T012"]
 area: ["test-vectors/**", "tests/Shared/FocusManager.Core.Tests/**", "AGENTS.md"]
 ---
@@ -36,19 +36,17 @@ Out of scope: TypeScript and Kotlin consumers belong to T018 and Android tasks.
 
 Review handoff (2026-11-18): [T054](T054-fix-windows-path-compatibility-after-review.md) creates the
 minimal regression examples required for its Windows compatibility fixes. Preserve/extend those examples
-when delivering this complete suite and loader; T054 does not complete T022. Linux-host execution in
-criterion 2 is deferred under the owner's explicit Linux hold, not waived or verified. Windows/shared
-examples may still be prepared and checked on Windows when this task's dependencies permit it.
+when delivering this complete suite and loader; T054 does not complete T022. Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1): Linux-host execution in criterion 2.
 
 ## Acceptance Criteria
 
 1. The examples cover all rule branches in the referenced requirements.
-2. C# vector-based tests pass on Linux and Windows.
+2. C# vector-based tests pass on Windows. Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1): passing on Linux.
 
 ## Checks
 
 - Review each referenced requirement branch against a corresponding input/expected-result case.
-- Run `dotnet test FocusManager.Shared.slnf` on Linux and Windows, including the file-driven cases.
+- Run `dotnet test FocusManager.Shared.slnf` on Windows, including the file-driven cases. Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1). (Linux-host run).
 - Inspect format instructions and `AGENTS.md` obligations.
 
 ## Open Questions
@@ -74,8 +72,8 @@ Independent review (2026-12-12, Codex worker `ctx_badf5965a58f`, verdict **chang
 
 Checks:
 - `dotnet test FocusManager.Shared.slnf --nologo` and `dotnet test FocusManager.Windows.slnf --nologo` (Windows host, re-run 2026-12-12 during Wave 6 recovery): **verified** — Shared 481 (`Core` 445, `Sqlite` 36), Windows 636 (`Core` 445, `Sqlite` 36, `Agent` 59, `Platform.Windows` 96), 0 failed, 0 skipped, including all `SharedRuleVectorsTests` and `CoreRulesSpecVectorTests`.
-- `dotnet test FocusManager.Shared.slnf` on Linux host: **not verified** (deferred under owner Linux hold J1, not waived; pure-string `PathRules.Unix` cases ran on Windows). Acceptance criterion 2 therefore remains partly unmet.
+- `dotnet test FocusManager.Shared.slnf` on Linux host: **not verified**; moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1), not waived. Pure-string `PathRules.Unix` cases ran on Windows and do not prove Linux behavior.
 - AC 1 (all rule branches covered): reviewed by the earlier executor and the independent reviewer; residual gaps are limited to the SITE-003 platform-consumer note above.
 - `AGENTS.md`: the existing Code Conventions bullet already requires shared examples in `test-vectors/` for rule changes and that every platform implementation run the applicable vector files; verified present.
 
-Supervisor disposition on 2026-12-14 under T120. Acceptance withheld. AC2 requires a Linux host run after J1. Windows execution of Unix fixtures is insufficient.
+Accepted on 2026-12-16 under the owner's delegation ([T148](T148-record-second-delegated-acceptance.md)), after the owner's instruction to split the Linux parts into blocked work ([decisions Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository)): the Linux part of criterion 2 moved to T155 (blocked, J1); criterion 1 and the Windows part of criterion 2 are verified. The SITE-003 limitation above is closed by [T109](T109-share-site-input-normalizer-in-core.md) (done), which runs the vectors against the shared Core normalizer.

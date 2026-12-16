@@ -39,7 +39,7 @@ Out of scope: executing external publication, store rollout, domain changes, or 
 
 1. `docs/release/rollback-and-release-checklist.md` records verified results for Windows upgrade rollback, crash/forced-termination cleanup, uninstall cleanup (`K1 Q11/Q13/Q16`), and documented Android Play rollout-halt/recovery procedures.
 2. Website/privacy-policy coordination with `T015` is verified: EN/RU download links, checksums, contact details, and privacy policy match shipped Windows/Android behavior (`TEL-003`–`TEL-005`).
-3. Free-product release compliance (`M1`, `PAY-004`) is explicitly verified, with zero subscription gates or unapproved data-monetization flows, and Linux release/rollback items are explicitly marked `not verified (deferred under J1 hold)`.
+3. Free-product release compliance (`M1`, `PAY-004`) is explicitly verified, with zero subscription gates or unapproved data-monetization flows, Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1): Linux release/rollback items.
 4. Every external publication step remains gated behind explicit owner authorization.
 
 ## Checks

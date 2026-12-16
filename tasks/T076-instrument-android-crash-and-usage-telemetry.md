@@ -49,7 +49,7 @@ Out of scope:
 
 - Run Android JVM unit tests for the telemetry wrapper, consent gating, withdrawal cleanup, and payload sanitizer (exact Gradle test commands do not exist yet; use the Gradle commands established by `T009`).
 - Verify `AndroidManifest.xml` opt-out metadata flags via static/unit test or manifest inspection.
-- Manual emulator/physical-device verification with Firebase DebugView / Crashlytics test crash (when `T023` project is available): confirm zero transmission when unconsented, independent toggling per purpose, and immediate stop on withdrawal.
+- Manual emulator verification with Firebase DebugView / Crashlytics test crash (when `T023` project is available): confirm zero transmission when unconsented, independent toggling per purpose, and immediate stop on withdrawal. Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete).
 
 ## Open Questions
 

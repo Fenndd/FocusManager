@@ -2,7 +2,7 @@
 id: T019
 title: Research Linux blocking mechanisms
 milestone: M4
-status: planned
+status: blocked
 depends_on: []
 area: ["docs/architecture/decisions/**", "docs/spec/platforms/linux.md", "tasks/**", "ROADMAP.md"]
 ---
@@ -55,6 +55,8 @@ Scheduling hold (T053, 2026-11-18): [Owner decision J1](../docs/spec/decisions.m
 When will the owner explicitly decide to resume Linux work? This scheduling gate remains unresolved independently of the listed dependencies; an agent may not resolve it on the owner's behalf.
 
 ## Result
+
+Blocked by the owner's Linux hold J1 (2026-12-16, decisions Q5): Linux work is held until the owner resumes it.
 
 **Status of this record (2026-11-18):** desk research only (read-only; kernel, systemd, vendor documentation and repository files). **No prototype was run; no OS, kernel, browser, systemd or snapd version was tested**, so every behaviour claim about a running Linux system is documentation-derived. The task was `ready` when the desk research was recorded; T053 subsequently changed it to `planned` under the owner hold above. Nothing below is accepted: the recommendation is a proposal and options for the owner to choose from; no mechanisms ADR or research-derived specification change was made. Researcher tier/model/effort is not recorded in the journal result; the main agent adds it if needed.
 

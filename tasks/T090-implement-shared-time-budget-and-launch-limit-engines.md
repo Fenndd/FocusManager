@@ -47,11 +47,11 @@ Out of scope: platform usage/launch measurement (T091, T094), statistics aggrega
 - `dotnet test FocusManager.Shared.slnf`.
 - `node -e "JSON.parse(require('fs').readFileSync('test-vectors/trigger-budgets.json','utf8'))"` and the same for `trigger-launches.json`.
 - Inspect the diff for platform references and sync-type references.
-- Real usage/launch measurement is not verified here (T091, T094); Linux is not verified (J1 hold).
+- Real usage/launch measurement is not verified here (T091, T094). Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1): running the shared vector suites on a Linux host.
 
 ## Open Questions
 
-Spec questions recorded in [triggers.md, T090 section](../docs/spec/triggers.md#open-questions-t090), all provisional until the owner answers:
+Spec questions recorded in [triggers.md, T090 section](../docs/spec/triggers.md#owner-answers-t090), all provisional until the owner answers:
 - Group pooling: union of member intervals vs sum (`group-pools-members-once`, provisional).
 - Target-only blocking vs profile session start when a limit is exhausted.
 - Reason code for limit activations (`ActivationReasonCode` has no limit members; would touch T089).
@@ -108,7 +108,7 @@ Not done or not verified:
 - Truly concurrent separate-process access is exercised only by two store handles in one process; the lock is SQLite's file lock, so separate processes are expected to behave the same but are not separately tested.
 - A commit that fails after SQLite has stored it (an exception from disposing the connection after the commit) is not distinguished from an earlier failure and could count the retained events twice; no such path is known.
 - Coverage pruning limit (two days of monotonic time in the current boot, four boots): usage delivered after its span was dropped is charged in full (documented in `docs/spec/triggers.md`).
-- Real foreground-usage and launch measurement (T091, T094) and Android (T093/T094) not verified. Linux not verified (J1 hold).
+- Real foreground-usage and launch measurement (T091, T094) and Android (T093/T094) not verified. Linux not verified; moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1).
 - `ActivationReasonCode` has no limit members; the engines report `Unspecified`. Adding members touches T089 and is left open.
 
 Accepted by the owner on 2026-12-16 in chat, with the answers recorded in [Q1](../docs/spec/decisions.md#q1-limits-and-triggers). [T149](T149-apply-owner-answers-to-limit-engines.md) owns the changes these answers require (no launch coalescing, every denied attempt counted, counters independent of limits, target or group blocking without a profile session, new reason codes).

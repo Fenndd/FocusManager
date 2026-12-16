@@ -19,7 +19,7 @@ Port the shared protection decisions, exit challenges and emergency-exit allowan
 - [ADR-0005](../docs/architecture/decisions/0005-native-stack-per-platform.md) (shared specification, vectors and data formats rather than shared code), [test-vectors/README.md](../test-vectors/README.md) (every platform runs the applicable vector files).
 - Vector files produced by [T096](T096-implement-shared-protection-levels-and-exit-challenges.md) (`protection-policy.json`) and [T097](T097-implement-shared-emergency-exit-allowance.md) (`emergency-exit.json`); schema `ProtectionConfig` in [T021](T021-define-profile-data-model.md).
 - [T093](T093-implement-android-trigger-runtime.md) provides the Kotlin protected clock and its shared-vector loader; this task consumes them and defines no second clock.
-- Android skeleton: [T009](T009-bootstrap-android-projects.md), [src/Android/README.md](../src/Android/README.md); [K2](../docs/spec/decisions.md#k2-android-protection-and-validation) (verification needs emulator plus a physical device).
+- Android skeleton: [T009](T009-bootstrap-android-projects.md), [src/Android/README.md](../src/Android/README.md); [K2](../docs/spec/decisions.md#k2-android-protection-and-validation) (verification needs emulator evidence; physical-device verification moved to [T156](T156-validate-on-physical-android-devices.md) per [decisions Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository)).
 
 ## Scope
 

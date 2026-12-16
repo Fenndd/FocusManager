@@ -17,7 +17,7 @@ Validate feasible Windows browser mechanisms for address/search-query keyword ma
 
 - [Content specification](../docs/spec/content.md) (`CNT-001`, `CNT-002`)
 - [Owner decision L4](../docs/spec/decisions.md#l4-registration-consent-and-deferred-content-collection) (keyword scope limited to addresses and search queries; general visible-text analysis deferred)
-- [Owner decision I4](../docs/spec/decisions.md#i4-browsers-on-windows-site-005) and [K4](../docs/spec/decisions.md#k4-opera-mechanism-clarification-requested) (Windows browser support scope)
+- [Owner decision I4](../docs/spec/decisions.md#i4-browsers-on-windows-site-005-) and [K4](../docs/spec/decisions.md#k4-opera-mechanism-clarification-requested) (Windows browser support scope)
 - [Owner decision J1](../docs/spec/decisions.md#j1-linux-development-hold) (Linux hold — Windows host research only)
 - [T013](T013-support-major-browsers-on-windows.md), [T011](T011-research-opera-site-filtering.md)
 

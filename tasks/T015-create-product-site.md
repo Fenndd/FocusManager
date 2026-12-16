@@ -27,7 +27,7 @@ Decision H3 requires a simple website. Stores require a privacy policy, particul
 
 In scope:
 1. Build a static website, for example on GitHub Pages, using the desktop UI web stack if convenient.
-2. Provide product description, Windows/Linux downloads, privacy policy based on `telemetry.md` and `sync.md`, and contact information, in English and Russian.
+2. Provide product description, Windows downloads, privacy policy based on `telemetry.md` and `sync.md`, and contact information, in English and Russian. Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1): the Linux download entry.
 3. Decide and record where the source belongs, for example a repository `site/` folder. The `area` remains empty until the location is agreed; run this task sequentially.
 4. Publish to the agreed destination after the required owner decisions/authorization.
 

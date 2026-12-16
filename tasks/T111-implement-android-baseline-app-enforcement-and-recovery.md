@@ -18,7 +18,7 @@ Implement the Android application-blocking runtime in `FocusSessionService` (`sp
 - [Applications](../docs/spec/apps.md) (`APP-001`, `APP-002`, `APP-004`, `APP-005`, `APP-007`)
 - [Sessions](../docs/spec/study-mode.md) (`SM-001`–`SM-006`)
 - [Android platform](../docs/spec/platforms/android.md) (`AND-001`, `AND-003`, `AND-006`)
-- [Owner decisions](../docs/spec/decisions.md) (`K2` no automatic desktop background-app snapshot on Android; policy-compliant self-control limits; real-device + emulator evidence; `L2` offline operation)
+- [Owner decisions](../docs/spec/decisions.md) (`K2` no automatic desktop background-app snapshot on Android; policy-compliant self-control limits; emulator evidence, physical-device evidence moved to [T156](T156-validate-on-physical-android-devices.md) per [decisions Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository); `L2` offline operation)
 - Proposed [ADR-0010](../docs/architecture/decisions/0010-android-app-blocking-mechanisms.md), [T008](T008-research-android-enforcement-and-ui.md), [T009](T009-bootstrap-android-projects.md), [T110](T110-implement-android-installed-app-picker-and-exceptions.md), [test-vectors/README.md](../test-vectors/README.md) (`empty-lists.json`)
 
 ## Scope
@@ -38,18 +38,18 @@ Out of scope: installed-app picker & exception resolution (`T110`); website filt
 2. On API 26, API 29, and API 36 emulators, starting an offline session blocks forbidden app launches via `UsageStatsManager` + `BlockingActivity` (with `SYSTEM_ALERT_WINDOW` on API 29+) and leaves allowed apps plus Protected System Components reachable; when `SYSTEM_ALERT_WINDOW` is denied on API 29+ (and Accessibility is off), FGS does not queue stale `BlockingActivity` intents and reports degraded status.
 3. Enabling the optional `AccessibilityService` blocks forbidden app launches without `SYSTEM_ALERT_WINDOW`, and disabling it falls back seamlessly to the `UsageStatsManager` baseline.
 4. Immediately block an already foreground forbidden app on activation. Reject edits to active rules and exceptions. Verify session-end cleanup and recovery after reboot.
-5. `.\gradlew.bat build testDebugUnitTest --no-daemon` passes from `src/Android/`; physical-device (`K2`) verification (including `UsageStats` latency, reboot recovery, and OEM background behavior) is recorded or explicitly marked `not verified`.
+5. `.\gradlew.bat build testDebugUnitTest --no-daemon` passes from `src/Android/`. Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete): physical-device (`K2`) verification, including `UsageStats` latency, reboot recovery and OEM background behavior.
 
 ## Checks
 
 - `Push-Location src/Android; .\gradlew.bat build testDebugUnitTest --no-daemon; Pop-Location` (existing command from `src/Android/README.md`; requires Android SDK and JDK 17/21).
 - Emulator verification on API 26, API 29, and API 36: test allowlist/blocklist blocking, `SYSTEM_ALERT_WINDOW` granted vs denied BAL behavior on API 29+/36, optional Accessibility fallback, immediate foreground blocking and denied mid-session rule edits (`SM-005`), session-end cleanup (`SM-004`), and `adb reboot` `BOOT_COMPLETED` recovery (`SM-002`). Instrumented/connected Gradle test commands do not exist yet; record exact `adb` commands.
-- Physical-device verification (`K2`): verify on at least one physical Android device before accepting the enforcement mechanism.
+- Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete): verification on at least one physical Android device (`K2`).
 
 ## Open Questions
 
 1. SM-003 resolved by A6/D2. No initial exemption.
-2. **Owner gate (`ADR-0010`):** Requires owner acceptance of proposed [ADR-0010](../docs/architecture/decisions/0010-android-app-blocking-mechanisms.md) and `K2` real-device validation; Play Console `specialUse` FGS and optional `AccessibilityService` declarations remain release gates (`T082`).
+2. **Owner gate (`ADR-0010`):** Requires owner acceptance of proposed [ADR-0010](../docs/architecture/decisions/0010-android-app-blocking-mechanisms.md) (physical-device validation moved to [T156](T156-validate-on-physical-android-devices.md)); Play Console `specialUse` FGS and optional `AccessibilityService` declarations remain release gates (`T082`).
 
 ## Result
 

@@ -40,7 +40,7 @@ Out of scope: runtime and adapters (T093, T094), account synchronization of trig
 ## Checks
 
 - `Push-Location src/Android; .\gradlew.bat build testDebugUnitTest --no-daemon; Pop-Location` (command from `AGENTS.md`; extend `LocalizationResourcesTest` or add an equivalent for the new files).
-- Compose UI/instrumentation test commands do not exist yet; the task adds and records them. Emulator and physical-device runs for criteria 3–5 are required (K2).
+- Compose UI/instrumentation test commands do not exist yet; the task adds and records them. Emulator runs for criteria 3–5 are required (K2). Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete).
 
 ## Open Questions
 

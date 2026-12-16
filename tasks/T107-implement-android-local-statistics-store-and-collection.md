@@ -42,13 +42,13 @@ T123 update under P2. Test all-day coverage, permission loss and all distinct at
 3. A simulated `UsageStatsManager` event stream, including a stream with no events and a revoked permission, produces the expected usage totals or the unavailable state without a crash.
 4. Starting and ending a session through the app lifecycle writes a history entry with profile, planned duration (null when open-ended), actual duration and the `S5` outcome; a blocked-attempt call increments the count as `S6` defines.
 5. No statistics code uses network or telemetry APIs, and explicit clearing removes only the selected personal data without automatic age-based deletion.
-6. On at least one emulator and, before acceptance of the mechanism, one physical device, a manual run with Usage access granted shows usage rows for apps actually used (K2 requires device evidence; emulator-only evidence is `not verified` for physical behavior).
+6. On at least one emulator, a manual run with Usage access granted shows usage rows for apps actually used. Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete): the same run on one physical device (K2).
 
 ## Checks
 
 - `Push-Location src/Android; .\gradlew.bat build testDebugUnitTest --no-daemon; Pop-Location` (criteria 1–5; requires JDK 17/21 and the Android SDK).
 - Source search of `statistics/` for `java.net`, `okhttp`, Firebase and telemetry classes (criterion 5; manual).
-- Manual emulator and physical-device runs for criterion 6. No instrumented-test or connected-device Gradle command exists in the repository yet; do not claim one.
+- Manual emulator runs for criterion 6 (physical-device part moved to [T156](T156-validate-on-physical-android-devices.md)). No instrumented-test or connected-device Gradle command exists in the repository yet; do not claim one.
 
 ## Open Questions
 

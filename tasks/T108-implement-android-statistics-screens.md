@@ -42,7 +42,7 @@ T123 update under P2. Include rest-day controls and best streak at first deliver
 
 - `Push-Location src/Android; .\gradlew.bat build testDebugUnitTest --no-daemon; Pop-Location` (criteria 1, 3; requires JDK 17/21 and the Android SDK).
 - Manual emulator check in airplane mode with seeded data for criteria 2 and 4, plus source search of the new package for network and telemetry classes (criterion 5). No automated Compose UI or instrumented-test command exists in the repository yet; do not claim one.
-- Physical-device rendering is not part of this task; record it as `not verified` unless run.
+- Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete): rendering of the statistics screens on a physical device.
 
 ## Open Questions
 

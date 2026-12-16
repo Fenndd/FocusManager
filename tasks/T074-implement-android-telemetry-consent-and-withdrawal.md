@@ -46,7 +46,7 @@ Out of scope:
 ## Checks
 
 - Run Android JVM unit tests and Compose UI tests for consent defaults, registration independence, withdrawal persistence, and guest/offline state (exact Gradle commands do not exist yet; use the Gradle test commands established by `T009`).
-- Manual emulator/device verification: launch in airplane mode without an account (confirm local blocking works and no consent is inferred), register with neither/one/both toggles checked, withdraw in Settings, force-stop and relaunch to confirm persistence.
+- Manual emulator verification (physical-device part moved to [T156](T156-validate-on-physical-android-devices.md)): launch in airplane mode without an account (confirm local blocking works and no consent is inferred), register with neither/one/both toggles checked, withdraw in Settings, force-stop and relaunch to confirm persistence.
 
 ## Open Questions
 

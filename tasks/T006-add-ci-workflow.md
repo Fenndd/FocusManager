@@ -25,10 +25,10 @@ The repository had no CI before this task.
 
 ## Scope
 
-Windows CI uses the verified Windows outputs of partial T001, T002 and T007. It does not depend on deferred Linux checks or live launcher, restart and enforcement evidence. T029 owns shared storage tests. T006 owns only Windows registry test traits, the workflow and contributor guidance.
+Windows CI uses the verified Windows outputs of T001, T002 (both done) and T007 (partial). It does not depend on the Linux checks moved to [T155](T155-run-deferred-linux-work-after-j1.md) or on live launcher, restart and enforcement evidence. T029 owns shared storage tests. T006 owns only Windows registry test traits, the workflow and contributor guidance.
 
 In scope:
-1. Create `.github/workflows/ci.yml`: job `shared` on `ubuntu-latest` runs `dotnet test FocusManager.Shared.slnf`; job `windows` on `windows-latest` builds and tests `FocusManager.Windows.slnf`. Use `microsoft/setup-msbuild` for WinUI if needed until WinUI is removed.
+1. Create `.github/workflows/ci.yml`: job `windows` on `windows-latest` builds and tests `FocusManager.Windows.slnf`. Use `microsoft/setup-msbuild` for WinUI if needed until WinUI is removed. Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1): the `shared` job on `ubuntu-latest`.
 2. Mark tests requiring a real registry environment, Explorer COM, or administrator rights with a trait such as `[Trait("Category", "Integration")]`; exclude with a CI filter only if necessary. Do not disable or delete these tests.
 3. State in `AGENTS.md` that CI provides final Windows-code validation.
 4. Allow later jobs for Tauri (T017), the Linux agent (T020), and Android (T009); those tasks add their own jobs.
@@ -39,19 +39,16 @@ Planning change (T026, 2026-11-17): CI follows the SDK migration as well as stor
 
 ## Acceptance Criteria
 
-1. Both jobs are green on the main branch.
+1. The `windows` job is green on the main branch. Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1): the `shared` Linux job.
 2. The SDK version is read from `global.json`.
 
 ## Checks
 
-Owner scheduling hold (2026-11-18): the Linux-host job/checks described here are deferred until explicit
-owner resumption. Preserve their planned definition; do not create/run a Linux job as a workaround
-for the hold. Windows work can be scoped separately when this task becomes eligible, with deferred
-coverage reported explicitly. No existing CI success or full acceptance is established by this note.
+Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1). The Linux job and its checks are not part of this task; do not create or run a Linux job as a workaround for the hold.
 
 - Inspect workflow syntax, runner selection, SDK selection, and any test-category filters.
 - Run `dotnet test FocusManager.Shared.slnf` and run `dotnet test FocusManager.Windows.slnf` on Windows.
-- After an authorized push, inspect both GitHub Actions jobs on the main branch; record CI verification as unavailable until such a run exists.
+- After an authorized push, inspect the `windows` GitHub Actions job on the main branch; record CI verification as unavailable until such a run exists.
 
 ## Open Questions
 
@@ -59,7 +56,7 @@ None
 
 ## Result
 
-Windows implementation complete. AC1 remains open. The Windows job has not run on GitHub because no push was authorized. The shared job and its verification remain deferred under J1. Recheck both on main after the relevant authorization.
+Windows implementation complete. AC1 remains open. The Windows job has not run on GitHub because no push was authorized. The `shared` Linux job and its verification moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1). Recheck the `windows` job on main after the relevant authorization.
 
 AC2 verified locally. The workflow reads `global.json`, builds the Windows solution including WinUI and runs all tests with no filter. Four Windows test files mark the synthetic registry cases as Integration. AGENTS.md explains the CI evidence boundary.
 

@@ -176,7 +176,7 @@ Top-level fields: `version`, `suite`, `description`, `cases`. Each case has `id`
 | `restart` | none | The process restarts: a new schedule source with no memory of earlier runs. |
 | `evaluate` | `expect` | Evaluates the schedule source at the clock. `expect.state` (`active`, `inactive`), `reason` (`scheduleWindowOpen`, `scheduleClosed`, `scheduleAlreadyRan`), and when present `occurrence` (the occurrence key), `remainingSeconds` (protected time left, `null` for an occurrence that never closes) and `elapsedUnverified`. |
 
-An occurrence key is the start instant of the united occurrence in UTC (`2026-12-14T08:00:00Z`), or `continuous`. Local times convert to instants by one rule, "the earliest instant at which the zone's clock reads the time or later"; the cases in the daylight-saving group specify its results (cases with `"provisional": true` encode provisional T089 interpretations for skipped/repeated window ends pending the owner question in [triggers.md](../docs/spec/triggers.md#open-questions-t089)). Implementations must not use a library default for ambiguous or nonexistent local times (for example `java.time.ZonedDateTime.ofLocal` moves a skipped time forward by the gap and picks the earlier offset for a repeated one; that differs from this rule for skipped times).
+An occurrence key is the start instant of the united occurrence in UTC (`2026-12-14T08:00:00Z`), or `continuous`. Local times convert to instants by one rule, "the earliest instant at which the zone's clock reads the time or later"; the cases in the daylight-saving group specify its results (cases with `"provisional": true` encode provisional T089 interpretations for skipped/repeated window ends pending the owner question in [triggers.md](../docs/spec/triggers.md#owner-answers-t089)). Implementations must not use a library default for ambiguous or nonexistent local times (for example `java.time.ZonedDateTime.ofLocal` moves a skipped time forward by the gap and picks the earlier offset for a repeated one; that differs from this rule for skipped times).
 
 ## Format for `trigger-network.json`
 
@@ -187,14 +187,14 @@ Top-level fields: `version`, `suite`, `description`, `cases`. Each case has `id`
 | Step `op` | Fields | Meaning |
 | --- | --- | --- |
 | `advance` | `seconds` | Protected monotonic time passes. |
-| `observe` | `observation`, `expect` | A new observation: `{ "kind": "connected", "ssid", "accessPointId"? }` (`ssid` may be `null` or empty when unreadable), `{ "kind": "notConnected" }` (no connection, or provisionally wired, mobile or VPN only; cases with `"provisional": true` await the owner question in [triggers.md](../docs/spec/triggers.md#open-questions-t089)), or `{ "kind": "unavailable", "cause": "permissionMissing" \| "observationLost" \| "notSupported" }`; then the result is checked. |
+| `observe` | `observation`, `expect` | A new observation: `{ "kind": "connected", "ssid", "accessPointId"? }` (`ssid` may be `null` or empty when unreadable), `{ "kind": "notConnected" }` (no connection, or provisionally wired, mobile or VPN only; cases with `"provisional": true` await the owner question in [triggers.md](../docs/spec/triggers.md#owner-answers-t089)), or `{ "kind": "unavailable", "cause": "permissionMissing" \| "observationLost" \| "notSupported" }`; then the result is checked. |
 | `evaluate` | `expect` | Evaluates the last observation at the current time. |
 
 `expect`: `state` (`active`, `inactive`, `unavailable`), `reason` (`networkMatched`, `networkNotMatching`, `networkGraceHold`, `networkPermissionMissing`, `networkObservationLost`, `networkNameUnreadable`, `networkNotSupported`), `occurrence` (`wifi-connection-<n>` or `null`; `n` counts confirmed connections from 1) and optionally `graceRemainingSeconds`.
 
 ## Format for `trigger-combination.json`
 
-Top-level fields: `version`, `suite`, `description`, `cases`. Each case has `id`, `requirements`, `description`, `profiles` and ordered `steps` (cases with `"provisional": true` encode provisional T089 interpretations pending the owner questions in [triggers.md](../docs/spec/triggers.md#open-questions-t089)). The behavior rules are in [triggers.md](../docs/spec/triggers.md#combining-activation-reasons-trg-006-c5-c6-b1-b5-c11). Session identifiers are `s1`, `s2`, ... in the order sessions are requested within the case.
+Top-level fields: `version`, `suite`, `description`, `cases`. Each case has `id`, `requirements`, `description`, `profiles` and ordered `steps` (cases with `"provisional": true` encode provisional T089 interpretations pending the owner questions in [triggers.md](../docs/spec/triggers.md#owner-answers-t089)). The behavior rules are in [triggers.md](../docs/spec/triggers.md#combining-activation-reasons-trg-006-c5-c6-b1-b5-c11). Session identifiers are `s1`, `s2`, ... in the order sessions are requested within the case.
 
 `profiles`: objects with `id`, `revision`, `keepSessionWhenUnavailable` and `sources` (`{ "id", "kind" }` with `kind` `manual`, `schedule` or `networkOrLocation`). Steps use the profile `p1` unless they name another with `profile`.
 

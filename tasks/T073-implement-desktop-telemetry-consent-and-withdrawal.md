@@ -50,7 +50,7 @@ Out of scope:
 - Run Desktop UI unit/component tests for consent state defaults, registration opt-in independence, withdrawal persistence, and guest/offline state (exact `src/Desktop` test command does not exist yet; use the test command established by `T017`).
 - If `contracts/ui-agent-ipc.schema.json` is modified, run `node contracts/generate.mjs --check`, `dotnet test FocusManager.Shared.slnf`, and `dotnet test FocusManager.Windows.slnf` on Windows.
 - Manual Windows verification: launch offline without an account (confirm blocking works and no consent is inferred), register with neither/one/both toggles checked, withdraw in Settings, and restart to confirm persisted state.
-- Linux-host verification is deferred under `J1` and must be recorded as `not verified` if Linux remains on hold.
+- Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1): Linux-host verification.
 
 ## Open Questions
 

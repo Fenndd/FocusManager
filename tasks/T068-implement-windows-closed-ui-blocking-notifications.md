@@ -17,7 +17,7 @@ Ensure enabled Windows FocusManager blocking notifications (`NTF-001`) and 2-sec
 
 - [Notifications specification](../docs/spec/notifications.md) (`NTF-001`, `NTF-002`)
 - [Owner decision K1 Q6](../docs/spec/decisions.md#k1-windows-service-and-session-behavior) (enabled blocking notifications must appear even when the main UI is closed; delivery in user session)
-- [Owner decision E8](../docs/spec/decisions.md#e8-blocking-notifications) (enabled by default, disableable in settings)
+- [Owner decision E8](../docs/spec/decisions.md#e8-blocking-notifications-) (enabled by default, disableable in settings)
 - [T014](T014-enable-block-notifications-with-setting.md), [T049](T049-add-windows-session-helper.md), [T058](T058-reconcile-service-design-with-owner-decisions.md)
 
 ## Scope

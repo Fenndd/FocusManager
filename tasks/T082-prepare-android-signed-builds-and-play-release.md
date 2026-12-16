@@ -27,7 +27,7 @@ In scope:
    - `UsageStatsManager`, `NotificationListenerService`, and background-location/foreground-service policy declarations matching the actually shipped features from `T031`.
    - Data Safety form inputs aligned with `T039` telemetry/sync flows and the published `T015` privacy-policy URL (`TEL-005`).
    - Region availability set to worldwide except China (`GEN-003`, `A6`), and Play listing declared completely free with no ads (`M1`, `PAY-004`; no Google Play Billing integration).
-3. Verify the signed release `.aab` builds and installs cleanly on both an Android emulator and at least one physical Android device (`K2`), covering `AND-001`–`AND-007` runtime smoke checks.
+3. Verify the signed release `.aab` builds and installs cleanly on an Android emulator (`K2`), covering `AND-001`–`AND-007` runtime smoke checks. Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete): installing and smoke-checking the signed release build on at least one physical Android device.
 
 Out of scope: creating a Google Play developer account, paying registration fees, uploading builds, recruiting/messaging testers, or publishing to Play without explicit owner authorization; Google Play Billing / subscription setup (cancelled by `M1`); future data-monetization disclosures (deferred by `M1` to a separate owner planning session).
 
@@ -35,19 +35,19 @@ Out of scope: creating a Google Play developer account, paying registration fees
 
 1. Release `.aab` build succeeds with externalized signing configuration and R8/ProGuard enabled; no keystore, password, or credential is tracked in Git.
 2. `docs/release/android-play-release.md` documents current execution-time verified Google Play rules (closed testing, Accessibility/foreground-service declarations, Data Safety, regions excluding China, free/ad-free listing) and links to the live `T015` privacy policy URL.
-3. Release build smoke verification passes on both an Android emulator (including API 26 baseline or closest supported image) and a physical Android device (`K2`), confirming single-app foreground service, permissions guidance, and battery-optimization guidance (`AND-001`, `AND-004`, `AND-006`, `AND-007`).
+3. Release build smoke verification passes on an Android emulator (including API 26 baseline or closest supported image) (`K2`), confirming single-app foreground service, permissions guidance, and battery-optimization guidance (`AND-001`, `AND-004`, `AND-006`, `AND-007`). Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete).
 
 ## Checks
 
 - Android Gradle commands do not exist in the repository yet (created by `T009`); once available, run `./gradlew :app:bundleRelease` (or Windows `.\gradlew.bat :app:bundleRelease`) and unit/instrumented tests, recording exact commands and outcomes.
 - Reverify official Google Play Console policy documentation at execution time and record URLs and verification date in `docs/release/android-play-release.md`.
-- Manual emulator + physical Android device verification of the release build (if a physical device is unavailable, mark physical-device evidence `not verified` and do not treat the criterion as passed).
+- Manual emulator verification of the release build. Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete).
 - Inspect `git status` and `git diff --check` to confirm zero committed secrets/keystores.
 
 ## Open Questions
 
 - `H1`: Explicit owner authorization is required before creating/paying for a Google Play developer account, recruiting closed-test testers, or uploading/publishing builds.
-- `K2`: Confirm availability of at least one physical Android device for release-build verification before marking this task complete.
+- `K2`: the availability of a physical Android device is confirmed in [T156](T156-validate-on-physical-android-devices.md), not here.
 
 ## Result
 

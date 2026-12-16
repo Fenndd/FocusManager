@@ -21,7 +21,7 @@ Make the shared `SessionController` and the Windows enforcers apply the effectiv
 
 ## Scope
 
-Created by [T032](T032-plan-profile-runtime-and-editors.md). Partial T003 satisfies this task: its open item is the deferred Linux test run, which is not consumed. Partial T013 satisfies it: its open item is the live multi-browser check; this task consumes only the implemented, isolated-tested policy catalog and backup/restore.
+Created by [T032](T032-plan-profile-runtime-and-editors.md). Partial T003 satisfies this task: its Linux test run moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1) and is not consumed. Partial T013 satisfies it: its open item is the live multi-browser check; this task consumes only the implemented, isolated-tested policy catalog and backup/restore.
 
 In scope:
 1. Replace the single `WhitelistConfig` and study-mode flag in `SessionController` with the T130 session set and T129 evaluator; recompute effective restrictions on every session start or end (SM-004). The legacy flag and whitelist tables never start or shape a session (N3).

@@ -46,7 +46,7 @@ Out of scope: platform time-zone/Wi-Fi/location readers (T091, T093, T094), time
 - `node -e "JSON.parse(require('fs').readFileSync('test-vectors/trigger-schedule.json','utf8'))"` and the same for `trigger-combination.json`.
 - Inspect the diff for platform references and for unchanged `src/Shared/FocusManager.Core/Session/**`.
 - Verify manually on Windows whether IANA zone identifiers from the profile format resolve through `TimeZoneInfo` on the minimum supported Windows build; if they do not, record the gap and the needed mapping (not verified until executed).
-- Android behavior is covered by T093; Linux is not verified (J1 hold).
+- Android behavior is covered by T093. Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1): running the shared vector suites on a Linux host.
 
 ## Open Questions
 
@@ -97,7 +97,7 @@ Status `partial`: the implementation, vectors and unit tests are complete and pa
 - `dotnet test FocusManager.Windows.slnf`: verified (Core.Tests 814, Persistence.Sqlite.Tests 104, Agent.Tests 73, Platform.Windows.Tests 190 passed; exit 0).
 - Inspection for platform references and the unchanged `Session/**`: verified.
 - IANA identifiers through `TimeZoneInfo` on Windows: verified on the development host only (Windows 10.0.26300; `Europe/Bratislava`, `America/New_York`, `Asia/Tokyo`, `Australia/Lord_Howe`, `Australia/Sydney`, `Asia/Kolkata`, `UTC` resolve, test `LocalTimeConverterTests`). Not verified on the minimum supported Windows build (see the open item).
-- Android behavior: not verified here (T093). Linux: not verified (J1 hold).
+- Android behavior: not verified here (T093). Linux: not verified; moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1).
 
 ### Open item
 

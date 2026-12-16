@@ -10,7 +10,8 @@ Updated: 2026-12-16.
 - Planned follow-ups from the answers: T149 (limit engines), T150 (schedules and combination), T151 (protection), T152 (statistics), T153 (last-used profiles and the fixed File Explorer default), T154 (CI scope and the hosted test failure), T147 (browser restart, after T122 `ready`).
 - Agent-operated checks authorized by the owner: T003 AC3 and T007 AC2 on the isolated VM for application and folder blocking only; Windows website blocking is accepted and not re-tested.
 - Push: one push of the local commits was allowed and done (`2e2c13a`); push is forbidden again. Hosted CI run 49898972388 failed one host-environment test (T006, T154).
-- `partial`: T001, T003, T006, T007, T008, T022, T027, T089, T110, T116, T117. ADR-0009, ADR-0010 and ADR-0012 to ADR-0016 remain proposed.
+- Linux and physical-device parts are split out (Q5). [T155](tasks/T155-run-deferred-linux-work-after-j1.md) is `blocked` by the owner's J1 Linux hold and collects every deferred Linux criterion. [T156](tasks/T156-validate-on-physical-android-devices.md) is `blocked` until main development is complete and collects the physical Android device checks. T019, T020, T042, T043, T071 and T081 are Linux-only and `blocked` by J1. T001 and T022 are done (delegated) with their Linux parts in T155; T110 is in `review`, awaiting ADR-0010.
+- `partial`: T003, T006, T007, T008, T027, T089, T116, T117. ADR-0009, ADR-0010 and ADR-0012 to ADR-0016 remain proposed.
 
 [T127](tasks/T127-finalize-data-decisions-and-handoff.md) is in review. [P5](docs/spec/decisions.md#p5-final-clarifications-and-session-boundary) closes the data follow-up. Only gaps from this session may be added to their owning milestones. Further product decisions remain paused.
 
@@ -42,11 +43,11 @@ Use isolated Windows and synthetic data under [AGENTS.md](AGENTS.md). Agent-oper
 T003 AC3 and T007 AC2 (launcher and application/folder enforcement), T086 (one Opera family representative),
 T116 and T117 (live prototypes), T122 and T147 (browser restart). T055 and T013 are done.
 T008 and T030 need Android evidence. K2 still applies before mechanism approval.
-T001, T003, T011 and T022 retain J1-deferred Linux criteria. No Linux work is authorized.
+Deferred Linux criteria are in T155 and physical-device checks in T156; both are blocked. No Linux work is authorized.
 
 ## Next Step
 
-Separate the Linux and physical-device parts of all tasks into blocked tasks (owner, Q5); run the authorized T003/T007 VM checks and T154. Await the owner's ADR decisions. Other new implementation (T122, T147, T149–T153) starts only on the owner's instruction; push only with a new instruction. Planning, product decisions, commercial research and Linux work remain paused. Earlier status reports below are historical.
+Run the authorized T003/T007 VM checks and T154 (no push). Await the owner's ADR decisions. Other new implementation (T122, T147, T149–T153) starts only on the owner's instruction; push only with a new instruction. Planning, product decisions, commercial research and Linux work remain paused. Earlier status reports below are historical.
 
 ## Historical Autonomous Orchestration State — 2026-12-12
 

@@ -25,7 +25,7 @@ Legacy ADR associations: ADR-0005.
 
 The stack is already Kotlin + Jetpack Compose, Room, and Firebase. Mechanisms in `docs/spec/platforms/android.md` are hypotheses that need prototype validation before main development.
 
-[Owner decision K2 (2026-11-18)](../docs/spec/decisions.md#k2-android-protection-and-validation) governs the research direction and the real-device plus emulator evidence gate. It does not accept a mechanism or ADR.
+[Owner decision K2 (2026-11-18)](../docs/spec/decisions.md#k2-android-protection-and-validation) governs the research direction and the emulator evidence gate; physical-device evidence is collected once at the end under [decisions Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository). It does not accept a mechanism or ADR. Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete). (physical device and aggressive-OEM run of the prototype sample).
 
 ## Scope
 
@@ -49,7 +49,7 @@ Planning change (T026, 2026-11-17): Split the oversized research matrix into app
 
 ## Checks
 
-- Execute the application/service prototype sample on a real device and emulators (decision K2), and record actual commands, Android/device versions, permissions, lifecycle results and limits.
+- Execute the application/service prototype sample on emulators (decision K2, Q5), and record actual commands, Android versions, permissions, lifecycle results and limits. Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete). (the same sample on a real device).
 - Verify relevant official Android/Google Play requirements at research time.
 - Inspect ADR acceptance and T009/T030/T031/T044 boundaries; no prototype command exists yet.
 
@@ -82,7 +82,7 @@ Built a throwaway prototype APK (`com.focusmanager.proto`, `minSdkVersion=26`, `
 - Aligned [`T009`](T009-bootstrap-android-projects.md), [`T030`](T030-research-android-advanced-capabilities.md), [`T031`](T031-plan-android-enforcement.md), and [`T044`](T044-research-android-site-filtering.md) prerequisites and boundaries with `ADR-0010` and `T011`/`ADR-0011`.
 
 **Not verified / remaining acceptance limitations:**
-- **Physical Android device and aggressive OEM power managers** (Samsung, Xiaomi, Oppo/Realme, Huawei, Vivo): deferred per owner instruction on 2026-12-11 ("Физическое устройство тебе пока не нужно, всё можно делать на эмуляторе"); note that [decision K2](../docs/spec/decisions.md#k2-android-protection-and-validation) requires real-device evidence before final owner acceptance of the ADR/mechanism.
+- **Physical Android device and aggressive OEM power managers** (Samsung, Xiaomi, Oppo/Realme, Huawei, Vivo): not run; moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete) per owner instruction (2026-12-11, restated in [decisions Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository)): emulator evidence suffices until then.
 - **Browser/session sideloaded `ACCESS_RESTRICTED_SETTINGS` UI gate** (`adb install` is exempt), **Android 17 (API 37) Advanced Protection Mode**, and **Google Play Console actual review outcome** remain unverified.
 - `ADR-0010` remains `Proposed` awaiting owner acceptance.
 
@@ -95,7 +95,7 @@ The owner accepted the direction in [decision K2](../docs/spec/decisions.md#k2-a
 3. A persistent foreground-service notification is acceptable.
 4. Do not automatically copy desktop running-app snapshot semantics to Android. Use explicitly allowed applications and essential exceptions; a special foreground-application exception remains decision/prototype dependent.
 5. Preserve functional phone operation and emergency access. Do not automatically exempt all Settings, Play Store or installer functionality; no exact default package list was accepted, and the existing AND-003 essential set remains.
-6. Require real-device and emulator prototype evidence before accepting a mechanism or mechanisms ADR.
+6. Require emulator prototype evidence before accepting a mechanism or mechanisms ADR; physical-device evidence was later moved to a final validation task ([T156](T156-validate-on-physical-android-devices.md), decisions Q5).
 
 This answers the product direction behind the historical owner questions below. It does not accept the proposed UsageStats/Accessibility architecture, foreground-service type, SDK/API choices, exact device matrix, default package list, or any ADR. Mechanism-specific Google Play approval is still unverified. [Google Play's Accessibility policy](https://support.google.com/googleplay/android-developer/answer/16558241?hl=en) is the primary reference for the anti-disable/uninstall restriction; parental-control and enterprise exceptions do not establish permission for FocusManager's self-control use case.
 
@@ -173,7 +173,7 @@ All four are untested hypotheses (no prototype).
 
 ### Follow-up work needed (prototype matrix)
 
-Minimum matrix: API 26, API 29, API 36/37 (emulator or device) plus one aggressive-OEM device (Xiaomi, Samsung or OnePlus) if available. Prototypes stay outside `src/`, uncommitted or on a separately authorized research branch.
+Minimum matrix: API 26, API 29, API 36/37 (emulator). The aggressive-OEM device (Xiaomi, Samsung or OnePlus) moved to [T156](T156-validate-on-physical-android-devices.md). Prototypes stay outside `src/`, uncommitted or on a separately authorized research branch.
 
 1. Install the Android SDK, create AVDs (API 26, 29, 36, 37) or attach devices, fix `ANDROID_HOME`; record exact adb/Gradle commands and device versions.
 2. Matrix 1, UsageStats detection: poll interval versus latency, flash of the blocked app, screen off, after reboot before first unlock.
@@ -204,4 +204,4 @@ Cited in the researcher's evidence but not in its source list (read only partly)
 
 Repository files read: this task; [T009](T009-bootstrap-android-projects.md); [T030](T030-research-android-advanced-capabilities.md); [T031](T031-plan-android-enforcement.md); [T044](T044-research-android-site-filtering.md); [android.md](../docs/spec/platforms/android.md); [protection.md](../docs/spec/protection.md); [decisions.md](../docs/spec/decisions.md) (H1: Google Play only); [ADR-0005](../docs/architecture/decisions/0005-native-stack-per-platform.md); [ADR README](../docs/architecture/decisions/README.md); [AI_ORCHESTRATION.md](../docs/engineering/AI_ORCHESTRATION.md).
 
-Supervisor disposition on 2026-12-14 under T120. Acceptance withheld. AC1 requires explicit ADR-0010 acceptance after K2 physical-device evidence. Emulator research is retained.
+Supervisor disposition on 2026-12-14 under T120. Acceptance withheld. AC1 requires explicit ADR-0010 acceptance; the physical-device evidence moved to [T156](T156-validate-on-physical-android-devices.md). Emulator research is retained.

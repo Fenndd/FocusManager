@@ -2,7 +2,7 @@
 id: T071
 title: Implement Linux content filtering and notification controls
 milestone: M8
-status: planned
+status: blocked
 depends_on: ["T042", "T043", "T066", "T067"]
 area: ["tasks/T071-implement-linux-content-and-notification-controls.md", "src/Linux/**", "tests/Linux/**"]
 ---
@@ -25,7 +25,7 @@ Implement Linux address/search-query keyword and website-section filtering (`CNT
 
 ## Scope
 
-Scheduling hold (2026-11-18): [Owner decision J1](../docs/spec/decisions.md#j1-linux-development-hold) conserves this `planned` task. Do not start Linux research, prototypes, implementation, environment setup, or Linux-host checks until the owner explicitly decides to resume Linux work and all prerequisite gates are met. Dependency completion or a general backlog request does not lift the hold.
+Scheduling hold (2026-11-18): [Owner decision J1](../docs/spec/decisions.md#j1-linux-development-hold) holds this task as `blocked` (separated by [decisions Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository), 2026-12-16). Do not start Linux research, prototypes, implementation, environment setup, or Linux-host checks until the owner explicitly decides to resume Linux work and all prerequisite gates are met. Dependency completion or a general backlog request does not lift the hold.
 
 In scope (when Linux resumes):
 1. Connect the Linux platform layer (`src/Linux/`) to the shared address/search-query keyword and website-section matching rules (`T066`), strictly excluding deferred visible-text scanning (`L4`).
@@ -57,4 +57,6 @@ Out of scope:
 
 ## Result
 
-Not started. Created by T035 and conserved in `planned` under owner decision J1. No implementation or checks have been completed.
+Blocked by the owner's Linux hold J1 (2026-12-16, decisions Q5): Linux work is held until the owner resumes it.
+
+Not started. Created by T035 and held as `blocked` under owner decision J1. No implementation or checks have been completed.

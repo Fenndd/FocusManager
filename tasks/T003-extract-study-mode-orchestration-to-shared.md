@@ -42,13 +42,13 @@ Planning note (T027, 2026-11-18, from proposed ADR-0009; the ADR is not accepted
 ## Acceptance Criteria
 
 1. `AgentHostedService` contains no session state, snapshot, or enable/disable sequencing logic.
-2. Controller tests cover SM-002, SM-003, SM-004, and SM-005 and pass on Linux.
+2. Controller tests cover SM-002, SM-003, SM-004, and SM-005 (Windows host). Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1). (passing on Linux).
 3. Manual checks on Windows confirm unchanged Windows behavior.
 4. A shared test builds two controller instances with independent fake ports and shows that session state, snapshots and events of one do not affect the other.
 
 ## Checks
 
-- Run `dotnet test FocusManager.Shared.slnf` on Linux, including controller cases for SM-002–SM-005.
+- Run `dotnet test FocusManager.Shared.slnf` (Windows host), including controller cases for SM-002–SM-005. Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1). (Linux-host run).
 - Run `dotnet test FocusManager.Windows.slnf` on Windows.
 - Use `Start-FocusManager.cmd` on Windows to check start/end, snapshot behavior, and restart recovery; inspect `AgentHostedService` for remaining orchestration logic.
 
@@ -85,7 +85,7 @@ An independent read-only tier-2 review (Codex worker `ctx_badf5965a58f`, verdict
 - `dotnet test FocusManager.Shared.slnf --nologo` and `dotnet test FocusManager.Windows.slnf --nologo` (Windows host, verified 2026-12-12 after all Wave 6 fixes): **verified** — Shared: `FocusManager.Core.Tests` 445, `FocusManager.Persistence.Sqlite.Tests` 36 (481 total, 0 failed, 0 skipped); Windows: 636 passed (`Core` 445, `Sqlite` 36, `Agent` 59, `Platform.Windows` 96, 0 failed, 0 skipped), including 10 `SessionControllerTests`.
 - `node contracts/generate.mjs --check`, `node contracts/validate-profile-model.mjs`, `git diff --check` (2026-12-12): **verified** (no drift; 8 valid / 8 invalid examples; 17 composition cases; no whitespace errors).
 - VS `MSBuild.exe src/Windows/FocusManager.App/FocusManager.App.csproj` (`/p:Configuration=Debug /p:Platform=x64`, 2026-12-12): **verified** (`MSBUILD_EXIT=0`).
-- Linux-host execution of `dotnet test FocusManager.Shared.slnf`: **not verified** (deferred under owner Linux hold `J1`; AC 2 "pass on Linux" is therefore not met/verified, not waived).
+- Linux-host execution of `dotnet test FocusManager.Shared.slnf`: **not verified**; moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1), not waived.
 - Interactive Windows live-host launch via `Start-FocusManager.cmd` (AC 3): **not verified** — requires an interactive desktop/tray and the isolated environment tracked by T055; the live owner database/pipes were not touched.
 
-Supervisor disposition on 2026-12-14 under T120. Acceptance withheld. AC2 requires a Linux run after J1. AC3 needs an isolated Windows session lifecycle check.
+Supervisor disposition on 2026-12-14 under T120. Acceptance withheld. The only open item is AC3 (isolated Windows session lifecycle check). The Linux run of AC2 moved to [T155](T155-run-deferred-linux-work-after-j1.md).

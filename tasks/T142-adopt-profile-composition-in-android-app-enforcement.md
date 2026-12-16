@@ -35,12 +35,12 @@ Out of scope: website filtering (T143), automatic blocking on launch (T144), pro
 1. Unit tests with fake usage events show intersection, union and mixed-mode blocking of packages, ordinary default removal taking effect, protected components never blocked and the foreground app blocked at session start.
 2. A simulated boot restores two sessions; ending one leaves only the other's restrictions.
 3. `.\gradlew.bat build testDebugUnitTest --no-daemon` passes.
-4. Emulator runs on API 26 and API 36, and a physical-device run under K2, record the results, or report each as not verified.
+4. Emulator runs on API 26 and API 36 record the results, or report each as not verified. Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete).
 
 ## Checks
 
 - `Push-Location src/Android; .\gradlew.bat build testDebugUnitTest --no-daemon; Pop-Location`.
-- Emulator and physical-device checks; record exact `adb` steps.
+- Emulator checks; record exact `adb` steps. Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete).
 
 ## Open Questions
 

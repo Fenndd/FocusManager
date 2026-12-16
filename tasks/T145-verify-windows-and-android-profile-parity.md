@@ -25,20 +25,20 @@ Created by [T032](T032-plan-profile-runtime-and-editors.md). Automatic blocking 
 
 In scope:
 1. Run every consumer of `profile-composition.json` and `profile-modes.json` on Windows and Android and record results.
-2. A scripted scenario on a disposable Windows VM and an Android emulator plus a physical device: empty start, two profiles in different modes, simultaneous sessions, ending one, read-only active editing, empty categories, Default Exceptions removal and Protected System Components, website restriction with an unsupported browser, and on Windows the folder behaviors FLD-003 to FLD-007.
-3. A report under `docs/reviews/` listing each check as verified, not verified or failed, with Linux recorded as deferred under J1.
+2. A scripted scenario on a disposable Windows VM and an Android emulator: empty start, two profiles in different modes, simultaneous sessions, ending one, read-only active editing, empty categories, Default Exceptions removal and Protected System Components, website restriction with an unsupported browser, and on Windows the folder behaviors FLD-003 to FLD-007. Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete).
+3. A report under `docs/reviews/` listing each check as verified, not verified or failed. Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1).
 
 Out of scope: fixing defects (new tasks), release parity (T084), Linux (J1).
 
 ## Acceptance Criteria
 
 1. The report lists each scenario step per platform with an outcome and evidence reference.
-2. Every discrepancy has a linked follow-up task; Linux appears only as deferred.
+2. Every discrepancy has a linked follow-up task. Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1).
 
 ## Checks
 
 - `dotnet test FocusManager.Windows.slnf`; `Push-Location src/Android; .\gradlew.bat build testDebugUnitTest --no-daemon; Pop-Location`; desktop UI tests defined by T017.
-- Manual VM, emulator and physical-device runs.
+- Manual VM and emulator runs. Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete).
 
 ## Open Questions
 

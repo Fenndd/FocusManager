@@ -52,7 +52,7 @@ Out of scope:
 - Run `dotnet test FocusManager.Windows.slnf` on Windows (Windows agent telemetry bridge tests).
 - Run Desktop UI telemetry unit/mock-transport tests (exact `src/Desktop` test command does not exist yet; use the test command established by `T017`).
 - Manual Windows check with network inspection/Firebase DebugView (when `T023` project is available): verify zero traffic when unconsented, purpose separation when individually enabled, and immediate halt on withdrawal.
-- Linux-agent hookup and Linux-host validation remain deferred under `J1` and must be recorded as `not verified`.
+- Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1): Linux-agent hookup and Linux-host validation.
 
 ## Open Questions
 

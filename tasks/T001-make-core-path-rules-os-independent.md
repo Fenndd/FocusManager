@@ -2,7 +2,7 @@
 id: T001
 title: Make Core path rules independent of the host OS
 milestone: M1
-status: partial
+status: done
 depends_on: []
 area: ["src/Shared/FocusManager.Core/Rules/**", "src/Shared/FocusManager.Core/Abstractions/**", "src/Windows/FocusManager.Agent/Program.cs", "tests/Shared/FocusManager.Core.Tests/**", "AGENTS.md"]
 ---
@@ -39,7 +39,7 @@ Out of scope:
 
 ## Acceptance Criteria
 
-1. `dotnet test FocusManager.Shared.slnf` reports no failures on Linux.
+1. Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1).
 2. All existing Windows-style cases pass without changing Windows behavior.
 3. `RuleEvaluator` contains neither `Path.GetFullPath` nor `Path.DirectorySeparatorChar`.
 4. Registration in `src/Windows/FocusManager.Agent/Program.cs` uses explicit Windows semantics.
@@ -47,12 +47,8 @@ Out of scope:
 
 ## Checks
 
-Owner scheduling change (2026-11-18): Linux development and Linux-host validation are on hold until
-the owner explicitly resumes them. Criterion 1 and the Linux command below remain unverified/deferred,
-not passed; do not provision a Linux environment to close this handoff. This does not waive the original
-criterion or establish acceptance. Windows remediation and its verification are [T054](T054-fix-windows-path-compatibility-after-review.md).
+Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1): the Linux host run for criterion 1 is not verified and is not waived. Windows remediation and its verification are [T054](T054-fix-windows-path-compatibility-after-review.md).
 
-- Run `dotnet test FocusManager.Shared.slnf` on Linux and inspect both path-style case sets.
 - Run `dotnet test FocusManager.Windows.slnf` on Windows for the registration change.
 - Inspect `RuleEvaluator`, the agent registration, and `AGENTS.md` against criteria 3–5; record any unavailable OS checks.
 
@@ -62,10 +58,7 @@ None
 
 ## Result
 
-Implementation submitted by a tier-2 executor. Independent review on 2026-11-18 requires changes;
-owner acceptance is pending. See the [review](../docs/reviews/2026-11-18-uncommitted.md) and
-[T054](T054-fix-windows-path-compatibility-after-review.md). The prior result below records the submitted
-implementation and its historical checks; it does not override the subsequent findings.
+Implementation submitted by a tier-2 executor. The independent review of 2026-11-18 required changes, which are closed and verified in [T054](T054-fix-windows-path-compatibility-after-review.md) and [T063](T063-resolve-uncommitted-rereview-findings.md); see the [review](../docs/reviews/2026-11-18-uncommitted.md). The implementation notes below record the submitted implementation; where they conflict with the review, T054 and T063 govern.
 
 Changes:
 - `src/Shared/FocusManager.Core/Abstractions/IPathRules.cs`: new port (`Normalize`, `GetFileName`, `AreEqual`, `IsChild`).
@@ -89,10 +82,8 @@ Checks (Windows host, final state after the constructor removal):
 - `dotnet test FocusManager.Windows.slnf` (PowerShell): verified, Core.Tests 88, Platform.Windows.Tests 6, Persistence.Sqlite.Tests 35, Agent.Tests 26 passed, 0 failed.
 - The three tests that failed on non-Windows hosts before this task (`EvaluateApplicationStart_Allows_ByFileNameFallback_WhenFullPathUnavailable`, `EvaluateFolderOpen_Allows_SameFolderPath_IgnoringTrailingSeparator`, `EvaluateFolderOpen_Allows_ChildFolder_WhenSubfoldersAllowed`) now pass on Windows in both the Windows and the Unix path styles.
 - Grep `RuleEvaluator.cs` for `Path.GetFullPath` / `Path.DirectorySeparatorChar`: verified absent. Grep for `new RuleEvaluator()` in `src/` and `tests/`: verified none left.
-- Linux run of `dotnet test FocusManager.Shared.slnf` (criterion 1): not verified, no Linux host available. Unix-style cases use literal `/` paths and a pure-string implementation, which suggests host independence but does not prove it.
+- Linux run of `dotnet test FocusManager.Shared.slnf` (criterion 1): not verified; moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1). Unix-style cases use literal `/` paths and a pure-string implementation, which suggests host independence but does not prove it.
 
-2026-11-19 pointer: the Windows compatibility remediation for the review's P1/P2 findings is recorded in [T054](T054-fix-windows-path-compatibility-after-review.md) (awaiting review and acceptance). This result is not rewritten; T001 remains pending owner acceptance and AC1 stays deferred under the Linux hold.
+The Windows compatibility remediation for the review's P1/P2 findings is recorded in [T054](T054-fix-windows-path-compatibility-after-review.md), and the F1 extra-leading-separator UNC compatibility finding from the 2026-11-19 rereview in [T063](T063-resolve-uncommitted-rereview-findings.md).
 
-2026-12-11 pointer: the subsequent F1 extra-leading-separator UNC compatibility finding from the 2026-11-19 rereview is closed and verified in [T063](T063-resolve-uncommitted-rereview-findings.md) (`review`). T001 remains in `review` awaiting owner acceptance, with AC1 deferred under the J1 Linux hold.
-
-Supervisor disposition on 2026-12-14 under T120. Acceptance withheld. AC1 needs a Linux host run after the owner lifts J1. T054 and T063 cover the Windows corrections.
+Accepted on 2026-12-16 under the owner's delegation ([T148](T148-record-second-delegated-acceptance.md)), after the owner's instruction to split the Linux parts into blocked work ([decisions Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository)): criterion 1 moved to T155 (blocked, J1); criteria 2–5 are verified, with the review corrections closed in T054 and T063.

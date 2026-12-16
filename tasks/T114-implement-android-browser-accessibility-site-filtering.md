@@ -18,7 +18,7 @@ Implement browser address-bar `AccessibilityService` website filtering (`AND-005
 - [Websites](../docs/spec/sites.md) (`SITE-001`, `SITE-002`, `SITE-004`, `SITE-005`, `SITE-006`)
 - [Android platform](../docs/spec/platforms/android.md) (`AND-005`, `AND-006`)
 - [Sessions](../docs/spec/study-mode.md) (`SM-004`, `SM-005`)
-- [Owner decisions](../docs/spec/decisions.md) (`E4`, `E5`, `I4`, `K2` per-feature Accessibility disclosure/consent/Play approval and real-device + emulator evidence; `L2` offline operation)
+- [Owner decisions](../docs/spec/decisions.md) (`E4`, `E5`, `I4`, `K2` per-feature Accessibility disclosure/consent/Play approval and emulator evidence, physical-device evidence moved to [T156](T156-validate-on-physical-android-devices.md) per [decisions Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository); `L2` offline operation)
 - Proposed [ADR-0010](../docs/architecture/decisions/0010-android-app-blocking-mechanisms.md), proposed [ADR-0012](../docs/architecture/decisions/0012-android-website-filtering.md), [T044](T044-research-android-site-filtering.md), [T111](T111-implement-android-baseline-app-enforcement-and-recovery.md), [T112](T112-implement-android-site-vectors-and-method-selector.md)
 
 ## Scope
@@ -38,18 +38,18 @@ Out of scope: keyword/section filtering (`T069`), first-launch onboarding consol
 2. On API 26, API 29, and API 36 emulators, Chrome `com.android.chrome` blocks forbidden sites in both normal and Incognito tabs when Accessibility is enabled, triggers `BlockingActivity`, and leaves allowed sites open; verified browsers among Samsung Internet, Opera, and Firefox pass the same check with exact versions/node IDs recorded.
 3. During a site-restricted session (`SITE-004` non-empty), any unverified or unsupported browser installed on the device is blocked as an application (`SITE-006`) in both allowlist and blocklist modes, and unblocked when the session ends (`SM-004`).
 4. Prominent in-app Accessibility disclosure/consent precedes enabling Accessibility; disabling Accessibility or running without it reports unavailable with guidance and requires working protection or SITE-006 blocking in strict mode (`ADR-0010`, `ADR-0012`); all UI text is in `values` and `values-ru` (`GEN-002`).
-5. `.\gradlew.bat build testDebugUnitTest --no-daemon` passes from `src/Android/`; physical-device (`K2`) verification (including real OEM Accessibility behavior and browser variants) is recorded or marked `not verified`.
+5. `.\gradlew.bat build testDebugUnitTest --no-daemon` passes from `src/Android/`. Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete): physical-device (`K2`) verification, including real OEM Accessibility behavior and browser variants.
 
 ## Checks
 
 - `Push-Location src/Android; .\gradlew.bat build testDebugUnitTest --no-daemon; Pop-Location` (existing command from `src/Android/README.md`).
 - Emulator verification on API 26, API 29, and API 36 for Chrome (normal + Incognito + trailing dot + IP literal), available Samsung Internet / Opera / Firefox APKs, and `SITE-006` blocking of an installed unsupported browser. Instrumented Gradle test commands do not exist yet; record exact `adb` commands and browser `versionName`/`versionCode`.
-- Physical-device verification (`K2`): verify Accessibility disclosure flow, Chrome + OEM browsers, and survival/degradation on a real device.
+- Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete): Accessibility disclosure flow, Chrome + OEM browsers, and survival/degradation on a real device (`K2`).
 
 ## Open Questions
 
 - Owner gate moved here from T112 on 2026-12-16 ([Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository)): revised [ADR-0012](../docs/architecture/decisions/0012-android-website-filtering.md) must be accepted by the owner before T114 moves to `done`.
-1. **Owner gate (`ADR-0012`):** Proposed [ADR-0012](../docs/architecture/decisions/0012-android-website-filtering.md) must be accepted by the owner (with `K2` real-device evidence) before `T114` moves to `done`.
+1. **Owner gate (`ADR-0012`):** Proposed [ADR-0012](../docs/architecture/decisions/0012-android-website-filtering.md) must be accepted by the owner before `T114` moves to `done` (physical-device evidence moved to [T156](T156-validate-on-physical-android-devices.md)).
 2. **Browser matrix (`SITE-005` / `SITE-006`):** Samsung Internet, Android Opera / Opera GX, and Firefox node IDs and Incognito behavior were unverified on the `T044` stock emulator image and must be verified before removing any of them from `SITE-006` blocking.
 3. **Release gate (`T082`):** Google Play Console Accessibility Permission Declaration approval (with demonstration video) is required before Play Store release.
 

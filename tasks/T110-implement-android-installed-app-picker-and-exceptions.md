@@ -2,7 +2,7 @@
 id: T110
 title: Implement Android installed-app picker and essential exceptions
 milestone: M3
-status: partial
+status: review
 depends_on: ["T008", "T009"]
 area: ["tasks/T110-implement-android-installed-app-picker-and-exceptions.md", "src/Android/app/src/main/java/com/focusmanager/android/apps/**", "src/Android/app/src/main/java/com/focusmanager/android/data/**", "src/Android/app/src/main/java/com/focusmanager/android/ui/apps/**", "src/Android/app/src/main/res/values/strings.xml", "src/Android/app/src/main/res/values-ru/strings.xml", "src/Android/app/src/test/java/com/focusmanager/android/apps/**"]
 ---
@@ -25,7 +25,7 @@ Build the Android installed-application picker, package-name Room storage, and `
 
 T112 is integrated at 8d53021. Use the existing Room v2 schema. AND-003 technical mapping uses public package resolution with API-specific fallbacks and no hardcoded utility packages.
 
-On 2026-12-14 the owner authorized the picker, local storage and exception lists with emulator checks after T112. Partial T008 supplies the emulator evidence. Its pending physical-device verification and ADR-0010 acceptance remain open for final acceptance. T111 enforcement is excluded.
+On 2026-12-14 the owner authorized the picker, local storage and exception lists with emulator checks after T112. Partial T008 supplies the emulator evidence. Its physical-device verification moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete, [decisions Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository)); ADR-0010 acceptance remains open for final acceptance. T111 enforcement is excluded.
 
 In scope:
 1. Installed-application discovery service using the narrow `<queries>` manifest declarations from `T009`/`ADR-0010` (`ACTION_MAIN`/`CATEGORY_LAUNCHER`, `CATEGORY_HOME`, `ACTION_DIAL`, `android.view.InputMethod`, emergency dialer intents — no `QUERY_ALL_PACKAGES`), returning package names, localized display names, and launcher icons (`AND-002`, `APP-006`).
@@ -43,23 +43,23 @@ Out of scope: multi-profile CRUD and `PRF-005` simultaneous profile composition 
 3. **Default Exceptions** resolves Contacts, default SMS, Clock, and Calculator (omitting absent utilities and avoiding duplicate Phone/Contacts rows) on both API 26–28 (without `RoleManager`) and API 29–36, allows removing/re-enabling ordinary entries, and persists overrides in Room across restarts. **API 36 restart persistence verified 2026-12-15; see Result evidence.**
 4. No Settings, Google Play Store, or package-installer package is automatically added to ordinary defaults or protected components (`K2`, `L6`).
 5. `.\gradlew.bat build testDebugUnitTest --no-daemon` passes from `src/Android/`, with unit tests covering package-list deduplication, Room migration from `T009`, API 26–28 vs API 29+ exception resolution, and EN/RU string parity (`GEN-002`).
-6. Physical-device (`K2`) verification of OEM emergency dialer, default SMS, Contacts, Clock, and Calculator package resolution is recorded, or marked `not verified` if no physical device is attached.
+6. Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete): physical-device (`K2`) verification of OEM emergency dialer, default SMS, Contacts, Clock, and Calculator package resolution.
 
 ## Checks
 
 - `Push-Location src/Android; .\gradlew.bat build testDebugUnitTest --no-daemon; Pop-Location` (existing command from `src/Android/README.md`; requires Android SDK and JDK 17/21).
 - Inspect `src/Android/app/src/main/AndroidManifest.xml` to confirm `QUERY_ALL_PACKAGES` is absent.
 - Emulator runs on API 26, API 29, and API 36 verifying installed-app picker, Default Exceptions vs Protected System Components display, ordinary-default removal persistence, and exact resolved package names. Instrumented/UI Gradle test commands do not exist yet; record exact `adb` and manual verification steps.
-- Physical-device check per `K2` on at least one OEM phone (Samsung/Xiaomi/etc.) to verify device-specific dialer, emergency dialer, Contacts, SMS, Clock, and Calculator resolution (cannot be claimed passed from emulator-only runs).
+- Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete): check on at least one OEM phone (Samsung/Xiaomi/etc.) of device-specific dialer, emergency dialer, Contacts, SMS, Clock, and Calculator resolution (`K2`; not claimable from emulator-only runs).
 
 ## Open Questions
 
-1. **Owner gate (`ADR-0010`):** Proposed [ADR-0010](../docs/architecture/decisions/0010-android-app-blocking-mechanisms.md) must be accepted by the owner (including `K2` real-device evidence) before implementation moves to `done`.
-2. **Technical resolution (`AND-003`):** Resolved for the T110 implementation on 2026-12-14; see the technical mapping in [android.md](../docs/spec/platforms/android.md#and-003-system-applications). Physical-device OEM confirmation remains open under AC6.
+1. **Owner gate (`ADR-0010`):** Proposed [ADR-0010](../docs/architecture/decisions/0010-android-app-blocking-mechanisms.md) must be accepted by the owner before implementation moves to `done` (physical-device evidence moved to [T156](T156-validate-on-physical-android-devices.md)).
+2. **Technical resolution (`AND-003`):** Resolved for the T110 implementation on 2026-12-14; see the technical mapping in [android.md](../docs/spec/platforms/android.md#and-003-system-applications). Physical-device OEM confirmation moved to [T156](T156-validate-on-physical-android-devices.md) (AC6).
 
 ## Result
 
-Status `partial`: implementation, independent review (NO FINDINGS), and checks below are complete except owner-only AC6 K2 physical-device verification and owner acceptance of ADR-0010. The implementation route was reported as claude / claude-sonnet-5-5 / high; runtime settings were not verified. This API 36 check requested gpt-6-luna / max; actual execution settings were not independently verified.
+Status `review`: implementation, independent review (NO FINDINGS), and checks below are complete, and every remaining acceptance criterion is verified; the AC6 physical-device verification moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete). Owner acceptance of ADR-0010 is pending. The implementation route was reported as claude / claude-sonnet-5-5 / high; runtime settings were not verified. This API 36 check requested gpt-6-luna / max; actual execution settings were not independently verified.
 
 Implemented (`src/Android/app/src/main/java/com/focusmanager/android/`):
 - `apps/`: `InstalledApp`/`InstalledAppSource` (launcher discovery via `ACTION_MAIN`/`CATEGORY_LAUNCHER`, one entry per exact package, sorted, with label and icon); `AppRuleRepository` (exact-package storage, duplicate/nonexistent/blank rejection, list mode, read-only while a session is active per SM-005/B1 inside each Room transaction); `SystemComponentResolver` with `SystemPackageQueries` and the `AndroidSystemPackageQueries` implementation of the AND-003 technical mapping (public package resolution, no `RoleManager`, `getSystemDialerPackage()` only on API 29+, chooser results omitted, K2 guard excluding Settings/Play/installer handlers from emergency, launcher-fallback and ordinary defaults, Contacts not repeated when already protected). The only fixed package is `com.android.systemui`.
@@ -77,5 +77,5 @@ Checks:
 - Independent review (2026-12-15, Antigravity Gemini 4 Neon medium, Batch Review #2, commits `2d0efe4` and `c9cafb9`): NO FINDINGS.
 
 Open items:
-- Not verified: AC6 physical-device (K2) resolution of OEM dialer, emergency dialer, SMS, Contacts, Clock and Calculator. Owner-only.
+- Physical-device (K2) resolution of OEM dialer, emergency dialer, SMS, Contacts, Clock and Calculator is not verified; moved to [T156](T156-validate-on-physical-android-devices.md).
 - Pending owner-only acceptance: ADR-0010.

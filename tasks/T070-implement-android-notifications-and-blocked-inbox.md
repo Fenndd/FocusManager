@@ -18,8 +18,8 @@ Implement Android selective hiding and local offline Room storage of blocked-app
 - [Content specification](../docs/spec/content.md) (`CNT-003`)
 - [Notifications specification](../docs/spec/notifications.md) (`NTF-001`, `NTF-002`)
 - [Owner decision L5](../docs/spec/decisions.md#l5-blocked-notification-viewing) (dedicated local/offline Blocked notifications tab usable during active sessions; no cloud upload; opening an entry must not bypass active rules)
-- [Owner decision K2](../docs/spec/decisions.md#k2-android-protection-and-validation) (policy compliance, persistent foreground-service notification distinction, emulator + physical-device verification)
-- [Owner decision E8](../docs/spec/decisions.md#e8-blocking-notifications) (blocking notifications enabled by default, disableable in settings)
+- [Owner decision K2](../docs/spec/decisions.md#k2-android-protection-and-validation) (policy compliance, persistent foreground-service notification distinction, emulator verification; physical-device verification moved to [T156](T156-validate-on-physical-android-devices.md) per [decisions Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository))
+- [Owner decision E8](../docs/spec/decisions.md#e8-blocking-notifications-) (blocking notifications enabled by default, disableable in settings)
 - [T030](T030-research-android-advanced-capabilities.md), [T031](T031-plan-android-enforcement.md), [T021](T021-define-profile-data-model.md)
 
 ## Scope
@@ -41,12 +41,12 @@ Out of scope:
 1. When `CNT-003` is enabled in an active profile on Android, notifications from blocked apps are hidden and stored locally in Room while offline, and remain inspectable during the active session in the **Blocked notifications** tab.
 2. Opening or tapping an entry in the **Blocked notifications** tab does not launch a blocked application or bypass active site/content rules; retention, clearing, and sensitive-content display follow the owner-approved policy in `docs/spec/content.md`, and no notification content is uploaded to cloud/telemetry.
 3. FocusManager blocking notifications (`NTF-001`) appear by default stating what was blocked and why, can be disabled in settings, remain distinct from both `CNT-003` and any foreground-service notification, and suppress repeated notifications/log entries for the same item within 2 seconds (`NTF-002`).
-4. Emulator and physical-device checks (`K2`) confirm `NotificationListenerService` permission handling, active-session inbox viewing, bypass resistance, and `NTF-001`/`NTF-002` behavior.
+4. Emulator checks (`K2`) confirm `NotificationListenerService` permission handling, active-session inbox viewing, bypass resistance, and `NTF-001`/`NTF-002` behavior. Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete).
 
 ## Checks
 
 - Android Gradle unit and Room persistence test commands are not yet created in this repository (`T009` bootstraps `src/Android/`); once `T009` lands, run the Gradle unit/instrumentation tests for Room inbox retention/clearing and 2-second repeat suppression.
-- Emulator and physical-device verification (`K2`): grant notification-listener access, trigger notifications from a blocked app during an active offline session, verify hiding and active-session **Blocked notifications** tab display, test tap/bypass prevention, and verify `NTF-001`/`NTF-002` toggle and 2-second suppression.
+- Emulator verification (`K2`): grant notification-listener access, trigger notifications from a blocked app during an active offline session, verify hiding and active-session **Blocked notifications** tab display, test tap/bypass prevention, and verify `NTF-001`/`NTF-002` toggle and 2-second suppression. Physical-device part moved to [T156](T156-validate-on-physical-android-devices.md) (blocked until main development is complete).
 
 ## Open Questions
 

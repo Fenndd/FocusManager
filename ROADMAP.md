@@ -83,9 +83,9 @@ Exit criteria:
 | [T055](tasks/T055-verify-windows-sqlite-startup-and-restarts.md) | Verify Windows SQLite startup and restarts | — | done |
 | [T154](tasks/T154-limit-ci-to-necessary-checks.md) | Limit GitHub Actions CI to checks that need CI | T006 | planned |
 | [T007](tasks/T007-migrate-to-dotnet-10.md) | Migrate to .NET 10 LTS | T002 | partial |
-| [T001](tasks/T001-make-core-path-rules-os-independent.md) | Make Core path rules independent of the host OS | — | partial |
+| [T001](tasks/T001-make-core-path-rules-os-independent.md) | Make Core path rules independent of the host OS | — | done |
 | [T012](tasks/T012-align-core-rules-with-spec.md) | Align Core rules with the new specification | T001 | done |
-| [T022](tasks/T022-add-shared-test-vectors.md) | Create shared rule test vectors for all platforms | T012 | partial |
+| [T022](tasks/T022-add-shared-test-vectors.md) | Create shared rule test vectors for all platforms | T012 | done |
 | [T087](tasks/T087-align-empty-folder-evaluation-with-prf-004.md) | Align empty folder evaluation with PRF-004 | T012, T022 | done |
 | [T119](tasks/T119-ignore-implicit-root-for-folder-activation.md) | Ignore the implicit Windows root when activating folder restrictions | — | done |
 | [T109](tasks/T109-share-site-input-normalizer-in-core.md) | Share the SITE-003 site input normalizer in Core and run its vectors against the real implementation | T022 | done |
@@ -144,7 +144,7 @@ Exit criteria:
 | [T044](tasks/T044-research-android-site-filtering.md) | Research Android website filtering methods | T008 | done |
 | [T009](tasks/T009-bootstrap-android-projects.md) | Bootstrap the Kotlin and Compose Android application | T008 | done |
 | [T031](tasks/T031-plan-android-enforcement.md) | Plan Android application and website enforcement | T008, T009, T044 | done |
-| [T110](tasks/T110-implement-android-installed-app-picker-and-exceptions.md) | Implement Android installed-app picker and essential exceptions | T008, T009 | partial |
+| [T110](tasks/T110-implement-android-installed-app-picker-and-exceptions.md) | Implement Android installed-app picker and essential exceptions | T008, T009 | review |
 | [T111](tasks/T111-implement-android-baseline-app-enforcement-and-recovery.md) | Implement Android baseline app enforcement and session recovery | T008, T009, T110 | planned |
 | [T112](tasks/T112-implement-android-site-vectors-and-method-selector.md) | Implement Android site matching vectors and website editor | T009, T044 | done |
 | [T113](tasks/T113-implement-android-local-dns-vpn-site-filtering.md) | Implement Android local DNS VpnService website filtering | T009, T044, T111, T112 | cancelled |
@@ -168,10 +168,11 @@ Exit criteria:
 
 | Task | Title | Depends on | Status |
 | --- | --- | --- | --- |
-| [T019](tasks/T019-research-linux-mechanisms.md) | Research Linux blocking mechanisms | — | planned |
-| [T020](tasks/T020-bootstrap-linux-agent.md) | Bootstrap the Linux agent | T019, T002, T003, T017 | planned |
-| [T042](tasks/T042-implement-linux-enforcement.md) | Implement Linux application and website enforcement | T019, T020, T012, T022 | planned |
-| [T043](tasks/T043-research-linux-folders-notifications-packaging.md) | Research Linux folders notifications and packaging | T019 | planned |
+| [T019](tasks/T019-research-linux-mechanisms.md) | Research Linux blocking mechanisms | — | blocked |
+| [T020](tasks/T020-bootstrap-linux-agent.md) | Bootstrap the Linux agent | T019, T002, T003, T017 | blocked |
+| [T042](tasks/T042-implement-linux-enforcement.md) | Implement Linux application and website enforcement | T019, T020, T012, T022 | blocked |
+| [T043](tasks/T043-research-linux-folders-notifications-packaging.md) | Research Linux folders notifications and packaging | T019 | blocked |
+| [T155](tasks/T155-run-deferred-linux-work-after-j1.md) | Run deferred Linux work and checks after the J1 hold | — | blocked |
 
 ## M5 — Profiles and rule modes
 
@@ -277,7 +278,7 @@ Exit criteria:
 | [T068](tasks/T068-implement-windows-closed-ui-blocking-notifications.md) | Deliver Windows FocusManager blocking notifications when UI is closed | T014, T049, T058 | planned |
 | [T069](tasks/T069-implement-android-keyword-and-section-filtering.md) | Implement Android keyword and app/website section filtering | T030, T031, T021, T066 | planned |
 | [T070](tasks/T070-implement-android-notifications-and-blocked-inbox.md) | Implement Android blocking notifications and Blocked notifications tab | T030, T031, T021 | planned |
-| [T071](tasks/T071-implement-linux-content-and-notification-controls.md) | Implement Linux content filtering and notification controls | T042, T043, T066, T067 | planned |
+| [T071](tasks/T071-implement-linux-content-and-notification-controls.md) | Implement Linux content filtering and notification controls | T042, T043, T066, T067 | blocked |
 
 ## M9 — Statistics and progress
 
@@ -355,11 +356,12 @@ Exit criteria:
 | [T078](tasks/T078-define-os-browser-and-region-support-matrix.md) | Define OS, browser, and region support matrix | T041, T011, T013, T044, T058 | done |
 | [T079](tasks/T079-build-windows-service-installer-and-uninstall.md) | Build Windows service installer, upgrade, and uninstall flow | T041, T016, T018, T058 | planned |
 | [T080](tasks/T080-verify-microsoft-store-windows-packaging.md) | Verify Microsoft Store packaging and Windows service compatibility | T041, T078, T079 | planned |
-| [T081](tasks/T081-package-linux-service-and-ui.md) | Package Linux service and desktop UI for approved distributions | T041, T020, T042, T043 | planned |
+| [T081](tasks/T081-package-linux-service-and-ui.md) | Package Linux service and desktop UI for approved distributions | T041, T020, T042, T043 | blocked |
 | [T082](tasks/T082-prepare-android-signed-builds-and-play-release.md) | Prepare Android signed builds and Google Play closed testing | T041, T015, T031, T078 | planned |
 | [T083](tasks/T083-verify-bilingual-accessibility-and-onboarding.md) | Verify bilingual RU/EN localization, accessibility, and onboarding | T041, T018, T031, T032, T034, T039 | planned |
 | [T084](tasks/T084-verify-cross-platform-offline-and-feature-parity.md) | Verify cross-platform offline operation and feature parity | T041, T016, T018, T022, T031, T032, T033, T034, T035, T036, T038, T078 | planned |
 | [T085](tasks/T085-verify-operational-rollback-and-release-readiness.md) | Verify operational rollback, cleanup, and free-release readiness | T041, T015, T039, T079, T080, T082, T083, T084 | planned |
+| [T156](tasks/T156-validate-on-physical-android-devices.md) | Validate on physical Android devices after main development | — | blocked |
 
 ## Deferred and Cancelled Work
 
