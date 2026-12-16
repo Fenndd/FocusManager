@@ -11,7 +11,8 @@ Updated: 2026-12-16.
 - Agent-operated checks authorized by the owner: T003 AC3 and T007 AC2 on the isolated VM for application and folder blocking only; Windows website blocking is accepted and not re-tested.
 - Push: one push of the local commits was allowed and done (`2e2c13a`); push is forbidden again. Hosted CI run 49898972388 failed one host-environment test (T006, T154).
 - Linux and physical-device parts are split out (Q5). [T155](tasks/T155-run-deferred-linux-work-after-j1.md) is `blocked` by the owner's J1 Linux hold and collects every deferred Linux criterion. [T156](tasks/T156-validate-on-physical-android-devices.md) is `blocked` until main development is complete and collects the physical Android device checks. T019, T020, T042, T043, T071 and T081 are Linux-only and `blocked` by J1. T001 and T022 are done (delegated) with their Linux parts in T155; T110 is in `review`, awaiting ADR-0010.
-- `partial`: T003, T006, T007, T008, T027, T089, T116, T117. ADR-0009, ADR-0010 and ADR-0012 to ADR-0016 remain proposed.
+- `in_progress` (run `fm1214-dev`, L2-1219): T003 AC3 and T007 AC2 (VM checks, applications and folders only), T154 (CI scope, no push).
+- `partial`: T006, T008, T027, T089, T116, T117. ADR-0009, ADR-0010 and ADR-0012 to ADR-0016 remain proposed.
 
 [T127](tasks/T127-finalize-data-decisions-and-handoff.md) is in review. [P5](docs/spec/decisions.md#p5-final-clarifications-and-session-boundary) closes the data follow-up. Only gaps from this session may be added to their owning milestones. Further product decisions remain paused.
 

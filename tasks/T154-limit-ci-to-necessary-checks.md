@@ -2,7 +2,7 @@
 id: T154
 title: Limit GitHub Actions CI to checks that need CI
 milestone: M1
-status: planned
+status: in_progress
 depends_on: ["T006"]
 area: [".github/workflows/**", "tests/Directory.Build.props", "AGENTS.md", "docs/engineering/**"]
 ---
@@ -38,4 +38,4 @@ None. The owner's answers of 2026-12-16 settle the behavior.
 
 ## Result
 
-Planned only.
+2026-12-16: made eligible by the owner's instruction of 2026-12-16 (Q5), which authorizes this work while T006 is `partial`; status `ready`, then `in_progress` under run `fm1214-dev` (L2-1219). No push.

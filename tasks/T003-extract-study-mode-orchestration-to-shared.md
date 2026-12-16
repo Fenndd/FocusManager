@@ -2,7 +2,7 @@
 id: T003
 title: Extract session orchestration from the Windows agent into Shared
 milestone: M2
-status: partial
+status: in_progress
 depends_on: ["T001"]
 area: ["src/Shared/FocusManager.Core/**", "src/Shared/FocusManager.Application/**", "src/Windows/FocusManager.Agent/**", "tests/Shared/**", "docs/architecture/decisions/**", "FocusManager.sln", "*.slnf"]
 ---

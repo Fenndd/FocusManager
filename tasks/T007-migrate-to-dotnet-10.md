@@ -2,7 +2,7 @@
 id: T007
 title: Migrate to .NET 10 LTS
 milestone: M1
-status: partial
+status: in_progress
 depends_on: ["T002"]
 area: ["global.json", "Directory.Build.props", "tests/Directory.Build.props", "src/**/*.csproj", "tests/**/*.csproj", "scripts/windows/Start-FocusManager.ps1", "docs/architecture/README.md", "AGENTS.md"]
 ---
