@@ -256,7 +256,7 @@ Exit criteria:
 | [T099](tasks/T099-research-windows-strict-circumvention-paths.md) | Research Windows strict-level uninstall, process and settings protection | T027, T058 | done |
 | [T100](tasks/T100-integrate-protection-runtime-into-windows-agent.md) | Integrate the protection runtime into the Windows agent and IPC contract | T096, T097, T098, T099, T088, T091, T003, T047, T048, T050, T051, T052, T151 | planned |
 | [T101](tasks/T101-implement-desktop-protection-settings-and-exit-screens.md) | Implement desktop protection settings, exit screens and warnings | T100, T017, T018 | planned |
-| [T102](tasks/T102-implement-android-protection-domain-logic.md) | Implement the Android protection domain logic against shared vectors | T009, T021, T093, T096, T097, T151 | planned |
+| [T102](tasks/T102-implement-android-protection-domain-logic.md) | Implement the Android protection domain logic against shared vectors | T009, T021, T093, T096, T097, T151 | done |
 | [T103](tasks/T103-implement-android-protection-flows-and-truthful-warnings.md) | Implement Android protection flows, storage and truthful limit warnings | T102, T093, T030, T031 | planned |
 | [T059](tasks/T059-research-optional-windows-account-switch-restriction.md) | Research an optional Windows account switching restriction | T034 | planned |
 

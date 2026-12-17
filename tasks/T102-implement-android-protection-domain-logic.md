@@ -2,9 +2,9 @@
 id: T102
 title: Implement the Android protection domain logic against shared vectors
 milestone: M7
-status: planned
+status: done
 depends_on: ["T009", "T021", "T093", "T096", "T097", "T151"]
-area: ["tasks/T102-implement-android-protection-domain-logic.md", "src/Android/app/src/main/java/com/focusmanager/android/protection/domain/**", "src/Android/app/src/test/java/com/focusmanager/android/protection/domain/**", "src/Android/app/build.gradle.kts"]
+area: ["tasks/T102-implement-android-protection-domain-logic.md", "src/Android/app/src/main/java/com/focusmanager/android/protection/domain/**", "src/Android/app/src/test/java/com/focusmanager/android/protection/domain/**"]
 ---
 
 # T102 — Implement the Android protection domain logic against shared vectors
@@ -23,7 +23,7 @@ Port the shared protection decisions, exit challenges and emergency-exit allowan
 
 ## Scope
 
-T121 clarification. [OB](../docs/spec/decisions.md#ob-protection) and [OC](../docs/spec/decisions.md#oc-triggers) govern earlier P1–P9 references. Reject all active profile edits. Keep elapsed waits separate from calendar quotas. Use [P1 B4.1](../docs/spec/decisions.md#p1-protection-and-calendar) for local credentials and mandatory offline recovery. Preserve platform and evidence prerequisites.
+T121 clarification. [OB](../docs/spec/decisions.md#ob-protection) and [OC](../docs/spec/decisions.md#oc-triggers) govern earlier P1–P9 references. Reject all active profile edits. Keep elapsed waits separate from calendar quotas. Use [P1 B4.1](../docs/spec/decisions.md#p1-protection-and-calendar) for local credentials and mandatory offline recovery. Preserve platform and evidence prerequisites. Consume only T093's verified protected clock port and test-vector loader, not its separate timer/platform/emulator evidence.
 
 In scope:
 1. A pure Kotlin package `protection/domain` with no Android framework dependency: the level and weakening decision function, the friction challenge with visible-time crediting, PBKDF2-SHA256 code verification compatible with the C# stored-hash format, and the emergency-exit state machine.
@@ -51,4 +51,14 @@ None beyond those carried by the vector files: this task implements exactly what
 
 ## Result
 
-Not started. Created by T034. No implementation or checks have been completed.
+Implemented in framework-free Kotlin using the verified T093 clock and vector-loader interfaces. No build wiring, manifests, Room schemas, platform services or Android permissions changed.
+
+- Typed protection decisions enforce B1 (every active profile edit is denied) and B5 (strict start requires a finite deadline). The weakening comparison is informational and does not authorize a write.
+- Friction and fixed RU/EN password recovery credit only fresh, visible time on the monotonic clock. No wall time, downtime, or paste is accepted; sensitive input, hashes and salts are not printed. PBKDF2 uses explicit .NET-compatible UTF-8 bytes with JVM HMAC-SHA-256, fixed-time comparison, bounded stored parameters and no wrong-attempt penalty.
+- Emergency wait snapshots are scoped to the requesting session and exact user-level settings. Explicit confirmation rechecks settings and the device-calendar allowance before an atomic commit request; the domain denies any changed setting, unsuccessful or unavailable commit, and corrupt quota state without writing a fresh quota. A corrupt visible-wait snapshot may restart from zero. The in-memory store is a fixture, not persistence; T103 must commit the debit and that session's end atomically before releasing only its restrictions.
+- Full offline Android Gradle build succeeded: 309 tests per variant in Debug and Release (zero failed, errored or skipped). Each variant executed 164 protection-policy and 20 emergency-exit vectors plus 11 additional domain checks. Counts match the current tested T151-updated C# inputs: 22 weakening cases (not the historical 28) and 12 emergency scenarios (not the historical 11). The package import scan finds no Android/AndroidX imports. Android lint reported 0 errors and 8 warnings outside this package; Kotlin produced a test-only warning for nullable File.parentFile in the source import check, but the check ran and passed on the configured repository path.
+- Exact tested staged tree: 4f60b394d03011d38a9a2f4da0aed3652eaca299. Only this task evidence note changed afterward. The scoped local XML and Gradle log contain the actual Debug/Release counts.
+
+No app, emulator, physical device, platform session, real credential input or system policy was exercised. T103 owns the platform and persistence adapters and visibility signals. T093 timer/emulator evidence and T156 physical verification remain separate.
+
+**Delegated acceptance (2026-12-17).** The integration agent provisionally accepted the reviewed pure-domain result at `cf1ea32` under [S12](../docs/spec/decisions.md#s12-delegated-task-acceptance-and-reporting). The tested tree and final source match. Each Android variant executed the same 164 policy and 20 emergency case indices as the current T151-adjusted C# fixtures. These figures supersede the historical T096/T097 inventories. The checks do not include live protection, platform time, persistent allowance storage, real credentials or a device; T103 owns the adapters.

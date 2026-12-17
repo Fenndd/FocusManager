@@ -4,7 +4,7 @@ Updated: 2026-12-17.
 
 ## Current Focus
 
-**Integrated task count:** 158 total; 74 done and 6 cancelled. The 78 remaining tasks comprise 14 partial, 56 planned, 8 blocked. Provisional use of a partial or review result does not count as closure.
+**Integrated task count:** 158 total; 75 done and 6 cancelled. The 77 remaining tasks comprise 14 partial, 55 planned, 8 blocked. Provisional use of a partial or review result does not count as closure.
 
 The owner resumed prepared implementation on 2026-12-17 and delegated technical decisions, testing and provisional acceptance to subagents. [Section S](docs/spec/decisions.md#s-delegated-implementation-decisions---2026-12-17) records those decisions separately from owner answers [Q](docs/spec/decisions.md#q-owner-answers-to-the-acceptance-queue--2026-12-16) and [R](docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16). Task files and the [roadmap](ROADMAP.md) track integrated results; work in isolated branches does not imply acceptance.
 
@@ -15,6 +15,7 @@ The owner resumed prepared implementation on 2026-12-17 and delegated technical 
 - [T152](tasks/T152-apply-owner-answers-to-statistics.md) is done: v3 profile weekdays, record-time calendars, open-day grace and SQLite v9. Shared and selected contracts passed against the integrated session changes. Platform statistics collection and UI remain separate.
 - [T150](tasks/T150-apply-owner-answers-to-schedules-and-combination.md) is done for device-local schedules, v4 profile validation, SQLite v11 migration and bounded network retention: 1,554 Shared plus 92 selected IPC tests, generated types and profile examples passed. No live adapter or host claim.
 - [T140](tasks/T140-implement-android-profile-storage-and-session-set.md) is done: additive Room migration, transactional management, simulated restart and replacement of the single session source. A combined offline build passed 125 tests per variant, including T141/T142, T114 matching and T093 timer tests. This is not live delivery evidence.
+- [T102](tasks/T102-implement-android-protection-domain-logic.md) is done for the pure Kotlin domain. Each variant passed all 309 tests including 164 policy and 20 emergency cases. T103 remains separate; protected starts are still unavailable.
 - T121, T123 and T127 are done. The owner decisions in O and P supersede earlier proposals.
 
 ## Waiting on the User
@@ -46,7 +47,7 @@ Use the local `dot/focusmanager-integration-20261217` branch in `focusmanager-do
 
 - Android: T141 (`cb0a303`) and T142 (`8339a1f`) now share the sole session repository. T144 (`android-startup`, base `3c28ac2`) may use only the verified launch and Room boundaries, not the pending OS delivery checks. Keep automatic starts separate from recovery and preserve unreadable state.
 - T114 (`t114`, `491097d`): keep pure matching separate from any live Accessibility changes. T143 (same worktree, base `3c28ac2`) can test composition on synthetic inputs without consuming the unverified browser matrix.
-- T149 and T150 integrated from `792860b` and `a075e8e`. T093 timers (`2cb9ddc`) supply only the reviewed clock port and loader to T102 (`t102`, base `f9ca092`). Scheduling, Wi-Fi and combination logic (`f4cd9b1`) preserve those interfaces. Continue T093 in `android-timers` with 28 budget and 10 launch scenarios. Do not wire runtime behavior on this evidence. Verify the 164 protection and 20 emergency cases against the current T151-adjusted C# counts. Do not use timed-session reboot credit for an exit challenge.
+- T149 and T150 integrated from `792860b` and `a075e8e`. T093 timers (`2cb9ddc`) supply only the reviewed clock port and loader to T102 (`t102`, base `f9ca092`). Scheduling, Wi-Fi and combination logic (`f4cd9b1`) preserve those interfaces. Continue T093 in `android-timers` with 28 budget and 10 launch scenarios. Do not wire runtime behavior on this evidence. T102 (`cf1ea32`) passed those checks without using timed-session reboot credit for an exit challenge. Do not start T103 storage until the T144 migration is integrated and independently verified.
 - Windows agent (`opera`): T086 isolated candidate integrated from `dc5857e`. Do not remove the production fallback before the [live family checks](tasks/T086-implement-windows-opera-site-policy.md).
 - Windows agent: reuse only the existing [T055](tasks/T055-verify-windows-sqlite-startup-and-restarts.md) test VM, with stable free memory of at least 6.5 GiB and other builds paused. SDK images are present, but known locations and the emulator and AVD manager lists contained no configured Android devices. Preserve existing fixtures; no clone, new AVD or personal profile as a substitute.
 
