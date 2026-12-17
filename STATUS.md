@@ -4,7 +4,7 @@ Updated: 2026-12-17.
 
 ## Current Focus
 
-**Integrated task count:** 158 total; 70 done and 6 cancelled. The 82 remaining tasks comprise 5 partial, 69 planned, 8 blocked. Provisional use of a partial or review result does not count as closure.
+**Integrated task count:** 158 total; 70 done and 6 cancelled. The 82 remaining tasks comprise 6 partial, 68 planned, 8 blocked. Provisional use of a partial or review result does not count as closure.
 
 The owner resumed prepared implementation on 2026-12-17 and delegated technical decisions, testing and provisional acceptance to subagents. [Section S](docs/spec/decisions.md#s-delegated-implementation-decisions---2026-12-17) records those decisions separately from owner answers [Q](docs/spec/decisions.md#q-owner-answers-to-the-acceptance-queue--2026-12-16) and [R](docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16). Task files and the [roadmap](ROADMAP.md) track integrated results; work in isolated branches does not imply acceptance.
 
@@ -21,6 +21,7 @@ The owner resumed prepared implementation on 2026-12-17 and delegated technical 
 
 - [T047](tasks/T047-add-contract-versioning-and-agent-info.md) is partial: the wire schema and types passed 49 targeted contract/mapper tests and both Node checks. The unfiltered Windows suite, including real registry operations, still needs a safe test environment. T017 and T134 may consume the verified contract only with the explicit scope exclusion.
 - [T122](docs/research/windows-browser-restart.md) is partial. Archived harness exports match all six baselines after each of four clears and at the final export. The Windows test VM remained off for insufficient memory. No safe per-family automatic restart, continuous strict denial or loss/recovery proof; T147 must wait.
+- [T017](tasks/T017-bootstrap-tauri-desktop-ui.md) is partial. A locked Windows executable, five UI tests and a Rust matrix (8/8/9/9 across four feature combinations) passed. Launch, tray/menu, synthetic pipe and live EN/RU checks still need the existing isolated VM. No real service or T052 verification.
 - Partial: T089 needs actual IANA resolution on Windows 10 22H2 build 19045, not a Windows 11 substitute. T116 and T117 lack live observations despite acceptance of their ADRs. T149 and T150 may use the tested T089 outputs only when their scopes explicitly exclude that open check.
 
 ## Verification assigned to agents
@@ -29,7 +30,7 @@ Check available test environments first. Reuse the existing Windows test VM with
 
 ## Next Step
 
-Independent workstreams: T017 desktop bootstrap (M2), T134 profile IPC (M5), and T111 Android baseline (M3), each assigned to a separate agent. Integrate and verify each against its own criteria. Serialize subsequent overlapping schema, migration and vector work. Do not start T147 on incomplete T122 evidence. [P5](docs/spec/decisions.md#p5-final-clarifications-and-session-boundary) still excludes unrelated planning and commercial work. [Release group I](docs/release/owner-release-questions.md) stays parked; no push is authorized.
+Independent workstreams: T134 profile IPC (M5), T111 Android baseline (M3), T153 startup selection (M5) and T152 statistics (M9), each assigned to a separate agent. Integrate and verify each against its own criteria. Serialize subsequent overlapping schema, migration and vector work. Do not start T147 on incomplete T122 evidence. [P5](docs/spec/decisions.md#p5-final-clarifications-and-session-boundary) still excludes unrelated planning and commercial work. [Release group I](docs/release/owner-release-questions.md) stays parked; no push is authorized.
 
 ### Continuation after this batch
 

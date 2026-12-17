@@ -940,6 +940,8 @@ Agent choices: retain v1 commands 0-4. Commands 5-17 require the advertised `pro
 
 The desktop and integration agents selected a bounded Windows build over the alternatives of unconditional UI compilation or omitting the UI job. T017 scope item 7 now applies because T006 is accepted. Keep a separate, path-filtered Windows desktop clean build rather than expanding every .NET run or replicating reliable local tests. Pin actions, restrict permissions to content reads, bound job duration and cancel superseded work. No push or hosted run is authorized. Linux stays deferred.
 
+The desktop agent selected a locked npm graph and a temporary official Rust 1.100.1 MSVC toolchain with existing VS and WebView rather than a persistent installation. The Rust client checks ownership of the acquired local handle before exchanging data, uses identification-only access and requires the explicit `studyMode` capability before controls. Compile the real endpoint only with embedded assets and no fixture; require the exact bundled HTTPS origin for WebView navigation and invoke. Neither default Vite nor its tray can use real IPC. A separate debug-only synthetic namespace does not enforce anything; compile-time guards disallow fixture or unbundled release builds. There is no insecure legacy fallback. This does not resolve R1 or verify T052. The bootstrap ID `com.focusmanager.desktop` follows the Android namespace and is not release registration.
+
 S7-S10 describe implementation choices, not acceptance. Consult each task's checks and remaining evidence before relying on the result.
 
 ### S11. Next shared work

@@ -1,0 +1,56 @@
+# Q5: only a clean source build belongs here. Desktop unit tests and Windows UI
+# checks stay local. No installer/bundle, release artifact or Linux job (J1).
+name: Desktop CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/Desktop/**"
+      - "!src/Desktop/**/*.md"
+      - "contracts/generated/ts/ipc.ts"
+      - "contracts/ui-agent-ipc.schema.json"
+      - ".github/workflows/desktop-ci.yml"
+  pull_request:
+    paths:
+      - "src/Desktop/**"
+      - "!src/Desktop/**/*.md"
+      - "contracts/generated/ts/ipc.ts"
+      - "contracts/ui-agent-ipc.schema.json"
+      - ".github/workflows/desktop-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desktop-windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: src/Desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.15.0"
+          cache: npm
+          cache-dependency-path: src/Desktop/package-lock.json
+      - name: Install pinned Rust MSVC
+        run: rustup toolchain install 1.100.1-x86_64-pc-windows-msvc --profile minimal
+      - name: Build bundled application sources without an installer
+        env:
+          RUSTUP_TOOLCHAIN: 1.100.1-x86_64-pc-windows-msvc
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo build --locked --manifest-path src-tauri/Cargo.toml --features custom-protocol

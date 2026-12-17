@@ -118,7 +118,7 @@ Do not make product decisions on the owner's behalf.
 | Architecture decision records | `docs/architecture/decisions/` |
 | Shared PC agent code | `src/Shared/` |
 | Windows implementation | `src/Windows/` |
-| Linux agent, desktop UI (planned); Android app (bootstrap in review) | `src/Linux/`, `src/Desktop/`, `src/Android/` |
+| Linux agent (deferred), desktop UI (Windows bootstrap), Android | `src/Linux/`, `src/Desktop/`, `src/Android/` |
 | Data contracts and shared rule examples | `contracts/`, `test-vectors/` |
 | C# tests | `tests/Shared/`, `tests/Windows/`, `tests/Linux/` |
 | Developer scripts | `scripts/<platform>/` |
@@ -157,6 +157,12 @@ before relying on the result: `[Trait("Category", "Integration")]` tests and the
 `node contracts/generate.mjs --check`, `node contracts/validate-profile-model.mjs`, and Android/Linux checks
 (Linux is on hold, J1). Check the run for the relevant commit before claiming CI success. Live verification
 still requires the isolated environment below.
+
+The [Desktop CI workflow](.github/workflows/desktop-ci.yml) only adds a clean
+Windows Tauri source build when Desktop code, its consumed wire artifacts, or
+that workflow changes. No installer is built. Run desktop unit checks locally
+as described in [src/Desktop/README.md](src/Desktop/README.md). Live tray and
+pipe interaction checks stay in the isolated Windows test VM.
 
 Use an isolated Windows environment for Windows verification. AI agents should perform all checks
 they can, including interactive checks, without owner involvement. For live launcher, browser,

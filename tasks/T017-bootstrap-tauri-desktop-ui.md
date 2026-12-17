@@ -2,12 +2,12 @@
 id: T017
 title: Bootstrap the Tauri 2 and React desktop UI
 milestone: M2
-status: planned
+status: partial
 depends_on: ["T005", "T047"]
-area: ["src/Desktop/**", ".github/workflows/ci.yml", "AGENTS.md"]
+area: ["src/Desktop/**", ".github/workflows/desktop-ci.yml", "AGENTS.md", "tasks/T017-*"]
 ---
 
-# T017 — Bootstrap the Tauri 2 and React desktop UI
+# T017 - Bootstrap the Tauri 2 and React desktop UI
 
 ## Goal
 
@@ -27,6 +27,8 @@ ADR-0007 / decision C3 selects Tauri 2 + TypeScript + React for one desktop UI. 
 
 ## Scope
 
+Consumes only T047's verified schema and generated wire types. It does not depend on T047's open unfiltered Windows solution check, on live T051/T052 service behavior (T016 integration gate), or on T079 installed logon registration. K1 Q4, Q7, Q9 and Q16(a) are owner decisions; this task does not select an R1 service design.
+
 In scope:
 1. Create `src/Desktop/` with Tauri 2, Vite, React, TypeScript, and README instructions for dependencies, development, build, and tests.
 2. Add a tray menu: open window, start/end session, exit.
@@ -34,11 +36,11 @@ In scope:
 4. Main screen: agent availability (SM-007), session state, and start/end control (SM-001).
 5. Localize from the start (GEN-002): all UI strings in English/Russian translation files.
 6. Build on Windows. Linux part moved to [T155](T155-run-deferred-linux-work-after-j1.md) (blocked, J1): the transport interface for Linux Unix sockets, the Linux build, and WebKitGTK rendering verification (the main ADR-0007 risk).
-7. Add UI CI build if T006 is complete; update `AGENTS.md`.
+7. Add a path-filtered Windows desktop CI source build after T006 (Q5); update `AGENTS.md`. No hosted run or publishing is authorized by this task.
 
 Out of scope: list screens (T018), account sign-in, and Firebase (M10).
 
-Planning note (T027, 2026-11-18, from proposed ADR-0009; not accepted): this task now also depends on T047, which adds `protocolVersion`, `GetAgentInfo` and `errorCode` to the contract. The UI sends the version, calls `GetAgentInfo`, and reports unauthorized or incompatible-version states only as far as the owner decides (ADR-0009 Q9, Q16). IPC goes from the Rust core only, not from WebView JavaScript. The check that the pipe owner is LocalSystem is added by T052 and cannot hold in console mode. Until T051 exists, the real agent does not answer `GetAgentInfo`, so those paths are verified against a schema-conformant fake and the real-agent check is part of the T016 gate. The in-session checks depend on the self-exemption of FocusManager's own processes (T048, ADR-0009 Q12).
+T047 defines v1 discovery, typed errors and framing. Only the Rust core uses the agent pipe. T051 does not yet serve GetAgentInfo; exercise the Windows client with a schema-conformant fake on a separate local pipe. T016 owns the real-agent acceptance after the resolved R1 decision, T048 self-exemption and the applicable transport trust checks. An unverified console pipe is not a fallback.
 
 ## Acceptance Criteria
 
@@ -55,8 +57,42 @@ Planning note (T027, 2026-11-18, from proposed ADR-0009; not accepted): this tas
 
 ## Open Questions
 
-ADR-0009 owner questions that touch this task: Q4 (what tray "Exit" does in the service model, WIN-007), Q7 (whether the UI starts automatically at logon and is restarted), Q9 and Q16 (which agent states the UI distinguishes). The tray menu items are not final until Q4 is answered.
+None for the bootstrap. UI Exit only closes the UI; it neither ends a session nor stops the agent (K1 Q4). Installed login startup and its setting are verified in T079 (K1 Q7); starting a new session by default is prohibited.
 
 ## Result
 
-Not started. No implementation or checks have been completed for this task.
+**2026-12-17, implementation complete; isolated Windows interaction check still open.**
+The Windows-only Tauri 2 shell, React homepage, common English/Russian labels, tray menu,
+typed v1 client, debug fixture, documentation and path-filtered Windows CI build are in
+[Desktop](../src/Desktop/README.md). No WinUI, agent, shared contracts, Android or Linux
+sources changed.
+
+- **AC1, build verified.** On Windows 11 build 26300, Node 24.15.0 / npm 11.12.1 and
+  Rust 1.100.1 MSVC: `npm ci --ignore-scripts`, `npm run build` (TypeScript + Vite),
+  and `cargo build --offline --locked --jobs 1 --manifest-path src-tauri/Cargo.toml --features custom-protocol`
+  passed. The linked binary embedded the frontend (12,255,232 bytes; SHA-256
+  `4F046978C80D48662DE7CA1C3164916B387CED280B9A3ADC40E31A571BB5B698`).
+  **Still open:** launch and tray/open/close/Exit, start/end and status via the separate
+  synthetic named pipe in the existing isolated Windows VM. No application was launched
+  on the owner host. T016 retains real-agent acceptance after R1 and the applicable
+  T048/T051/T052 gates; Windows 10 minimum-build execution is not proven here.
+- **AC2, verified by inspection and tests.** Window and native tray use the same
+  `en.json` / `ru.json` labels; five Node tests passed (translation parity, status and
+  local capability boundary). Live English/Russian rendering joins the VM check.
+- **AC3, moved to T155 and not run** (Linux and WebKitGTK, J1).
+
+**Additional checks.** The offline locked Rust test matrix passed: default/unbundled
+8, embedded `custom-protocol` 8, debug `synthetic-fixture` 9, and both features 9.
+The tests cover the embedded asset origin, disabled default transport, fake namespace,
+in-memory framing, rejected-peer/no-write, exact discovery capability, distinct error
+codes and fake status transitions. These tests are not a live pipe interaction check.
+Only the embedded non-fixture build contains the production endpoint. It restricts
+window navigation and UI agent commands to the bundled HTTPS origin; the default
+development build cannot connect. Real pipe ownership is checked on the acquired
+handle before any exchange. This is a scaffold defense, not acceptance of T052 or
+proof of a service. The standalone fake is debug-only, separate and visibly labeled;
+the UI Exit command does not call the IPC client. The Desktop CI workflow passed
+local actionlint 1.7.12 and has not run on GitHub. No installer, external push or hosted
+run was attempted.
+
+**Integration (2026-12-17).** Independent review of `bf8cd81` cleared the development-mode IPC finding and reran all five Node tests. The integration agent verified equal sets of 33 English/Russian keys, reviewed lockfile registry origins and checked that the CI custom-protocol feature and client capability gate match the build. [S10](../docs/spec/decisions.md#s10-t017-desktop-build-boundary) records the delegated choices. Provisional acceptance covers the build and offline controls only. Keep the task partial for the isolated interactive checks above.
