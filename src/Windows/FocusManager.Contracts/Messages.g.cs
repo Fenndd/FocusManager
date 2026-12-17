@@ -295,7 +295,7 @@ public sealed partial record ScheduleTriggerDto(
     IReadOnlyList<string> DaysOfWeek,
     string StartTime,
     string EndTime,
-    string? TimeZone = null);
+    bool AllDay);
 
 public sealed partial record TimeLimitTriggerDto(
     string Id,

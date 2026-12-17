@@ -34,7 +34,10 @@ public enum ActivationReasonCode
     NetworkNameUnreadable,
     NetworkNotSupported,
     TimeLimitExhausted,
-    LaunchLimitReached
+    LaunchLimitReached,
+
+    /// <summary>A previously confirmed network loss has used up its grace, even though the current observation is unavailable.</summary>
+    NetworkGraceExpired
 }
 
 public enum ActivationEffect
@@ -57,7 +60,7 @@ public enum ActivationEffect
 /// source has no occurrences; then only an inactive report lifts a suppression.
 /// </param>
 /// <param name="ProtectedRemaining">
-/// How long the reason will stay active, in protected (user-unadjustable) time (PROT-010);
+/// How long the reason can stay active, in protected (user-unadjustable) time (PROT-010);
 /// <see langword="null"/> when the reason has no end that the source controls.
 /// </param>
 public sealed record ActivationReport(

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "documentKind": "profile",
   "restWeekdays": ["sat", "sun"],
   "profileId": "study",
@@ -46,8 +46,8 @@
         "enabled": true,
         "daysOfWeek": ["mon", "tue", "wed", "thu", "fri"],
         "startTime": "09:00",
-        "endTime": "13:00",
-        "timeZone": "Europe/Bratislava"
+        "endTime": "09:00",
+        "allDay": true
       }
     ],
     "timeLimits": [],

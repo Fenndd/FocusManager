@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "documentKind": "profile",
   "restWeekdays": [],
   "profileId": "sleep",
@@ -50,7 +50,7 @@
         "daysOfWeek": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
         "startTime": "22:30",
         "endTime": "07:00",
-        "timeZone": null
+        "allDay": false
       }
     ],
     "timeLimits": [

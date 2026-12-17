@@ -21,7 +21,7 @@ internal static class ProfileFixtures
         var deletedAt = deleted ? "\"2026-12-02T10:00:00Z\"" : "null";
         var json = $$"""
 {
-  "schemaVersion": 3,
+  "schemaVersion": {{ProfileDocumentMapper.SupportedSchemaVersion}},
   "restWeekdays": [],
   "documentKind": "profile",
   "profileId": "{{profileId}}",

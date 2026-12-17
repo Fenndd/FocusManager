@@ -162,8 +162,6 @@
     },
     {
       "id": "spring-forward-end-in-gap",
-      "provisional": true,
-      "provisionalReason": "Pending owner question in docs/spec/triggers.md (T089, repeated and skipped hours): skipped end-of-window rule is a provisional interpretation.",
       "requirements": ["TRG-002", "C3.1"],
       "description": "A window 00:00-02:30 on 2027-03-28 ends when the clock skips past 02:30 (01:00Z), so it lasts two real hours.",
       "zone": "Europe/Bratislava",
@@ -203,8 +201,6 @@
     },
     {
       "id": "fall-back-repeated-hour-does-not-reopen-ended-window",
-      "provisional": true,
-      "provisionalReason": "Pending owner question in docs/spec/triggers.md (T089, repeated and skipped hours): repeated end-of-window using first occurrence is a provisional interpretation.",
       "requirements": ["TRG-002", "C3.1"],
       "description": "Europe/Bratislava 2026-10-25: 02:00-03:00 occurs twice. A window 01:00-02:30 ends at the first 02:30 (00:30Z); the repeated 02:00-02:30 (01:00Z-01:30Z) does not open it again.",
       "zone": "Europe/Bratislava",
@@ -247,8 +243,6 @@
     },
     {
       "id": "fall-back-repeated-hour-new-york",
-      "provisional": true,
-      "provisionalReason": "Pending owner question in docs/spec/triggers.md (T089, repeated and skipped hours): repeated end-of-window using first occurrence is a provisional interpretation.",
       "requirements": ["TRG-002", "C3.1"],
       "description": "America/New_York 2026-11-01: 01:00-02:00 occurs twice. A window 00:30-01:30 ends at the first 01:30 EDT (05:30Z); the repeated 01:00-01:30 EST (06:00Z-06:30Z) is closed.",
       "zone": "America/New_York",

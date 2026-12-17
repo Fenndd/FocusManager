@@ -54,6 +54,7 @@ public sealed class WifiActivationSource : IActivationSource
     {
         var result = WifiMatcher.Evaluate(_config, _state, _last, _clock.Read().Monotonic);
         _state = result.State;
-        return new ActivationReport(SourceId, Kind, ProfileId, result.Activation, result.Reason, result.OccurrenceId);
+        return new ActivationReport(
+            SourceId, Kind, ProfileId, result.Activation, result.Reason, result.OccurrenceId, result.GraceRemaining);
     }
 }

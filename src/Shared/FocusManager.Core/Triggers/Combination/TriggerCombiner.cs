@@ -1,3 +1,4 @@
+using FocusManager.Core.Protection.Levels;
 using FocusManager.Core.Triggers.Abstractions;
 
 namespace FocusManager.Core.Triggers.Combination;
@@ -12,8 +13,8 @@ namespace FocusManager.Core.Triggers.Combination;
 /// the reason that started it; reasons that start it together are ranked by <see cref="TriggerKindOrder"/>.</item>
 /// <item>Reports are applied as a batch, so the result does not depend on the order in which sources report
 /// within a batch. A batch holds at most one report per source.</item>
-/// <item>A reason that cannot be observed never starts a session. When the profile asks for it (strict), such a
-/// reason that was active keeps the session until it reports inactive.</item>
+/// <item>Unobserved network reasons may retain an existing non-normal session they previously supported;
+/// they never start a session, change its kind or propose a new deadline (Q1).</item>
 /// <item><see cref="EndByUserAsync"/> ends the session after the caller has passed the protection level's early-exit
 /// check, and suppresses the current occurrence of every automatic reason until that source reports inactive or a
 /// different occurrence.</item>
@@ -44,6 +45,11 @@ public sealed class TriggerCombiner
     {
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentException.ThrowIfNullOrEmpty(configuration.ProfileId);
+        if (!Enum.IsDefined(configuration.Protection))
+        {
+            throw new ArgumentOutOfRangeException(nameof(configuration), "Unknown protection level.");
+        }
+
         if (configuration.Sources.Select(s => s.SourceId).Distinct(StringComparer.Ordinal).Count() != configuration.Sources.Count)
         {
             throw new ArgumentException("Source identifiers must be unique within a profile.", nameof(configuration));
@@ -271,21 +277,25 @@ public sealed class TriggerCombiner
             await _activator.StartAsync(request, cancellationToken);
             profile.SessionId = request.SessionId;
             profile.SessionKind = request.TriggerKind;
+            profile.MarkDefinitiveNetworkContributors();
         }
         else if (profile.SessionId is { } sessionId && reasons.Count == 0)
         {
             await _activator.EndAsync(
                 new SessionEndRequest(profile.Configuration.ProfileId, sessionId, SessionEndReason.AllReasonsCleared),
                 cancellationToken);
-            profile.SessionId = null;
-            profile.SessionKind = null;
+            profile.CloseSession();
+        }
+        else if (profile.SessionId is not null)
+        {
+            profile.MarkDefinitiveNetworkContributors();
         }
     }
 
     private static bool SameConfiguration(ProfileTriggerConfiguration a, ProfileTriggerConfiguration b)
     {
         return string.Equals(a.Revision, b.Revision, StringComparison.Ordinal)
-            && a.KeepSessionWhenUnavailable == b.KeepSessionWhenUnavailable
+            && a.Protection == b.Protection
             && a.Sources.Count == b.Sources.Count
             && a.Sources.OrderBy(s => s.SourceId, StringComparer.Ordinal)
                 .SequenceEqual(b.Sources.OrderBy(s => s.SourceId, StringComparer.Ordinal));
@@ -302,8 +312,12 @@ public sealed class TriggerCombiner
 
         public ActivationState State { get; set; } = ActivationState.Inactive;
 
-        /// <summary>The last definitive report was active (an unavailable report does not change it).</summary>
+        /// <summary>A definitive match is still known for this occurrence, including during grace.</summary>
         public bool LastDefinitiveActive { get; set; }
+
+        public bool OwnsNetworkReasonInCurrentSession { get; set; }
+
+        public bool IsGraceHold { get; set; }
 
         public string? Occurrence { get; set; }
 
@@ -360,11 +374,41 @@ public sealed class TriggerCombiner
                 return false;
             }
 
-            source.Remaining = report.ProtectedRemaining;
+            if (report.State == ActivationState.Active && report.Reason == ActivationReasonCode.NetworkGraceHold
+                && report.Kind == TriggerKind.NetworkOrLocation)
+            {
+                // Grace is a bounded hold for a known occurrence, not evidence of a match.
+                if (!source.LastDefinitiveActive || !string.Equals(source.Occurrence, report.OccurrenceId, StringComparison.Ordinal))
+                {
+                    return false;
+                }
+
+                source.State = ActivationState.Active;
+                // Only a new definitive match can reset a grace interval. A lower
+                // protected reading or missing duration must not widen one in progress.
+                if (source.IsGraceHold)
+                {
+                    TightenGrace(source, report);
+                }
+                else
+                {
+                    source.IsGraceHold = true;
+                    source.Remaining = report.ProtectedRemaining;
+                }
+                return true;
+            }
+
             switch (report.State)
             {
                 case ActivationState.Inactive:
-                    source.State = ActivationState.Inactive;
+                case ActivationState.Unavailable when report.Kind == TriggerKind.NetworkOrLocation
+                    && report.Reason == ActivationReasonCode.NetworkGraceExpired:
+                    // The current network is unreadable, but a prior confirmed loss's
+                    // finite hold has expired. Clear its ownership without claiming new evidence.
+                    source.Remaining = null;
+                    source.IsGraceHold = false;
+                    source.OwnsNetworkReasonInCurrentSession = false;
+                    source.State = report.State;
                     source.LastDefinitiveActive = false;
                     source.Occurrence = null;
                     source.Suppressed = false;
@@ -378,6 +422,8 @@ public sealed class TriggerCombiner
                         source.SuppressedOccurrence = null;
                     }
 
+                    source.Remaining = report.ProtectedRemaining;
+                    source.IsGraceHold = false;
                     source.State = ActivationState.Active;
                     source.LastDefinitiveActive = true;
                     source.Occurrence = report.OccurrenceId;
@@ -385,10 +431,36 @@ public sealed class TriggerCombiner
 
                 default:
                     source.State = ActivationState.Unavailable;
+                    if (source.Descriptor.Kind == TriggerKind.NetworkOrLocation)
+                    {
+                        // A missing identifier is not new evidence (e.g. location sources).
+                        // A different explicit identifier cannot retain the previously owned occurrence.
+                        if (source.Occurrence is { } known && report.OccurrenceId is { } seen
+                            && !string.Equals(known, seen, StringComparison.Ordinal))
+                        {
+                            source.OwnsNetworkReasonInCurrentSession = false;
+                            source.LastDefinitiveActive = false;
+                            source.IsGraceHold = false;
+                            source.Remaining = null;
+                        }
+                        else if (source.IsGraceHold && string.Equals(source.Occurrence, report.OccurrenceId, StringComparison.Ordinal))
+                        {
+                            TightenGrace(source, report);
+                        }
+                    }
                     break;
             }
 
             return true;
+        }
+
+        private static void TightenGrace(SourceState source, ActivationReport report)
+        {
+            if (source.Remaining is { } current && report.ProtectedRemaining is { } reported
+                && reported > TimeSpan.Zero && reported < current)
+            {
+                source.Remaining = reported;
+            }
         }
 
         public void EndByUser()
@@ -412,8 +484,29 @@ public sealed class TriggerCombiner
                 }
             }
 
+            CloseSession();
+        }
+
+        public void CloseSession()
+        {
             SessionId = null;
             SessionKind = null;
+            foreach (var source in _sources.Values)
+            {
+                source.OwnsNetworkReasonInCurrentSession = false;
+            }
+        }
+
+        public void MarkDefinitiveNetworkContributors()
+        {
+            foreach (var source in _sources.Values)
+            {
+                if (source.Descriptor.Kind == TriggerKind.NetworkOrLocation && source.State == ActivationState.Active
+                    && !source.Suppressed && !source.IsGraceHold)
+                {
+                    source.OwnsNetworkReasonInCurrentSession = true;
+                }
+            }
         }
 
         /// <summary>The reasons that start or keep the session, ordered by kind priority and source id.</summary>
@@ -436,12 +529,11 @@ public sealed class TriggerCombiner
 
             return source.State switch
             {
-                ActivationState.Active => true,
+                ActivationState.Active => !source.IsGraceHold || SessionId is not null && source.OwnsNetworkReasonInCurrentSession,
 
-                // An unobservable reason never starts a session; only strict keeps one it already holds (C11).
-                ActivationState.Unavailable => Configuration.KeepSessionWhenUnavailable
-                    && SessionId is not null
-                    && source.LastDefinitiveActive,
+                ActivationState.Unavailable => source.Descriptor.Kind == TriggerKind.NetworkOrLocation
+                    && Configuration.Protection is ProtectionLevel.Friction or ProtectionLevel.Password or ProtectionLevel.Strict
+                    && SessionId is not null && source.OwnsNetworkReasonInCurrentSession,
 
                 _ => false
             };

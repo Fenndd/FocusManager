@@ -730,6 +730,29 @@ for (const [value, valid] of [
 }
 
 // Run all checks
+const schedule = defs.ScheduleTrigger;
+const ordinary = { id: "window", enabled: true, daysOfWeek: ["mon"], startTime: "09:15", endTime: "09:16", allDay: false };
+const { allDay: omitted, ...noAllDay } = ordinary;
+for (const [entry, valid] of [
+  [ordinary, true], [{ ...ordinary, endTime: "10:15" }, true],
+  [{ ...ordinary, endTime: "09:15" }, false], [{ ...ordinary, endTime: "09:15", allDay: true }, true],
+  [{ ...ordinary, endTime: "09:15\n" }, false], [noAllDay, false], [{ ...ordinary, timeZone: null }, false],
+]) {
+  if ((validateValue(entry, schedule).length === 0) !== valid) fail("Incorrect all-day or schedule endpoint rule.");
+}
+
+function localMinute(n) {
+  return String(Math.floor(n / 60)).padStart(2, "0") + ":" + String(n % 60).padStart(2, "0");
+}
+for (let minute = 0; minute < 1440; minute++) {
+  const startTime = localMinute(minute);
+  const nextMinute = localMinute((minute + 1) % 1440);
+  if (!validateValue({ ...ordinary, startTime, endTime: startTime }, schedule).length
+      || validateValue({ ...ordinary, startTime, endTime: nextMinute }, schedule).length) {
+    fail("Equal/adjacent schedule endpoints not distinguished at " + startTime);
+  }
+}
+
 const structureErrors = validateSchemaStructure(schema);
 if (structureErrors.length > 0) {
   fail(`Schema structure errors:\n  - ${structureErrors.join("\n  - ")}`);

@@ -1,5 +1,8 @@
+using FocusManager.Core.Protection.Levels;
+using FocusManager.Core.Tests.Time;
 using FocusManager.Core.Triggers.Abstractions;
 using FocusManager.Core.Triggers.Combination;
+using FocusManager.Core.Triggers.Network;
 using Xunit;
 
 namespace FocusManager.Core.Tests.Triggers.Combination;
@@ -18,12 +21,12 @@ public sealed class TriggerCombinerTests
     private static ActivationReport Report(string source, TriggerKind kind, ActivationState state, string? occurrence = null, string profile = "p1") =>
         new(source, kind, profile, state, ActivationReasonCode.Unspecified, occurrence);
 
-    private static async Task<(TriggerCombiner Combiner, RecordingActivator Activator)> NewAsync(bool keep = false)
+    private static async Task<(TriggerCombiner Combiner, RecordingActivator Activator)> NewAsync(ProtectionLevel protection = ProtectionLevel.Normal)
     {
         var activator = new RecordingActivator();
         var counter = 0;
         var combiner = new TriggerCombiner(activator, () => $"s{++counter}");
-        await combiner.ConfigureProfileAsync(new ProfileTriggerConfiguration("p1", "r1", Sources, keep));
+        await combiner.ConfigureProfileAsync(new ProfileTriggerConfiguration("p1", "r1", Sources, protection));
         return (combiner, activator);
     }
 
@@ -45,6 +48,155 @@ public sealed class TriggerCombinerTests
 
         Assert.True(reconciled!.HasSession);
         Assert.Single(activator.Starts);
+    }
+
+    [Theory]
+    [InlineData(ProtectionLevel.Friction)]
+    [InlineData(ProtectionLevel.Password)]
+    [InlineData(ProtectionLevel.Strict)]
+    public async Task UnknownWifi_DoesNotSetANewRemainingDurationOrChangeTheSession(ProtectionLevel protection)
+    {
+        var (combiner, activator) = await NewAsync(protection);
+        var active = Report("wifi", TriggerKind.NetworkOrLocation, ActivationState.Active, "c1");
+        await combiner.ReportAsync(active with { ProtectedRemaining = TimeSpan.FromMinutes(5) });
+        await combiner.ReportAsync(active with
+        {
+            State = ActivationState.Unavailable, OccurrenceId = null,
+            ProtectedRemaining = TimeSpan.FromDays(7)
+        });
+        var during = (await combiner.GetStateAsync("p1"))!;
+        Assert.Equal("s1", during.SessionId);
+        Assert.Equal(TriggerKind.NetworkOrLocation, during.SessionKind);
+        Assert.Equal("c1", Assert.Single(during.Reasons).OccurrenceId);
+        Assert.Equal(TimeSpan.FromMinutes(5), during.ProtectedRemaining);
+        Assert.Single(activator.Starts);
+        Assert.Empty(activator.Ends);
+    }
+
+    [Theory]
+    [InlineData(ProtectionLevel.Friction)]
+    [InlineData(ProtectionLevel.Password)]
+    [InlineData(ProtectionLevel.Strict)]
+    public async Task WifiGrace_ExpiresAtOriginalProtectedBoundaryAfterRepeatedUnknown(ProtectionLevel protection)
+    {
+        var clock = new FakeProtectedClock("boot-1", TimeSpan.FromSeconds(100), DateTimeOffset.UnixEpoch);
+        var source = new WifiActivationSource("wifi", "p1", new WifiTriggerConfig("Fixture"), clock);
+        var (combiner, activator) = await NewAsync(protection);
+        await combiner.ReportAsync(source.Observe(new WifiObservation.Connected("Fixture")));
+        clock.Advance(TimeSpan.FromSeconds(1));
+        await combiner.ReportAsync(source.Observe(new WifiObservation.NotConnected(NonWifiTransport.EthernetOnly)));
+        Assert.Equal(TimeSpan.FromSeconds(60), (await combiner.GetStateAsync("p1"))!.ProtectedRemaining);
+
+        clock.Advance(TimeSpan.FromSeconds(49));
+        await combiner.ReportAsync(source.Observe(new WifiObservation.Unavailable(WifiUnavailableCause.ObservationLost)));
+        var during = (await combiner.GetStateAsync("p1"))!;
+        Assert.Equal("s1", during.SessionId);
+        Assert.Equal(TimeSpan.FromSeconds(11), during.ProtectedRemaining);
+        Assert.Equal(["wifi"], during.UnavailableSources);
+        await combiner.ReportAsync(source.Evaluate() with { ProtectedRemaining = TimeSpan.FromDays(7) });
+        Assert.Equal(TimeSpan.FromSeconds(11), (await combiner.GetStateAsync("p1"))!.ProtectedRemaining);
+
+        clock.Advance(TimeSpan.FromSeconds(9));
+        await combiner.ReportAsync(source.Observe(new WifiObservation.Connected(null)));
+        Assert.Equal(TimeSpan.FromSeconds(2), (await combiner.GetStateAsync("p1"))!.ProtectedRemaining);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        await combiner.ReportAsync(source.Observe(new WifiObservation.Connected("Other-Fixture")));
+        Assert.Equal(TimeSpan.FromSeconds(1), (await combiner.GetStateAsync("p1"))!.ProtectedRemaining);
+
+        clock.Advance(TimeSpan.FromSeconds(1));
+        // Simulate an observer that did not publish the sample that first reached the boundary.
+        var dropped = source.Observe(new WifiObservation.Unavailable(WifiUnavailableCause.PermissionMissing));
+        Assert.Equal(ActivationReasonCode.NetworkGraceExpired, dropped.Reason);
+        await combiner.ReportAsync(source.Evaluate());
+        var expired = (await combiner.GetStateAsync("p1"))!;
+        Assert.False(expired.HasSession);
+        Assert.Empty(expired.Reasons);
+        Assert.Equal(["wifi"], expired.UnavailableSources);
+
+        clock.Advance(TimeSpan.FromSeconds(9));
+        await combiner.ReportAsync(source.Observe(new WifiObservation.NotConnected(NonWifiTransport.VpnOnly)));
+        await combiner.ReportAsync(source.Observe(new WifiObservation.Unavailable(WifiUnavailableCause.ObservationLost)));
+        Assert.False((await combiner.GetStateAsync("p1"))!.HasSession);
+        Assert.Single(activator.Starts);
+        Assert.Single(activator.Ends);
+    }
+
+    [Fact]
+    public async Task UnknownNewOccurrence_DoesNotRetainOldOwnershipAfterMissedSamplesOrRemoveManualReason()
+    {
+        var clock = new FakeProtectedClock("boot-1", TimeSpan.FromSeconds(100), DateTimeOffset.UnixEpoch);
+        var source = new WifiActivationSource("wifi", "p1", new WifiTriggerConfig("Fixture"), clock);
+        var (combiner, activator) = await NewAsync(ProtectionLevel.Password);
+        var first = source.Observe(new WifiObservation.Connected("Fixture"));
+        await combiner.ReportAsync(first);
+        await combiner.ReportAsync(Report("manual", TriggerKind.Manual, ActivationState.Active));
+        await combiner.ReportAsync(source.Observe(new WifiObservation.NotConnected(NonWifiTransport.MobileOnly)));
+
+        clock.Advance(TimeSpan.FromSeconds(60));
+        // The source observes a real new match after the original grace elapsed, but this sample is not delivered.
+        var second = source.Observe(new WifiObservation.Connected("Fixture"));
+        Assert.NotEqual(first.OccurrenceId, second.OccurrenceId);
+        await combiner.ReportAsync(source.Observe(new WifiObservation.Unavailable(WifiUnavailableCause.ObservationLost)));
+
+        var during = (await combiner.GetStateAsync("p1"))!;
+        Assert.Equal("s1", during.SessionId);
+        Assert.Equal("manual", Assert.Single(during.Reasons).SourceId);
+        Assert.Equal(["wifi"], during.UnavailableSources);
+        await combiner.ReportAsync(Report("manual", TriggerKind.Manual, ActivationState.Inactive));
+        await combiner.ReportAsync(source.Evaluate());
+        Assert.False((await combiner.GetStateAsync("p1"))!.HasSession);
+        Assert.Single(activator.Starts);
+        Assert.Single(activator.Ends);
+    }
+
+    [Fact]
+    public async Task WifiGraceExpiry_OnlyClearsTheBoundNetworkInAMixedBatch()
+    {
+        var clock = new FakeProtectedClock("boot-1", TimeSpan.FromSeconds(100), DateTimeOffset.UnixEpoch);
+        var first = new WifiActivationSource("wifi", "p1", new WifiTriggerConfig("Fixture"), clock);
+        var other = new WifiActivationSource("other-wifi", "p1", new WifiTriggerConfig("Other-Fixture"), clock);
+        var (combiner, activator) = await NewAsync(ProtectionLevel.Friction);
+        await combiner.ConfigureProfileAsync(new ProfileTriggerConfiguration("p1", "r2",
+            [.. Sources, new SourceDescriptor("other-wifi", TriggerKind.NetworkOrLocation)], ProtectionLevel.Friction));
+        await combiner.ReportBatchAsync([
+            first.Observe(new WifiObservation.Connected("Fixture")),
+            other.Observe(new WifiObservation.NotConnected())
+        ]);
+
+        await combiner.ReportBatchAsync([
+            first.Observe(new WifiObservation.Connected("Other-Fixture")),
+            other.Observe(new WifiObservation.Connected("Other-Fixture"))
+        ]);
+        clock.Advance(TimeSpan.FromSeconds(60));
+        await combiner.ReportBatchAsync([
+            first.Observe(new WifiObservation.Unavailable(WifiUnavailableCause.ObservationLost)),
+            other.Evaluate()
+        ]);
+
+        var during = (await combiner.GetStateAsync("p1"))!;
+        Assert.Equal("s1", during.SessionId);
+        Assert.Equal("other-wifi", Assert.Single(during.Reasons).SourceId);
+        Assert.Equal(["wifi"], during.UnavailableSources);
+        Assert.Single(activator.Starts);
+        Assert.Empty(activator.Ends);
+    }
+
+    [Fact]
+    public async Task UnknownOrGraceAfterAFailedNetworkStart_CannotTakeOwnershipOfAManualSession()
+    {
+        var (combiner, activator) = await NewAsync(ProtectionLevel.Strict);
+        activator.OnStart = request => request.TriggerKind == TriggerKind.NetworkOrLocation
+            ? throw new InvalidOperationException("synthetic start failure") : Task.CompletedTask;
+        var observed = Report("wifi", TriggerKind.NetworkOrLocation, ActivationState.Active, "c1");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => combiner.ReportAsync(observed));
+        await combiner.ReportAsync(observed with { Reason = ActivationReasonCode.NetworkGraceHold });
+        Assert.Empty(activator.Starts);
+        await combiner.ReportAsync(Report("manual", TriggerKind.Manual, ActivationState.Active));
+        await combiner.ReportAsync(observed with { State = ActivationState.Unavailable });
+        Assert.Equal("manual", Assert.Single((await combiner.GetStateAsync("p1"))!.Reasons).SourceId);
+        await combiner.ReportAsync(Report("manual", TriggerKind.Manual, ActivationState.Inactive));
+        Assert.Single(activator.Starts);
+        Assert.Single(activator.Ends);
     }
 
     [Fact]
@@ -100,7 +252,7 @@ public sealed class TriggerCombinerTests
             "p1",
             "r1",
             [new SourceDescriptor("a", TriggerKind.Manual), new SourceDescriptor("a", TriggerKind.Schedule)],
-            false);
+            ProtectionLevel.Normal);
 
         await Assert.ThrowsAsync<ArgumentException>(() => combiner.ConfigureProfileAsync(configuration));
     }

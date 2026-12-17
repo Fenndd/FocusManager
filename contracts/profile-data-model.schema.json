@@ -352,24 +352,67 @@
         },
         "startTime": {
           "type": "string",
-          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "minLength": 5,
+          "maxLength": 5,
           "description": "24-hour local wall-clock start time (HH:MM)."
         },
         "endTime": {
           "type": "string",
-          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "minLength": 5,
+          "maxLength": 5,
           "description": "24-hour local wall-clock end time (HH:MM)."
         },
-        "timeZone": {
-          "anyOf": [
-            { "type": "string", "minLength": 1, "maxLength": 64 },
-            { "type": "null" }
-          ],
-          "default": null,
-          "description": "Optional IANA time zone identifier; null uses the device local time zone."
+        "allDay": {
+          "type": "boolean",
+          "description": "True covers the whole listed local day. Otherwise the endpoints must differ."
         }
       },
-      "required": ["id", "enabled", "daysOfWeek", "startTime", "endTime"]
+      "required": ["id", "enabled", "daysOfWeek", "startTime", "endTime", "allDay"],
+      "$comment": "Standard JSON Schema: equal HH:mm endpoints have all four ASCII digits equal. Only explicit all-day windows may use that pair.",
+      "if": {
+        "allOf": [
+          { "anyOf": [
+            { "properties": { "startTime": { "pattern": "^0" }, "endTime": { "pattern": "^0" } } },
+            { "properties": { "startTime": { "pattern": "^1" }, "endTime": { "pattern": "^1" } } },
+            { "properties": { "startTime": { "pattern": "^2" }, "endTime": { "pattern": "^2" } } }
+          ] },
+          { "anyOf": [
+            { "properties": { "startTime": { "pattern": "^[0-9]0:" }, "endTime": { "pattern": "^[0-9]0:" } } },
+            { "properties": { "startTime": { "pattern": "^[0-9]1:" }, "endTime": { "pattern": "^[0-9]1:" } } },
+            { "properties": { "startTime": { "pattern": "^[0-9]2:" }, "endTime": { "pattern": "^[0-9]2:" } } },
+            { "properties": { "startTime": { "pattern": "^[0-9]3:" }, "endTime": { "pattern": "^[0-9]3:" } } },
+            { "properties": { "startTime": { "pattern": "^[0-9]4:" }, "endTime": { "pattern": "^[0-9]4:" } } },
+            { "properties": { "startTime": { "pattern": "^[0-9]5:" }, "endTime": { "pattern": "^[0-9]5:" } } },
+            { "properties": { "startTime": { "pattern": "^[0-9]6:" }, "endTime": { "pattern": "^[0-9]6:" } } },
+            { "properties": { "startTime": { "pattern": "^[0-9]7:" }, "endTime": { "pattern": "^[0-9]7:" } } },
+            { "properties": { "startTime": { "pattern": "^[0-9]8:" }, "endTime": { "pattern": "^[0-9]8:" } } },
+            { "properties": { "startTime": { "pattern": "^[0-9]9:" }, "endTime": { "pattern": "^[0-9]9:" } } }
+          ] },
+          { "anyOf": [
+            { "properties": { "startTime": { "pattern": ":0[0-9]$" }, "endTime": { "pattern": ":0[0-9]$" } } },
+            { "properties": { "startTime": { "pattern": ":1[0-9]$" }, "endTime": { "pattern": ":1[0-9]$" } } },
+            { "properties": { "startTime": { "pattern": ":2[0-9]$" }, "endTime": { "pattern": ":2[0-9]$" } } },
+            { "properties": { "startTime": { "pattern": ":3[0-9]$" }, "endTime": { "pattern": ":3[0-9]$" } } },
+            { "properties": { "startTime": { "pattern": ":4[0-9]$" }, "endTime": { "pattern": ":4[0-9]$" } } },
+            { "properties": { "startTime": { "pattern": ":5[0-9]$" }, "endTime": { "pattern": ":5[0-9]$" } } }
+          ] },
+          { "anyOf": [
+            { "properties": { "startTime": { "pattern": "[0-9]0$" }, "endTime": { "pattern": "[0-9]0$" } } },
+            { "properties": { "startTime": { "pattern": "[0-9]1$" }, "endTime": { "pattern": "[0-9]1$" } } },
+            { "properties": { "startTime": { "pattern": "[0-9]2$" }, "endTime": { "pattern": "[0-9]2$" } } },
+            { "properties": { "startTime": { "pattern": "[0-9]3$" }, "endTime": { "pattern": "[0-9]3$" } } },
+            { "properties": { "startTime": { "pattern": "[0-9]4$" }, "endTime": { "pattern": "[0-9]4$" } } },
+            { "properties": { "startTime": { "pattern": "[0-9]5$" }, "endTime": { "pattern": "[0-9]5$" } } },
+            { "properties": { "startTime": { "pattern": "[0-9]6$" }, "endTime": { "pattern": "[0-9]6$" } } },
+            { "properties": { "startTime": { "pattern": "[0-9]7$" }, "endTime": { "pattern": "[0-9]7$" } } },
+            { "properties": { "startTime": { "pattern": "[0-9]8$" }, "endTime": { "pattern": "[0-9]8$" } } },
+            { "properties": { "startTime": { "pattern": "[0-9]9$" }, "endTime": { "pattern": "[0-9]9$" } } }
+          ] }
+        ]
+      },
+      "then": { "properties": { "allDay": { "const": true } } }
     },
     "TimeLimitTrigger": {
       "type": "object",
@@ -731,7 +774,7 @@
       "properties": {
         "schemaVersion": {
           "type": "integer",
-          "const": 3
+          "const": 4
         },
         "documentKind": {
           "const": "profile"

@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 4,
+  "documentKind": "profile",
+  "restWeekdays": [
+    "sat",
+    "sun"
+  ],
+  "profileId": "study",
+  "name": "Study",
+  "mode": "allowlist",
+  "sortOrder": 0,
+  "createdAtUtc": "2026-12-01T08:00:00Z",
+  "sharedRules": {
+    "websites": [
+      {
+        "displayName": "Docs",
+        "hostPattern": "docs.example.com"
+      },
+      {
+        "displayName": "Wiki",
+        "hostPattern": "wiki.example.com"
+      }
+    ],
+    "keywords": [],
+    "contentSections": [],
+    "blockNotificationsForBlockedApps": true
+  },
+  "platformRules": {
+    "windows": {
+      "apps": [
+        {
+          "displayName": "VS Code",
+          "executablePath": "C:\\Program Files\\Microsoft VS Code\\Code.exe"
+        }
+      ],
+      "folders": [
+        {
+          "displayName": "Coursework",
+          "folderPath": "C:\\Users\\Student\\Documents\\Study",
+          "includeSubfolders": true
+        }
+      ]
+    },
+    "android": {
+      "apps": [
+        {
+          "displayName": "AnkiDroid",
+          "packageName": "com.ichi2.anki"
+        }
+      ]
+    },
+    "linux": {
+      "apps": [],
+      "folders": []
+    }
+  },
+  "triggers": {
+    "manual": {
+      "enabled": true,
+      "defaultDurationMinutes": 45
+    },
+    "schedules": [
+      {
+        "id": "weekday-morning",
+        "enabled": true,
+        "daysOfWeek": [
+          "mon",
+          "tue",
+          "wed",
+          "thu",
+          "fri"
+        ],
+        "startTime": "09:00",
+        "endTime": "09:00",
+        "allDay": false
+      }
+    ],
+    "timeLimits": [],
+    "launchLimits": [],
+    "networkOrLocation": [
+      {
+        "id": "campus-wifi",
+        "enabled": true,
+        "kind": "wifi",
+        "ssid": "University-WiFi"
+      }
+    ]
+  },
+  "protection": {
+    "level": "strict",
+    "friction": null,
+    "password": null,
+    "strict": {
+      "uninstallProtectionConsent": true,
+      "blockSystemSettings": true
+    },
+    "windowsAccountSwitchRestriction": false
+  },
+  "sync": {
+    "revision": 3,
+    "updatedAtUtc": "2026-12-11T10:15:00Z",
+    "serverUpdatedAtUtc": "2026-12-11T10:15:02Z",
+    "lastModifiedByDeviceId": "win-laptop-01",
+    "deleted": false,
+    "deletedAtUtc": null
+  }
+}

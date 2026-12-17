@@ -240,7 +240,8 @@ CREATE TABLE trigger_limit_coverage (
         new(8, "Move the shared emergency allowance out of profiles", UpgradeProtectionAsync),
         new(9, "Pin statistics calendars and introduce profile rest weekdays", UpgradeStatisticsAsync),
         new(10, "Keep device-local daily usage and attempts by target", (connection, transaction, cancellationToken) =>
-            ExecuteAsync(connection, transaction, CreateTargetLimitTablesSql, cancellationToken))
+            ExecuteAsync(connection, transaction, CreateTargetLimitTablesSql, cancellationToken)),
+        new(11, "Use device-local schedules with explicit all-day windows", SqliteProfileScheduleMigration.ApplyAsync)
     ];
 
     /// <summary>

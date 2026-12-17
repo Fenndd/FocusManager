@@ -85,3 +85,7 @@ Desktop resolution (T130/T153): the launch toggle and explicitly configured prof
 "Launching FocusManager" for automatic blocking (owner, 2026-12-16, [Q4](decisions.md#q4-profiles-folders-and-default-exceptions)) means user sign-in on Windows, and device boot or the first app open after boot on Android (T138, T144).
 
 Platforms: Android — planned · Windows — planned · Linux — planned (on owner hold) · iOS — deferred
+
+### Schedule document compatibility (T150)
+
+ProfileDocument v4 has required explicit schedule `allDay`, two ASCII `HH:mm` endpoints and no per-window `timeZone` (Q1). Equal endpoints require true. All-day covers the whole listed local day. SQLite v11 keeps unequal legacy endpoints, weekdays and enablement exactly as device wall time, removes obsolete zone metadata from the profile, and archives original windows with that metadata locally. Equal legacy endpoints were inert and are omitted from active schedules; their original values remain in the local archive for explicit repair. No profile is given new active all-day behavior by migration. The repair UI belongs to the schedule editor, not this migration.

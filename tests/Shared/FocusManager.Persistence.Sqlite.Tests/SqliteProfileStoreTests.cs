@@ -57,7 +57,7 @@ public sealed class SqliteProfileStoreTests
         Assert.Equal(0, database.QueryLong("SELECT COUNT(*) FROM profiles;"));
         Assert.Equal(
             [
-                "active_sessions", "default_exception_overrides", "emergency_exit_settings", "emergency_exit_uses", "legacy_protection_limits", "profiles", "resumable_exit_waits",
+                "active_sessions", "default_exception_overrides", "emergency_exit_settings", "emergency_exit_uses", "legacy_protection_limits", "profile_schedule_legacy_archive", "profiles", "resumable_exit_waits",
                 "session_timers", "started_with_protection", "startup_selection",
                 "statistics_blocked_attempts", "statistics_rest_calendar", "statistics_rest_history", "statistics_sessions", "statistics_state", "statistics_usage",
                 "trigger_launch_receipts", "trigger_limit_anchors", "trigger_limit_counters", "trigger_limit_coverage", "trigger_target_launch_counts", "trigger_target_usage"
@@ -102,6 +102,7 @@ public sealed class SqliteProfileStoreTests
             .Where(line => !line.StartsWith("index sqlite_autoindex_profiles_", StringComparison.Ordinal))
             .Where(line => !line.StartsWith("table session_timers:", StringComparison.Ordinal))
             .Where(line => !line.StartsWith("index sqlite_autoindex_session_timers_", StringComparison.Ordinal))
+            .Where(line => !IsSchemaOf(line, "profile_schedule_legacy_archive"))
             .Where(line => !DeviceLocalStateTables.Any(table => IsSchemaOf(line, table)))
             .ToList();
         Assert.Equal(legacyBefore.Skip(1), legacyAfter);

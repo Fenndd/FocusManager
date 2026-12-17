@@ -21,7 +21,7 @@ public sealed class NetworkVectorTests
                 "exact-match", "comparison-is-exact-and-ordinal", "unicode-forms-are-not-normalized",
                 "brief-disconnect-within-grace-keeps-the-connection", "disconnect-beyond-grace-confirms-departure",
                 "roaming-between-access-points-is-continuous", "access-point-binding",
-                "unavailable-input-is-reported-as-unavailable", "unavailable-does-not-run-the-grace-period"
+                "unavailable-input-is-reported-as-unavailable", "unavailable-does-not-start-or-pause-grace"
             },
             ids);
         Assert.Equal(ids.Count, Cases().Count());

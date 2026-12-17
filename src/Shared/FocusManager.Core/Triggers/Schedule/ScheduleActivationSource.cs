@@ -1,3 +1,4 @@
+using FocusManager.Core.Models;
 using FocusManager.Core.Time;
 using FocusManager.Core.Triggers.Abstractions;
 
@@ -33,6 +34,11 @@ public sealed class ScheduleActivationSource : IActivationSource
     private readonly object _lock = new();
     private readonly Queue<string> _completed = new();
     private Run? _run;
+
+    public ScheduleActivationSource(string sourceId, StoredProfile profile, IProtectedClock clock, ITimeZoneProvider zones)
+        : this(sourceId, (profile ?? throw new ArgumentNullException(nameof(profile))).ProfileId, ScheduleProfileReader.Read(profile), clock, zones)
+    {
+    }
 
     public ScheduleActivationSource(
         string sourceId,

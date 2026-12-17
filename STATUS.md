@@ -4,15 +4,16 @@ Updated: 2026-12-17.
 
 ## Current Focus
 
-**Integrated task count:** 158 total; 72 done and 6 cancelled. The 80 remaining tasks comprise 13 partial, 59 planned, 8 blocked. Provisional use of a partial or review result does not count as closure.
+**Integrated task count:** 158 total; 73 done and 6 cancelled. The 79 remaining tasks comprise 13 partial, 58 planned, 8 blocked. Provisional use of a partial or review result does not count as closure.
 
 The owner resumed prepared implementation on 2026-12-17 and delegated technical decisions, testing and provisional acceptance to subagents. [Section S](docs/spec/decisions.md#s-delegated-implementation-decisions---2026-12-17) records those decisions separately from owner answers [Q](docs/spec/decisions.md#q-owner-answers-to-the-acceptance-queue--2026-12-16) and [R](docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16). Task files and the [roadmap](ROADMAP.md) track integrated results; work in isolated branches does not imply acceptance.
 
 - Local baseline: `9ee71b6`. The previous acceptance pass is [T148](tasks/T148-record-second-delegated-acceptance.md). T003, T007, T013, T154 and T158 are done. The owner accepted ADR-0009 through ADR-0016 subject to Q5 and R, including the R1 condition. T113 and T146 are cancelled.
 - [T006](tasks/T006-add-ci-workflow.md): provisionally accepted on the T154 hosted Windows job at `9597883` (run 49910122684); no later push or hosted check is implied. At the local baseline, 1,470 shared tests passed on Windows and both Node contract checks passed.
-- [T151](tasks/T151-apply-owner-answers-to-protection.md) is done under [delegated task acceptance](docs/spec/decisions.md#s12-delegated-task-acceptance-and-reporting) after the post-review shared run (1,478 passed, none skipped) and independent migration checks. T151 introduced v2 profiles and local sessions; T152 supersedes the profile version only. Host enforcement and UI remain separate.
+- [T151](tasks/T151-apply-owner-answers-to-protection.md) is done under [delegated task acceptance](docs/spec/decisions.md#s12-delegated-task-acceptance-and-reporting) after the post-review shared run (1,478 passed, none skipped) and independent migration checks. T151 introduced v2 profiles and local sessions; T152 and T150 supersede the profile version only. Host enforcement and UI remain separate.
 - [T134](tasks/T134-define-profile-and-session-ipc-contract.md) is done for the 13 profile/session command pairs. The corrected scoped contract run passed 92 tests; the eight legacy host cases remain under T047. No handlers, live controls or main cutover were accepted.
 - [T152](tasks/T152-apply-owner-answers-to-statistics.md) is done: v3 profile weekdays, record-time calendars, open-day grace and SQLite v9. Shared and selected contracts passed against the integrated session changes. Platform statistics collection and UI remain separate.
+- [T150](tasks/T150-apply-owner-answers-to-schedules-and-combination.md) is done for device-local schedules, v4 profile validation, SQLite v11 migration and bounded network retention: 1,554 Shared plus 92 selected IPC tests, generated types and profile examples passed. No live adapter or host claim.
 - T121, T123 and T127 are done. The owner decisions in O and P supersede earlier proposals.
 
 ## Waiting on the User
@@ -31,7 +32,7 @@ The owner resumed prepared implementation on 2026-12-17 and delegated technical 
 - [T141](tasks/T141-implement-android-profile-screens.md) is partial: the profile editor, session command port and startup settings passed 91 tests in each variant including five focused tests. The mounted route and API 26/36 screens are not verified.
 - [T086](tasks/T086-implement-windows-opera-site-policy.md) is partial: 12 in-memory Chromium policy checks passed. The supported catalog and unsupported matcher remain unchanged. No real registry proof or isolated Opera-family matrix; keep the unsupported fallback.
 - [T149](tasks/T149-apply-owner-answers-to-limit-engines.md) is partial: per-target counters and limit decisions passed shared tests. Old rule-level totals without sufficient provenance cannot be attributed to individual targets. The full isolated Windows suite is still open.
-- Partial: T089 needs actual IANA resolution on Windows 10 22H2 build 19045, not a Windows 11 substitute. T116 and T117 lack live observations despite acceptance of their ADRs. T149 and T150 may use the tested T089 outputs only when their scopes explicitly exclude that open check.
+- Partial: T089 needs actual IANA resolution on Windows 10 22H2 build 19045, not a Windows 11 substitute. T116 and T117 lack live observations despite acceptance of their ADRs. T149 and T150 exclude that open check.
 
 ## Verification assigned to agents
 
@@ -39,11 +40,11 @@ Check available test environments first. Reuse the existing Windows test VM with
 
 ## Next Step
 
-Use the local `dot/focusmanager-integration-20261217` branch in `focusmanager-dot-20261217/integration`. Resolve its current checkpoint with `git rev-parse HEAD`. Code checkpoints: `c74e5ed` (T152, including T153 and T111), `7d65e10` (T140 data), `f2af30d` (T086 isolated candidate), `1859c39` (T149; 1,526 Shared tests after the final correction). At the T152 checkpoint: 1,512 Shared, 92 contract/mapper, 10 synthetic resolver and 5 Desktop tests passed. Generated output, profile validation and Desktop type checks also passed. No unfiltered Windows suite or hosted CI run. Compare branch heads and working changes against these pins before resuming; never overwrite another agent's uncommitted changes.
+Use the local `dot/focusmanager-integration-20261217` branch in `focusmanager-dot-20261217/integration`. Resolve its current checkpoint with `git rev-parse HEAD`. Code checkpoints: `c74e5ed` (T152, including T153 and T111), `7d65e10` (T140 data), `f2af30d` (T086 isolated candidate), `1859c39` (T149; 1,526 Shared tests after the final correction). At `721137e` (including T141, T114 and T150), the integration agent reran 1,554 Shared, 92 IPC/mapper, 10 synthetic resolver, 12 in-memory Opera and 5 Desktop Node tests: 1,673 passed, no failures or skips. Generated output, profile validation and Desktop type checks passed. This is not a combined Android build. No unfiltered Windows suite or hosted CI run. Compare branch heads and working changes against these pins before resuming; never overwrite another agent's uncommitted changes.
 
-- Android: `android-ui` provided T141 at `cb0a303`; `android-adoption` builds directly on that source revision. T142 alone wires the service, application and recovery. Verify [single-writer adoption](docs/spec/decisions.md#s19-android-data-editor-and-enforcement-handoff) before closing T140's remaining scope.
+- Android: `android-ui` provided T141 at `cb0a303`; `android-adoption` builds directly on that source revision. T142 alone wires the service, application and recovery. Do not accept the first passing 99-test build. Verify already-active handling, exclusion of unsupported sessions from enforcement, and access to normal-session exit even when another record cannot be decoded. Verify [single-writer adoption](docs/spec/decisions.md#s19-android-data-editor-and-enforcement-handoff) before closing T140's remaining scope.
 - T114 (`t114`, `491097d`): keep pure matching separate from any live Accessibility changes. T143 can test composition on synthetic inputs without consuming the unverified browser matrix.
-- Shared agent: T149 integrated from `792860b`; T150 (`t150`, base `1859c39`) follows on the integrated v10 store with exclusive schema, combiner and migration ownership. Preserve T089 and T149 host checks.
+- T149 and T150 integrated from `792860b` and `a075e8e`. T093 (`android-timers`, base `721137e`) starts with clock and timer parity. Keep the remaining vector families and runtime evidence open. T102 can use only the independently verified clock port and loader.
 - Windows agent (`opera`): T086 isolated candidate integrated from `dc5857e`. Do not remove the production fallback before the [live family checks](tasks/T086-implement-windows-opera-site-policy.md).
 - Windows agent: reuse only the existing [T055](tasks/T055-verify-windows-sqlite-startup-and-restarts.md) test VM, with stable free memory of at least 6.5 GiB and other builds paused. SDK images are present, but known locations and the emulator and AVD manager lists contained no configured Android devices. Preserve existing fixtures; no clone, new AVD or personal profile as a substitute.
 
@@ -51,9 +52,9 @@ Serialize subsequent overlapping schema, migration and vector work. Do not start
 
 ### Continuation after this batch
 
-1. Preserve T152 profile v3, local session v2 and the canonical schema references in T134. Keep T017/T134 isolated from main pending the T132/T135/T136/T018 cutover batch.
+1. Preserve T150 profile v4, local session v2 and the canonical schema references in T134. Keep T017/T134 isolated from main pending the T132/T135/T136/T018 cutover batch.
 2. Preserve T153's outstanding host check. Reuse the isolated Windows fixture only once the preflight above passes.
-3. Serialize T149 then T150 on the integrated store and profile schema. Each must document its T089 exclusion before starting; preserve the upgrade path from version 7. After any profile change rerun IPC generation, profile examples, IPC tests and shared checks before independent review.
+3. Preserve the SQLite v7 through v11 upgrade path and the open T089/T149 checks. Serialize future schema and migration work. After any profile change rerun IPC generation, profile examples, IPC tests and shared checks before independent review.
 4. Finish T141/T142 adoption before the separate T144 launch event. Preserve the [T111 limitations](docs/spec/decisions.md#s14-t140-before-t070). Keep the T070 listener and permission checks separate. Do not equate JVM checks with emulator coverage. All heavy builds and live test environments use one shared resource slot.
 
 All earlier reports below are historical, not the current queue.

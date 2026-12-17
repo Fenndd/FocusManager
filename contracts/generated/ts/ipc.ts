@@ -235,7 +235,7 @@ export interface ScheduleTriggerDto {
   daysOfWeek: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[];
   startTime: string;
   endTime: string;
-  timeZone?: string | null;
+  allDay: boolean;
 }
 
 export interface TimeLimitTriggerDto {

@@ -74,7 +74,7 @@ internal static class NetworkVectorRunner
             }
             else
             {
-                Assert.True(result.GraceRemaining is null || result.Reason == ActivationReasonCode.NetworkGraceHold, $"{where}: unexpected grace {result.GraceRemaining}");
+                Assert.True(result.GraceRemaining is null, $"{where}: unexpected grace {result.GraceRemaining}");
             }
         }
     }
@@ -88,7 +88,9 @@ internal static class NetworkVectorRunner
                     element.GetProperty("ssid").GetString(),
                     element.TryGetProperty("accessPointId", out var ap) ? ap.GetString() : null);
             case "notConnected":
-                return new WifiObservation.NotConnected();
+                return new WifiObservation.NotConnected(element.TryGetProperty("transport", out var transport)
+                    ? Enum.Parse<NonWifiTransport>(transport.GetString()!, ignoreCase: true)
+                    : NonWifiTransport.Disconnected);
             case "unavailable":
                 return new WifiObservation.Unavailable(Enum.Parse<WifiUnavailableCause>(element.GetProperty("cause").GetString()!, ignoreCase: true));
             default:

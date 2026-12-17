@@ -227,7 +227,7 @@ Exit criteria:
 | [T033](tasks/T033-plan-triggers-and-timers.md) | Plan launch methods and resilient session timers | T021 | done |
 | [T088](tasks/T088-implement-shared-protected-clock-and-session-timers.md) | Implement the shared protected clock and timed session timers | T003, T021, T022, T029 | done |
 | [T089](tasks/T089-implement-shared-schedule-network-and-trigger-combination.md) | Implement shared schedules, network matching and trigger combination | T088, T021, T028 | partial |
-| [T150](tasks/T150-apply-owner-answers-to-schedules-and-combination.md) | Apply the owner's schedule and combination answers | T089 | planned |
+| [T150](tasks/T150-apply-owner-answers-to-schedules-and-combination.md) | Apply the owner's schedule and combination answers | T089 | done |
 | [T090](tasks/T090-implement-shared-time-budget-and-launch-limit-engines.md) | Implement shared daily time-budget and launch-limit engines | T088, T089, T029 | done |
 | [T149](tasks/T149-apply-owner-answers-to-limit-engines.md) | Apply the owner's limit answers to the shared limit engines | T089, T090 | partial |
 | [T091](tasks/T091-implement-windows-trigger-runtime-and-adapters.md) | Implement the Windows trigger runtime and platform adapters | T088–T090, T003, T048, T050, T052, T149, T150 | planned |

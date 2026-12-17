@@ -1,3 +1,4 @@
+using FocusManager.Core.Protection.Levels;
 using FocusManager.Core.Triggers.Abstractions;
 
 namespace FocusManager.Core.Triggers.Combination;
@@ -14,15 +15,15 @@ public sealed record SourceDescriptor(string SourceId, TriggerKind Kind);
 /// is an edit, even when the sources are the same.
 /// </param>
 /// <param name="Sources">One entry per enabled trigger.</param>
-/// <param name="KeepSessionWhenUnavailable">
-/// Set for strict protection (C11): a reason that was active and becomes unavailable keeps the session
-/// until departure is confirmed or the deadline passes.
+/// <param name="Protection">
+/// Current profile protection. At friction, password and strict, an unavailable network reason can only
+/// retain the already-running session it contributed to. It never sets a new deadline (C11/Q1).
 /// </param>
 public sealed record ProfileTriggerConfiguration(
     string ProfileId,
     string Revision,
     IReadOnlyList<SourceDescriptor> Sources,
-    bool KeepSessionWhenUnavailable);
+    ProtectionLevel Protection);
 
 public enum ConfigurationResult
 {

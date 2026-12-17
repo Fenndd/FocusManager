@@ -55,8 +55,6 @@
     },
     {
       "id": "not-wifi-is-not-matching",
-      "provisional": true,
-      "provisionalReason": "Pending owner question in docs/spec/triggers.md (T089, wired and VPN): treating wired, mobile or VPN-only connections as not matching Wi-Fi is a provisional interpretation.",
       "requirements": ["TRG-005", "C11"],
       "description": "No connection, or only a wired, mobile or VPN connection, is not a match.",
       "config": {"ssid": "UniWiFi"},
@@ -149,9 +147,10 @@
       "config": {"ssid": "eduroam", "accessPointIds": ["AA:BB:CC:00:00:01", "aa-bb-cc-00-00-03"]},
       "steps": [
         {"op": "observe", "observation": {"kind": "connected", "ssid": "eduroam", "accessPointId": "aa:bb:cc:00:00:02"}, "expect": {"state": "inactive", "reason": "networkNotMatching", "occurrence": null}},
-        {"op": "observe", "observation": {"kind": "connected", "ssid": "eduroam"}, "expect": {"state": "inactive", "reason": "networkNotMatching", "occurrence": null}},
+        {"op": "observe", "observation": {"kind": "connected", "ssid": "eduroam"}, "expect": {"state": "unavailable", "reason": "networkObservationLost", "occurrence": null}},
         {"op": "observe", "observation": {"kind": "connected", "ssid": "eduroam", "accessPointId": "aa-bb-cc-00-00-01"}, "expect": {"state": "active", "reason": "networkMatched", "occurrence": "wifi-connection-1"}},
         {"op": "observe", "observation": {"kind": "connected", "ssid": "eduroam", "accessPointId": "AABBCC000003"}, "expect": {"state": "active", "reason": "networkMatched", "occurrence": "wifi-connection-1"}},
+        {"op": "observe", "observation": {"kind": "connected", "ssid": "eduroam"}, "expect": {"state": "unavailable", "reason": "networkObservationLost", "occurrence": "wifi-connection-1"}},
         {"op": "observe", "observation": {"kind": "connected", "ssid": "eduroam", "accessPointId": "aa:bb:cc:00:00:02"}, "expect": {"state": "active", "reason": "networkGraceHold", "occurrence": "wifi-connection-1", "graceRemainingSeconds": 60}},
         {"op": "advance", "seconds": 59},
         {"op": "observe", "observation": {"kind": "connected", "ssid": "eduroam", "accessPointId": "AA:BB:CC:00:00:01"}, "expect": {"state": "active", "reason": "networkMatched", "occurrence": "wifi-connection-1"}},
@@ -177,22 +176,27 @@
       ]
     },
     {
-      "id": "unavailable-does-not-run-the-grace-period",
-      "requirements": ["TRG-005", "C11"],
-      "description": "The grace period starts at the first observation that shows the network is gone, not during unavailable time; unavailable also restarts a running grace.",
-      "config": {"ssid": "UniWiFi"},
+      "id": "unavailable-does-not-start-or-pause-grace",
+      "requirements": ["TRG-005", "C11", "Q1"],
+      "description": "Unavailability by itself starts no grace. After a confirmed lost match, repeated unavailable and non-Wi-Fi samples cannot extend the original deadline or reuse the expired occurrence.",
+      "config": {"ssid": "UniWiFi", "accessPointIds": ["AA:BB:CC:00:00:01"]},
       "steps": [
-        {"op": "observe", "observation": {"kind": "connected", "ssid": "UniWiFi"}, "expect": {"state": "active", "reason": "networkMatched", "occurrence": "wifi-connection-1"}},
+        {"op": "observe", "observation": {"kind": "connected", "ssid": "UniWiFi", "accessPointId": "AA:BB:CC:00:00:01"}, "expect": {"state": "active", "reason": "networkMatched", "occurrence": "wifi-connection-1"}},
         {"op": "observe", "observation": {"kind": "unavailable", "cause": "permissionMissing"}, "expect": {"state": "unavailable", "reason": "networkPermissionMissing", "occurrence": "wifi-connection-1"}},
         {"op": "advance", "seconds": 1000},
-        {"op": "observe", "observation": {"kind": "notConnected"}, "expect": {"state": "active", "reason": "networkGraceHold", "occurrence": "wifi-connection-1", "graceRemainingSeconds": 60}},
-        {"op": "advance", "seconds": 50},
-        {"op": "evaluate", "expect": {"state": "active", "reason": "networkGraceHold", "occurrence": "wifi-connection-1", "graceRemainingSeconds": 10}},
-        {"op": "observe", "observation": {"kind": "unavailable", "cause": "notSupported"}, "expect": {"state": "unavailable", "reason": "networkNotSupported", "occurrence": "wifi-connection-1"}},
-        {"op": "advance", "seconds": 1000},
-        {"op": "observe", "observation": {"kind": "notConnected"}, "expect": {"state": "active", "reason": "networkGraceHold", "occurrence": "wifi-connection-1", "graceRemainingSeconds": 60}},
-        {"op": "advance", "seconds": 60},
-        {"op": "evaluate", "expect": {"state": "inactive", "reason": "networkNotMatching", "occurrence": null}}
+        {"op": "observe", "observation": {"kind": "notConnected", "transport": "ethernetOnly"}, "expect": {"state": "active", "reason": "networkGraceHold", "occurrence": "wifi-connection-1", "graceRemainingSeconds": 60}},
+        {"op": "advance", "seconds": 49},
+        {"op": "observe", "observation": {"kind": "unavailable", "cause": "observationLost"}, "expect": {"state": "unavailable", "reason": "networkObservationLost", "occurrence": "wifi-connection-1", "graceRemainingSeconds": 11}},
+        {"op": "advance", "seconds": 1},
+        {"op": "observe", "observation": {"kind": "notConnected", "transport": "vpnOnly"}, "expect": {"state": "active", "reason": "networkGraceHold", "occurrence": "wifi-connection-1", "graceRemainingSeconds": 10}},
+        {"op": "advance", "seconds": 9},
+        {"op": "observe", "observation": {"kind": "connected", "ssid": "UniWiFi"}, "expect": {"state": "unavailable", "reason": "networkObservationLost", "occurrence": "wifi-connection-1", "graceRemainingSeconds": 1}},
+        {"op": "advance", "seconds": 1},
+        {"op": "evaluate", "expect": {"state": "unavailable", "reason": "networkGraceExpired", "occurrence": null}},
+        {"op": "observe", "observation": {"kind": "unavailable", "cause": "notSupported"}, "expect": {"state": "unavailable", "reason": "networkGraceExpired", "occurrence": null}},
+        {"op": "advance", "seconds": 9},
+        {"op": "observe", "observation": {"kind": "notConnected", "transport": "mobileOnly"}, "expect": {"state": "inactive", "reason": "networkNotMatching", "occurrence": null}},
+        {"op": "observe", "observation": {"kind": "connected", "ssid": "UniWiFi", "accessPointId": "AA:BB:CC:00:00:01"}, "expect": {"state": "active", "reason": "networkMatched", "occurrence": "wifi-connection-2"}}
       ]
     },
     {
@@ -218,6 +222,19 @@
         {"op": "observe", "observation": {"kind": "unavailable", "cause": "permissionMissing"}, "expect": {"state": "unavailable", "reason": "networkPermissionMissing", "occurrence": null}},
         {"op": "evaluate", "expect": {"state": "unavailable", "reason": "networkPermissionMissing", "occurrence": null}},
         {"op": "observe", "observation": {"kind": "connected", "ssid": "UniWiFi"}, "expect": {"state": "active", "reason": "networkMatched", "occurrence": "wifi-connection-1"}}
+      ]
+    },
+    {
+      "id": "non-wifi-transports-never-match",
+      "requirements": ["TRG-005", "Q1"],
+      "description": "Confirmed Ethernet, mobile, VPN-only and disconnect are not Wi-Fi; observation failure is distinct.",
+      "config": {"ssid":"Fixture"},
+      "steps": [
+        {"op":"observe","observation":{"kind":"notConnected","transport":"ethernetOnly"},"expect":{"state":"inactive","reason":"networkNotMatching","occurrence":null}},
+        {"op":"observe","observation":{"kind":"notConnected","transport":"mobileOnly"},"expect":{"state":"inactive","reason":"networkNotMatching","occurrence":null}},
+        {"op":"observe","observation":{"kind":"notConnected","transport":"vpnOnly"},"expect":{"state":"inactive","reason":"networkNotMatching","occurrence":null}},
+        {"op":"observe","observation":{"kind":"notConnected","transport":"disconnected"},"expect":{"state":"inactive","reason":"networkNotMatching","occurrence":null}},
+        {"op":"observe","observation":{"kind":"unavailable","cause":"observationLost"},"expect":{"state":"unavailable","reason":"networkObservationLost","occurrence":null}}
       ]
     }
   ]

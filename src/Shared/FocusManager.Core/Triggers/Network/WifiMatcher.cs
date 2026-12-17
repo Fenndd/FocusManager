@@ -22,14 +22,25 @@ public static class WifiMatcher
         ArgumentNullException.ThrowIfNull(observation);
 
         var grace = config.Grace ?? DefaultGrace;
+        if (state.LossStartedAt is { } lossStartedAt && Elapsed(lossStartedAt, at) >= grace)
+        {
+            // An observed loss already set a finite bound. Unreadable observations do not
+            // stop that clock, and a match observed after expiry will have a new occurrence.
+            state = ExpireGrace(state);
+        }
 
         switch (observation)
         {
             case WifiObservation.Unavailable unavailable:
-                return Unavailable(state, ReasonFor(unavailable.Cause));
+                return Unavailable(state, ReasonFor(unavailable.Cause), grace, at);
 
             case WifiObservation.Connected { Ssid: null or "" }:
-                return Unavailable(state, ActivationReasonCode.NetworkNameUnreadable);
+                return Unavailable(state, ActivationReasonCode.NetworkNameUnreadable, grace, at);
+
+            case WifiObservation.Connected connected when config.AccessPointIds is { Count: > 0 }
+                && string.Equals(config.Ssid, connected.Ssid, StringComparison.Ordinal)
+                && NormalizeAccessPoint(connected.AccessPointId) is null:
+                return Unavailable(state, ActivationReasonCode.NetworkObservationLost, grace, at);
 
             case WifiObservation.Connected connected when Matches(config, connected):
                 {
@@ -45,17 +56,17 @@ public static class WifiMatcher
 
     public static string Occurrence(int epoch) => $"wifi-connection-{epoch}";
 
-    private static WifiEvaluation Unavailable(WifiMatchState state, ActivationReasonCode reason)
+    private static WifiEvaluation Unavailable(
+        WifiMatchState state, ActivationReasonCode reason, TimeSpan grace, TimeSpan at)
     {
-        // Unobserved time is neither a match nor a departure; the grace period starts again at the next
-        // observation that shows the network is no longer matched.
-        var next = state with { LossStartedAt = null };
+        // Lack of observation is not new evidence of departure. Only grace already started
+        // by a confirmed non-match has a finite remaining time or can report its expiry.
         return new WifiEvaluation(
-            next,
+            state,
             ActivationState.Unavailable,
-            reason,
+            state.GraceExpired ? ActivationReasonCode.NetworkGraceExpired : reason,
             state.InConnection ? Occurrence(state.Epoch) : null,
-            null);
+            state.LossStartedAt is { } started ? grace - Elapsed(started, at) : null);
     }
 
     private static WifiEvaluation NotMatching(WifiMatchState state, TimeSpan grace, TimeSpan at)
@@ -66,7 +77,7 @@ public static class WifiMatcher
         }
 
         var lossStartedAt = state.LossStartedAt ?? at;
-        var elapsed = at > lossStartedAt ? at - lossStartedAt : TimeSpan.Zero;
+        var elapsed = Elapsed(lossStartedAt, at);
         if (elapsed < grace)
         {
             return new WifiEvaluation(
@@ -79,12 +90,17 @@ public static class WifiMatcher
 
         // Confirmed departure: the connection is over, so connecting again is a new occurrence.
         return new WifiEvaluation(
-            state with { InConnection = false, LossStartedAt = null },
+            ExpireGrace(state),
             ActivationState.Inactive,
             ActivationReasonCode.NetworkNotMatching,
             null,
             null);
     }
+
+    private static WifiMatchState ExpireGrace(WifiMatchState state) =>
+        state with { InConnection = false, LossStartedAt = null, GraceExpired = true };
+
+    private static TimeSpan Elapsed(TimeSpan since, TimeSpan at) => at > since ? at - since : TimeSpan.Zero;
 
     private static bool Matches(WifiTriggerConfig config, WifiObservation.Connected connected)
     {

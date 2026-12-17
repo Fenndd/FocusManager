@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FocusManager.Core.Protection.Levels;
 using FocusManager.Core.Triggers.Abstractions;
 using FocusManager.Core.Triggers.Combination;
 using Xunit;
@@ -143,7 +144,7 @@ internal static class CombinationVectorRunner
         element.GetProperty("sources").EnumerateArray()
             .Select(s => new SourceDescriptor(s.GetProperty("id").GetString()!, ParseKind(s.GetProperty("kind").GetString()!)))
             .ToList(),
-        element.GetProperty("keepSessionWhenUnavailable").GetBoolean());
+        Enum.Parse<ProtectionLevel>(element.GetProperty("protection").GetString()!, ignoreCase: true));
 
     private static ActivationReport ParseReport(JsonElement element)
     {
@@ -162,7 +163,7 @@ internal static class CombinationVectorRunner
             kind,
             element.TryGetProperty("profile", out var profile) ? profile.GetString()! : "p1",
             Enum.Parse<ActivationState>(element.GetProperty("state").GetString()!, ignoreCase: true),
-            ActivationReasonCode.Unspecified,
+            element.TryGetProperty("reason", out var reason) ? Enum.Parse<ActivationReasonCode>(reason.GetString()!, ignoreCase: true) : ActivationReasonCode.Unspecified,
             element.TryGetProperty("occurrence", out var occurrence) ? occurrence.GetString() : null,
             element.TryGetProperty("remainingSeconds", out var remaining) ? TimeSpan.FromSeconds(remaining.GetInt64()) : null);
     }

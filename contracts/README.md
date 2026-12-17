@@ -5,7 +5,7 @@ This directory holds the JSON Schema contracts that serve as the single source o
 ## Source of Truth
 
 - `contracts/ui-agent-ipc.schema.json` (JSON Schema Draft 2020-12): defines all current desktop UI ↔ agent IPC message envelopes, command enum values, and whitelist DTOs.
-- `contracts/profile-data-model.schema.json` (JSON Schema Draft 2020-12): defines `ProfileDocument` at `schemaVersion: 3` (T152: profile rest weekdays) and local-only `DeviceLocalSessionState` at `schemaVersion: 2` (T151); `UserPreferencesDocument`, `StatisticsDocument` and `UserAccountEnvelope` remain at `schemaVersion: 1`. The envelope's version is independent of each nested profile's version. See [docs/architecture/profile-data-model-and-sync.md](../docs/architecture/profile-data-model-and-sync.md) for versioning rules, proposed Firestore layout, and decisions deferred to `T037`.
+- `contracts/profile-data-model.schema.json` (JSON Schema Draft 2020-12): defines `ProfileDocument` at `schemaVersion: 4` (T150: device-local schedules, retaining T152 rest weekdays) and local-only `DeviceLocalSessionState` at `schemaVersion: 2` (T151); `UserPreferencesDocument`, `StatisticsDocument` and `UserAccountEnvelope` remain at `schemaVersion: 1`. The envelope's version is independent of each nested profile's version. Each schedule requires `allDay`. Equal endpoints require `allDay: true`, and `timeZone` is invalid even when null. See [docs/architecture/profile-data-model-and-sync.md](../docs/architecture/profile-data-model-and-sync.md) for versioning rules, proposed Firestore layout, and decisions deferred to `T037`.
 
 ## Generated Files
 

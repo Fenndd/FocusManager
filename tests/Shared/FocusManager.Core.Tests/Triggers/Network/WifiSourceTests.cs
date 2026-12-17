@@ -30,10 +30,12 @@ public sealed class WifiSourceTests
         source.Observe(new WifiObservation.NotConnected());
 
         clock.SetWallClock(TimeSpan.FromDays(3));
-        Assert.Equal(ActivationState.Active, source.Evaluate().State);
+        Assert.Equal(TimeSpan.FromSeconds(60), source.Evaluate().ProtectedRemaining);
 
         clock.Advance(TimeSpan.FromSeconds(59));
-        Assert.Equal(ActivationReasonCode.NetworkGraceHold, source.Evaluate().Reason);
+        var lastSecond = source.Evaluate();
+        Assert.Equal(ActivationReasonCode.NetworkGraceHold, lastSecond.Reason);
+        Assert.Equal(TimeSpan.FromSeconds(1), lastSecond.ProtectedRemaining);
 
         clock.Advance(TimeSpan.FromSeconds(1));
         Assert.Equal(ActivationState.Inactive, source.Evaluate().State);

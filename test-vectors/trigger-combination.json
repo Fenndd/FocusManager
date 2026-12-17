@@ -7,7 +7,7 @@
       "id": "manual-then-schedule-overlap",
       "requirements": ["TRG-006", "C6"],
       "description": "A manual timer starts the session; a schedule joining it adds a reason without a new session; either ending leaves the other; the session ends with the last.",
-      "profiles": [{"id": "p1", "revision": "r1", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
+      "profiles": [{"id": "p1", "revision": "r1", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
       "steps": [
         {"op": "report", "reports": [{"source": "manual", "state": "active", "remainingSeconds": 7200}], "expect": {"calls": [{"call": "start", "session": "s1", "kind": "manual", "reasons": ["manual"], "remainingSeconds": 7200}], "state": {"session": "s1", "kind": "manual", "reasons": ["manual"]}}},
         {"op": "report", "reports": [{"source": "schedule", "state": "active", "occurrence": "2026-12-14T08:00:00Z", "remainingSeconds": 3600}], "expect": {"calls": [], "state": {"session": "s1", "kind": "manual", "reasons": ["manual", "schedule"], "remainingSeconds": 7200}}},
@@ -19,7 +19,7 @@
       "id": "schedule-then-manual-overlap",
       "requirements": ["TRG-006", "C6"],
       "description": "A schedule starts the session; a manual start joins it; the timer expiring leaves the schedule reason; the window closing ends the session.",
-      "profiles": [{"id": "p1", "revision": "r1", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
+      "profiles": [{"id": "p1", "revision": "r1", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
       "steps": [
         {"op": "report", "reports": [{"source": "schedule", "state": "active", "occurrence": "2026-12-14T08:00:00Z", "remainingSeconds": 3600}], "expect": {"calls": [{"call": "start", "session": "s1", "kind": "schedule", "reasons": ["schedule"], "remainingSeconds": 3600}], "state": {"session": "s1", "kind": "schedule", "reasons": ["schedule"]}}},
         {"op": "report", "reports": [{"source": "manual", "state": "active", "remainingSeconds": 1800}], "expect": {"calls": [], "state": {"session": "s1", "kind": "schedule", "reasons": ["manual", "schedule"], "remainingSeconds": 3600}}},
@@ -31,7 +31,7 @@
       "id": "schedule-ends-while-manual-timer-remains",
       "requirements": ["TRG-006", "C6"],
       "description": "When the window closes before an open-ended manual session, the session continues because the manual reason remains.",
-      "profiles": [{"id": "p1", "revision": "r1", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
+      "profiles": [{"id": "p1", "revision": "r1", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
       "steps": [
         {"op": "report", "reports": [{"source": "schedule", "state": "active", "occurrence": "w1", "remainingSeconds": 600}], "expect": {"calls": [{"call": "start", "session": "s1", "kind": "schedule", "reasons": ["schedule"], "remainingSeconds": 600}]}},
         {"op": "report", "reports": [{"source": "manual", "state": "active"}], "expect": {"calls": [], "state": {"session": "s1", "kind": "schedule", "reasons": ["manual", "schedule"], "remainingSeconds": null}}},
@@ -43,7 +43,7 @@
       "id": "wifi-lost-keeps-timer-and-timer-expiry-keeps-wifi",
       "requirements": ["TRG-006", "C6"],
       "description": "Losing the Wi-Fi network leaves an unexpired timer active, and timer expiry leaves the connected Wi-Fi active; the session ends only when both are gone.",
-      "profiles": [{"id": "p1", "revision": "r1", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
+      "profiles": [{"id": "p1", "revision": "r1", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
       "steps": [
         {"op": "report", "reports": [{"source": "wifi", "state": "active", "occurrence": "wifi-connection-1"}], "expect": {"calls": [{"call": "start", "session": "s1", "kind": "networkOrLocation", "reasons": ["wifi"]}]}},
         {"op": "report", "reports": [{"source": "manual", "state": "active", "remainingSeconds": 3600}], "expect": {"calls": [], "state": {"session": "s1", "kind": "networkOrLocation", "reasons": ["manual", "wifi"], "remainingSeconds": null}}},
@@ -57,7 +57,7 @@
       "id": "reasons-starting-together-use-fixed-kind-priority",
       "requirements": ["TRG-006", "C6"],
       "description": "Reasons that start the session in one batch are ranked manual, schedule, network or location; the recorded kind is the highest.",
-      "profiles": [{"id": "p1", "revision": "r1", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
+      "profiles": [{"id": "p1", "revision": "r1", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
       "steps": [
         {"op": "report", "reports": [{"source": "wifi", "state": "active", "occurrence": "c1"}, {"source": "schedule", "state": "active", "occurrence": "w1", "remainingSeconds": 600}, {"source": "manual", "state": "active", "remainingSeconds": 1200}], "expect": {"calls": [{"call": "start", "session": "s1", "kind": "manual", "reasons": ["manual", "schedule", "wifi"], "remainingSeconds": null}], "state": {"session": "s1", "kind": "manual", "reasons": ["manual", "schedule", "wifi"]}}}
       ]
@@ -66,7 +66,7 @@
       "id": "reasons-starting-together-without-manual",
       "requirements": ["TRG-006", "C6"],
       "description": "Without a manual reason, the schedule outranks the network.",
-      "profiles": [{"id": "p1", "revision": "r1", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
+      "profiles": [{"id": "p1", "revision": "r1", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
       "steps": [
         {"op": "report", "reports": [{"source": "wifi", "state": "active", "occurrence": "c1"}, {"source": "schedule", "state": "active", "occurrence": "w1", "remainingSeconds": 600}], "expect": {"calls": [{"call": "start", "session": "s1", "kind": "schedule", "reasons": ["schedule", "wifi"], "remainingSeconds": null}]}}
       ]
@@ -75,7 +75,7 @@
       "id": "protected-remaining-is-the-longest-bounded-reason",
       "requirements": ["TRG-006", "C6"],
       "description": "The protected remaining duration of the session is the longest of its reasons, and is absent when any reason has no end it controls.",
-      "profiles": [{"id": "p1", "revision": "r1", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
+      "profiles": [{"id": "p1", "revision": "r1", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
       "steps": [
         {"op": "report", "reports": [{"source": "manual", "state": "active", "remainingSeconds": 1800}, {"source": "schedule", "state": "active", "occurrence": "w1", "remainingSeconds": 3600}], "expect": {"calls": [{"call": "start", "session": "s1", "kind": "manual", "reasons": ["manual", "schedule"], "remainingSeconds": 3600}], "state": {"session": "s1", "kind": "manual", "reasons": ["manual", "schedule"], "remainingSeconds": 3600}}},
         {"op": "report", "reports": [{"source": "wifi", "state": "active", "occurrence": "c1"}], "expect": {"calls": [], "state": {"session": "s1", "kind": "manual", "reasons": ["manual", "schedule", "wifi"], "remainingSeconds": null}}},
@@ -86,7 +86,7 @@
       "id": "early-end-suppresses-the-same-window",
       "requirements": ["TRG-006", "C6", "TRG-002", "C5"],
       "description": "After an authorized early end the same window does not start the session again; once the window has closed or a new window begins, the schedule can start it.",
-      "profiles": [{"id": "p1", "revision": "r1", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
+      "profiles": [{"id": "p1", "revision": "r1", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
       "steps": [
         {"op": "report", "reports": [{"source": "schedule", "state": "active", "occurrence": "w1", "remainingSeconds": 3600}], "expect": {"calls": [{"call": "start", "session": "s1", "kind": "schedule", "reasons": ["schedule"], "remainingSeconds": 3600}]}},
         {"op": "endByUser", "expect": {"result": "ended", "calls": [{"call": "end", "session": "s1", "reason": "endedByUser"}], "state": {"session": null, "kind": null, "reasons": [], "suppressed": ["schedule"]}}},
@@ -100,7 +100,7 @@
       "id": "early-end-new-window-without-closing-report",
       "requirements": ["TRG-006", "C6", "TRG-002", "C5"],
       "description": "A schedule that reports a different occurrence lifts the suppression even if no inactive report came in between.",
-      "profiles": [{"id": "p1", "revision": "r1", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
+      "profiles": [{"id": "p1", "revision": "r1", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
       "steps": [
         {"op": "report", "reports": [{"source": "schedule", "state": "active", "occurrence": "w1", "remainingSeconds": 3600}], "expect": {"calls": [{"call": "start", "session": "s1", "kind": "schedule", "reasons": ["schedule"], "remainingSeconds": 3600}]}},
         {"op": "endByUser", "expect": {"result": "ended", "calls": [{"call": "end", "session": "s1", "reason": "endedByUser"}]}},
@@ -111,7 +111,7 @@
       "id": "early-end-wifi-needs-genuine-reconnection",
       "requirements": ["TRG-006", "C6", "TRG-005", "C5"],
       "description": "After an early end the same Wi-Fi connection does not restart the session, even through an unavailable observation; confirmed departure and a new connection do.",
-      "profiles": [{"id": "p1", "revision": "r1", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
+      "profiles": [{"id": "p1", "revision": "r1", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
       "steps": [
         {"op": "report", "reports": [{"source": "wifi", "state": "active", "occurrence": "wifi-connection-1"}], "expect": {"calls": [{"call": "start", "session": "s1", "kind": "networkOrLocation", "reasons": ["wifi"]}]}},
         {"op": "endByUser", "expect": {"result": "ended", "calls": [{"call": "end", "session": "s1", "reason": "endedByUser"}], "state": {"session": null, "kind": null, "reasons": [], "suppressed": ["wifi"]}}},
@@ -126,7 +126,7 @@
       "id": "early-end-covers-all-current-occurrences",
       "requirements": ["TRG-006", "C6", "C5"],
       "description": "An early end suppresses every automatic reason active at that moment and clears the manual reason; a new manual start is allowed while the automatic ones stay suppressed.",
-      "profiles": [{"id": "p1", "revision": "r1", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
+      "profiles": [{"id": "p1", "revision": "r1", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
       "steps": [
         {"op": "report", "reports": [{"source": "manual", "state": "active", "remainingSeconds": 3600}, {"source": "schedule", "state": "active", "occurrence": "w1", "remainingSeconds": 1800}, {"source": "wifi", "state": "active", "occurrence": "wifi-connection-1"}], "expect": {"calls": [{"call": "start", "session": "s1", "kind": "manual", "reasons": ["manual", "schedule", "wifi"], "remainingSeconds": null}]}},
         {"op": "endByUser", "expect": {"result": "ended", "calls": [{"call": "end", "session": "s1", "reason": "endedByUser"}], "state": {"session": null, "kind": null, "reasons": [], "suppressed": ["schedule", "wifi"]}}},
@@ -139,7 +139,7 @@
       "id": "early-end-without-session-does-nothing",
       "requirements": ["TRG-006", "C6", "C5"],
       "description": "An early end request without a session changes nothing and suppresses nothing.",
-      "profiles": [{"id": "p1", "revision": "r1", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
+      "profiles": [{"id": "p1", "revision": "r1", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
       "steps": [
         {"op": "report", "reports": [{"source": "schedule", "state": "active", "occurrence": "w1", "remainingSeconds": 60}], "expect": {"calls": [{"call": "start", "session": "s1", "kind": "schedule", "reasons": ["schedule"], "remainingSeconds": 60}]}},
         {"op": "report", "reports": [{"source": "schedule", "state": "inactive"}], "expect": {"calls": [{"call": "end", "session": "s1", "reason": "allReasonsCleared"}]}},
@@ -151,15 +151,15 @@
       "id": "trigger-edit-mid-session-is-rejected",
       "requirements": ["TRG-006", "B1", "TRG-Q11"],
       "description": "While the profile has a session, editing, removing or disabling a trigger is refused at every protection level and changes nothing; an identical configuration is accepted; after the session ends the edit applies.",
-      "profiles": [{"id": "p1", "revision": "r1", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
+      "profiles": [{"id": "p1", "revision": "r1", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
       "steps": [
         {"op": "report", "reports": [{"source": "schedule", "state": "active", "occurrence": "w1", "remainingSeconds": 3600}, {"source": "wifi", "state": "active", "occurrence": "wifi-connection-1"}], "expect": {"calls": [{"call": "start", "session": "s1", "kind": "schedule", "reasons": ["schedule", "wifi"], "remainingSeconds": null}]}},
-        {"op": "configure", "revision": "r2", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}], "expect": {"result": "rejectedActiveProfile", "calls": [], "state": {"session": "s1", "kind": "schedule", "reasons": ["schedule", "wifi"]}}},
-        {"op": "configure", "revision": "r1", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}], "expect": {"result": "rejectedActiveProfile", "calls": [], "state": {"session": "s1", "kind": "schedule", "reasons": ["schedule", "wifi"]}}},
-        {"op": "configure", "revision": "r1", "keepSessionWhenUnavailable": true, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}], "expect": {"result": "rejectedActiveProfile", "calls": []}},
-        {"op": "configure", "revision": "r1", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}], "expect": {"result": "unchanged", "calls": [], "state": {"session": "s1", "kind": "schedule", "reasons": ["schedule", "wifi"]}}},
+        {"op": "configure", "revision": "r2", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}], "expect": {"result": "rejectedActiveProfile", "calls": [], "state": {"session": "s1", "kind": "schedule", "reasons": ["schedule", "wifi"]}}},
+        {"op": "configure", "revision": "r1", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}], "expect": {"result": "rejectedActiveProfile", "calls": [], "state": {"session": "s1", "kind": "schedule", "reasons": ["schedule", "wifi"]}}},
+        {"op": "configure", "revision": "r1", "protection": "strict", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}], "expect": {"result": "rejectedActiveProfile", "calls": []}},
+        {"op": "configure", "revision": "r1", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}], "expect": {"result": "unchanged", "calls": [], "state": {"session": "s1", "kind": "schedule", "reasons": ["schedule", "wifi"]}}},
         {"op": "endByUser", "expect": {"result": "ended", "calls": [{"call": "end", "session": "s1", "reason": "endedByUser"}], "state": {"session": null, "kind": null, "reasons": [], "suppressed": ["schedule", "wifi"]}}},
-        {"op": "configure", "revision": "r2", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}], "expect": {"result": "applied", "calls": [], "state": {"session": null, "kind": null, "reasons": [], "suppressed": ["schedule"]}}},
+        {"op": "configure", "revision": "r2", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}], "expect": {"result": "applied", "calls": [], "state": {"session": null, "kind": null, "reasons": [], "suppressed": ["schedule"]}}},
         {"op": "report", "reports": [{"source": "wifi", "state": "active", "occurrence": "wifi-connection-1"}], "expect": {"calls": [], "state": {"session": null, "kind": null, "reasons": []}, "ignored": 1}},
         {"op": "report", "reports": [{"source": "schedule", "state": "active", "occurrence": "w1", "remainingSeconds": 3000}], "expect": {"calls": [], "state": {"session": null, "kind": null, "reasons": [], "suppressed": ["schedule"]}}},
         {"op": "report", "reports": [{"source": "manual", "state": "active", "remainingSeconds": 60}], "expect": {"calls": [{"call": "start", "session": "s2", "kind": "manual", "reasons": ["manual"], "remainingSeconds": 60}]}}
@@ -169,12 +169,12 @@
       "id": "added-trigger-applies-after-the-session",
       "requirements": ["TRG-006", "B1"],
       "description": "A trigger added after the session ended joins the profile and can start it.",
-      "profiles": [{"id": "p1", "revision": "r1", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}]}],
+      "profiles": [{"id": "p1", "revision": "r1", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}]}],
       "steps": [
         {"op": "report", "reports": [{"source": "manual", "state": "active", "remainingSeconds": 60}], "expect": {"calls": [{"call": "start", "session": "s1", "kind": "manual", "reasons": ["manual"], "remainingSeconds": 60}]}},
-        {"op": "configure", "revision": "r2", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}], "expect": {"result": "rejectedActiveProfile", "calls": []}},
+        {"op": "configure", "revision": "r2", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}], "expect": {"result": "rejectedActiveProfile", "calls": []}},
         {"op": "report", "reports": [{"source": "manual", "state": "inactive"}], "expect": {"calls": [{"call": "end", "session": "s1", "reason": "allReasonsCleared"}]}},
-        {"op": "configure", "revision": "r2", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}], "expect": {"result": "applied", "calls": []}},
+        {"op": "configure", "revision": "r2", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}], "expect": {"result": "applied", "calls": []}},
         {"op": "report", "reports": [{"source": "schedule", "state": "active", "occurrence": "w1", "remainingSeconds": 600}], "expect": {"calls": [{"call": "start", "session": "s2", "kind": "schedule", "reasons": ["schedule"], "remainingSeconds": 600}]}}
       ]
     },
@@ -182,7 +182,7 @@
       "id": "unavailable-never-starts-a-session",
       "requirements": ["TRG-006", "C11"],
       "description": "A reason that cannot be observed never starts a session, even for a profile that keeps sessions on unavailable.",
-      "profiles": [{"id": "p1", "revision": "r1", "keepSessionWhenUnavailable": true, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
+      "profiles": [{"id": "p1", "revision": "r1", "protection": "strict", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
       "steps": [
         {"op": "report", "reports": [{"source": "wifi", "state": "unavailable"}], "expect": {"calls": [], "state": {"session": null, "kind": null, "reasons": [], "unavailable": ["wifi"]}}},
         {"op": "report", "reports": [{"source": "wifi", "state": "inactive"}], "expect": {"calls": [], "state": {"session": null, "kind": null, "reasons": [], "unavailable": []}}},
@@ -193,7 +193,7 @@
       "id": "strict-keeps-the-session-while-unavailable",
       "requirements": ["TRG-006", "C11"],
       "description": "For a profile that keeps sessions on unavailable (strict), an active reason that becomes unavailable keeps the session until departure is confirmed.",
-      "profiles": [{"id": "p1", "revision": "r1", "keepSessionWhenUnavailable": true, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
+      "profiles": [{"id": "p1", "revision": "r1", "protection": "strict", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
       "steps": [
         {"op": "report", "reports": [{"source": "wifi", "state": "active", "occurrence": "wifi-connection-1"}], "expect": {"calls": [{"call": "start", "session": "s1", "kind": "networkOrLocation", "reasons": ["wifi"]}]}},
         {"op": "report", "reports": [{"source": "wifi", "state": "unavailable", "occurrence": "wifi-connection-1"}], "expect": {"calls": [], "state": {"session": "s1", "kind": "networkOrLocation", "reasons": ["wifi"], "unavailable": ["wifi"]}}},
@@ -203,12 +203,36 @@
       ]
     },
     {
-      "id": "non-strict-unavailable-does-not-keep-the-session",
-      "provisional": true,
-      "provisionalReason": "Pending owner question in docs/spec/triggers.md (T089, unavailable below strict): ending a non-strict session when its only reason becomes unavailable is a provisional interpretation.",
+      "id": "friction-keeps-the-session-while-unavailable",
       "requirements": ["TRG-006", "C11"],
-      "description": "Without the keep setting, an unavailable reason does not contribute, so a session held only by it ends (see the open question in triggers.md).",
-      "profiles": [{"id": "p1", "revision": "r1", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
+      "description": "For a profile that keeps sessions on unavailable (friction), an active reason that becomes unavailable keeps the session until departure is confirmed.",
+      "profiles": [{"id": "p1", "revision": "r1", "protection": "friction", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
+      "steps": [
+        {"op": "report", "reports": [{"source": "wifi", "state": "active", "occurrence": "wifi-connection-1"}], "expect": {"calls": [{"call": "start", "session": "s1", "kind": "networkOrLocation", "reasons": ["wifi"]}]}},
+        {"op": "report", "reports": [{"source": "wifi", "state": "unavailable", "occurrence": "wifi-connection-1"}], "expect": {"calls": [], "state": {"session": "s1", "kind": "networkOrLocation", "reasons": ["wifi"], "unavailable": ["wifi"]}}},
+        {"op": "report", "reports": [{"source": "wifi", "state": "active", "occurrence": "wifi-connection-1"}], "expect": {"calls": [], "state": {"session": "s1", "kind": "networkOrLocation", "reasons": ["wifi"], "unavailable": []}}},
+        {"op": "report", "reports": [{"source": "wifi", "state": "unavailable"}], "expect": {"calls": [], "state": {"session": "s1", "kind": "networkOrLocation", "reasons": ["wifi"], "unavailable": ["wifi"]}}},
+        {"op": "report", "reports": [{"source": "wifi", "state": "inactive"}], "expect": {"calls": [{"call": "end", "session": "s1", "reason": "allReasonsCleared"}]}}
+      ]
+    },
+    {
+      "id": "password-keeps-the-session-while-unavailable",
+      "requirements": ["TRG-006", "C11"],
+      "description": "For a profile that keeps sessions on unavailable (password), an active reason that becomes unavailable keeps the session until departure is confirmed.",
+      "profiles": [{"id": "p1", "revision": "r1", "protection": "password", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
+      "steps": [
+        {"op": "report", "reports": [{"source": "wifi", "state": "active", "occurrence": "wifi-connection-1"}], "expect": {"calls": [{"call": "start", "session": "s1", "kind": "networkOrLocation", "reasons": ["wifi"]}]}},
+        {"op": "report", "reports": [{"source": "wifi", "state": "unavailable", "occurrence": "wifi-connection-1"}], "expect": {"calls": [], "state": {"session": "s1", "kind": "networkOrLocation", "reasons": ["wifi"], "unavailable": ["wifi"]}}},
+        {"op": "report", "reports": [{"source": "wifi", "state": "active", "occurrence": "wifi-connection-1"}], "expect": {"calls": [], "state": {"session": "s1", "kind": "networkOrLocation", "reasons": ["wifi"], "unavailable": []}}},
+        {"op": "report", "reports": [{"source": "wifi", "state": "unavailable"}], "expect": {"calls": [], "state": {"session": "s1", "kind": "networkOrLocation", "reasons": ["wifi"], "unavailable": ["wifi"]}}},
+        {"op": "report", "reports": [{"source": "wifi", "state": "inactive"}], "expect": {"calls": [{"call": "end", "session": "s1", "reason": "allReasonsCleared"}]}}
+      ]
+    },
+    {
+      "id": "normal-unavailable-does-not-keep-the-session",
+      "requirements": ["TRG-006", "C11"],
+      "description": "Normal protection ends a session when its only reason becomes unavailable, per Q1.",
+      "profiles": [{"id": "p1", "revision": "r1", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
       "steps": [
         {"op": "report", "reports": [{"source": "wifi", "state": "active", "occurrence": "wifi-connection-1"}], "expect": {"calls": [{"call": "start", "session": "s1", "kind": "networkOrLocation", "reasons": ["wifi"]}]}},
         {"op": "report", "reports": [{"source": "wifi", "state": "unavailable"}], "expect": {"calls": [{"call": "end", "session": "s1", "reason": "allReasonsCleared"}], "state": {"session": null, "kind": null, "reasons": [], "unavailable": ["wifi"]}}}
@@ -218,7 +242,7 @@
       "id": "strict-unavailable-with-another-reason",
       "requirements": ["TRG-006", "C11"],
       "description": "A held unavailable reason and a second active reason both count; the session ends when the second ends only if the first is confirmed gone.",
-      "profiles": [{"id": "p1", "revision": "r1", "keepSessionWhenUnavailable": true, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
+      "profiles": [{"id": "p1", "revision": "r1", "protection": "strict", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
       "steps": [
         {"op": "report", "reports": [{"source": "wifi", "state": "active", "occurrence": "wifi-connection-1"}, {"source": "schedule", "state": "active", "occurrence": "w1", "remainingSeconds": 600}], "expect": {"calls": [{"call": "start", "session": "s1", "kind": "schedule", "reasons": ["schedule", "wifi"], "remainingSeconds": null}]}},
         {"op": "report", "reports": [{"source": "wifi", "state": "unavailable"}], "expect": {"calls": [], "state": {"session": "s1", "kind": "schedule", "reasons": ["schedule", "wifi"]}}},
@@ -230,7 +254,7 @@
       "id": "batch-with-mixed-states-is-order-independent",
       "requirements": ["TRG-006"],
       "description": "A batch of reports gives the same result in any order: one reason active, one unavailable, one inactive.",
-      "profiles": [{"id": "p1", "revision": "r1", "keepSessionWhenUnavailable": true, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
+      "profiles": [{"id": "p1", "revision": "r1", "protection": "strict", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
       "steps": [
         {"op": "report", "reports": [{"source": "manual", "state": "inactive"}, {"source": "schedule", "state": "active", "occurrence": "w1", "remainingSeconds": 900}, {"source": "wifi", "state": "unavailable"}], "expect": {"calls": [{"call": "start", "session": "s1", "kind": "schedule", "reasons": ["schedule"], "remainingSeconds": 900}], "state": {"session": "s1", "kind": "schedule", "reasons": ["schedule"], "unavailable": ["wifi"]}}},
         {"op": "report", "reports": [{"source": "schedule", "state": "inactive"}, {"source": "manual", "state": "active", "remainingSeconds": 60}, {"source": "wifi", "state": "unavailable"}], "expect": {"calls": [], "state": {"session": "s1", "kind": "schedule", "reasons": ["manual"], "unavailable": ["wifi"], "remainingSeconds": 60}}},
@@ -241,7 +265,7 @@
       "id": "restored-session-ends-when-no-reason-remains",
       "requirements": ["TRG-006", "SM-002", "C4"],
       "description": "A recovered session whose window ended while nothing was running ends at the first evaluation that finds no active reason; one whose reason is still active continues without a new start.",
-      "profiles": [{"id": "p1", "revision": "r1", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}, {"id": "p2", "revision": "r1", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
+      "profiles": [{"id": "p1", "revision": "r1", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}, {"id": "p2", "revision": "r1", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
       "steps": [
         {"op": "restoreSession", "profile": "p1", "session": "old1", "kind": "schedule", "expect": {"result": true, "calls": [], "state": {"profile": "p1", "session": "old1", "kind": "schedule", "reasons": []}}},
         {"op": "restoreSession", "profile": "p2", "session": "old2", "kind": "schedule", "expect": {"result": true, "calls": []}},
@@ -253,7 +277,7 @@
       "id": "restore-is-refused-when-a-session-exists",
       "requirements": ["TRG-006", "SM-002"],
       "description": "A profile that already has a session cannot adopt another.",
-      "profiles": [{"id": "p1", "revision": "r1", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
+      "profiles": [{"id": "p1", "revision": "r1", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
       "steps": [
         {"op": "report", "reports": [{"source": "manual", "state": "active"}], "expect": {"calls": [{"call": "start", "session": "s1", "kind": "manual", "reasons": ["manual"]}]}},
         {"op": "restoreSession", "session": "old", "kind": "schedule", "expect": {"result": false, "calls": [], "state": {"session": "s1", "kind": "manual", "reasons": ["manual"]}}}
@@ -263,7 +287,7 @@
       "id": "profiles-with-active-triggers-stay-independent",
       "requirements": ["TRG-006", "PRF-005"],
       "description": "Two profiles whose triggers are active together each get their own session; combining their rules is left to PRF-005. Ending one leaves the other.",
-      "profiles": [{"id": "p1", "revision": "r1", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}, {"id": "p2", "revision": "r1", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
+      "profiles": [{"id": "p1", "revision": "r1", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}, {"id": "p2", "revision": "r1", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
       "steps": [
         {"op": "report", "reports": [{"source": "schedule", "state": "active", "profile": "p1", "occurrence": "w1", "remainingSeconds": 600}, {"source": "schedule", "state": "active", "profile": "p2", "occurrence": "w1", "remainingSeconds": 600}], "expect": {"calls": [{"call": "start", "session": "s1", "kind": "schedule", "reasons": ["schedule"], "remainingSeconds": 600, "profile": "p1"}, {"call": "start", "session": "s2", "kind": "schedule", "reasons": ["schedule"], "remainingSeconds": 600, "profile": "p2"}], "state": {"profile": "p1", "session": "s1", "kind": "schedule", "reasons": ["schedule"]}}},
         {"op": "endByUser", "expect": {"result": "ended", "calls": [{"call": "end", "session": "s1", "reason": "endedByUser", "profile": "p1"}], "state": {"profile": "p1", "session": null, "kind": null, "reasons": [], "suppressed": ["schedule"]}}, "profile": "p1"},
@@ -274,7 +298,7 @@
       "id": "unknown-sources-and-wrong-kinds-are-ignored",
       "requirements": ["TRG-006"],
       "description": "Reports from a source the profile does not have, a profile that does not exist, or with the wrong kind change nothing.",
-      "profiles": [{"id": "p1", "revision": "r1", "keepSessionWhenUnavailable": false, "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
+      "profiles": [{"id": "p1", "revision": "r1", "protection": "normal", "sources": [{"id": "manual", "kind": "manual"}, {"id": "schedule", "kind": "schedule"}, {"id": "wifi", "kind": "networkOrLocation"}]}],
       "steps": [
         {"op": "report", "reports": [{"source": "nope", "state": "active"}], "expect": {"calls": [], "state": {"session": null, "kind": null, "reasons": []}, "ignored": 1}},
         {"op": "report", "reports": [{"source": "schedule", "state": "active", "kindOverride": "networkOrLocation"}], "expect": {"calls": [], "ignored": 1, "state": {"session": null, "kind": null, "reasons": []}}},
@@ -285,7 +309,7 @@
       "id": "limits-never-start-or-hold-a-profile-session",
       "requirements": ["TRG-003", "TRG-004", "TRG-006", "Q1"],
       "description": "Even a legacy Active limit report cannot create or keep a profile session. A manual session still starts and ends normally.",
-      "profiles": [{"id": "p1", "revision": "r1", "keepSessionWhenUnavailable": true, "sources": [{"id": "manual", "kind": "manual"}, {"id": "budget", "kind": "timeLimit"}, {"id": "launch", "kind": "launchLimit"}]}],
+      "profiles": [{"id": "p1", "revision": "r1", "protection": "strict", "sources": [{"id": "manual", "kind": "manual"}, {"id": "budget", "kind": "timeLimit"}, {"id": "launch", "kind": "launchLimit"}]}],
       "steps": [
         {"op": "report", "reports": [{"source": "budget", "kindOverride": "timeLimit", "state": "active"}, {"source": "launch", "kindOverride": "launchLimit", "state": "active"}], "expect": {"calls": [], "state": {"session": null, "kind": null, "reasons": []}, "ignored": 2}},
         {"op": "report", "reports": [{"source": "manual", "state": "active"}], "expect": {"calls": [{"call": "start", "session": "s1", "kind": "manual", "reasons": ["manual"]}]}},

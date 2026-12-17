@@ -12,6 +12,15 @@ public sealed record WifiTriggerConfig(
     IReadOnlyCollection<string>? AccessPointIds = null,
     TimeSpan? Grace = null);
 
+/// <summary>Confirmed absence of a matching Wi-Fi transport.</summary>
+public enum NonWifiTransport
+{
+    Disconnected,
+    EthernetOnly,
+    MobileOnly,
+    VpnOnly
+}
+
 public enum WifiUnavailableCause
 {
     /// <summary>The permission or setting needed to read the network is missing.</summary>
@@ -37,7 +46,7 @@ public abstract record WifiObservation
     public sealed record Connected(string? Ssid, string? AccessPointId = null) : WifiObservation;
 
     /// <summary>The device is not connected to Wi-Fi: no connection, or only a wired, mobile or VPN connection.</summary>
-    public sealed record NotConnected : WifiObservation;
+    public sealed record NotConnected(NonWifiTransport Transport = NonWifiTransport.Disconnected) : WifiObservation;
 
     /// <summary>The connection could not be observed.</summary>
     public sealed record Unavailable(WifiUnavailableCause Cause) : WifiObservation;
@@ -49,6 +58,9 @@ public abstract record WifiObservation
 /// <param name="Epoch">Counts confirmed connections; identifies the occurrence (C5).</param>
 public sealed record WifiMatchState(bool InConnection, TimeSpan? LossStartedAt, int Epoch)
 {
+    // Keep an expired grace explicit even when the caller misses the first terminal report.
+    internal bool GraceExpired { get; init; }
+
     public static WifiMatchState Initial { get; } = new(false, null, 0);
 }
 

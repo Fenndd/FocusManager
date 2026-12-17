@@ -2,11 +2,12 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using FocusManager.Core.Models;
 using FocusManager.Core.Statistics;
+using FocusManager.Core.Triggers.Schedule;
 
 namespace FocusManager.Core.Profiles;
 
 /// <summary>
-/// Maps <c>ProfileDocument</c> JSON (T021, <c>schemaVersion</c> 3) to <see cref="StoredProfile"/>.
+/// Maps <c>ProfileDocument</c> JSON (T021, <c>schemaVersion</c> 4) to <see cref="StoredProfile"/>.
 /// </summary>
 /// <remarks>
 /// This is a structural check for storage: the document kind and version, the identity, name, mode
@@ -17,7 +18,7 @@ namespace FocusManager.Core.Profiles;
 public static partial class ProfileDocumentMapper
 {
     /// <summary>The profile document <c>schemaVersion</c> this build reads and writes.</summary>
-    public const int SupportedSchemaVersion = 3;
+    public const int SupportedSchemaVersion = 4;
 
     private const int MaxNameLength = 120;
 
@@ -90,6 +91,7 @@ public static partial class ProfileDocumentMapper
                 GetObject(root, section);
             }
 
+            ScheduleProfileReader.ReadTriggers(GetObject(root, "triggers"));
             CheckProtection(GetObject(root, "protection"));
             try
             {

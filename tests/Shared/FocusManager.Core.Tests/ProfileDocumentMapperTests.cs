@@ -1,5 +1,6 @@
 using FocusManager.Core.Models;
 using FocusManager.Core.Profiles;
+using FocusManager.Core.Triggers.Schedule;
 using Xunit;
 
 namespace FocusManager.Core.Tests;
@@ -37,6 +38,7 @@ public sealed class ProfileDocumentMapperTests
 
     [Theory]
     [InlineData("invalid/invalid-mode.json")]
+    [InlineData("invalid/schedule-equal-without-all-day.json")]
     [InlineData("invalid/missing-schema-version.json")]
     [InlineData("invalid/strict-missing-config.json")]
     [InlineData("invalid/tombstone-missing-deleted-at.json")]
@@ -49,7 +51,7 @@ public sealed class ProfileDocumentMapperTests
     }
 
     [Theory]
-    [InlineData("\"schemaVersion\": 3", "\"schemaVersion\": 99")]
+    [InlineData("\"schemaVersion\": 4", "\"schemaVersion\": 99")]
     [InlineData("[\"sat\", \"sun\"]", "[\"sun\", \"sun\"]")]
     [InlineData("[\"sat\", \"sun\"]", "[\"never\"]")]
     [InlineData("\"profileId\": \"study\"", "\"profileId\": \"-study\"")]
@@ -64,6 +66,35 @@ public sealed class ProfileDocumentMapperTests
         Assert.Contains(original, json);
 
         Assert.Throws<ProfileDocumentException>(() => ProfileDocumentMapper.FromJson(json.Replace(original, replacement)));
+    }
+
+    [Fact]
+    public void ExplicitAllDay_UsesTheProvidedDeviceZone_NotEqualEndpointsAsAShortWindow()
+    {
+        var profile = ProfileDocumentMapper.FromJson(ReadExample("valid/profile-study-allowlist.json"));
+        var windows = ScheduleProfileReader.Read(profile);
+        Assert.True(Assert.Single(windows).AllDay);
+        var east = TimeZoneInfo.CreateCustomTimeZone("fixture-east", TimeSpan.FromHours(1), "East", "East");
+        var instant = new DateTimeOffset(2026, 12, 13, 23, 30, 0, TimeSpan.Zero);
+        Assert.Null(ScheduleEvaluator.Evaluate(windows, instant, TimeZoneInfo.Utc).Current);
+        var local = Assert.IsType<ScheduleOccurrence>(ScheduleEvaluator.Evaluate(windows, instant, east).Current);
+        Assert.Equal(new DateTimeOffset(2026, 12, 13, 23, 0, 0, TimeSpan.Zero), local.StartUtc);
+        // Adjacent all-day weekdays merge; Friday midnight is the first actual end.
+        Assert.Equal(new DateTimeOffset(2026, 12, 18, 23, 0, 0, TimeSpan.Zero), local.EndUtc);
+    }
+
+    [Theory]
+    [InlineData("\"allDay\": true", "\"timeZone\": null")]
+    [InlineData("\"allDay\": true", "\"allDay\": true, \"timeZone\": \"Europe/Bratislava\"")]
+    [InlineData("\"allDay\": true", "\"allDay\": false")]
+    [InlineData("\"allDay\": true", "\"allDay\": null")]
+    [InlineData("\"09:00\"", "\"09:00\\n\"")]
+    [InlineData("\"09:00\"", "\"0\u0669:00\"")]
+    public void MalformedSchedule_IsRejected(string original, string replacement)
+    {
+        var json = ReadExample("valid/profile-study-allowlist.json");
+        Assert.Contains(original, json);
+        Assert.Throws<ProfileDocumentException>(() => ProfileDocumentMapper.FromJson(json.Replace(original, replacement, StringComparison.Ordinal)));
     }
 
     private const string TombstoneDeletedAt = "\"deletedAtUtc\": \"2026-12-11T12:00:00Z\"";

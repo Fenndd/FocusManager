@@ -128,7 +128,9 @@ public sealed class SqliteStatisticsStoreTests
                 && !line.StartsWith("index ix_trigger_target_usage_overlap:", StringComparison.Ordinal)
                 && !line.StartsWith("index sqlite_autoindex_trigger_target_usage_1:", StringComparison.Ordinal)
                 && !line.StartsWith("index sqlite_autoindex_trigger_target_launch_counts_1:", StringComparison.Ordinal)
-                && !line.StartsWith("index sqlite_autoindex_trigger_launch_receipts_1:", StringComparison.Ordinal))
+                && !line.StartsWith("index sqlite_autoindex_trigger_launch_receipts_1:", StringComparison.Ordinal)
+                && !line.StartsWith("table profile_schedule_legacy_archive:", StringComparison.Ordinal)
+                && !line.StartsWith("index sqlite_autoindex_profile_schedule_legacy_archive_1:", StringComparison.Ordinal))
             .ToList();
         Assert.Equal(before.Where(line => !line.StartsWith("user_version=", StringComparison.Ordinal)), after);
 
