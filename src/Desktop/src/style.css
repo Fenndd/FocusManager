@@ -1,0 +1,29 @@
+:root {
+  font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+  color: #e7eefb;
+  color-scheme: dark;
+  background: #101725;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 290px; }
+main { width: min(100% - 2rem, 38rem); margin: 2rem auto; }
+header { margin-bottom: 1.5rem; }
+h1 { margin: .25rem 0; font-size: clamp(2rem, 7vw, 2.8rem); line-height: 1.1; }
+h2 { margin: 0 0 .45rem; font-size: 1rem; }
+p { margin: .5rem 0; }
+header > p:not(.eyebrow) { color: #b6c6df; }
+.eyebrow { color: #91dec8; font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.mark { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: .75rem; color: #162e2c; background: #91dec8; margin-bottom: .85rem; }
+.mark span { border: 2px solid currentColor; border-radius: 50%; width: .95rem; height: .95rem; box-shadow: 0 0 0 3px #91dec8, 0 0 0 5px currentColor; }
+.card { background: #172235; border: 1px solid #2b3d58; border-radius: .9rem; padding: 1rem; }
+.secondary { margin-top: .8rem; }
+dl { margin: 0; }
+dl > div { display: flex; justify-content: space-between; gap: .75rem; padding: .35rem 0; }
+dt { color: #b6c6df; }
+dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.buttons { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: .8rem; }
+button { padding: .55rem .85rem; border-radius: .5rem; font: inherit; border: 1px solid #607c9f; color: inherit; background: transparent; cursor: pointer; }
+button.primary { border-color: #91dec8; color: #162e2c; background: #91dec8; font-weight: 700; }
+button:focus-visible { outline: 2px solid #c5f8ee; outline-offset: 3px; }
+button:disabled { opacity: .46; cursor: not-allowed; }
+.notice { color: #ffd59b; }
