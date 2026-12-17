@@ -731,7 +731,7 @@
       "properties": {
         "schemaVersion": {
           "type": "integer",
-          "const": 2
+          "const": 3
         },
         "documentKind": {
           "const": "profile"
@@ -768,6 +768,16 @@
         "triggers": {
           "$ref": "#/$defs/ProfileTriggers"
         },
+        "restWeekdays": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+          },
+          "uniqueItems": true,
+          "default": [],
+          "description": "Weekdays off for this profile. A qualifying session still earns credit on a rest day."
+        },
         "protection": {
           "$ref": "#/$defs/ProtectionConfig"
         },
@@ -785,6 +795,7 @@
         "sharedRules",
         "platformRules",
         "triggers",
+        "restWeekdays",
         "protection",
         "sync"
       ]

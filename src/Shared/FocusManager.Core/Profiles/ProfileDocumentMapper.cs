@@ -1,11 +1,12 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using FocusManager.Core.Models;
+using FocusManager.Core.Statistics;
 
 namespace FocusManager.Core.Profiles;
 
 /// <summary>
-/// Maps <c>ProfileDocument</c> JSON (T021, <c>schemaVersion</c> 2) to <see cref="StoredProfile"/>.
+/// Maps <c>ProfileDocument</c> JSON (T021, <c>schemaVersion</c> 3) to <see cref="StoredProfile"/>.
 /// </summary>
 /// <remarks>
 /// This is a structural check for storage: the document kind and version, the identity, name, mode
@@ -16,7 +17,7 @@ namespace FocusManager.Core.Profiles;
 public static partial class ProfileDocumentMapper
 {
     /// <summary>The profile document <c>schemaVersion</c> this build reads and writes.</summary>
-    public const int SupportedSchemaVersion = 2;
+    public const int SupportedSchemaVersion = 3;
 
     private const int MaxNameLength = 120;
 
@@ -90,6 +91,14 @@ public static partial class ProfileDocumentMapper
             }
 
             CheckProtection(GetObject(root, "protection"));
+            try
+            {
+                ProfileRestSchedule.ReadMask(GetProperty(root, "restWeekdays"));
+            }
+            catch (FormatException error)
+            {
+                throw new ProfileDocumentException("Invalid restWeekdays.", error);
+            }
 
             var sync = GetObject(root, "sync");
             var revision = GetInt64(sync, "revision");

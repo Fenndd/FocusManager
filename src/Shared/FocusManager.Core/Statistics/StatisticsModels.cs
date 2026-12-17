@@ -40,13 +40,14 @@ public sealed record SessionRecord(
     DateTimeOffset EndedAtUtc,
     int ActualDurationSeconds,
     int? PlannedDurationSeconds,
-    SessionOutcome Outcome);
+    SessionOutcome Outcome,
+    RecordingZone? Zone = null);
 
 /// <summary>
 /// Usage time added for one device date and target (STAT-001). <see cref="DurationSeconds"/> is an increment:
 /// recording the same target again on the same date adds to its total.
 /// </summary>
-public sealed record UsageRecord(DateOnly Date, UsageCategory Category, string Target, int DurationSeconds);
+public sealed record UsageRecord(DateOnly Date, UsageCategory Category, string Target, int DurationSeconds, RecordingZone? Zone = null);
 
 /// <summary>
 /// One genuine blocked open attempt (G5, STAT-003). <see cref="EventId"/> identifies the attempt; recording the
@@ -56,7 +57,8 @@ public sealed record BlockedAttemptRecord(
     string EventId,
     BlockedAttemptCategory Category,
     string Target,
-    DateTimeOffset AttemptedAtUtc);
+    DateTimeOffset AttemptedAtUtc,
+    RecordingZone? Zone = null);
 
 /// <summary>Usage total of one target within a day.</summary>
 public sealed record UsageTotal(UsageCategory Category, string Target, long DurationSeconds);
@@ -113,4 +115,6 @@ public sealed record ProgressSummary(
 public sealed record StatisticsData(
     IReadOnlyList<SessionRecord> Sessions,
     IReadOnlyList<UsageRecord> Usage,
-    IReadOnlyList<BlockedAttemptRecord> Attempts);
+    IReadOnlyList<BlockedAttemptRecord> Attempts,
+    IReadOnlyList<ProfileRestSchedule>? RestHistory = null,
+    DateOnly? LiveProgressFloor = null);

@@ -17,8 +17,8 @@ public interface IStatisticsRecorder
 }
 
 /// <summary>
-/// Reads personal statistics aggregates. The device time zone is supplied per call, so day boundaries follow the
-/// device date at the time of reading (see the T104 time-zone question in <c>docs/spec/stats.md</c>).
+/// Reads personal statistics aggregates. Records keep their original zone. The query zone is a fallback
+/// only for callers supplying unstamped in-memory records.
 /// </summary>
 public interface IStatisticsReader
 {
@@ -33,7 +33,7 @@ public interface IStatisticsReader
     /// <summary>All recorded session records, ordered by start time and then identifier.</summary>
     Task<IReadOnlyList<SessionRecord>> GetSessionHistoryAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>Progress over all history with the streak evaluated through <paramref name="asOf"/>. Designated rest days come from the caller.</summary>
+    /// <summary>Progress over all history with the streak evaluated through <paramref name="asOf"/>. The as-of date is still open; explicit rest dates supplement the saved profile weekdays.</summary>
     Task<ProgressSummary> GetProgressAsync(
         DateOnly asOf,
         TimeZoneInfo zone,

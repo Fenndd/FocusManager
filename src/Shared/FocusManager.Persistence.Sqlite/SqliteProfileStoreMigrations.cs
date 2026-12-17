@@ -1,3 +1,5 @@
+using System.Globalization;
+using FocusManager.Core.Statistics;
 using Microsoft.Data.Sqlite;
 
 namespace FocusManager.Persistence.Sqlite;
@@ -202,7 +204,8 @@ CREATE TABLE trigger_limit_coverage (
             ExecuteAsync(connection, transaction, CreateStatisticsTablesSql, cancellationToken)),
         new(7, "Create the device-local limit coverage table", (connection, transaction, cancellationToken) =>
             UpgradeTriggerLimitCoverageAsync(connection, transaction, cancellationToken)),
-        new(8, "Move the shared emergency allowance out of profiles", UpgradeProtectionAsync)
+        new(8, "Move the shared emergency allowance out of profiles", UpgradeProtectionAsync),
+        new(9, "Pin statistics calendars and introduce profile rest weekdays", UpgradeStatisticsAsync)
     ];
 
     /// <summary>
@@ -320,6 +323,129 @@ DROP TABLE trigger_limit_coverage_v5;",
             INSERT OR IGNORE INTO emergency_exit_settings VALUES (1,
                 '{"Enabled":true,"MaxUsesPerPeriod":1,"Period":0,"DelayMinutes":5}');
             """, cancellationToken);
+    }
+
+    // Q3. The old schema retained no zone. Use this device's zone once, resolving its offset separately
+    // for every historical instant rather than using today's offset for both sides of a DST boundary.
+    private static async Task UpgradeStatisticsAsync(
+        SqliteConnection connection, SqliteTransaction transaction, CancellationToken cancellationToken)
+    {
+        await ExecuteAsync(connection, transaction, """
+            UPDATE profiles SET document_schema_version = 3,
+                document_json = json_set(document_json, '$.schemaVersion', 3, '$.restWeekdays', json('[]'))
+            WHERE document_schema_version = 2 AND CASE WHEN json_valid(document_json) THEN
+                json_extract(document_json, '$.documentKind') = 'profile'
+                AND json_type(document_json, '$.schemaVersion') = 'integer'
+                AND json_extract(document_json, '$.schemaVersion') = 2 END;
+            CREATE TABLE IF NOT EXISTS statistics_rest_calendar (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                open_date TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS statistics_rest_history (
+                profile_id TEXT NOT NULL,
+                effective_date TEXT NOT NULL,
+                rest_mask INTEGER NULL CHECK (rest_mask BETWEEN 0 AND 127),
+                recorded_at_utc_ticks INTEGER NOT NULL,
+                zone_id TEXT NOT NULL,
+                offset_minutes INTEGER NOT NULL CHECK (offset_minutes BETWEEN -840 AND 840),
+                PRIMARY KEY (profile_id, effective_date)
+            );
+            """, cancellationToken);
+
+        var zone = TimeZoneInfo.Local;
+        connection.CreateFunction<long, int>("fm_offset_at", ticks =>
+            RecordingZone.At(zone, new DateTimeOffset(ticks, TimeSpan.Zero)).OffsetMinutes);
+        // Keep malformed legacy dates/ticks unchanged, without blocking unrelated profile upgrades.
+        connection.CreateFunction<string, int>("fm_offset_on", date =>
+            DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
+                ? RecordingZone.OnDate(zone, day).OffsetMinutes
+                : (int)zone.BaseUtcOffset.TotalMinutes);
+        try
+        {
+            foreach (var (table, instant) in new[]
+                     {
+                         ("statistics_sessions", "started_at_utc_ticks"),
+                         ("statistics_blocked_attempts", "attempted_at_utc_ticks")
+                     })
+            {
+                if (await HasRecordedZoneAsync(connection, transaction, table, cancellationToken))
+                {
+                    continue;
+                }
+
+                await using var command = connection.CreateCommand();
+                command.Transaction = transaction;
+                command.CommandText = $"""
+                    ALTER TABLE {table} ADD COLUMN zone_id TEXT NOT NULL DEFAULT 'UTC';
+                    ALTER TABLE {table} ADD COLUMN offset_minutes INTEGER NOT NULL DEFAULT 0 CHECK(offset_minutes BETWEEN -840 AND 840);
+                    UPDATE {table} SET zone_id = $zone,
+                        offset_minutes = CASE WHEN typeof({instant}) = 'integer' AND {instant} BETWEEN 0 AND $maxTicks
+                            THEN fm_offset_at({instant}) ELSE $baseOffset END;
+                    """;
+                command.Parameters.AddWithValue("$zone", zone.Id);
+                command.Parameters.AddWithValue("$maxTicks", DateTimeOffset.MaxValue.UtcTicks);
+                command.Parameters.AddWithValue("$baseOffset", (int)zone.BaseUtcOffset.TotalMinutes);
+                await command.ExecuteNonQueryAsync(cancellationToken);
+            }
+
+            // The previous primary key merged the same target/date even if two recording zones differed.
+            if (!await HasRecordedZoneAsync(connection, transaction, "statistics_usage", cancellationToken))
+            {
+                await using var command = connection.CreateCommand();
+                command.Transaction = transaction;
+                command.CommandText = """
+                    ALTER TABLE statistics_usage RENAME TO statistics_usage_v8;
+                    CREATE TABLE statistics_usage (
+                        usage_date TEXT NOT NULL,
+                        category TEXT NOT NULL CHECK (category IN ('app', 'website')),
+                        target TEXT NOT NULL CHECK (length(target) BETWEEN 1 AND 255),
+                        duration_seconds INTEGER NOT NULL CHECK (duration_seconds >= 0),
+                        zone_id TEXT NOT NULL,
+                        offset_minutes INTEGER NOT NULL CHECK (offset_minutes BETWEEN -840 AND 840),
+                        PRIMARY KEY (usage_date, category, target, zone_id, offset_minutes)
+                    );
+                    INSERT INTO statistics_usage
+                    SELECT usage_date, category, target, duration_seconds, $zone, fm_offset_on(usage_date)
+                    FROM statistics_usage_v8;
+                    DROP TABLE statistics_usage_v8;
+                    """;
+                command.Parameters.AddWithValue("$zone", zone.Id);
+                await command.ExecuteNonQueryAsync(cancellationToken);
+            }
+        }
+        finally
+        {
+            connection.CreateFunction<long, int>("fm_offset_at", null);
+            connection.CreateFunction<string, int>("fm_offset_on", null);
+        }
+    }
+
+    // A previous whole layout may already exist in a restored fixture. Never certify a half-upgraded table.
+    private static async Task<bool> HasRecordedZoneAsync(
+        SqliteConnection connection, SqliteTransaction transaction, string table, CancellationToken token)
+    {
+        var id = await ColumnExistsAsync(connection, transaction, table, "zone_id", token);
+        var offset = await ColumnExistsAsync(connection, transaction, table, "offset_minutes", token);
+        if (id != offset)
+        {
+            throw new InvalidDataException("Incomplete statistics zone columns.");
+        }
+
+        if (id && table == "statistics_usage")
+        {
+            await using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = """
+                SELECT group_concat(name, ',') FROM
+                    (SELECT name FROM pragma_table_info('statistics_usage') WHERE pk > 0 ORDER BY pk);
+                """;
+            if (await command.ExecuteScalarAsync(token) is not "usage_date,category,target,zone_id,offset_minutes")
+            {
+                throw new InvalidDataException("Incompatible statistics usage key.");
+            }
+        }
+
+        return id;
     }
 
     private static async Task<bool> TableExistsAsync(

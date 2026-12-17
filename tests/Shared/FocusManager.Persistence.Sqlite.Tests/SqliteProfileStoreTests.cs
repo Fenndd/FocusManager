@@ -21,7 +21,7 @@ public sealed class SqliteProfileStoreTests
         "active_sessions", "default_exception_overrides", "startup_selection",
         "emergency_exit_settings", "legacy_protection_limits", "emergency_exit_uses", "started_with_protection", "resumable_exit_waits",
         "trigger_limit_anchors", "trigger_limit_counters", "trigger_limit_coverage",
-        "statistics_blocked_attempts", "statistics_sessions", "statistics_state", "statistics_usage"
+        "statistics_blocked_attempts", "statistics_rest_calendar", "statistics_rest_history", "statistics_sessions", "statistics_state", "statistics_usage"
     ];
 
     private static bool IsSchemaOf(string snapshotLine, string table) =>
@@ -59,7 +59,7 @@ public sealed class SqliteProfileStoreTests
             [
                 "active_sessions", "default_exception_overrides", "emergency_exit_settings", "emergency_exit_uses", "legacy_protection_limits", "profiles", "resumable_exit_waits",
                 "session_timers", "started_with_protection", "startup_selection",
-                "statistics_blocked_attempts", "statistics_sessions", "statistics_state", "statistics_usage",
+                "statistics_blocked_attempts", "statistics_rest_calendar", "statistics_rest_history", "statistics_sessions", "statistics_state", "statistics_usage",
                 "trigger_limit_anchors", "trigger_limit_counters", "trigger_limit_coverage"
             ],
             TableNames(database));

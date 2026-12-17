@@ -1,6 +1,7 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "documentKind": "profile",
+  "restWeekdays": [],
   "profileId": "strict-missing",
   "name": "Strict Missing Config",
   "mode": "allowlist",

@@ -1,6 +1,7 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "documentKind": "profile",
+  "restWeekdays": [],
   "profileId": "old-exam",
   "name": "Old Exam",
   "mode": "allowlist",

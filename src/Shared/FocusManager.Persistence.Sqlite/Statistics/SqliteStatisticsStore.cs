@@ -68,11 +68,14 @@ public sealed class SqliteStatisticsStore :
 
         await RunAsync(write: true, cancellationToken, async (connection, transaction) =>
         {
+            var zone = session.Zone ?? RecordingZone.At(_options.Clock.LocalTimeZone, session.StartedAtUtc);
+            await SqliteRestHistory.CaptureFirstSessionAsync(connection, transaction, session.ProfileId,
+                _options.Clock, cancellationToken);
             await using var command = CreateCommand(connection, transaction, """
                 INSERT INTO statistics_sessions (
                     session_id, profile_id, started_at_utc_ticks, ended_at_utc_ticks,
-                    actual_duration_seconds, planned_duration_seconds, outcome)
-                VALUES ($sessionId, $profileId, $startedTicks, $endedTicks, $actual, $planned, $outcome)
+                    actual_duration_seconds, planned_duration_seconds, outcome, zone_id, offset_minutes)
+                VALUES ($sessionId, $profileId, $startedTicks, $endedTicks, $actual, $planned, $outcome, $zone, $offset)
                 ON CONFLICT (session_id) DO UPDATE SET
                     profile_id = excluded.profile_id,
                     started_at_utc_ticks = excluded.started_at_utc_ticks,
@@ -81,6 +84,8 @@ public sealed class SqliteStatisticsStore :
                     planned_duration_seconds = excluded.planned_duration_seconds,
                     outcome = excluded.outcome;
                 """);
+            // Recovering the same session after travel must retain its original zone.
+            BindZone(command, zone);
             command.Parameters.AddWithValue("$sessionId", session.SessionId);
             command.Parameters.AddWithValue("$profileId", session.ProfileId);
             command.Parameters.AddWithValue("$startedTicks", session.StartedAtUtc.UtcTicks);
@@ -103,11 +108,12 @@ public sealed class SqliteStatisticsStore :
         await RunAsync(write: true, cancellationToken, async (connection, transaction) =>
         {
             await using var command = CreateCommand(connection, transaction, """
-                INSERT INTO statistics_usage (usage_date, category, target, duration_seconds)
-                VALUES ($date, $category, $target, $duration)
-                ON CONFLICT (usage_date, category, target) DO UPDATE SET
+                INSERT INTO statistics_usage (usage_date, category, target, duration_seconds, zone_id, offset_minutes)
+                VALUES ($date, $category, $target, $duration, $zone, $offset)
+                ON CONFLICT (usage_date, category, target, zone_id, offset_minutes) DO UPDATE SET
                     duration_seconds = duration_seconds + excluded.duration_seconds;
                 """);
+            BindZone(command, usage.Zone ?? RecordingZone.OnDate(_options.Clock.LocalTimeZone, usage.Date));
             command.Parameters.AddWithValue("$date", usage.Date.ToString(DateFormat, CultureInfo.InvariantCulture));
             command.Parameters.AddWithValue("$category", UsageCategoryToText(usage.Category));
             command.Parameters.AddWithValue("$target", usage.Target);
@@ -127,9 +133,10 @@ public sealed class SqliteStatisticsStore :
         return await RunAsync(write: true, cancellationToken, async (connection, transaction) =>
         {
             await using var command = CreateCommand(connection, transaction, """
-                INSERT OR IGNORE INTO statistics_blocked_attempts (event_id, category, target, attempted_at_utc_ticks)
-                VALUES ($eventId, $category, $target, $ticks);
+                INSERT OR IGNORE INTO statistics_blocked_attempts (event_id, category, target, attempted_at_utc_ticks, zone_id, offset_minutes)
+                VALUES ($eventId, $category, $target, $ticks, $zone, $offset);
                 """);
+            BindZone(command, attempt.Zone ?? RecordingZone.At(_options.Clock.LocalTimeZone, attempt.AttemptedAtUtc));
             command.Parameters.AddWithValue("$eventId", attempt.EventId);
             command.Parameters.AddWithValue("$category", AttemptCategoryToText(attempt.Category));
             command.Parameters.AddWithValue("$target", attempt.Target);
@@ -181,7 +188,8 @@ public sealed class SqliteStatisticsStore :
     {
         ArgumentNullException.ThrowIfNull(zone);
         ArgumentNullException.ThrowIfNull(restDays);
-        var data = await LoadDataAsync(cancellationToken);
+        var today = DateOnly.FromDateTime(_options.Clock.GetLocalNow().DateTime);
+        var data = await LoadDataAsync(cancellationToken, asOf == today ? today : null);
         return StatisticsCalculator.Progress(data, asOf, zone, restDays);
     }
 
@@ -245,7 +253,7 @@ public sealed class SqliteStatisticsStore :
     {
         await RunAsync(write: true, cancellationToken, async (connection, transaction) =>
         {
-            foreach (var table in new[] { "statistics_sessions", "statistics_usage", "statistics_blocked_attempts" })
+            foreach (var table in new[] { "statistics_sessions", "statistics_usage", "statistics_blocked_attempts", "statistics_rest_history", "statistics_rest_calendar" })
             {
                 await using var command = CreateCommand(connection, transaction, $"DELETE FROM {table};");
                 await command.ExecuteNonQueryAsync(cancellationToken);
@@ -298,13 +306,17 @@ public sealed class SqliteStatisticsStore :
 
     // ---- Data loading ----------------------------------------------------------------------------------------------
 
-    private Task<StatisticsData> LoadDataAsync(CancellationToken cancellationToken) =>
-        RunAsync(write: false, cancellationToken, async (connection, transaction) =>
+    private Task<StatisticsData> LoadDataAsync(CancellationToken cancellationToken, DateOnly? observedDay = null) =>
+        RunAsync(write: observedDay.HasValue, cancellationToken, async (connection, transaction) =>
         {
+            var floor = observedDay is { } today
+                ? await SqliteRestHistory.ObserveAsync(connection, transaction, today, cancellationToken)
+                : null;
+
             var sessions = new List<SessionRecord>();
             await using (var command = CreateCommand(connection, transaction, """
                 SELECT session_id, profile_id, started_at_utc_ticks, ended_at_utc_ticks,
-                       actual_duration_seconds, planned_duration_seconds, outcome
+                       actual_duration_seconds, planned_duration_seconds, outcome, zone_id, offset_minutes
                 FROM statistics_sessions
                 ORDER BY started_at_utc_ticks, session_id;
                 """))
@@ -319,13 +331,14 @@ public sealed class SqliteStatisticsStore :
                         new DateTimeOffset(reader.GetInt64(3), TimeSpan.Zero),
                         reader.GetInt32(4),
                         reader.IsDBNull(5) ? null : reader.GetInt32(5),
-                        OutcomeFromText(reader.GetString(6))));
+                        OutcomeFromText(reader.GetString(6)),
+                        new RecordingZone(reader.GetString(7), reader.GetInt32(8))));
                 }
             }
 
             var usage = new List<UsageRecord>();
             await using (var command = CreateCommand(connection, transaction,
-                "SELECT usage_date, category, target, duration_seconds FROM statistics_usage;"))
+                "SELECT usage_date, category, target, duration_seconds, zone_id, offset_minutes FROM statistics_usage;"))
             await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
             {
                 while (await reader.ReadAsync(cancellationToken))
@@ -334,13 +347,14 @@ public sealed class SqliteStatisticsStore :
                         DateOnly.ParseExact(reader.GetString(0), DateFormat, CultureInfo.InvariantCulture),
                         UsageCategoryFromText(reader.GetString(1)),
                         reader.GetString(2),
-                        reader.GetInt32(3)));
+                        reader.GetInt32(3),
+                        new RecordingZone(reader.GetString(4), reader.GetInt32(5))));
                 }
             }
 
             var attempts = new List<BlockedAttemptRecord>();
             await using (var command = CreateCommand(connection, transaction,
-                "SELECT event_id, category, target, attempted_at_utc_ticks FROM statistics_blocked_attempts;"))
+                "SELECT event_id, category, target, attempted_at_utc_ticks, zone_id, offset_minutes FROM statistics_blocked_attempts;"))
             await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
             {
                 while (await reader.ReadAsync(cancellationToken))
@@ -349,11 +363,13 @@ public sealed class SqliteStatisticsStore :
                         reader.GetString(0),
                         AttemptCategoryFromText(reader.GetString(1)),
                         reader.GetString(2),
-                        new DateTimeOffset(reader.GetInt64(3), TimeSpan.Zero)));
+                        new DateTimeOffset(reader.GetInt64(3), TimeSpan.Zero),
+                        new RecordingZone(reader.GetString(4), reader.GetInt32(5))));
                 }
             }
 
-            return new StatisticsData(sessions, usage, attempts);
+            var history = await SqliteRestHistory.ReadAsync(connection, transaction, cancellationToken);
+            return new StatisticsData(sessions, usage, attempts, history, floor);
         });
 
     private async Task<(long Revision, DateTimeOffset UpdatedAtUtc)> ReadRevisionAsync(CancellationToken cancellationToken)
@@ -388,6 +404,12 @@ public sealed class SqliteStatisticsStore :
             """);
         command.Parameters.AddWithValue("$now", _options.Clock.GetUtcNow().UtcTicks);
         await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private static void BindZone(SqliteCommand command, RecordingZone zone)
+    {
+        command.Parameters.AddWithValue("$zone", zone.Id);
+        command.Parameters.AddWithValue("$offset", zone.OffsetMinutes);
     }
 
     private static SqliteCommand CreateCommand(SqliteConnection connection, SqliteTransaction transaction, string sql)

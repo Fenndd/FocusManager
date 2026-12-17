@@ -11,4 +11,7 @@ public sealed record SqliteProfileStoreOptions
     /// when the store is created. A missing directory is created on first use.
     /// </summary>
     public required string DatabasePath { get; init; }
+
+    /// <summary>Local date of a rest-day setting change, never the editable profile sync timestamp.</summary>
+    public TimeProvider Clock { get; init; } = TimeProvider.System;
 }

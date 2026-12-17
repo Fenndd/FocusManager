@@ -24,8 +24,9 @@
   },
   "profiles": [
     {
-      "schemaVersion": 2,
+      "schemaVersion": 3,
       "documentKind": "profile",
+      "restWeekdays": [],
       "profileId": "study",
       "name": "Study",
       "mode": "allowlist",
@@ -77,8 +78,9 @@
       }
     },
     {
-      "schemaVersion": 2,
+      "schemaVersion": 3,
       "documentKind": "profile",
+      "restWeekdays": [],
       "profileId": "sleep",
       "name": "Sleep",
       "mode": "blocklist",

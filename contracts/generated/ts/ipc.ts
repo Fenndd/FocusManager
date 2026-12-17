@@ -318,6 +318,7 @@ export interface ProfileDocumentDto {
   sharedRules: SharedProfileRulesDto;
   platformRules: PlatformProfileRulesDto;
   triggers: ProfileTriggersDto;
+  restWeekdays: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[];
   protection: ProtectionConfigDto;
   sync: SyncMetadataDto;
 }

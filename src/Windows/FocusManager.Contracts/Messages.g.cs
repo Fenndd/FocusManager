@@ -363,6 +363,7 @@ public sealed partial record ProfileDocumentDto(
     SharedProfileRulesDto SharedRules,
     PlatformProfileRulesDto PlatformRules,
     ProfileTriggersDto Triggers,
+    IReadOnlyList<string> RestWeekdays,
     ProtectionConfigDto Protection,
     SyncMetadataDto Sync,
     int SortOrder = 0);

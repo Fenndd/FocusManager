@@ -1,6 +1,9 @@
+using System.Text.Json;
 using FocusManager.Core.Abstractions;
 using FocusManager.Core.Models;
 using FocusManager.Core.Profiles;
+using FocusManager.Core.Statistics;
+using FocusManager.Persistence.Sqlite.Statistics;
 using Microsoft.Data.Sqlite;
 
 namespace FocusManager.Persistence.Sqlite;
@@ -24,6 +27,7 @@ public sealed class SqliteProfileStore : IProfileStore, IAsyncDisposable, IDispo
     private const int BusyTimeoutSeconds = 30;
 
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly TimeProvider _clock;
     private readonly string _databasePath;
     private readonly string _connectionString;
     private readonly IReadOnlyList<SqliteProfileStoreMigration> _migrations;
@@ -54,6 +58,8 @@ public sealed class SqliteProfileStore : IProfileStore, IAsyncDisposable, IDispo
             }
         }
 
+        ArgumentNullException.ThrowIfNull(options.Clock);
+        _clock = options.Clock;
         _migrations = [.. migrations];
         _databasePath = Path.GetFullPath(options.DatabasePath.Trim());
         _connectionString = new SqliteConnectionStringBuilder
@@ -188,6 +194,14 @@ ON CONFLICT(profile_id) DO UPDATE SET
             command.Parameters.AddWithValue("$document_json", profile.DocumentJson);
 
             await command.ExecuteNonQueryAsync(cancellationToken);
+            if (LatestSchemaVersion >= 9)
+            {
+                using var document = JsonDocument.Parse(profile.DocumentJson);
+                int? mask = profile.Deleted ? null : ProfileRestSchedule.ReadMask(document.RootElement.GetProperty("restWeekdays"));
+                await SqliteRestHistory.WriteAsync(connection, transaction, profile.ProfileId,
+                    _clock, mask, firstSession: false, cancellationToken);
+            }
+
             await transaction.CommitAsync(cancellationToken);
         }
         finally

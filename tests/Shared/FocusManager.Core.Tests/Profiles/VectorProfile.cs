@@ -27,7 +27,9 @@ internal sealed record VectorProfile(
         using (var json = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
         {
             json.WriteStartObject();
-            json.WriteNumber("schemaVersion", 2);
+            json.WriteNumber("schemaVersion", 3);
+            json.WriteStartArray("restWeekdays");
+            json.WriteEndArray();
             json.WriteString("documentKind", "profile");
             json.WriteString("profileId", Id);
             json.WriteString("name", name);

@@ -1,5 +1,6 @@
 {
   "documentKind": "profile",
+  "restWeekdays": [],
   "profileId": "missing-version",
   "name": "Missing Version",
   "mode": "allowlist",

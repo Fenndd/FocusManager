@@ -31,6 +31,7 @@ internal static class StatisticsVectorRunner
     public static async Task RecordAsync(JsonObject testCase, IStatisticsRecorder recorder, CancellationToken cancellationToken = default)
     {
         var input = testCase["input"]!.AsObject();
+        var recordingZone = TimeZoneInfo.FindSystemTimeZoneById(testCase["zone"]!.GetValue<string>());
 
         foreach (var node in input["sessions"]!.AsArray())
         {
@@ -44,7 +45,8 @@ internal static class StatisticsVectorRunner
                 ended,
                 session["actualDurationSeconds"]!.GetValue<int>(),
                 session["plannedDurationSeconds"] is { } planned ? planned.GetValue<int>() : null,
-                OutcomeFrom(session["outcome"]!.GetValue<string>())), cancellationToken);
+                OutcomeFrom(session["outcome"]!.GetValue<string>()),
+                RecordingZone.At(recordingZone, started)), cancellationToken);
         }
 
         foreach (var node in input["usage"]!.AsArray())
@@ -54,7 +56,8 @@ internal static class StatisticsVectorRunner
                 Date(usage["date"]),
                 UsageCategoryFrom(usage["category"]!.GetValue<string>()),
                 usage["target"]!.GetValue<string>(),
-                usage["durationSeconds"]!.GetValue<int>()), cancellationToken);
+                usage["durationSeconds"]!.GetValue<int>(),
+                RecordingZone.OnDate(recordingZone, Date(usage["date"]))), cancellationToken);
         }
 
         // A repeated event identifier is a retried delivery and must not add an attempt (G5).
@@ -65,7 +68,8 @@ internal static class StatisticsVectorRunner
                 attempt["eventId"]!.GetValue<string>(),
                 AttemptCategoryFrom(attempt["category"]!.GetValue<string>()),
                 attempt["target"]!.GetValue<string>(),
-                Instant(attempt["attemptedAtUtc"])), cancellationToken);
+                Instant(attempt["attemptedAtUtc"]),
+                RecordingZone.At(recordingZone, Instant(attempt["attemptedAtUtc"]))), cancellationToken);
         }
     }
 
@@ -73,7 +77,7 @@ internal static class StatisticsVectorRunner
     public static async Task VerifyAsync(JsonObject testCase, IStatisticsReader reader, CancellationToken cancellationToken = default)
     {
         var caseId = testCase["id"]!.GetValue<string>();
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(testCase["zone"]!.GetValue<string>());
+        var zone = TimeZoneInfo.FindSystemTimeZoneById((testCase["readZone"] ?? testCase["zone"])!.GetValue<string>());
         var restDays = (testCase["restDays"] as JsonArray)?.Select(Date).ToHashSet() ?? new HashSet<DateOnly>();
         var expect = testCase["expect"]!.AsObject();
 

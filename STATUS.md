@@ -4,14 +4,15 @@ Updated: 2026-12-17.
 
 ## Current Focus
 
-**Integrated task count:** 158 total; 71 done and 6 cancelled. The 81 remaining tasks comprise 8 partial, 65 planned, 8 blocked. Provisional use of a partial or review result does not count as closure.
+**Integrated task count:** 158 total; 72 done and 6 cancelled. The 80 remaining tasks comprise 8 partial, 64 planned, 8 blocked. Provisional use of a partial or review result does not count as closure.
 
 The owner resumed prepared implementation on 2026-12-17 and delegated technical decisions, testing and provisional acceptance to subagents. [Section S](docs/spec/decisions.md#s-delegated-implementation-decisions---2026-12-17) records those decisions separately from owner answers [Q](docs/spec/decisions.md#q-owner-answers-to-the-acceptance-queue--2026-12-16) and [R](docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16). Task files and the [roadmap](ROADMAP.md) track integrated results; work in isolated branches does not imply acceptance.
 
 - Local baseline: `9ee71b6`. The previous acceptance pass is [T148](tasks/T148-record-second-delegated-acceptance.md). T003, T007, T013, T154 and T158 are done. The owner accepted ADR-0009 through ADR-0016 subject to Q5 and R, including the R1 condition. T113 and T146 are cancelled.
 - [T006](tasks/T006-add-ci-workflow.md): provisionally accepted on the T154 hosted Windows job at `9597883` (run 49910122684); no later push or hosted check is implied. At the local baseline, 1,470 shared tests passed on Windows and both Node contract checks passed.
-- [T151](tasks/T151-apply-owner-answers-to-protection.md) is done under [delegated task acceptance](docs/spec/decisions.md#s12-delegated-task-acceptance-and-reporting) after the post-review shared run (1,478 passed, none skipped) and independent migration checks. Profile and local-session schemas are v2, with a forward SQLite migration. Host enforcement and UI remain separate.
+- [T151](tasks/T151-apply-owner-answers-to-protection.md) is done under [delegated task acceptance](docs/spec/decisions.md#s12-delegated-task-acceptance-and-reporting) after the post-review shared run (1,478 passed, none skipped) and independent migration checks. T151 introduced v2 profiles and local sessions; T152 supersedes the profile version only. Host enforcement and UI remain separate.
 - [T134](tasks/T134-define-profile-and-session-ipc-contract.md) is done for the 13 profile/session command pairs. The corrected scoped contract run passed 92 tests; the eight legacy host cases remain under T047. No handlers, live controls or main cutover were accepted.
+- [T152](tasks/T152-apply-owner-answers-to-statistics.md) is done: v3 profile weekdays, record-time calendars, open-day grace and SQLite v9. Shared and selected contracts passed against the integrated session changes. Platform statistics collection and UI remain separate.
 - T121, T123 and T127 are done. The owner decisions in O and P supersede earlier proposals.
 
 ## Waiting on the User
@@ -33,20 +34,20 @@ Check available test environments first. Reuse the existing Windows test VM with
 
 ## Next Step
 
-Use the local `dot/focusmanager-integration-20261217` branch in `focusmanager-dot-20261217/integration`. Resolve its current checkpoint with `git rev-parse HEAD`. Checkpoints: `4f8fe86` (T134), `30ca2e0` (T153). Compare branch heads and working changes against these pins before resuming; never overwrite another agent's uncommitted changes.
+Use the local `dot/focusmanager-integration-20261217` branch in `focusmanager-dot-20261217/integration`. Resolve its current checkpoint with `git rev-parse HEAD`. The verified code checkpoint is `c74e5ed` (T152, including T153 and T111). Final integrated checks: 1,512 Shared, 92 contract/mapper, 10 synthetic resolver and 5 Desktop tests passed. Generated output, profile validation and Desktop type checks also passed. No unfiltered Windows suite or hosted CI run. Compare branch heads and working changes against these pins before resuming; never overwrite another agent's uncommitted changes.
 
-- Android agent (`android`): T111 integrated from `e0d87e0` after independent recheck. Use the resulting Room interfaces for T140; preserve the real-device and emulator evidence gaps.
-- Shared agent (`shared`): T152 based on `4f8fe86`. Initial tests are not final: prevent rest-day changes from rewriting earlier dates after travel or delayed recording, then rerun the contract and shared checks and independent review.
-- Startup agent (`t153`): T153 integrated from `2f3dfb5` after review; only plan T149 until T152 integration. Keep the unfiltered Windows suite outstanding.
+- Android agent (`android-data`, base `2997602`): T140 Room data only, no T141/T142 application cutover. Verify the migration and simulated restart independently of T111's outstanding live checks.
+- Shared agent (`t149`, base `c74e5ed`): T149 limit engines and sole next SQLite migration. Verify nonempty v7 upgrades. T150 remains queued; no competing schema, combiner or vector edits.
+- Windows agent (`opera`, base `c74e5ed`): T086 isolated candidate only. Do not remove the production fallback before the [live family checks](tasks/T086-implement-windows-opera-site-policy.md).
 - Windows agent: reuse only the existing [T055](tasks/T055-verify-windows-sqlite-startup-and-restarts.md) test VM, with stable free memory of at least 6.5 GiB and other builds paused. SDK images are present, but known locations and the emulator and AVD manager lists contained no configured Android devices. Preserve existing fixtures; no clone, new AVD or personal profile as a substitute.
 
 Serialize subsequent overlapping schema, migration and vector work. Do not start T147 on incomplete T122 evidence. [P5](docs/spec/decisions.md#p5-final-clarifications-and-session-boundary) still excludes unrelated planning and commercial work. [Release group I](docs/release/owner-release-questions.md) stays parked; no push is authorized.
 
 ### Continuation after this batch
 
-1. Use T151's verified v2 profiles for IPC generation. Recheck generated output, examples and contract tests against the merged schema. Keep T017/T134 isolated from main pending the T132/T135/T136/T018 cutover batch.
-2. [T152](tasks/T152-apply-owner-answers-to-statistics.md) follows the T134 generator handoff. Verify statistics migration, streaks and profile rest days against the integrated session changes; preserve T153's outstanding host check.
-3. Next serialize T149 then T150 on the integrated store and profile schema. Each must document its T089 exclusion before starting; preserve the upgrade path from version 7. After any profile change rerun IPC generation, profile examples, IPC tests and shared checks before independent review.
+1. Preserve T152 profile v3, local session v2 and the canonical schema references in T134. Keep T017/T134 isolated from main pending the T132/T135/T136/T018 cutover batch.
+2. Preserve T153's outstanding host check. Reuse the isolated Windows fixture only once the preflight above passes.
+3. Serialize T149 then T150 on the integrated store and profile schema. Each must document its T089 exclusion before starting; preserve the upgrade path from version 7. After any profile change rerun IPC generation, profile examples, IPC tests and shared checks before independent review.
 4. Prioritize [T140](tasks/T140-implement-android-profile-storage-and-session-set.md) before T070 under the [scoped T111 dependency](docs/spec/decisions.md#s14-t140-before-t070). Keep the T070 listener and permission checks separate. Do not equate JVM checks with emulator coverage. All heavy builds and live test environments use one shared resource slot.
 
 All earlier reports below are historical, not the current queue.

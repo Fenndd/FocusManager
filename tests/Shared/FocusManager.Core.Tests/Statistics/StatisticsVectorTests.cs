@@ -33,21 +33,19 @@ public sealed class StatisticsVectorTests
                 "rest-day-with-qualifying-session-adds-credit", "blocked-attempts-every-real-attempt-and-retried-delivery",
                 "blocked-attempt-counted-on-local-device-date", "previous-day-comparison",
                 "week-monday-bucketing-and-previous-week", "ninety-one-day-old-session-remains-visible",
-                "dst-spring-forward-23-hour-day", "dst-fall-back-25-hour-day"
+                "dst-spring-forward-23-hour-day", "dst-fall-back-25-hour-day",
+                "session-interval-anchored-at-start", "time-zone-new-york-day-boundary",
+                "streak-open-day-grace-then-closed-gap"
             },
             ids);
     }
 
     [Fact]
-    public void VectorFile_MarksEveryProvisionalCase()
+    public void VectorFile_UsesConfirmedRules()
     {
-        // Provisional cases must say so in the file, and only them.
-        var provisional = StatisticsVectorRunner.CaseIds()
-            .Where(id => StatisticsVectorRunner.LoadCase(id)["provisional"]!.GetValue<bool>())
-            .ToHashSet(StringComparer.Ordinal);
-
-        Assert.Equal(
-            new HashSet<string>(StringComparer.Ordinal) { "session-interval-anchored-at-start", "time-zone-new-york-day-boundary" },
-            provisional);
+        foreach (var id in StatisticsVectorRunner.CaseIds())
+        {
+            Assert.False(StatisticsVectorRunner.LoadCase(id).ContainsKey("provisional"));
+        }
     }
 }

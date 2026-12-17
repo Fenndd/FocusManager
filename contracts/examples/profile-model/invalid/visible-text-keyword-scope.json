@@ -1,6 +1,7 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "documentKind": "profile",
+  "restWeekdays": [],
   "profileId": "bad-keyword-scope",
   "name": "Deferred Visible Text Scope",
   "mode": "blocklist",

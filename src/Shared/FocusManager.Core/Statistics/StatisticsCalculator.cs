@@ -33,7 +33,7 @@ public static class StatisticsCalculator
             .ToList();
 
         var attempts = DistinctAttempts(data.Attempts)
-            .Where(attempt => DeviceCalendar.LocalDate(attempt.AttemptedAtUtc, zone) == day)
+            .Where(attempt => AttemptDate(attempt, zone) == day)
             .GroupBy(attempt => (attempt.Category, attempt.Target), AttemptKeyComparer.Instance)
             .Select(group => new BlockedAttemptTotal(
                 group.Key.Category,
@@ -101,13 +101,13 @@ public static class StatisticsCalculator
                 .Count(),
             UsageSeconds: data.Usage.Where(entry => InRange(entry.Date, start, end)).Sum(entry => (long)entry.DurationSeconds),
             BlockedAttemptCount: DistinctAttempts(data.Attempts)
-                .Count(attempt => InRange(DeviceCalendar.LocalDate(attempt.AttemptedAtUtc, zone), start, end)));
+                .Count(attempt => InRange(AttemptDate(attempt, zone), start, end)));
     }
 
     /// <summary>
     /// Progress over all history. Focused time and session counts cover every record; the streak walks each calendar
     /// day up to <paramref name="asOf"/>. A qualifying day adds one. A rest day without a qualifying session keeps the
-    /// streak and adds nothing. Any other day without one ends it. The best streak is the highest value reached.
+    /// streak and adds nothing. Only a closed ordinary day without one ends it. The best streak is the highest value reached.
     /// </summary>
     public static ProgressSummary Progress(StatisticsData data, DateOnly asOf, TimeZoneInfo zone, IReadOnlySet<DateOnly> restDays)
     {
@@ -124,16 +124,52 @@ public static class StatisticsCalculator
         var bestStreak = 0;
         if (qualifyingDays.Count > 0)
         {
+            // Start participation at each profile's first recorded completion, not the creation of an unused profile.
+            var schedules = (data.RestHistory ?? []).ToLookup(change => change.ProfileId, StringComparer.Ordinal);
+            var changes = data.Sessions
+                .GroupBy(session => session.ProfileId, StringComparer.Ordinal)
+                .SelectMany(group =>
+                {
+                    var first = group.Min(session => CompletionDate(session, zone));
+                    // Use the last schedule in force on first participation, never one from a future edit.
+                    var history = schedules[group.Key].OrderBy(change => change.EffectiveDate);
+                    var initial = history.LastOrDefault(change => change.EffectiveDate <= first);
+                    return history.Where(change => change.EffectiveDate > first)
+                        .Prepend(new ProfileRestSchedule(group.Key, first, initial is null ? 0 : initial.WeekdayMask));
+                })
+                .OrderBy(change => change.EffectiveDate)
+                .ToArray();
+            var active = new Dictionary<string, int>(StringComparer.Ordinal);
+            var next = 0;
             for (var day = qualifyingDays.Min(); day <= asOf; day = day.AddDays(1))
             {
+                while (next < changes.Length && changes[next].EffectiveDate <= day)
+                {
+                    var change = changes[next++];
+                    if (change.WeekdayMask is { } mask)
+                    {
+                        active[change.ProfileId] = mask;
+                    }
+                    else
+                    {
+                        active.Remove(change.ProfileId);
+                    }
+                }
+
                 if (qualifyingDays.Contains(day))
                 {
                     currentStreak++;
                     bestStreak = Math.Max(bestStreak, currentStreak);
                 }
-                else if (!restDays.Contains(day))
+                else if ((day < asOf || day < data.LiveProgressFloor) && !restDays.Contains(day)
+                    && (active.Count == 0 || active.Values.Any(mask => (mask & (1 << (int)day.DayOfWeek)) == 0)))
                 {
                     currentStreak = 0;
+                }
+
+                if (day == asOf)
+                {
+                    break; // Also avoids advancing past DateOnly.MaxValue.
                 }
             }
         }
@@ -152,7 +188,10 @@ public static class StatisticsCalculator
 
     /// <summary>The device date on which a session completes (its <see cref="ElapsedEnd"/>).</summary>
     public static DateOnly CompletionDate(SessionRecord session, TimeZoneInfo zone) =>
-        DeviceCalendar.LocalDate(ElapsedEnd(session), zone);
+        DeviceCalendar.LocalDate(ElapsedEnd(session), session.Zone?.Resolve(session.StartedAtUtc) ?? zone);
+
+    private static DateOnly AttemptDate(BlockedAttemptRecord attempt, TimeZoneInfo zone) =>
+        DeviceCalendar.LocalDate(attempt.AttemptedAtUtc, attempt.Zone?.Resolve(attempt.AttemptedAtUtc) ?? zone);
 
     private static bool IsQualifying(SessionRecord session) =>
         session.Outcome == SessionOutcome.Completed && session.ActualDurationSeconds >= QualifyingSessionSeconds;
@@ -169,14 +208,33 @@ public static class StatisticsCalculator
     /// </summary>
     private static long FocusedSeconds(IEnumerable<SessionRecord> sessions, DateOnly start, DateOnly end, TimeZoneInfo zone)
     {
-        var windowStart = start == DateOnly.MinValue ? DateTimeOffset.MinValue : DeviceCalendar.StartOfDay(start, zone);
-        var windowEnd = end == DateOnly.MaxValue ? DateTimeOffset.MaxValue : DeviceCalendar.StartOfDay(end.AddDays(1), zone);
-
+        // A zone change during overlapping sessions must not count one UTC instant in two different days.
+        // Assign the overlap to the first start (then ordinal ID), and clip only each uncovered tail.
+        var coveredUntil = DateTimeOffset.MinValue;
+        var windows = new Dictionary<TimeZoneInfo, (DateTimeOffset Start, DateTimeOffset End)>();
         long ticks = 0;
-        foreach (var (intervalStart, intervalEnd) in Union(sessions))
+        foreach (var session in sessions.Where(item => item.ActualDurationSeconds > 0)
+                     .OrderBy(item => item.StartedAtUtc).ThenBy(item => item.SessionId, StringComparer.Ordinal))
         {
-            var clippedStart = intervalStart > windowStart ? intervalStart : windowStart;
-            var clippedEnd = intervalEnd < windowEnd ? intervalEnd : windowEnd;
+            var intervalEnd = ElapsedEnd(session);
+            if (intervalEnd <= coveredUntil)
+            {
+                continue;
+            }
+
+            var intervalStart = session.StartedAtUtc > coveredUntil ? session.StartedAtUtc : coveredUntil;
+            coveredUntil = intervalEnd;
+            var recorded = session.Zone?.Resolve(session.StartedAtUtc) ?? zone;
+            if (!windows.TryGetValue(recorded, out var window))
+            {
+                window = (
+                    start == DateOnly.MinValue ? DateTimeOffset.MinValue : DeviceCalendar.StartOfDay(start, recorded),
+                    end == DateOnly.MaxValue ? DateTimeOffset.MaxValue : DeviceCalendar.StartOfDay(end.AddDays(1), recorded));
+                windows.Add(recorded, window);
+            }
+
+            var clippedStart = intervalStart > window.Start ? intervalStart : window.Start;
+            var clippedEnd = intervalEnd < window.End ? intervalEnd : window.End;
             if (clippedEnd > clippedStart)
             {
                 ticks += (clippedEnd - clippedStart).Ticks;
@@ -184,31 +242,6 @@ public static class StatisticsCalculator
         }
 
         return ticks / TimeSpan.TicksPerSecond;
-    }
-
-    private static List<(DateTimeOffset Start, DateTimeOffset End)> Union(IEnumerable<SessionRecord> sessions)
-    {
-        var intervals = sessions
-            .Where(session => session.ActualDurationSeconds > 0)
-            .Select(session => (Start: session.StartedAtUtc, End: ElapsedEnd(session)))
-            .OrderBy(interval => interval.Start)
-            .ToList();
-
-        var merged = new List<(DateTimeOffset Start, DateTimeOffset End)>();
-        foreach (var interval in intervals)
-        {
-            if (merged.Count > 0 && interval.Start <= merged[^1].End)
-            {
-                var last = merged[^1];
-                merged[^1] = (last.Start, interval.End > last.End ? interval.End : last.End);
-            }
-            else
-            {
-                merged.Add(interval);
-            }
-        }
-
-        return merged;
     }
 
     private sealed class UsageKeyComparer : IEqualityComparer<(UsageCategory Category, string Target)>

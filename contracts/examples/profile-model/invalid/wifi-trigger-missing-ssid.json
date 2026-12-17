@@ -1,6 +1,7 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "documentKind": "profile",
+  "restWeekdays": [],
   "profileId": "bad-wifi-trigger",
   "name": "Wi-Fi Trigger Missing SSID",
   "mode": "allowlist",

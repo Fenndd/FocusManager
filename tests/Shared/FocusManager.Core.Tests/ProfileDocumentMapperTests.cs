@@ -49,7 +49,9 @@ public sealed class ProfileDocumentMapperTests
     }
 
     [Theory]
-    [InlineData("\"schemaVersion\": 2", "\"schemaVersion\": 99")]
+    [InlineData("\"schemaVersion\": 3", "\"schemaVersion\": 99")]
+    [InlineData("[\"sat\", \"sun\"]", "[\"sun\", \"sun\"]")]
+    [InlineData("[\"sat\", \"sun\"]", "[\"never\"]")]
     [InlineData("\"profileId\": \"study\"", "\"profileId\": \"-study\"")]
     [InlineData("\"name\": \"Study\"", "\"name\": \"\"")]
     [InlineData("\"sortOrder\": 0", "\"sortOrder\": -1")]

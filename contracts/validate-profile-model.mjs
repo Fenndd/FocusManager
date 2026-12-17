@@ -721,6 +721,14 @@ for (const [definition, field, min, max] of [
   }
 }
 
+const restWeekdays = defs.ProfileDocument.properties.restWeekdays;
+for (const [value, valid] of [
+  [[], true], [["mon", "sun"], true], [["tue", "tue"], false],
+  [["monday"], false], [[0], false], [null, false],
+]) {
+  if ((validateValue(value, restWeekdays).length === 0) !== valid) fail("Incorrect profile rest weekday rule.");
+}
+
 // Run all checks
 const structureErrors = validateSchemaStructure(schema);
 if (structureErrors.length > 0) {

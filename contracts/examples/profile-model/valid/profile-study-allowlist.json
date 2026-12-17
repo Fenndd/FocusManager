@@ -1,6 +1,7 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "documentKind": "profile",
+  "restWeekdays": ["sat", "sun"],
   "profileId": "study",
   "name": "Study",
   "mode": "allowlist",
