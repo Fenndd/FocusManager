@@ -2,9 +2,9 @@
 id: T143
 title: Adopt profile composition in Android website filtering
 milestone: M5
-status: planned
+status: partial
 depends_on: ["T114", "T142"]
-area: ["src/Android/app/src/main/java/com/focusmanager/android/sites/**", "src/Android/app/src/main/java/com/focusmanager/android/accessibility/**", "src/Android/app/src/test/java/com/focusmanager/android/sites/**", "tasks/T143-adopt-profile-composition-in-android-website-filtering.md"]
+area: ["src/Android/app/src/main/java/com/focusmanager/android/sites/accessibility/**", "src/Android/app/src/test/java/com/focusmanager/android/sites/accessibility/**", "tasks/T143-adopt-profile-composition-in-android-website-filtering.md"]
 ---
 
 # T143 — Adopt profile composition in Android website filtering
@@ -21,7 +21,11 @@ Make Android browser website filtering and SITE-006 unsupported-browser blocking
 
 ## Scope
 
-Created by [T032](T032-plan-profile-runtime-and-editors.md). Confirm the Accessibility package path against T114's actual layout before this task becomes `ready`.
+Created by [T032](T032-plan-profile-runtime-and-editors.md).
+
+This increment consumes only T114's independently reviewed synthetic classifier/host parser (AC1), T139 policy, and T142's verified readable normal-only active rule interface. T114 and T142 remain partial for the native gates; there is no assumption of a live browser, production navigation signal, or OS blocking path.
+
+In scope for this increment: a pure composition adapter and unit cases (AC1), with synthetic metadata and lazily supplied text fixtures only. Verified browser identity, address-bar resource, confirmed window, focus, committed navigation and affirmative consent are gates before invoking the text supplier. Require one rule row per trusted active profile, with exact matching IDs; reject inconsistent snapshots before considering browser classification or text access. Return an unavailable result rather than infer allow/deny when observations are missing. SITE-006 results are classifications, not device actions.
 
 In scope:
 1. Replace T114's single website list with the T139 evaluator over active sessions.
@@ -47,4 +51,10 @@ None.
 
 ## Result
 
-Not started.
+This partial increment implements and verifies AC1's composed classification without native browser access. T143 reuses the T114 verified exact-browser, address-bar resource and lexical host checks and delegates allowlist intersection, blocklist union and mixed-mode precedence to the T139 evaluator. Its input is the T142 readable normal-only active projection. One rule row is required for every distinct active profile ID, even if its website category is empty; a missing, duplicated, stale or mismatched row grants no authority to read or classify. Multiple active causes for a valid profile do not duplicate that profile's rules.
+
+A confirmed unsupported browser is classified without a text read only when effective website restrictions exist. Unconfirmed identities, empty categories, stale rule associations, missing consent, unconfirmed window/resource/focus/commit metadata and unavailable/invalid text never become an inferred allow or deny. The only possible text input is the caller's synthetic supplier, invoked at most once after the evidence checks. No platform event, node or device access, URL retention, browser launch, real enforcement, permissions or app wiring changed; D4 runtime warning/strict behavior remains open.
+
+Verified Android source tree `948e5e3750e907b7d84c6510b36a90896640a9e2` with `.\gradlew.bat testDebugUnitTest build --offline --max-workers=1 --no-daemon --console plain '-Dorg.gradle.jvmargs=-Xmx1050m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8' '-Pkotlin.compiler.execution.strategy=in-process'` (AC2). It completed in 2m59s, exit 0. Debug and Release each passed 133/133 in 31 suites with zero errors, failures or skips; each includes all eight new composition/privacy tests. Lint: 0 errors and 6 baseline warnings.
+
+AC3: API 26/36 supported-browser allowlist and blocklist behavior is **not verified** (including its window and committed-vs-editing evidence); API 29 remains open in T114's native matrix. Physical device verification remains T156. No AVD, device, host application or existing browser setting was touched.

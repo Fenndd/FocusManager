@@ -1,5 +1,7 @@
 package com.focusmanager.android.sites.accessibility
 
+import com.focusmanager.android.profiles.composition.ProfileCompositionEvaluator
+import com.focusmanager.android.profiles.data.ActiveProfileSet
 import com.focusmanager.android.sites.HostParser
 import com.focusmanager.android.sites.SiteListMode
 import com.focusmanager.android.sites.SiteRuleMatcher
@@ -13,7 +15,18 @@ internal enum class BrowserSiteDecision {
     SITE_DENIED,
 }
 
-/** Stateless, single-list policy. No platform access, browser discovery, logging or enforcement. */
+/**
+ * Synthetic metadata only. The caller must positively establish all three facts independently;
+ * an ID that looks like an address bar is not proof of origin, focus or committed navigation.
+ */
+internal data class BrowserAddressEvidence(
+    val resourceId: String?,
+    val confirmedBrowserWindow: Boolean,
+    val focusedAddressBar: Boolean,
+    val committedNavigation: Boolean,
+)
+
+/** Stateless classification. No platform access, browser discovery, logging or enforcement. */
 internal object BrowserSitePolicy {
     private const val CHROME = "com.android.chrome"
     private const val CHROME_ADDRESS_BAR = "com.android.chrome:id/url_bar"
@@ -31,8 +44,55 @@ internal object BrowserSitePolicy {
         hasAddressBarConsent: Boolean,
         resourceId: String?,
         addressBarText: () -> String?,
+    ): BrowserSiteDecision = classify(
+        confirmedBrowserPackage, patterns.isNotEmpty(), hasAddressBarConsent, resourceId, addressBarText,
+    ) { host ->
+        when (mode) {
+            SiteListMode.ALLOWLIST -> SiteRuleMatcher.isAllowedByAllowlist(host, patterns)
+            SiteListMode.BLOCKLIST -> !SiteRuleMatcher.matchesAny(host, patterns)
+        }
+    }
+
+    /**
+     * Composed variant for T143's synthetic harness. Only the authoritative readable normal
+     * session projection (T142) supplies [activeSet]; startup preferences and retained unsupported
+     * session records are not website rules.
+     */
+    fun evaluateComposed(
+        confirmedBrowserPackage: String?,
+        activeSet: ActiveProfileSet,
+        hasAddressBarConsent: Boolean,
+        evidence: BrowserAddressEvidence?,
+        addressBarText: () -> String?,
     ): BrowserSiteDecision {
-        if (patterns.isEmpty() || confirmedBrowserPackage.isNullOrBlank()) {
+        val activeIds = activeSet.sessions.mapTo(hashSetOf()) { it.profileId }
+        val rules = activeSet.rules
+        // The T142 snapshot supplies one rule row per active profile, including empty lists.
+        // Missing, duplicate or stale rows are not authority to classify a browser or read text.
+        if (activeIds.isEmpty() || rules.size != activeIds.size ||
+            rules.mapTo(hashSetOf()) { it.profileId } != activeIds
+        ) {
+            return BrowserSiteDecision.NOT_APPLICABLE
+        }
+        val evaluator = ProfileCompositionEvaluator()
+        val addressResource = evidence?.takeIf {
+            it.confirmedBrowserWindow && it.focusedAddressBar && it.committedNavigation
+        }?.resourceId
+        return classify(
+            confirmedBrowserPackage, evaluator.restrictsWebsites(rules),
+            hasAddressBarConsent, addressResource, addressBarText,
+        ) { host -> evaluator.evaluateSiteOpen(host, rules).isAllowed }
+    }
+
+    private fun classify(
+        confirmedBrowserPackage: String?,
+        restrictsWebsites: Boolean,
+        hasAddressBarConsent: Boolean,
+        resourceId: String?,
+        addressBarText: () -> String?,
+        isAllowed: (String) -> Boolean,
+    ): BrowserSiteDecision {
+        if (!restrictsWebsites || confirmedBrowserPackage.isNullOrBlank()) {
             return BrowserSiteDecision.NOT_APPLICABLE
         }
         if (confirmedBrowserPackage != CHROME) return BrowserSiteDecision.UNSUPPORTED_BROWSER
@@ -40,11 +100,7 @@ internal object BrowserSitePolicy {
             return BrowserSiteDecision.ADDRESS_UNAVAILABLE
         }
         val host = extractHost(addressBarText()) ?: return BrowserSiteDecision.ADDRESS_UNAVAILABLE
-        val allowed = when (mode) {
-            SiteListMode.ALLOWLIST -> SiteRuleMatcher.isAllowedByAllowlist(host, patterns)
-            SiteListMode.BLOCKLIST -> !SiteRuleMatcher.matchesAny(host, patterns)
-        }
-        return if (allowed) BrowserSiteDecision.SITE_ALLOWED else BrowserSiteDecision.SITE_DENIED
+        return if (isAllowed(host)) BrowserSiteDecision.SITE_ALLOWED else BrowserSiteDecision.SITE_DENIED
     }
 
     /** Chrome can omit the scheme and display another URL inside the path or query. */

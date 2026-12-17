@@ -208,7 +208,7 @@ Exit criteria:
 | [T140](tasks/T140-implement-android-profile-storage-and-session-set.md) | Implement Android profile storage and the active session set | T110, T111, T112, T139 | done |
 | [T141](tasks/T141-implement-android-profile-screens.md) | Implement Android profile management screens | T140 | partial |
 | [T142](tasks/T142-adopt-profile-composition-in-android-app-enforcement.md) | Adopt profile composition in Android application enforcement | T111, T140, T141 | partial |
-| [T143](tasks/T143-adopt-profile-composition-in-android-website-filtering.md) | Adopt profile composition in Android website filtering | T114, T142 | planned |
+| [T143](tasks/T143-adopt-profile-composition-in-android-website-filtering.md) | Adopt profile composition in Android website filtering | T114, T142 | partial |
 | [T144](tasks/T144-start-android-automatic-blocking-on-launch.md) | Start Android automatic blocking on launch with the startup selection | T140, T142 | done |
 | [T145](tasks/T145-verify-windows-and-android-profile-parity.md) | Verify Windows and Android profile behavior parity | T133, T135, T136, T137, T141, T142, T143 | planned |
 

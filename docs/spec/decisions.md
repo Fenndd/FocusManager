@@ -1069,3 +1069,9 @@ The Android domain agent reused only the [T093 inputs](#s24-t093-timer-and-vecto
 Preserve the C# stored-code representation using explicit UTF-8 bytes and HMAC-SHA256 for PBKDF2, not provider-specific password conversion. Compare derived bytes in constant time, count Unicode scalars and keep credentials out of diagnostics. A damaged wait and a damaged allowance ledger are different: the former cannot grant time credit; the latter cannot authorize a fresh allowance or debit. The host must recover or report the affected loss under B7 rather than silently invent usage or hold unrelated sessions.
 
 Require unchanged settings after the wait. Confirmation must atomically recheck the selected session and device allowance, end only that session and charge once; cancellation never consumes quota. The domain fixture is not a persistent transaction. The T103 adapter still has to provide that boundary and usable exit paths. Do not switch on protected starts from this result.
+
+### S27. T143 composition without browser access
+
+The Android agent chose one T139 composition over the current T142 readable Normal snapshot, not a second global list. Multiple active causes for one profile are valid, but each distinct active profile must have exactly one corresponding rule row. A stale, incomplete or duplicate rules snapshot is not authority to classify a browser or access text. No website restrictions means no escalation, including for unsupported browsers.
+
+Retain [the T114 classifier limits](#s22-t114-browser-classification-before-accessibility-integration). Resolve unsupported browsers without reading any address. Even for the exact package and resource, require affirmative disclosure consent, verified browser window, focus and committed navigation before the lazy fixture read. Typed input is not navigation evidence. The reviewed adapter makes classifications only; it does not add a production caller, OS permission or denial mechanism.
