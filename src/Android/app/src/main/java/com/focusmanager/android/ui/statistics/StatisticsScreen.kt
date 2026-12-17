@@ -34,7 +34,11 @@ import java.time.format.FormatStyle
 
 /** Detached, read-only rendering. The caller owns the snapshot, date range and lifecycle. */
 @Composable
-internal fun StatisticsScreen(state: StatisticsViewState, modifier: Modifier = Modifier) {
+internal fun StatisticsScreen(
+    state: StatisticsViewState,
+    modifier: Modifier = Modifier,
+    rangeInput: StatisticsRangeInput? = null,
+) {
     val locale = LocalConfiguration.current.locales[0]
     val date = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
 
@@ -50,7 +54,12 @@ internal fun StatisticsScreen(state: StatisticsViewState, modifier: Modifier = M
             StatisticsViewState.ReadUnavailable -> item {
                 Text(stringResource(StatisticsLabel.READ_UNAVAILABLE.resource))
             }
-            is StatisticsViewState.Ready -> panels(state.panels, date)
+            is StatisticsViewState.Ready -> {
+                rangeInput?.takeIf { it.selection.matches(state.panels.usage.current) }?.let { input ->
+                    item { StatisticsRangeControls(input, date) }
+                }
+                panels(state.panels, date)
+            }
         }
     }
 }

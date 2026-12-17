@@ -35,6 +35,19 @@
     <string name="statistics_duration_hms">%1$d ч %2$d мин %3$d с</string>
     <string name="statistics_duration_ms">%1$d мин %2$d с</string>
     <string name="statistics_duration_s">%1$d с</string>
+
+    <string name="statistics_range_title">Фильтр по дате</string>
+    <string name="statistics_range_day">День</string>
+    <string name="statistics_range_week">Неделя</string>
+    <string name="statistics_range_selected">Выбранная дата: %1$s</string>
+    <string name="statistics_range_previous">Раньше</string>
+    <string name="statistics_range_next">Позже</string>
+    <string name="statistics_range_jump">Перейти к дате</string>
+    <string name="statistics_range_date_input">Дата (ГГГГ-ММ-ДД)</string>
+    <string name="statistics_range_invalid_date">Введите корректную дату в формате ГГГГ-ММ-ДД.</string>
+    <string name="statistics_range_apply">Показать</string>
+    <string name="statistics_range_cancel">Отмена</string>
+
     <plurals name="statistics_attempt_count">
         <item quantity="one">%1$d попытка</item>
         <item quantity="few">%1$d попытки</item>

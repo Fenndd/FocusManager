@@ -35,6 +35,19 @@
     <string name="statistics_duration_hms">%1$d h %2$d min %3$d s</string>
     <string name="statistics_duration_ms">%1$d min %2$d s</string>
     <string name="statistics_duration_s">%1$d s</string>
+
+    <string name="statistics_range_title">Date filter</string>
+    <string name="statistics_range_day">Day</string>
+    <string name="statistics_range_week">Week</string>
+    <string name="statistics_range_selected">Selected date: %1$s</string>
+    <string name="statistics_range_previous">Earlier</string>
+    <string name="statistics_range_next">Later</string>
+    <string name="statistics_range_jump">Go to date</string>
+    <string name="statistics_range_date_input">Date (YYYY-MM-DD)</string>
+    <string name="statistics_range_invalid_date">Enter a valid date in YYYY-MM-DD format.</string>
+    <string name="statistics_range_apply">Show</string>
+    <string name="statistics_range_cancel">Cancel</string>
+
     <plurals name="statistics_attempt_count">
         <item quantity="one">%1$d attempt</item>
         <item quantity="other">%1$d attempts</item>

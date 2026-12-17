@@ -63,7 +63,7 @@ class StatisticsReaderTest {
             assertEquals(RecordingZone("Europe/Bratislava", 120), reader.snapshot().sessions.single().zone)
             assertEquals(recordedEnd, reader.snapshot().sessions.single().endedAtUtc)
 
-            val model = StatisticsViewModel(reader)
+            val model = StatisticsViewModel(reader, StandardTestDispatcher(testScheduler))
             val query = query().copy(
                 progressAsOf = day.plusDays(91),
                 profileDisplayNames = mapOf(profile.toString() to "Synthetic profile"),
@@ -92,7 +92,7 @@ class StatisticsReaderTest {
             db.statisticsDao().putUsage(StatisticsAppUsageRow(day.toString(), app, capturedZone.id, 120, 61_250L))
             val store = StatisticsStore(db)
             val reader = store.asStatisticsReader()
-            val model = StatisticsViewModel(reader)
+            val model = StatisticsViewModel(reader, StandardTestDispatcher(testScheduler))
             val seed = reader.snapshot()
             assertEquals(1, seed.usage.size)
             val noEvidence = model.readyAfter(query()).usage
@@ -127,7 +127,7 @@ class StatisticsReaderTest {
             )
             db.statisticsDao().insertSession(malformed)
             val reader = StatisticsStore(db).asStatisticsReader()
-            val model = StatisticsViewModel(reader)
+            val model = StatisticsViewModel(reader, StandardTestDispatcher(testScheduler))
             val suppliedCoverage = mapOf(day to StatisticsCoverage.Complete)
             model.refresh(query().copy(usageCoverage = suppliedCoverage))
             assertEquals(StatisticsViewState.ReadUnavailable, model.awaitRead())

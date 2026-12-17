@@ -3,11 +3,14 @@ package com.focusmanager.android.ui.statistics
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal sealed interface StatisticsViewState {
     data object Idle : StatisticsViewState
@@ -19,7 +22,10 @@ internal sealed interface StatisticsViewState {
 /** The caller supplies both the reader and per-day query evidence; no application entry calls refresh. */
 internal class StatisticsViewModel(
     private val reader: StatisticsReader,
+    private val projectionDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
+    constructor(reader: StatisticsReader) : this(reader, Dispatchers.Default)
+
     private val mutableState = MutableStateFlow<StatisticsViewState>(StatisticsViewState.Idle)
     val state = mutableState.asStateFlow()
     private var request: Job? = null
@@ -33,7 +39,11 @@ internal class StatisticsViewModel(
         )
         request = viewModelScope.launch {
             val result = try {
-                StatisticsViewState.Ready(StatisticsPresentation.panels(reader.snapshot(), frozenQuery))
+                val snapshot = reader.snapshot()
+                val panels = withContext(projectionDispatcher) {
+                    StatisticsPresentation.panels(snapshot, frozenQuery)
+                }
+                StatisticsViewState.Ready(panels)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

@@ -16,7 +16,9 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -52,7 +54,7 @@ class StatisticsViewModelTest {
             usageCoverage = covered(monday.minusDays(7), monday.plusDays(6)),
             profileDisplayNames = mapOf("study" to "Study fixture"),
         )
-        val model = StatisticsViewModel { vector.data }
+        val model = testViewModel { vector.data }
         model.refresh(query)
         advanceUntilIdle()
         val panels = model.ready()
@@ -75,7 +77,7 @@ class StatisticsViewModelTest {
         val vector = vector("previous-day-comparison")
         val expected = vector.expected.getJSONArray("dayComparisons").getJSONObject(0)
         val selected = date(expected.getString("date"))
-        val model = StatisticsViewModel { vector.data }
+        val model = testViewModel { vector.data }
         model.refresh(dayQuery(selected, vector.zone).copy(usageCoverage = covered(selected.minusDays(1), selected)))
         advanceUntilIdle()
         val panes = model.ready()
@@ -98,7 +100,7 @@ class StatisticsViewModelTest {
     fun sessionHistoryKeepsEveryOutcomeAndTheActualAndNullablePlannedDurations() = withMain {
         val vector = vector("session-outcomes-by-day")
         val expected = vector.expected.getJSONArray("progress").getJSONObject(0)
-        val model = StatisticsViewModel { vector.data }
+        val model = testViewModel { vector.data }
         model.refresh(dayQuery(date(expected.getString("asOf")), vector.zone))
         advanceUntilIdle()
         val panels = model.ready()
@@ -122,7 +124,7 @@ class StatisticsViewModelTest {
         val older = date(vector.expected.getJSONArray("days").getJSONObject(0).getString("date"))
         val asOf = date(expected.getString("asOf"))
         val query = dayQuery(asOf, vector.zone).copy(progressAsOf = asOf)
-        val model = StatisticsViewModel { vector.data }
+        val model = testViewModel { vector.data }
         model.refresh(query)
         advanceUntilIdle()
         val recent = model.ready()
@@ -148,7 +150,7 @@ class StatisticsViewModelTest {
         }
         val replay = genuine.first().copy(attemptedAtUtc = genuine.first().attemptedAtUtc.plusSeconds(5))
         val data = vector.data.copy(attempts = vector.data.attempts + genuine + replay)
-        val model = StatisticsViewModel { data }
+        val model = testViewModel { data }
         val date = date(day.getString("date"))
         model.refresh(dayQuery(date, vector.zone))
         advanceUntilIdle()
@@ -167,7 +169,7 @@ class StatisticsViewModelTest {
         val supplied = vector.data.copy(
             restHistory = listOf(ProfileRestSchedule("study", monday, setOf(DayOfWeek.TUESDAY))),
         )
-        val model = StatisticsViewModel { supplied }
+        val model = testViewModel { supplied }
         model.refresh(dayQuery(asOf, vector.zone))
         advanceUntilIdle()
         val progress = checkNotNull(model.ready().progress)
@@ -179,7 +181,7 @@ class StatisticsViewModelTest {
     fun overlapFixtureDoesNotSumOverlappingHistoryRowsIntoFocusTotal() = withMain {
         val vector = vector("overlapping-profiles-count-focus-once")
         val expected = vector.expected.getJSONArray("progress").getJSONObject(0)
-        val model = StatisticsViewModel { vector.data }
+        val model = testViewModel { vector.data }
         model.refresh(dayQuery(date(expected.getString("asOf")), vector.zone))
         advanceUntilIdle()
         val panels = model.ready()
@@ -190,7 +192,7 @@ class StatisticsViewModelTest {
     @Test
     fun usageAccessLossIsNotZeroAndDoesNotMaskOtherViews() = withMain {
         val vector = vector("day-device-date-and-usage")
-        val model = StatisticsViewModel { vector.data }
+        val model = testViewModel { vector.data }
         for (reason in UsageUnavailableReason.entries) {
             model.refresh(
                 dayQuery(monday, vector.zone).copy(
@@ -212,7 +214,7 @@ class StatisticsViewModelTest {
     fun emptyMeasurementIsDistinctFromMissingProofAndReaderFailure() = withMain {
         var fail = false
         var reads = 0
-        val model = StatisticsViewModel {
+        val model = testViewModel {
             reads++
             if (fail) error("synthetic private failure")
             StatisticsData()
@@ -243,7 +245,7 @@ class StatisticsViewModelTest {
     fun incompleteWeekKeepsProvenDaysButDoesNotOfferAPartialTotalAsAComparison() = withMain {
         val missing = monday.plusDays(1)
         val known = covered(monday.minusDays(7), monday.plusDays(6)) - missing
-        val model = StatisticsViewModel { StatisticsData(usage = listOf(UsageRecord(monday, UsageCategory.APP, "org.fixture", Duration.ofSeconds(30)))) }
+        val model = testViewModel { StatisticsData(usage = listOf(UsageRecord(monday, UsageCategory.APP, "org.fixture", Duration.ofSeconds(30)))) }
         model.refresh(dayQuery(monday).copy(span = StatisticsSpan.WEEK, usageCoverage = known))
         advanceUntilIdle()
         val comparison = model.ready().usage
@@ -258,7 +260,7 @@ class StatisticsViewModelTest {
     @Test
     fun periodPrecisionIsRoundedOnceByTheCalculatorNotByAddingChartBars() = withMain {
         val micros = Duration.ofMillis(600)
-        val model = StatisticsViewModel {
+        val model = testViewModel {
             StatisticsData(usage = listOf(
                 UsageRecord(monday, UsageCategory.APP, "org.one", micros),
                 UsageRecord(monday.plusDays(1), UsageCategory.APP, "org.two", micros),
@@ -278,7 +280,7 @@ class StatisticsViewModelTest {
     fun aSupersededReadDoesNotReplaceTheLatestFilteredView() = withMain {
         val oldRead = CompletableDeferred<StatisticsData>()
         var first = true
-        val model = StatisticsViewModel {
+        val model = testViewModel {
             if (first) {
                 first = false
                 oldRead.await()
@@ -294,6 +296,72 @@ class StatisticsViewModelTest {
         advanceUntilIdle()
         assertEquals(monday.plusDays(1), model.ready().usage.current.startDate)
     }
+
+    @Test
+    fun delayedReadProjectsOffTheUiDispatcherWithFrozenQueryEvidence() = withMain {
+        val deferred = CompletableDeferred<StatisticsData>()
+        val projection = QueuedProjection()
+        var readStarted = false
+        val model = StatisticsViewModel(
+            reader = {
+                readStarted = true
+                deferred.await()
+            },
+            projectionDispatcher = projection,
+        )
+        val coverage = mutableMapOf<LocalDate, StatisticsCoverage>(monday to StatisticsCoverage.Complete)
+        val names = mutableMapOf("study" to "Original profile")
+
+        model.refresh(dayQuery(monday).copy(usageCoverage = coverage, profileDisplayNames = names))
+        runCurrent()
+        assertTrue(readStarted)
+        assertTrue(projection.work.isEmpty())
+
+        coverage[monday] = StatisticsCoverage.Unavailable(UsageUnavailableReason.ACCESS_REVOKED)
+        names["study"] = "Changed profile"
+        deferred.complete(vector("day-device-date-and-usage").data)
+        runCurrent()
+        assertEquals(StatisticsViewState.Loading, model.state.value)
+        assertEquals(1, projection.work.size)
+
+        projection.work.removeFirst().run()
+        runCurrent()
+        val panels = model.ready()
+        assertEquals(UsageValue.Measured(5_400), panels.usage.current.total)
+        assertEquals("Original profile", panels.sessions.single().profileName)
+    }
+
+    @Test
+    fun aSupersededQueuedProjectionDoesNotReplaceTheLatestFilteredView() = withMain {
+        val projection = QueuedProjection()
+        val model = StatisticsViewModel(reader = { StatisticsData() }, projectionDispatcher = projection)
+        val next = monday.plusDays(1)
+
+        model.refresh(dayQuery(monday))
+        runCurrent()
+        assertEquals(1, projection.work.size)
+        model.refresh(dayQuery(next))
+        runCurrent()
+        assertEquals(2, projection.work.size)
+
+        projection.work.removeFirst().run()
+        runCurrent()
+        assertEquals(StatisticsViewState.Loading, model.state.value)
+        projection.work.removeFirst().run()
+        runCurrent()
+        assertEquals(next, model.ready().usage.current.startDate)
+    }
+
+    private class QueuedProjection : CoroutineDispatcher() {
+        val work = ArrayDeque<Runnable>()
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            work.addLast(block)
+        }
+    }
+
+    private fun TestScope.testViewModel(reader: StatisticsReader): StatisticsViewModel =
+        StatisticsViewModel(reader, StandardTestDispatcher(testScheduler))
 
     private fun dayQuery(date: LocalDate, queryZone: ZoneId = zone) =
         StatisticsQuery(date, date, queryZone, StatisticsSpan.DAY)

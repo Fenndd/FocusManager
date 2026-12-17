@@ -43,12 +43,25 @@ class StatisticsScreenResourcesTest {
             R.string.statistics_duration_hms,
             R.string.statistics_duration_ms,
             R.string.statistics_duration_s,
+            R.string.statistics_range_title,
+            R.string.statistics_range_day,
+            R.string.statistics_range_week,
+            R.string.statistics_range_selected,
+            R.string.statistics_range_previous,
+            R.string.statistics_range_next,
+            R.string.statistics_range_jump,
+            R.string.statistics_range_date_input,
+            R.string.statistics_range_invalid_date,
+            R.string.statistics_range_apply,
+            R.string.statistics_range_cancel,
         )
         for (id in exactResourceIds) {
             assertTrue(en.getString(id).isNotBlank())
             assertTrue(ru.getString(id).any { it in 'А'..'я' })
             assertNotEquals(en.getString(id), ru.getString(id))
         }
+        assertEquals("Selected date: 3 Jan 2020", en.getString(R.string.statistics_range_selected, "3 Jan 2020"))
+        assertEquals("Выбранная дата: 3 янв. 2020", ru.getString(R.string.statistics_range_selected, "3 янв. 2020"))
         // This punctuation-only template deliberately matches in both locales.
         assertEquals("example.synthetic: 17", en.getString(R.string.statistics_app_duration, "example.synthetic", "17"))
         assertEquals("example.synthetic: 17", ru.getString(R.string.statistics_app_duration, "example.synthetic", "17"))

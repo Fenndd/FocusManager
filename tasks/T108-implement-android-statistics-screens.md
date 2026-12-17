@@ -113,3 +113,5 @@ runtime adoption.
   coverage of measured and empty days, and a malformed stored outcome that
   returns generic unavailability without rewriting data. This is snapshot and
   model verification only, not a mounted UI, capture, or device run.
+
+**Detached range and projection increment (2026-12-17).** The supplied ready snapshot can expose Day/Week, previous/next and an explicit civil date, including historical dates. Controls emit only a view intent against the range actually rendered; they do not change query coverage, runtime settings or stored data. The view model sends only the pure projection to an injectable worker by default. Delayed reads use the original coverage/profile-name maps, and a superseded projection cannot publish. This does not benchmark large retained histories or imply interruption of already-running CPU work. No Statistics route or real chart interaction was mounted. The exact focused offline Debug check passed 29 statistics tests as part of the 58-test batch recorded in [S61](../docs/spec/decisions.md#s61-verify-the-detached-android-range-and-site-guards).
