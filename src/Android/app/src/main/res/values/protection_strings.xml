@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="protection_strict_setup_title">Strict mode limits on Android</string>
+    <string name="protection_strict_change_title">Review the limits of strict mode again</string>
+    <string name="protection_strict_exit">Strict sessions are not available in this version. In-app exit checks have not been verified on a device.</string>
+    <string name="protection_strict_timer">Protection against changes to the device clock has not been verified on Android.</string>
+    <string name="protection_strict_removal">FocusManager cannot prevent uninstallation. Removing the app or clearing its storage can erase saved sessions.</string>
+    <string name="protection_strict_disabling">FocusManager cannot prevent a force stop or the loss of permissions. Either can interrupt blocking, as can safe mode.</string>
+    <string name="protection_strict_settings">FocusManager does not lock Android Settings or block Google Play or package installers to prevent removal.</string>
+    <string name="protection_strict_advanced_protection">On Android 17, Advanced Protection may limit features that depend on accessibility services.</string>
+</resources>

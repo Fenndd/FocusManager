@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="protection_strict_setup_title">Ограничения строгого режима на Android</string>
+    <string name="protection_strict_change_title">Ещё раз проверьте ограничения строгого режима</string>
+    <string name="protection_strict_exit">В этой версии строгие сеансы недоступны. Проверки при выходе из сеанса ещё не испытаны на устройстве.</string>
+    <string name="protection_strict_timer">Защита таймера от перевода часов на Android ещё не проверена на устройстве.</string>
+    <string name="protection_strict_removal">FocusManager не может запретить удаление приложения. При удалении приложения или очистке его данных сохранённые сеансы могут быть потеряны.</string>
+    <string name="protection_strict_disabling">FocusManager не может предотвратить принудительную остановку приложения или отзыв разрешений. В этих случаях, а также в безопасном режиме блокировка может прерваться.</string>
+    <string name="protection_strict_settings">FocusManager не закрывает доступ к настройкам Android и не блокирует Google Play или установщики приложений для защиты от удаления.</string>
+    <string name="protection_strict_advanced_protection">В Android 17 усиленная защита может ограничивать функции, которые зависят от служб специальных возможностей.</string>
+</resources>
