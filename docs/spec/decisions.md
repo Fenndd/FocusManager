@@ -1087,3 +1087,9 @@ Leave the option unavailable rather than broaden the owner's isolation requireme
 The Android agent followed T149: attribute each observed interval to a target and captured device date, even if there is no limit today. Keep monotonic interval geometry per boot so overlapping usage across group members is counted once. A zone change or a new rule must not move history between days. Exhaustion applies only to its target, not the entire profile.
 
 A retry is the same attempt only when its opaque identifier, target and day match a valid receipt. An inconsistent result is unavailable, not fresh quota or a denial copied from another attempt. Preserve unresolved admissions in order, including pending state on a failed write. An independently proven denial may be recorded while an earlier admission remains unresolved because the denial does not consume admitted quota. The Kotlin tests use synthetic stores; Room durability and trustworthy observation remain separate work.
+
+### S30. T115 distinguish detection from advisory warnings
+
+The Android agent reused T111's detection policy rather than maintaining a second precedence table. A connected Accessibility service alone does not demonstrate user consent. Without Usage Access, the consented Accessibility route observes new switches but does not establish the initial app. The fallback needs overlay permission on API 29 and later. Keep unknown observations explicit wherever plausible completions could change the result.
+
+Notification delivery and battery restrictions are separate from the app detector. Report those warnings without treating them as a blanket loss of enforcement. Keep website capability unavailable until the live T114 path exists. [T115](../../tasks/T115-implement-android-permission-onboarding-and-battery-guide.md) tests synthetic facts only; it does not query settings or add permissions.

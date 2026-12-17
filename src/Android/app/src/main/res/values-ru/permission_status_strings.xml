@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="permission_status_app">Блокировка приложений</string>
+    <string name="permission_status_app_not_requested">Блокировка приложений не запрошена.</string>
+    <string name="permission_status_app_missing_usage">Без доступа к статистике использования стандартный способ блокировки приложений недоступен.</string>
+    <string name="permission_status_app_missing_overlay">Без разрешения на показ поверх других приложений FocusManager не может открыть экран блокировки стандартным способом, пока работает в фоне.</string>
+    <string name="permission_status_app_candidate">По имеющимся данным, один из способов обнаружения приложений доступен. Фактическая блокировка не проверена.</string>
+    <string name="permission_status_app_switches_only">Специальные возможности могут обнаруживать переключения между приложениями. Без доступа к статистике использования они не определят, какое приложение уже открыто, до следующего обнаруженного переключения. Фактическая блокировка не проверена.</string>
+    <string name="permission_status_app_unknown">Не хватает проверенных данных, чтобы определить, какой способ обнаружения приложений доступен.</string>
+    <string name="permission_status_usage">Доступ к статистике использования</string>
+    <string name="permission_status_usage_missing">Доступ не предоставлен. Стандартный способ обнаружения приложений на переднем плане недоступен.</string>
+    <string name="permission_status_overlay">Показ поверх других приложений</string>
+    <string name="permission_status_overlay_missing">Разрешение не предоставлено. FocusManager не может открыть экран блокировки стандартным способом, пока работает в фоне.</string>
+    <string name="permission_status_overlay_conditionally_missing">Разрешение не предоставлено. Если специальные возможности для обнаружения приложений недоступны, FocusManager не сможет открыть экран блокировки стандартным способом, пока работает в фоне.</string>
+    <string name="permission_status_accessibility">Специальные возможности для обнаружения приложений</string>
+    <string name="permission_status_accessibility_no_consent">Нет согласия на обнаружение приложений. Этот способ через специальные возможности недоступен, но стандартный способ может работать.</string>
+    <string name="permission_status_accessibility_disconnected">Служба не подключена. Этот способ через специальные возможности недоступен, но стандартный способ может работать.</string>
+    <string name="permission_status_accessibility_connected">Служба подключена, согласие на обнаружение приложений дано. Это не подтверждает блокировку и не даёт разрешения на фильтрацию сайтов.</string>
+    <string name="permission_status_website">Фильтрация сайтов</string>
+    <string name="permission_status_website_unavailable">Фильтрация сайтов недоступна. Согласие на обнаружение приложений не включает фильтрацию сайтов.</string>
+    <string name="permission_status_drawer">Уведомление о сеансе фокусировки</string>
+    <string name="permission_status_drawer_no_known_restriction">Известных ограничений для показа уведомления в шторке нет. Доставка уведомления не проверена.</string>
+    <string name="permission_status_drawer_restricted">Уведомление о сеансе может быть скрыто в шторке. Это не показывает, работает ли блокировка приложений.</string>
+    <string name="permission_status_drawer_unknown">Неизвестно, может ли Android показать уведомление о сеансе в шторке.</string>
+    <string name="permission_status_notification_permission">Разрешение на показ уведомлений</string>
+    <string name="permission_status_notification_permission_missing">Разрешение не предоставлено. Уведомление о сеансе может быть скрыто в шторке.</string>
+    <string name="permission_status_notification_app_setting">Уведомления FocusManager</string>
+    <string name="permission_status_notification_app_setting_off">По данным Android, уведомления приложения отключены. Уведомление о сеансе может быть скрыто в шторке.</string>
+    <string name="permission_status_notification_channel">Категория уведомлений о сеансах фокусировки</string>
+    <string name="permission_status_notification_channel_off">Категория отключена. Уведомление о сеансе может быть скрыто в шторке.</string>
+    <string name="permission_status_notification_setting_on">Включено по данным настроек.</string>
+    <string name="permission_status_battery">Оптимизация батареи</string>
+    <string name="permission_status_battery_no_known_restriction">По данным Android, оптимизация батареи для FocusManager отключена. Работа в фоне не проверена.</string>
+    <string name="permission_status_battery_restricted">Оптимизация батареи может прерывать работу в фоне. Это не показывает, действует ли блокировка сейчас.</string>
+    <string name="permission_status_battery_unknown">Неизвестно, ограничивает ли оптимизация батареи работу FocusManager.</string>
+    <string name="permission_status_granted">Разрешение предоставлено.</string>
+    <string name="permission_status_unknown">Статус не удалось проверить.</string>
+</resources>

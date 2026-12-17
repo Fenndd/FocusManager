@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="permission_status_app">App blocking</string>
+    <string name="permission_status_app_not_requested">App blocking is not requested.</string>
+    <string name="permission_status_app_missing_usage">Without Usage Access, the standard app-blocking path is unavailable.</string>
+    <string name="permission_status_app_missing_overlay">The standard path cannot open the blocking screen from the background without this display permission.</string>
+    <string name="permission_status_app_candidate">A way to detect apps appears available. Actual blocking has not been verified.</string>
+    <string name="permission_status_app_switches_only">Accessibility can detect app switches, but without Usage Access it cannot identify the app already in front before the next observed switch. Actual blocking has not been verified.</string>
+    <string name="permission_status_app_unknown">There is not enough verified information to identify an app detection path.</string>
+    <string name="permission_status_usage">Usage Access</string>
+    <string name="permission_status_usage_missing">Not granted. The standard path for detecting foreground apps is unavailable.</string>
+    <string name="permission_status_overlay">Display over other apps</string>
+    <string name="permission_status_overlay_missing">Not granted. The standard path cannot open the blocking screen from the background.</string>
+    <string name="permission_status_overlay_conditionally_missing">Not granted. If app Accessibility cannot be used, the standard path cannot open the blocking screen from the background.</string>
+    <string name="permission_status_accessibility">Accessibility for app detection</string>
+    <string name="permission_status_accessibility_no_consent">No consent for app detection. The optional Accessibility path is unavailable; the standard path may still be available.</string>
+    <string name="permission_status_accessibility_disconnected">The service is not connected. The optional Accessibility path is unavailable; the standard path may still be available.</string>
+    <string name="permission_status_accessibility_connected">The service is connected and app-detection consent is present. This does not verify blocking or authorize website filtering.</string>
+    <string name="permission_status_website">Website filtering</string>
+    <string name="permission_status_website_unavailable">Website filtering is unavailable. App-detection consent does not enable website filtering.</string>
+    <string name="permission_status_drawer">Focus session notification</string>
+    <string name="permission_status_drawer_no_known_restriction">No known restriction on the notification drawer. Delivery has not been verified.</string>
+    <string name="permission_status_drawer_restricted">The session notification may be hidden in the notification drawer. This does not establish whether app blocking works.</string>
+    <string name="permission_status_drawer_unknown">It is not known whether Android can show the session notification in the notification drawer.</string>
+    <string name="permission_status_notification_permission">Permission to show notifications</string>
+    <string name="permission_status_notification_permission_missing">Not granted. The session notification may be hidden in the notification drawer.</string>
+    <string name="permission_status_notification_app_setting">FocusManager notifications</string>
+    <string name="permission_status_notification_app_setting_off">Android reports app notifications are off. The session notification may be hidden in the notification drawer.</string>
+    <string name="permission_status_notification_channel">Focus session notification category</string>
+    <string name="permission_status_notification_channel_off">The category is off. The session notification may be hidden in the notification drawer.</string>
+    <string name="permission_status_notification_setting_on">Enabled in the observed settings.</string>
+    <string name="permission_status_battery">Battery optimization</string>
+    <string name="permission_status_battery_no_known_restriction">FocusManager is reported as exempt from Android battery optimization. Background reliability is not verified.</string>
+    <string name="permission_status_battery_restricted">Battery optimization may interrupt background operation. This does not show whether blocking is active now.</string>
+    <string name="permission_status_battery_unknown">It is not known whether battery optimization restricts FocusManager.</string>
+    <string name="permission_status_granted">Granted.</string>
+    <string name="permission_status_unknown">Status could not be verified.</string>
+</resources>

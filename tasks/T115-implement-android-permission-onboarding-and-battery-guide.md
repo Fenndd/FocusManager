@@ -2,9 +2,9 @@
 id: T115
 title: Implement Android permission onboarding and battery guidance
 milestone: M3
-status: planned
+status: partial
 depends_on: ["T008", "T009", "T111", "T114"]
-area: ["tasks/T115-implement-android-permission-onboarding-and-battery-guide.md", "src/Android/app/src/main/java/com/focusmanager/android/permissions/**", "src/Android/app/src/main/java/com/focusmanager/android/ui/onboarding/**", "src/Android/app/src/main/res/values/strings.xml", "src/Android/app/src/main/res/values-ru/strings.xml", "src/Android/app/src/test/java/com/focusmanager/android/permissions/**"]
+area: ["tasks/T115-implement-android-permission-onboarding-and-battery-guide.md", "src/Android/app/src/main/java/com/focusmanager/android/permissions/**", "src/Android/app/src/test/java/com/focusmanager/android/permissions/**", "src/Android/app/src/main/res/values/permission_status_strings.xml", "src/Android/app/src/main/res/values-ru/permission_status_strings.xml"]
 ---
 
 # T115 — Implement Android permission onboarding and battery guidance
@@ -18,11 +18,13 @@ Implement the Android first-launch permission onboarding flow, live missing-perm
 - [Android platform](../docs/spec/platforms/android.md) (`AND-004`, `AND-006`, `AND-007`)
 - [Product localization](../docs/spec/product.md) (`GEN-002`, `GEN-005`)
 - [Owner decisions](../docs/spec/decisions.md) (`K2` persistent FGS notification, per-feature Accessibility disclosure/consent, honest limits, emulator validation; physical-device validation moved to [T156](T156-validate-on-physical-android-devices.md) per [decisions Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository))
-- Proposed [ADR-0010](../docs/architecture/decisions/0010-android-app-blocking-mechanisms.md) (`UsageStats` + `SYSTEM_ALERT_WINDOW` BAL gate on API 29+, `ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS` instead of unapproved `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, optional Accessibility + Android 17 Advanced Protection Mode detection)
-- Proposed [ADR-0012](../docs/architecture/decisions/0012-android-website-filtering.md) (Accessibility site-filtering disclosure)
+- Accepted [ADR-0010](../docs/architecture/decisions/0010-android-app-blocking-mechanisms.md) (`UsageStats` + `SYSTEM_ALERT_WINDOW` BAL gate on API 29+, `ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS` instead of unapproved `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, optional Accessibility + Android 17 Advanced Protection Mode detection)
+- Accepted [ADR-0012](../docs/architecture/decisions/0012-android-website-filtering.md) (Accessibility site-filtering disclosure)
 - [T008](T008-research-android-enforcement-and-ui.md), [T009](T009-bootstrap-android-projects.md), [T111](T111-implement-android-baseline-app-enforcement-and-recovery.md), [T114](T114-implement-android-browser-accessibility-site-filtering.md)
 
 ## Scope
+
+Current slice: AC1 synthetic mapping and the detached bilingual permission-status presentation portion of AC3. Reuses T111's verified pure detection policy, not its open API 26/29/36 permission/launcher/enforcement/reboot checks. Consumes no T114 live functionality, address-bar text or website enforcement; website capability stays unavailable. No runtime permission reader, mounted UI, prompts, manifest, Settings API, device or application wiring. Re-expand the area under serialized ownership before runtime integration.
 
 In scope:
 1. Centralized `AndroidPermissionChecker` inspecting live grant/availability state for: Usage Access (`AppOpsManager.OPSTR_GET_USAGE_STATS`), Display Over Other Apps (`Settings.canDrawOverlays()`, flagged required on API 29+ when Accessibility is not active per `ADR-0010`), Notifications (`POST_NOTIFICATIONS` on API 33+), optional `AccessibilityService` (including Android 17+ `AdvancedProtectionManager` detection when available), and Battery Optimization exemption (`PowerManager.isIgnoringBatteryOptimizations()`).
@@ -52,9 +54,53 @@ Out of scope: location / background-location / nearby-Wi-Fi permission flows for
 
 Update 2026-12-16: ADR-0010 and ADR-0012 are accepted by the owner ([decisions R](../docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16)); physical devices are checked in T156 (Q5).
 
-1. **Owner gates (`ADR-0010` & `ADR-0012`):** Proposed [ADR-0010](../docs/architecture/decisions/0010-android-app-blocking-mechanisms.md) and [ADR-0012](../docs/architecture/decisions/0012-android-website-filtering.md) must be accepted by the owner before `T115` moves to `done` (physical-device evidence moved to [T156](T156-validate-on-physical-android-devices.md)).
-2. **Release gate (`T083`):** Bilingual EN/RU and TalkBack accessibility verification of this onboarding flow is audited at release in `T083`.
+- **Release gate (`T083`):** Bilingual EN/RU and TalkBack accessibility verification of this onboarding flow is audited at release in `T083`.
 
 ## Result
 
-Not started. Created by T031 as a planned child; no implementation or checks have been completed.
+Initial AC1-only implementation (2026-12-17, delegated executor, Astra 6.3 High).
+The pure `AndroidCapabilityDiagnostics` mapper consumes explicit observations. It distinguishes
+a requested configuration from active session intent, and neither implies runtime acknowledgement.
+It reuses T111's `Detection.choose`, returning a candidate only if every possible completion
+of unavailable observations agrees. App Accessibility requires app-purpose consent and a
+connection; it never qualifies website filtering. No restriction means no app permission
+prerequisite. Notification drawer visibility and battery optimization are independent advisories
+rather than enforcement gates. The runtime notification permission applies from API 33 and is
+distinct from app and channel visibility ([Android documentation](https://developer.android.com/develop/ui/compose/notifications/notification-permission)).
+
+- AC1 verified by nine synthetic tests. The known-app matrix covers 192 combinations and the
+  partial-fact oracle covers 972 snapshots (including the fully known subset) on API 26, 29, 33,
+  and 36. Separate tests check the overlay requirement, no-consent fallback, switch-only app
+  detection, unknown facts, independent battery and notification warnings, and website
+  capability remaining unavailable.
+- AC5 verified on this isolated commit from `src/Android`:
+  `./gradlew.bat testDebugUnitTest build --offline --max-workers=1 --no-daemon --console plain '-Dorg.gradle.jvmargs=-Xmx1050m -XX:MaxMetaspaceSize=640m -Dfile.encoding=UTF-8' '-Pkotlin.compiler.execution.strategy=in-process'`
+  passed in 3m50s. Debug and Release each passed 343/343 including the nine new tests, with no
+  failures, errors or skips. Lint: zero errors and six existing warnings. No combined-build claim.
+- AC2, live AC3 and AC4 remain open: wire live capability observations and permission prompts into
+  permission onboarding/status and the EN/RU disclosure routes; implement the Settings-only
+  battery guidance and validate actual OEM behavior and the required emulator matrix.
+  No Android permission, Settings API, mounted UI, manifest, native behavior or website enforcement
+  is changed or verified by this increment. Physical-device checks remain in T156 and release
+  accessibility audit in T083. No full-task acceptance claimed.
+
+AC3 presentation slice (2026-12-17): one injected diagnostic snapshot produces EN/RU
+status rows, not actions. Granted or candidate paths do not acknowledge app blocking.
+A missing Usage Access grant surfaces even when consented Accessibility can observe
+new switches; it does not identify the initial foreground app without a new signal.
+An explicit overlay denial with uncertain need is conditional, not a confirmed loss of
+the optional Accessibility path. An unknown fact is not shown as a denial, and website
+filtering stays unavailable regardless of consent for app detection. The drawer
+advisory distinguishes an API 33+ permission observation from app and category
+settings; neither it nor the separate battery advisory determines app enforcement.
+The screen, live updates and all emulator/OEM checks remain unverified.
+
+
+- AC3 isolated verification: from `src/Android`, the existing offline one-worker
+  `testDebugUnitTest build` command above (with a 512 MiB metaspace limit) completed
+  successfully in 4m40s. Debug and Release each passed 461/461 (57 suites; eight new
+  tests; no failures, errors or skips). Lint reported zero errors and six existing
+  warnings. Tests check changing snapshots, API 26/29/33/36 permission distinctions,
+  separate drawer and battery advisories, unsupported website filtering and all 35
+  routed EN/RU resource pairs (the locale test uses a synthetic API 34 context).
+  No live or combined verification is claimed.
