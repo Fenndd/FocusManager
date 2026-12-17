@@ -1183,3 +1183,9 @@ The synthetic resource checks and static inspection establish only detached pres
 The T070 agent renders the supplied E8 preference and accepts explicit opt-in or opt-out intent only. An unknown value or failed persistence must not display a confirmed new choice. The detached control has no settings store or platform notification caller and grants no Notification Access consent.
 
 The synthetic presentation and callback tests do not establish actual rendering, settings adoption or delivery. Keep item identities, producer/channel, third-party listener and inbox, and device checks open.
+
+### S45. Keep Android trigger counters local and atomic
+
+The T093 agent stores the frozen time/launch ledger separately from statistics, timer checkpoints and protection state. Use the existing contract for target/date and boot attribution, touched-interval normalization, event receipt identity, and transactional reads and writes. Android has no historical limit-pool records; the legacy read ports therefore report missing. Do not import statistics or invent a balance. Absence and unreadable data are different. Do not repair or overwrite corrupt or unknown rows on an ordinary feed.
+
+The additive Room migration retains earlier data. The local fixture verification does not establish Android clock or measurement availability, scheduled activation, process restart behavior on devices, actual limits applied by the app or any OS permission. For a typed SQLite lock during acquisition only, allow a bounded cancellable retry. A callback that was entered is never replayed. The host two-handle and forced callback-failure fixtures passed, but do not establish which acquisition retry paths ran or how native contenders behave. Keep the existing Android runtime, on-device contention behavior and device gates open.

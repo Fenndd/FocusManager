@@ -33,6 +33,10 @@ import com.focusmanager.android.statistics.StatisticsDao
 import com.focusmanager.android.statistics.StatisticsSessionRow
 import com.focusmanager.android.statistics.StatisticsStorageMigration
 import com.focusmanager.android.statistics.StatisticsUsageReceiptRow
+import com.focusmanager.android.triggers.data.LaunchLedgerCountRow
+import com.focusmanager.android.triggers.data.LaunchLedgerReceiptRow
+import com.focusmanager.android.triggers.data.LimitLedgerStorageMigration
+import com.focusmanager.android.triggers.data.UsageLedgerSpanRow
 import com.focusmanager.android.triggers.data.SessionTimerDao
 import com.focusmanager.android.triggers.data.SessionTimerRow
 import com.focusmanager.android.triggers.data.SessionTimerStorageMigration
@@ -61,8 +65,11 @@ import com.focusmanager.android.triggers.data.SessionTimerStorageMigration
         StatisticsAppAttemptRow::class,
         StatisticsUsageReceiptRow::class,
         SessionTimerRow::class,
+        UsageLedgerSpanRow::class,
+        LaunchLedgerCountRow::class,
+        LaunchLedgerReceiptRow::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
 )
 abstract class FocusManagerDatabase : RoomDatabase() {
@@ -128,7 +135,7 @@ abstract class FocusManagerDatabase : RoomDatabase() {
 
         val MIGRATIONS: Array<Migration> = arrayOf(
             MIGRATION_1_2, MIGRATION_2_3, ProfileStorageMigration, ProfileBootClaimMigration, ProtectionStorageMigration,
-            StatisticsStorageMigration, SessionTimerStorageMigration,
+            StatisticsStorageMigration, SessionTimerStorageMigration, LimitLedgerStorageMigration,
         )
 
         fun create(context: Context, name: String = DATABASE_NAME): FocusManagerDatabase =

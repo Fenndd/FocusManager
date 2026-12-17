@@ -4,7 +4,7 @@ title: Implement the Android trigger runtime and shared-vector tests
 milestone: M6
 status: partial
 depends_on: ["T088", "T089", "T090", "T009", "T030", "T031", "T149", "T150"]
-area: ["src/Android/app/src/main/java/com/focusmanager/android/triggers/data/**", "src/Android/app/src/test/java/com/focusmanager/android/triggers/data/**", "src/Android/app/src/main/java/com/focusmanager/android/data/FocusManagerDatabase.kt", "src/Android/app/src/test/java/com/focusmanager/android/profiles/data/ProfileStorageMigrationTest.kt", "src/Android/app/schemas/com.focusmanager.android.data.FocusManagerDatabase/8.json", "tasks/T093-*"]
+area: ["src/Android/app/src/main/java/com/focusmanager/android/triggers/data/**", "src/Android/app/src/test/java/com/focusmanager/android/triggers/data/**", "src/Android/app/src/main/java/com/focusmanager/android/data/FocusManagerDatabase.kt", "src/Android/app/src/test/java/com/focusmanager/android/profiles/data/ProfileStorageMigrationTest.kt", "src/Android/app/schemas/com.focusmanager.android.data.FocusManagerDatabase/9.json", "tasks/T093-*"]
 ---
 
 # T093 — Implement the Android trigger runtime and shared-vector tests
@@ -48,6 +48,13 @@ vectors stay unchanged. No statistics or protection data is consumed, no direct 
 on T107 is added, and the deferred T089/T149 native checks are not used. Verify migration
 from the exported v7 schema and reconstruction with synthetic clock readings. This does not
 connect a runtime consumer, choose a clock/boot source, or add schedule, alarm or service behavior.
+
+Fifth slice on the verified v8 database in 7b5b487: add only local Room storage for the
+existing target coverage, launch counts and immutable admission receipts. No prior
+Android database has a legacy limit pool; the legacy read ports report Missing on
+this platform, with no reinterpretation of statistics or profile data. The frozen
+ledger and engine ports, vectors, runtime and timer tables stay unchanged. This
+slice does not consume any deferred Android capture or native T089/T149 checks.
 
 In scope:
 1. Gradle configuration that lets JUnit unit tests read the shared `test-vectors/trigger-*.json` files without copying them; Kotlin loaders for the T088–T090 suites.
@@ -267,3 +274,52 @@ or give a recovered record authority to activate or end a live session.
 The first three slices and prior checks are unchanged. Schedule/counter Room
 persistence, Android time/boot adapters and runtime wiring, real process death,
 alarms/Doze and API 26/29/36 checks remain open. No emulator or physical device was used.
+
+### Fifth slice: device-local Room limit ledger
+
+**Partial.** Added the v8→v9 migration and an Android adapter for the frozen
+`LimitLedgerStore` port. The three empty local tables retain typed target coverage,
+application launch/denial counts, and immutable UUID receipts. Device dates use
+validated epoch days; coverage keeps its original date and boot with exact
+half-open elapsed geometry. A replay cannot move existing time into another day.
+Contradictory overlaps across dates are unreadable even for a day-specific read,
+and a stale update cannot overwrite overlapping geometry outside its input set.
+Unreadable and newer-version rows retain their raw values.
+
+One synchronous Room transaction owns each callback, including changes to coverage,
+counters, and receipts; exceptions roll the step back. The bounded acquisition
+backoff only handles a typed SQLite lock before the callback starts. It yields to
+another writer and observes cancellation. It does not replay a callback or retry
+a mid-transaction or ambiguous commit failure. Android has no prior limit ledger;
+legacy reads report missing rather than reusing statistics, profiles or default
+values. No timer, statistics, manifest, sync contract, vector, permission or
+runtime entry point was changed.
+
+- On exact tested tree `baf9b0e5b4794ca4adb19b270bed3c383d922d56` (base
+  `7b5b487745c378c07f5711880b2521e5be069c9d`, Android tree
+  `b58c53b795cc5cd3611ea416974809476918b36b`), the same bounded offline Gradle
+  command above passed in 4m46s. Debug and Release each passed 497 tests, with no
+  failures, errors or skips. Lint reported zero errors and six warnings.
+  Only this task Result changed after testing.
+- The eight new tests include seven Room fixture tests and one direct v8 migration
+  test using the normal production builder. They verify real host database file
+  reopen, unchanged capture-day and target provenance, full-width values, two
+  handles racing an admission or receipt, rollback when a receipt conflicts or
+  the callback fails, and keeping corrupt/future/stale state unchanged. Synthetic
+  reopen fixtures use test-only TRUNCATE mode. The exported schema and migration
+  preserve all 22 old entities and fixture rows, including a timer checkpoint;
+  fresh and migrated DDL match. The existing vector suites run separately.
+- The first Debug attempt failed 1 of 496 in the concurrent fixture:
+  Windows Robolectric legacy SQLite raised `SQLITE_BUSY` at `BEGIN EXCLUSIVE`.
+  The retry revision kept the same concurrent assertions and adds a failed
+  callback test that must run exactly once and roll back. The passing run does
+  not prove which acquisition retry paths fired or how native Android contenders
+  behave. The log and failed XML are in `.agent-local/t093-limit-ledger/`.
+- Kotlin reported eight distinct future compiler compatibility warnings for
+  inferring heterogeneous SQL-bind array element types in the new source/test.
+  The currently configured compiler and both test suites passed; these are not
+  Android lint errors.
+
+No Android capture, schedule persistence, alarm, service, permission, blocking,
+or device clock was tested or enabled. The native/runtime acceptance checks and
+the API 26/29/36 emulator matrix remain open. No emulator or physical device was used.
