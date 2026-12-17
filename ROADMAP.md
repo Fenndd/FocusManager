@@ -196,7 +196,7 @@ Exit criteria:
 | [T129](tasks/T129-implement-shared-profile-composition-and-edit-guard.md) | Implement shared multi-profile composition and active profile edit guard | T021, T028, T029, T128 | done |
 | [T130](tasks/T130-implement-shared-session-set-and-startup-selection.md) | Implement the shared active session set, default-exception overrides and startup selection | T029, T129 | done |
 | [T131](tasks/T131-implement-windows-app-discovery-and-exception-resolver.md) | Implement Windows installed-app discovery and essential exception resolution | — | done |
-| [T153](tasks/T153-apply-owner-answers-to-session-set-and-explorer.md) | Apply the owner's last-used and File Explorer answers | T130, T131 | planned |
+| [T153](tasks/T153-apply-owner-answers-to-session-set-and-explorer.md) | Apply the owner's last-used and File Explorer answers | T130, T131 | partial |
 | [T132](tasks/T132-adopt-multi-profile-runtime-in-windows-agent.md) | Adopt multi-profile sessions in the shared controller and Windows agent | T003, T013, T048, T129, T130, T153 | planned |
 | [T133](tasks/T133-enforce-windows-default-exceptions-without-broad-exemptions.md) | Enforce Windows Default Exceptions without broad directory exemptions | T131, T132, T153 | planned |
 | [T134](tasks/T134-define-profile-and-session-ipc-contract.md) | Define the profile, session and default-exception IPC contract | T021, T047 | done |

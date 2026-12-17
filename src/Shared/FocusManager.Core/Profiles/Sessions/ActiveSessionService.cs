@@ -37,7 +37,10 @@ public enum SessionEndStatus
 /// <summary><see cref="Session"/> is the ended session when its row was readable.</summary>
 public sealed record SessionEndResult(string SessionId, SessionEndStatus Status, ActiveLocalSession? Session);
 
-/// <summary>The result of resolving and applying the startup selection.</summary>
+/// <summary>
+ /// The resolved startup selection and its outcomes. Last-used mode only reports existing manual
+ /// sessions as already active; it does not start sessions.
+ /// </summary>
 public sealed record StartupStartResult(StartupSelectionResolution Resolution, IReadOnlyList<SessionStartResult> Starts);
 
 /// <summary>
@@ -53,8 +56,8 @@ public sealed record ActiveProfileRules(IReadOnlyList<ProfileRules> Profiles, IR
 /// <see cref="ActiveProfileEditGuard"/>.
 /// </summary>
 /// <remarks>
-/// Provisional T130 behavior (see the PRF-005 question in the specification): a profile with an active session
-/// is not started again; the request reports the existing session, so the profile contributes once. The
+/// Under Q4 a profile with an active session is not started again; the request reports the existing
+/// session, so the profile contributes once. The
 /// storage itself allows several sessions per profile for the later activation reasons (C6). Ending a session
 /// removes only that session; the other profiles' restrictions stay. Platform recovery sweeps, timers and other
 /// trigger kinds are not part of this service. This class performs no protection checks for ending a session
@@ -72,6 +75,7 @@ public sealed class ActiveSessionService
     private readonly IProfileStore _profiles;
     private readonly IActiveSessionStore _sessions;
     private readonly IStartupSelectionStore _selection;
+    private readonly bool _storeUpdatesLastUsed;
     private readonly TimeProvider _clock;
     private readonly Func<string> _sessionIdFactory;
     private readonly SemaphoreSlim _mutations = new(1, 1);
@@ -86,6 +90,7 @@ public sealed class ActiveSessionService
         _profiles = profiles ?? throw new ArgumentNullException(nameof(profiles));
         _sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
         _selection = selection ?? throw new ArgumentNullException(nameof(selection));
+        _storeUpdatesLastUsed = ReferenceEquals(sessions, selection) && sessions is ISessionStoreWithStartupSelection;
         _clock = clock ?? TimeProvider.System;
         _sessionIdFactory = sessionIdFactory ?? (() => Guid.NewGuid().ToString("N"));
     }
@@ -93,8 +98,8 @@ public sealed class ActiveSessionService
     /// <summary>
     /// Starts a session for each listed profile, in order, with <paramref name="trigger"/>
     /// (<see cref="SessionTriggerKind.Manual"/> or <see cref="SessionTriggerKind.AutoStart"/>). One result per
-    /// distinct profile ID; a rejected profile does not stop the others. A manual request that leaves at least
-    /// one profile active records those profiles as the last used (PRF-007).
+    /// distinct profile ID; a rejected profile does not stop the others. A successful manual start refreshes
+    /// last-used from all active manual sessions, not from this request alone (PRF-007, Q4).
     /// </summary>
     public async Task<IReadOnlyList<SessionStartResult>> StartAsync(
         IReadOnlyList<string> profileIds,
@@ -123,15 +128,11 @@ public sealed class ActiveSessionService
         var results = new List<SessionStartResult>();
         foreach (var profileId in profileIds.Distinct(StringComparer.Ordinal))
         {
-            results.Add(await StartOneAsync(profileId, trigger, cancellationToken));
-        }
-
-        if (trigger == SessionTriggerKind.Manual)
-        {
-            var used = results.Where(x => x.IsActive).Select(x => x.ProfileId).ToList();
-            if (used.Count > 0)
+            var result = await StartOneAsync(profileId, trigger, cancellationToken);
+            results.Add(result);
+            if (!_storeUpdatesLastUsed && trigger == SessionTriggerKind.Manual && result.Status == SessionStartStatus.Started)
             {
-                await _selection.SetLastUsedAsync(used, cancellationToken);
+                await RefreshLastUsedAsync(cancellationToken);
             }
         }
 
@@ -161,6 +162,11 @@ public sealed class ActiveSessionService
             var rows = await _sessions.LoadAllAsync(cancellationToken);
             var session = rows.FirstOrDefault(x => string.Equals(x.SessionId, sessionId, StringComparison.Ordinal))?.Session;
             var removed = await _sessions.RemoveAsync(sessionId, cancellationToken);
+            if (!_storeUpdatesLastUsed && removed && (session is null || session.TriggerKind == SessionTriggerKind.Manual))
+            {
+                await RefreshLastUsedAsync(cancellationToken);
+            }
+
             return new SessionEndResult(sessionId, removed ? SessionEndStatus.Ended : SessionEndStatus.NotFound, removed ? session : null);
         }
         finally
@@ -238,10 +244,10 @@ public sealed class ActiveSessionService
     }
 
     /// <summary>
-    /// Resolves the stored startup selection and starts its profiles with
-    /// <see cref="SessionTriggerKind.AutoStart"/>. Call it when the platform's "launching FocusManager" event
-    /// happens (T032 Q3). Sessions that are already active, such as recovered ones, are neither ended nor
-    /// replaced, and the last-used profiles are not changed.
+    /// Resolves the stored startup selection when the platform's "launching FocusManager" event
+    /// happens (T032 Q3). An explicit selection can start profiles with
+    /// <see cref="SessionTriggerKind.AutoStart"/>. Last-used mode only observes active manual sessions.
+    /// Sessions that are already active, such as recovered ones, are neither ended nor replaced.
     /// </summary>
     public async Task<StartupStartResult> StartFromStartupSelectionAsync(CancellationToken cancellationToken = default)
     {
@@ -249,17 +255,57 @@ public sealed class ActiveSessionService
         try
         {
             var record = await _selection.LoadSelectionAsync(cancellationToken);
+            var selection = record.Selection;
+            if (!_storeUpdatesLastUsed && selection.AutoStartBlockingOnLaunch
+                && selection.SelectionMode == StartupSelectionMode.LastUsed)
+            {
+                // Separate stores can hold an older snapshot; resolve against actual manual sessions
+                // without writing over either store. An empty set must not revive an ended profile.
+                var rows = await _sessions.LoadAllAsync(cancellationToken);
+                selection = selection with { LastUsedProfileIds = StartupSelectionResolver.LastUsedFromActiveSessions(rows) };
+            }
+
             var profiles = await _profiles.ListProfilesAsync(cancellationToken);
-            var resolution = StartupSelectionResolver.Resolve(record.Selection, profiles);
-            var starts = resolution.ProfileIdsToStart.Count == 0
-                ? []
-                : await StartCoreAsync(resolution.ProfileIdsToStart, SessionTriggerKind.AutoStart, cancellationToken);
+            var resolution = StartupSelectionResolver.Resolve(selection, profiles);
+            IReadOnlyList<SessionStartResult> starts = [];
+            if (resolution.ProfileIdsToStart.Count != 0)
+            {
+                starts = selection.SelectionMode == StartupSelectionMode.Explicit
+                    ? await StartCoreAsync(resolution.ProfileIdsToStart, SessionTriggerKind.AutoStart, cancellationToken)
+                    : await ObserveManualSessionsAsync(resolution.ProfileIdsToStart, cancellationToken);
+            }
             return new StartupStartResult(resolution, starts);
         }
         finally
         {
             _mutations.Release();
         }
+    }
+
+    private async Task<IReadOnlyList<SessionStartResult>> ObserveManualSessionsAsync(
+        IReadOnlyList<string> profileIds, CancellationToken cancellationToken)
+    {
+        // This is observation only. The session may have ended in another instance after resolution,
+        // so never pass a last-used profile to TryAddAsync, even as a supposed no-op.
+        var existing = (await ListSessionsAsync(cancellationToken))
+            .Where(session => session.TriggerKind == SessionTriggerKind.Manual)
+            .ToLookup(session => session.ProfileId, StringComparer.Ordinal);
+        var results = new List<SessionStartResult>(profileIds.Count);
+        foreach (var profileId in profileIds)
+        {
+            if (existing[profileId].FirstOrDefault() is { } session)
+            {
+                results.Add(new SessionStartResult(profileId, SessionStartStatus.AlreadyActive, session));
+            }
+        }
+
+        return results;
+    }
+
+    private async Task RefreshLastUsedAsync(CancellationToken cancellationToken)
+    {
+        var rows = await _sessions.LoadAllAsync(cancellationToken);
+        await _selection.SetLastUsedAsync(StartupSelectionResolver.LastUsedFromActiveSessions(rows), cancellationToken);
     }
 
     private async Task<SessionStartResult> StartOneAsync(

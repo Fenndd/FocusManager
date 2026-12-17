@@ -4,7 +4,7 @@ Updated: 2026-12-17.
 
 ## Current Focus
 
-**Integrated task count:** 158 total; 71 done and 6 cancelled. The 81 remaining tasks comprise 6 partial, 67 planned, 8 blocked. Provisional use of a partial or review result does not count as closure.
+**Integrated task count:** 158 total; 71 done and 6 cancelled. The 81 remaining tasks comprise 7 partial, 66 planned, 8 blocked. Provisional use of a partial or review result does not count as closure.
 
 The owner resumed prepared implementation on 2026-12-17 and delegated technical decisions, testing and provisional acceptance to subagents. [Section S](docs/spec/decisions.md#s-delegated-implementation-decisions---2026-12-17) records those decisions separately from owner answers [Q](docs/spec/decisions.md#q-owner-answers-to-the-acceptance-queue--2026-12-16) and [R](docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16). Task files and the [roadmap](ROADMAP.md) track integrated results; work in isolated branches does not imply acceptance.
 
@@ -23,6 +23,7 @@ The owner resumed prepared implementation on 2026-12-17 and delegated technical 
 - [T047](tasks/T047-add-contract-versioning-and-agent-info.md) is partial: the wire schema and types passed 49 targeted contract/mapper tests and both Node checks. The unfiltered Windows suite, including real registry operations, still needs a safe test environment. T017 and T134 may consume the verified contract only with the explicit scope exclusion.
 - [T122](docs/research/windows-browser-restart.md) is partial. Archived harness exports match all six baselines after each of four clears and at the final export. The Windows test VM remained off for insufficient memory. No safe per-family automatic restart, continuous strict denial or loss/recovery proof; T147 must wait.
 - [T017](tasks/T017-bootstrap-tauri-desktop-ui.md) is partial. A locked Windows executable, five UI tests and a Rust matrix (8/8/9/9 across four feature combinations) passed. Launch, tray/menu, synthetic pipe and live EN/RU checks still need the existing isolated VM. No real service or T052 verification.
+- [T153](tasks/T153-apply-owner-answers-to-session-set-and-explorer.md) is partial: startup selection and fixed Explorer behavior passed synthetic checks. Unfiltered Windows verification remains open.
 - Partial: T089 needs actual IANA resolution on Windows 10 22H2 build 19045, not a Windows 11 substitute. T116 and T117 lack live observations despite acceptance of their ADRs. T149 and T150 may use the tested T089 outputs only when their scopes explicitly exclude that open check.
 
 ## Verification assigned to agents
@@ -31,12 +32,19 @@ Check available test environments first. Reuse the existing Windows test VM with
 
 ## Next Step
 
-Independent workstreams: T111 Android baseline (M3), T153 startup selection (M5) and T152 statistics (M9), each assigned to a separate agent. Integrate and verify each against its own criteria. Serialize subsequent overlapping schema, migration and vector work. Do not start T147 on incomplete T122 evidence. [P5](docs/spec/decisions.md#p5-final-clarifications-and-session-boundary) still excludes unrelated planning and commercial work. [Release group I](docs/release/owner-release-questions.md) stays parked; no push is authorized.
+Use the local `dot/focusmanager-integration-20261217` branch in `focusmanager-dot-20261217/integration`. Resolve its current checkpoint with `git rev-parse HEAD`. The last integrated contract checkpoint is `4f8fe86` (T134). Compare branch heads and working changes against these pins before resuming; never overwrite another agent's uncommitted changes.
+
+- Android agent (`android`): T111 at `3d9759b` plus an unmerged calling-role fix. Require final Gradle and independent recheck before handoff.
+- Shared agent (`shared`): T152 based on `4f8fe86`. Initial tests are not final: prevent rest-day changes from rewriting earlier dates after travel or delayed recording, then rerun the contract and shared checks and independent review.
+- Startup agent (`t153`): T153 integrated from `2f3dfb5` after review; only plan T149 until T152 integration. Keep the unfiltered Windows suite outstanding.
+- Windows agent: reuse only the existing [T055](tasks/T055-verify-windows-sqlite-startup-and-restarts.md) test VM, with stable free memory of at least 6.5 GiB and other builds paused. SDK images are present, but known locations and the emulator and AVD manager lists contained no configured Android devices. Preserve existing fixtures; no clone, new AVD or personal profile as a substitute.
+
+Serialize subsequent overlapping schema, migration and vector work. Do not start T147 on incomplete T122 evidence. [P5](docs/spec/decisions.md#p5-final-clarifications-and-session-boundary) still excludes unrelated planning and commercial work. [Release group I](docs/release/owner-release-questions.md) stays parked; no push is authorized.
 
 ### Continuation after this batch
 
 1. Use T151's verified v2 profiles for IPC generation. Recheck generated output, examples and contract tests against the merged schema. Keep T017/T134 isolated from main pending the T132/T135/T136/T018 cutover batch.
-2. Independent pair with separate edit boundaries: [T153](tasks/T153-apply-owner-answers-to-session-set-and-explorer.md) after the shared checkpoint, then [T152](tasks/T152-apply-owner-answers-to-statistics.md) alongside it only after the T134 generator handoff and [disjoint area checks](docs/spec/decisions.md#s11-next-shared-work). Check manual-start history and fixed Explorer overrides separately from time-zone migration, streaks and profile rest days. Keep missing live verification explicit.
+2. [T152](tasks/T152-apply-owner-answers-to-statistics.md) follows the T134 generator handoff. Verify statistics migration, streaks and profile rest days against the integrated session changes; preserve T153's outstanding host check.
 3. Next serialize T149 then T150 on the integrated store and profile schema. Each must document its T089 exclusion before starting; preserve the upgrade path from version 7. After any profile change rerun IPC generation, profile examples, IPC tests and shared checks before independent review.
 4. T070 waits for the T111 Android handoff, a checked task scope and the T030 permission evidence. Do not equate JVM checks with emulator coverage. All heavy builds and live test environments use one shared resource slot.
 

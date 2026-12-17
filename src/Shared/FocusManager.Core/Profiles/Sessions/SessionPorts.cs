@@ -51,6 +51,11 @@ public sealed record DefaultExceptionOverrideState(
     public bool IsEnabled(string entryKey)
     {
         ArgumentNullException.ThrowIfNull(entryKey);
+        if (DefaultExceptionEntryKeys.IsFixed(entryKey))
+        {
+            return true;
+        }
+
         var match = Overrides.FirstOrDefault(x => string.Equals(x.EntryKey, entryKey, StringComparison.Ordinal));
         return match?.Enabled ?? true;
     }
@@ -74,7 +79,8 @@ public interface IDefaultExceptionOverrideStore
 {
     Task<DefaultExceptionOverrideState> LoadOverridesAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>Stores the entry as removed (<paramref name="enabled"/> false) or turned on again.</summary>
+    /// <summary>Stores an ordinary entry as removed (<paramref name="enabled"/> false) or turned on again.</summary>
+    /// <exception cref="ArgumentException">The entry key is invalid or identifies a fixed default.</exception>
     Task SetEnabledAsync(string entryKey, bool enabled, CancellationToken cancellationToken = default);
 
     /// <summary>Forgets the override so the entry has its default (enabled) state; returns whether one existed.</summary>
@@ -84,6 +90,12 @@ public interface IDefaultExceptionOverrideStore
 public static class DefaultExceptionEntryKeys
 {
     public const int MaxLength = 128;
+
+    /// <summary>The canonical Windows File Explorer key (Q4). It is never a mutable override.</summary>
+    public const string WindowsFileExplorer = "file-explorer";
+
+    public static bool IsFixed(string entryKey) =>
+        string.Equals(entryKey, WindowsFileExplorer, StringComparison.Ordinal);
 
     /// <summary>A key is 1 to 128 characters without control characters or surrounding whitespace.</summary>
     public static bool IsValid(string? key) =>
@@ -96,7 +108,7 @@ public static class DefaultExceptionEntryKeys
 
 public enum StartupSelectionMode
 {
-    /// <summary>The profiles of the most recent manual start (the default, PRF-007).</summary>
+    /// <summary>The profiles with a current manual session (the default, PRF-007, Q4).</summary>
     LastUsed,
 
     /// <summary>The profiles the user configured.</summary>
@@ -166,4 +178,14 @@ public interface IStartupSelectionStore
     /// only <see cref="SaveAsync"/> replaces it.
     /// </summary>
     Task SetLastUsedAsync(IReadOnlyList<string> profileIds, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// A single device-local store that refreshes last-used within the same transaction as a manual session
+/// insertion or removal (including removal of an unreadable session). For a readable selection, the
+/// effective last-used list is the current readable manual-session projection, including the empty set.
+/// Pass the same instance for both ports when constructing <see cref="ActiveSessionService"/>.
+/// </summary>
+public interface ISessionStoreWithStartupSelection : IActiveSessionStore, IStartupSelectionStore
+{
 }

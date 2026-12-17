@@ -1,7 +1,10 @@
+using FocusManager.Core.Abstractions;
+using FocusManager.Core.Models;
 using FocusManager.Core.Profiles.Composition;
 using FocusManager.Core.Profiles.Sessions;
 using FocusManager.Core.Rules;
 using FocusManager.Persistence.Sqlite.Profiles;
+using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace FocusManager.Persistence.Sqlite.Tests.Profiles;
@@ -223,6 +226,60 @@ public sealed class SqliteDeviceLocalStateStoreTests
         }
     }
 
+    [Fact]
+    public async Task LastUsed_FollowsManualMutationsAcrossSeparateHandles_WithoutChangingSelectionSettings()
+    {
+        using var database = new TempDatabase();
+        await using var first = OpenState(database);
+        await using var second = OpenState(database);
+        var prefs = new StartupProfileSelection
+        {
+            AutoStartBlockingOnLaunch = true,
+            SelectionMode = StartupSelectionMode.Explicit,
+            ExplicitProfileIds = ["explicit"]
+        };
+        await first.SaveAsync(prefs);
+
+        await Task.WhenAll(
+            first.TryAddAsync(Session("s1", "study")),
+            second.TryAddAsync(Session("s2", "sleep")));
+        await first.TryAddAsync(Session("a1", "work", SessionTriggerKind.AutoStart));
+        var already = await second.TryAddAsync(Session("s3", "work"));
+
+        Assert.Equal(StoredSessionAddStatus.ProfileAlreadyActive, already.Status);
+        Assert.Equal(prefs with { LastUsedProfileIds = ["study", "sleep"] }, (await second.LoadSelectionAsync()).Selection);
+
+        Assert.True(await first.RemoveAsync("s1"));
+        Assert.True(await second.RemoveAsync("a1"));
+        await using var reopened = OpenState(database);
+        Assert.Equal(prefs with { LastUsedProfileIds = ["sleep"] }, (await reopened.LoadSelectionAsync()).Selection);
+        Assert.True(await reopened.RemoveAsync("s2"));
+        Assert.Equal(prefs, (await first.LoadSelectionAsync()).Selection);
+    }
+
+    [Fact]
+    public async Task FailedLastUsedWrite_RollsBackTheManualSessionInsertAndRemoval()
+    {
+        using var database = new TempDatabase();
+        await using var state = OpenState(database);
+        await state.TryAddAsync(Session("s1", "study"));
+        database.Execute("""
+            CREATE TRIGGER reject_test_startup_write BEFORE UPDATE ON startup_selection
+            BEGIN
+                SELECT RAISE(ABORT, 'synthetic write failure');
+            END;
+            """);
+
+        await Assert.ThrowsAsync<SqliteException>(() => state.TryAddAsync(Session("s2", "sleep")));
+        await Assert.ThrowsAsync<SqliteException>(() => state.RemoveAsync("s1"));
+
+        Assert.Equal(["s1"], (await state.LoadAllAsync()).Select(x => x.SessionId));
+        Assert.Equal(["study"], (await state.LoadSelectionAsync()).Selection.LastUsedProfileIds);
+        Assert.Equal(StoredSessionAddStatus.Added,
+            (await state.TryAddAsync(Session("a1", "work", SessionTriggerKind.AutoStart))).Status);
+        Assert.Equal(["study"], (await state.LoadSelectionAsync()).Selection.LastUsedProfileIds);
+    }
+
     // ---- Default Exceptions overrides ------------------------------------------------------------------
 
     [Fact]
@@ -258,6 +315,31 @@ public sealed class SqliteDeviceLocalStateStoreTests
             Assert.True(loaded.IsEnabled("calculator"));
             Assert.Equal(["clock"], loaded.Overrides.Select(x => x.EntryKey));
         }
+    }
+
+    [Fact]
+    public async Task FixedExplorer_CannotBeOverridden_AndLegacyRemovalIsIgnoredWithoutChangingTheRow()
+    {
+        using var database = new TempDatabase();
+        await using var state = OpenState(database);
+        var explorer = DefaultExceptionEntryKeys.WindowsFileExplorer;
+        await state.LoadOverridesAsync();
+
+        await Assert.ThrowsAsync<ArgumentException>(() => state.SetEnabledAsync(explorer, false));
+        Assert.Equal(0, database.QueryLong("SELECT COUNT(*) FROM default_exception_overrides;"));
+
+        database.Execute("INSERT INTO default_exception_overrides VALUES ('file-explorer', 1, 0);");
+        var legacy = Row(database, "default_exception_overrides", explorer);
+        await Assert.ThrowsAsync<ArgumentException>(() => state.SetEnabledAsync(explorer, false));
+        await Assert.ThrowsAsync<ArgumentException>(() => state.SetEnabledAsync(explorer, true));
+        await state.SetEnabledAsync("clock", false);
+        await state.SetEnabledAsync("calculator", false);
+
+        await using var reopened = OpenState(database);
+        var effective = await reopened.LoadOverridesAsync();
+        Assert.Equal(["calculator", "clock"], effective.Overrides.Select(x => x.EntryKey));
+        Assert.Equal([explorer], effective.EnabledKeys([explorer, "clock", "calculator"]));
+        Assert.Equal(legacy, Row(database, "default_exception_overrides", explorer));
     }
 
     [Fact]
@@ -321,6 +403,77 @@ public sealed class SqliteDeviceLocalStateStoreTests
     // ---- Startup selection -----------------------------------------------------------------------------
 
     [Fact]
+    public async Task LegacyPartialLastUsed_ProjectsBothManualSessionsOnReadWithoutChangingStorage()
+    {
+        using var database = new TempDatabase();
+        await using var state = OpenState(database);
+        await state.TryAddAsync(Session("s1", "study"));
+        await state.TryAddAsync(Session("s2", "sleep"));
+        await state.TryAddAsync(Session("a1", "work", SessionTriggerKind.AutoStart));
+        var oldSelection = new StartupProfileSelection
+        {
+            AutoStartBlockingOnLaunch = true,
+            LastUsedProfileIds = ["sleep"]
+        };
+        await state.SaveAsync(oldSelection);
+        var before = RowLines(database, "startup_selection", "active_sessions");
+
+        await using var reopened = OpenState(database);
+        var actual = await reopened.LoadSelectionAsync();
+
+        Assert.Equal(oldSelection with { LastUsedProfileIds = ["study", "sleep"] }, actual.Selection);
+        Assert.Equal(before, RowLines(database, "startup_selection", "active_sessions"));
+    }
+
+    [Theory]
+    [InlineData("none")]
+    [InlineData("automatic")]
+    [InlineData("unreadable-manual")]
+    public async Task LegacyLastUsedWithoutReadableManualSessions_NeverRestartsAnEndedProfile(string scenario)
+    {
+        using var database = new TempDatabase();
+        using var profiles = database.CreateProfileStore();
+        await profiles.SaveProfileAsync(ProfileFixtures.Create("ended", "Ended"));
+        await profiles.SaveProfileAsync(ProfileFixtures.Create("explicit", "Explicit", sortOrder: 1));
+        var oldSelection = new StartupProfileSelection
+        {
+            AutoStartBlockingOnLaunch = true,
+            SelectionMode = StartupSelectionMode.LastUsed,
+            ExplicitProfileIds = ["explicit"],
+            LastUsedProfileIds = ["ended"]
+        };
+
+        await using (var state = OpenState(database))
+        {
+            if (scenario == "automatic")
+            {
+                await state.TryAddAsync(Session("automatic", "explicit", SessionTriggerKind.AutoStart));
+            }
+            else if (scenario == "unreadable-manual")
+            {
+                await state.TryAddAsync(Session("unreadable", "explicit"));
+                database.Execute("UPDATE active_sessions SET started_at_utc_ticks = -1 WHERE session_id = 'unreadable';");
+                Assert.Equal(ActiveSessionRecordStatus.Corrupt, Assert.Single(await state.LoadAllAsync()).Status);
+            }
+
+            await state.SaveAsync(oldSelection);
+        }
+
+        var before = RowLines(database, "startup_selection", "active_sessions");
+        Assert.Contains(before, row => row.StartsWith("startup_selection row:", StringComparison.Ordinal)
+            && row.Contains("""["ended"]""", StringComparison.Ordinal));
+        await using var reopened = OpenState(database);
+        Assert.Equal(new StartupSelectionRecord(StartupSelectionStatus.Valid, oldSelection with { LastUsedProfileIds = [] }),
+            await reopened.LoadSelectionAsync());
+
+        var startup = await new ActiveSessionService(profiles, reopened, reopened).StartFromStartupSelectionAsync();
+        Assert.Equal(StartupResolutionReason.Selected, startup.Resolution.Reason);
+        Assert.Empty(startup.Resolution.ProfileIdsToStart);
+        Assert.Empty(startup.Starts);
+        Assert.Equal(before, RowLines(database, "startup_selection", "active_sessions"));
+    }
+
+    [Fact]
     public async Task Selection_RoundTripsAcrossRestart()
     {
         using var database = new TempDatabase();
@@ -337,14 +490,18 @@ public sealed class SqliteDeviceLocalStateStoreTests
             await state.SaveAsync(selection);
         }
 
+        var raw = Row(database, "startup_selection", "1");
         await using (var state = OpenState(database))
         {
-            Assert.Equal(new StartupSelectionRecord(StartupSelectionStatus.Valid, selection), await state.LoadSelectionAsync());
+            Assert.Equal(new StartupSelectionRecord(StartupSelectionStatus.Valid, selection with { LastUsedProfileIds = [] }),
+                await state.LoadSelectionAsync());
         }
+
+        Assert.Equal(raw, Row(database, "startup_selection", "1"));
     }
 
     [Fact]
-    public async Task SetLastUsed_ReplacesOnlyTheLastUsedList()
+    public async Task SetLastUsed_ReplacesOnlyTheRawLastUsedList_NotTheEffectiveProjection()
     {
         using var database = new TempDatabase();
         var selection = new StartupProfileSelection
@@ -357,12 +514,16 @@ public sealed class SqliteDeviceLocalStateStoreTests
 
         await using var state = OpenState(database);
         await state.SetLastUsedAsync(["first"]);
-        Assert.Equal(new StartupProfileSelection { LastUsedProfileIds = ["first"] }, (await state.LoadSelectionAsync()).Selection);
+        Assert.Equal(StartupProfileSelection.Default, (await state.LoadSelectionAsync()).Selection);
+        Assert.Equal(1, database.QueryLong(
+            "SELECT count(*) FROM startup_selection WHERE last_used_profile_ids = json_array('first');"));
 
         await state.SaveAsync(selection);
         await state.SetLastUsedAsync(["sleep", "work"]);
 
-        Assert.Equal(selection with { LastUsedProfileIds = ["sleep", "work"] }, (await state.LoadSelectionAsync()).Selection);
+        Assert.Equal(selection with { LastUsedProfileIds = [] }, (await state.LoadSelectionAsync()).Selection);
+        Assert.Equal(1, database.QueryLong(
+            "SELECT count(*) FROM startup_selection WHERE last_used_profile_ids = json_array('sleep', 'work');"));
     }
 
     [Fact]
@@ -519,7 +680,7 @@ public sealed class SqliteDeviceLocalStateStoreTests
     }
 
     [Fact]
-    public async Task StartupSelection_AfterTwoManualStartsAndRestart_StartsTheLastUsedProfiles()
+    public async Task StartupSelection_AfterTwoManualStartsAndRestart_ObservesTheRemainingLastUsedProfile()
     {
         using var database = new TempDatabase();
         using (var profiles = database.CreateProfileStore())
@@ -530,9 +691,9 @@ public sealed class SqliteDeviceLocalStateStoreTests
             var service = new ActiveSessionService(profiles, state, state);
 
             var first = await service.StartAsync("study", SessionTriggerKind.Manual);
-            await service.EndSessionAsync(first.Session!.SessionId);
             await service.StartAsync("sleep", SessionTriggerKind.Manual);
-            await service.EndSessionAsync((await service.ListSessionsAsync()).Single().SessionId);
+            Assert.Equal(2, (await state.LoadSelectionAsync()).Selection.LastUsedProfileIds.Count);
+            await service.EndSessionAsync(first.Session!.SessionId);
 
             // Off by default: launching starts nothing.
             Assert.Empty((await service.StartFromStartupSelectionAsync()).Starts);
@@ -546,9 +707,86 @@ public sealed class SqliteDeviceLocalStateStoreTests
             var result = await service.StartFromStartupSelectionAsync();
 
             Assert.Equal(["sleep"], result.Resolution.ProfileIdsToStart);
-            Assert.Equal(SessionTriggerKind.AutoStart, (await service.ListSessionsAsync()).Single().TriggerKind);
+            Assert.Equal(SessionStartStatus.AlreadyActive, Assert.Single(result.Starts).Status);
+            Assert.Equal(SessionTriggerKind.Manual, (await service.ListSessionsAsync()).Single().TriggerKind);
             Assert.Equal(["sleep"], (await state.LoadSelectionAsync()).Selection.LastUsedProfileIds);
         }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LastUsed_AnEndThroughAnotherHandleBetweenReads_DoesNotStartTheProfile(bool combinedStores)
+    {
+        using var database = new TempDatabase();
+        using var profiles = database.CreateProfileStore();
+        await profiles.SaveProfileAsync(ProfileFixtures.Create("study", "Study"));
+        await using var startupState = OpenState(database);
+        await using var endingState = OpenState(database);
+        var endingService = new ActiveSessionService(profiles, endingState, endingState);
+        var manual = await endingService.StartAsync("study", SessionTriggerKind.Manual);
+        await startupState.SaveAsync((await startupState.LoadSelectionAsync()).Selection with
+        {
+            AutoStartBlockingOnLaunch = true
+        });
+
+        var barrier = new ProfileListBarrier(profiles);
+        var startupService = new ActiveSessionService(barrier, startupState, combinedStores ? startupState : endingState);
+        var startup = startupService.StartFromStartupSelectionAsync();
+        try
+        {
+            // Startup has read the manual profile selection but has not reached its per-profile action.
+            await barrier.Entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.Equal(SessionEndStatus.Ended, (await endingService.EndSessionAsync(manual.Session!.SessionId)).Status);
+        }
+        finally
+        {
+            barrier.Resume.SetResult();
+        }
+
+        var lastUsed = await startup.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(["study"], lastUsed.Resolution.ProfileIdsToStart);
+        Assert.Empty(lastUsed.Starts);
+        Assert.Empty(await startupState.LoadAllAsync());
+        Assert.Empty((await startupState.LoadSelectionAsync()).Selection.LastUsedProfileIds);
+
+        // Explicit startup is distinct: a configured profile can still be started when no session exists.
+        await startupState.SaveAsync(new StartupProfileSelection
+        {
+            AutoStartBlockingOnLaunch = true,
+            SelectionMode = StartupSelectionMode.Explicit,
+            ExplicitProfileIds = ["study"]
+        });
+        var explicitService = new ActiveSessionService(profiles, startupState, startupState);
+        var explicitStartup = await explicitService.StartFromStartupSelectionAsync();
+
+        Assert.Equal(SessionStartStatus.Started, Assert.Single(explicitStartup.Starts).Status);
+        var active = Assert.Single(await startupState.LoadAllAsync()).Session!;
+        Assert.Equal(SessionTriggerKind.AutoStart, active.TriggerKind);
+        Assert.NotEqual(manual.Session!.SessionId, active.SessionId);
+        Assert.Empty((await startupState.LoadSelectionAsync()).Selection.LastUsedProfileIds);
+    }
+
+    private sealed class ProfileListBarrier(IProfileStore inner) : IProfileStore
+    {
+        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Resume { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async Task<IReadOnlyList<StoredProfile>> ListProfilesAsync(CancellationToken cancellationToken = default)
+        {
+            Entered.SetResult();
+            await Resume.Task.WaitAsync(cancellationToken);
+            return await inner.ListProfilesAsync(cancellationToken);
+        }
+
+        public Task InitializeAsync(CancellationToken cancellationToken = default) =>
+            inner.InitializeAsync(cancellationToken);
+
+        public Task<StoredProfile?> GetProfileAsync(string profileId, CancellationToken cancellationToken = default) =>
+            inner.GetProfileAsync(profileId, cancellationToken);
+
+        public Task SaveProfileAsync(StoredProfile profile, CancellationToken cancellationToken = default) =>
+            inner.SaveProfileAsync(profile, cancellationToken);
     }
 
     // ---- Migrations (version 3) ------------------------------------------------------------------------

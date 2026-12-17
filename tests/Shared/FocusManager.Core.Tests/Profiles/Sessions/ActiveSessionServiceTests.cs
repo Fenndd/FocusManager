@@ -244,21 +244,24 @@ public sealed class ActiveSessionServiceTests
     }
 
     [Fact]
-    public async Task ManualStart_RecordsTheProfilesOfTheMostRecentRequestAsLastUsed()
+    public async Task LastUsed_TracksAllActiveManualProfilesAndDropsTheEndedOnes()
     {
         await AddProfileAsync(Study);
         await AddProfileAsync(Sleep);
         var service = CreateService();
 
-        await service.StartAsync(["study", "sleep", "missing", "study"], SessionTriggerKind.Manual);
+        var study = await service.StartAsync("study", SessionTriggerKind.Manual);
+        var sleep = await service.StartAsync("sleep", SessionTriggerKind.Manual);
         Assert.Equal(["study", "sleep"], _selection.Selection.LastUsedProfileIds);
 
-        await service.EndSessionAsync((await service.ListSessionsAsync()).First(x => x.ProfileId == "sleep").SessionId);
-        await service.StartAsync("sleep", SessionTriggerKind.Manual);
-        Assert.Equal(["sleep"], _selection.Selection.LastUsedProfileIds);
+        await service.EndSessionAsync(sleep.Session!.SessionId);
+        Assert.Equal(["study"], _selection.Selection.LastUsedProfileIds);
 
         await service.StartAsync("missing", SessionTriggerKind.Manual);
-        Assert.Equal(["sleep"], _selection.Selection.LastUsedProfileIds);
+        Assert.Equal(["study"], _selection.Selection.LastUsedProfileIds);
+
+        await service.EndSessionAsync(study.Session!.SessionId);
+        Assert.Empty(_selection.Selection.LastUsedProfileIds);
     }
 
     [Fact]
@@ -289,25 +292,28 @@ public sealed class ActiveSessionServiceTests
     }
 
     [Fact]
-    public async Task StartupSelection_LastUsed_StartsProfilesOfTheMostRecentManualStart()
+    public async Task StartupSelection_LastUsed_NeverRevivesAnEndedProfileFromAStaleSnapshot()
     {
         await AddProfileAsync(Study);
         await AddProfileAsync(Sleep);
         var service = CreateService();
-        await service.StartAsync("study", SessionTriggerKind.Manual);
-        await service.StartAsync(["sleep"], SessionTriggerKind.Manual);
-        foreach (var session in await service.ListSessionsAsync())
+        var study = await service.StartAsync("study", SessionTriggerKind.Manual);
+        await service.StartAsync("sleep", SessionTriggerKind.AutoStart);
+        await service.EndSessionAsync(study.Session!.SessionId);
+        var stale = new StartupProfileSelection
         {
-            await service.EndSessionAsync(session.SessionId);
-        }
+            AutoStartBlockingOnLaunch = true,
+            LastUsedProfileIds = ["study", "sleep"]
+        };
+        _selection.Selection = stale;
 
-        _selection.Selection = _selection.Selection with { AutoStartBlockingOnLaunch = true };
+        var result = await CreateService().StartFromStartupSelectionAsync();
 
-        var result = await service.StartFromStartupSelectionAsync();
-
-        Assert.Equal(["sleep"], result.Resolution.ProfileIdsToStart);
-        Assert.Equal(SessionTriggerKind.AutoStart, (await service.ListSessionsAsync()).Single().TriggerKind);
-        Assert.Equal(["sleep"], _selection.Selection.LastUsedProfileIds);
+        Assert.Equal(StartupResolutionReason.Selected, result.Resolution.Reason);
+        Assert.Empty(result.Resolution.ProfileIdsToStart);
+        Assert.Empty(result.Starts);
+        Assert.Equal(SessionTriggerKind.AutoStart, Assert.Single(await service.ListSessionsAsync()).TriggerKind);
+        Assert.Equal(stale, _selection.Selection);
     }
 
     [Fact]

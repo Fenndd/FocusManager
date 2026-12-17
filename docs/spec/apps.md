@@ -75,7 +75,7 @@ stores, installers, command shells or Task Manager. Users may configure other pr
 Do not install a missing utility or silently allow every installed app in a category. Allowing a utility
 does not allow a separate app/site opened through an integration; folder rules still apply to Explorer.
 
-Owner answer (T032 Q4, 2026-12-16, [Q4](decisions.md#q4-profiles-folders-and-default-exceptions)): File Explorer is a fixed Windows default exception; it cannot be removed or disabled in the application. Folder rules still apply in Explorer. The Windows code change is [T153](../../tasks/T153-apply-owner-answers-to-session-set-and-explorer.md).
+Owner answer (T032 Q4, 2026-12-16, [Q4](decisions.md#q4-profiles-folders-and-default-exceptions)): File Explorer is a fixed Windows default exception; it cannot be removed or disabled in the application. [T153](../../tasks/T153-apply-owner-answers-to-session-set-and-explorer.md) marks its installed identity as non-removable and rejects writes of overrides under its stable key. Old overrides for Explorer are ignored without rewriting the row. Clock and Calculator remain removable. Folder rules still apply in Explorer, including the fixed system drive root and Home exceptions; Windows agent enforcement is verified separately in T133.
 
 The dedicated view is **Default Exceptions** / **«Исключения по умолчанию»**. Show every resolved ordinary
 default entry with its actual name/identifier, reason and current enabled state; users can remove ordinary

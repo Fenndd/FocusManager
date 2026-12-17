@@ -18,9 +18,8 @@ namespace FocusManager.Persistence.Sqlite.Profiles;
 /// set or remove replaces it (<see cref="SetLastUsedAsync"/> does not replace a startup selection row it cannot read). A fresh or upgraded database holds no session, override or selection (N3).
 /// </remarks>
 public sealed class SqliteDeviceLocalStateStore :
-    IActiveSessionStore,
+    ISessionStoreWithStartupSelection,
     IDefaultExceptionOverrideStore,
-    IStartupSelectionStore,
     IAsyncDisposable,
     IDisposable
 {
@@ -102,6 +101,11 @@ VALUES ($session_id, $state_version, $profile_id, $trigger_kind, $started, $plan
             insert.Parameters.AddWithValue("$started", session.StartedAtUtc.UtcTicks);
             insert.Parameters.AddWithValue("$planned_end", (object?)session.PlannedEndAtUtc?.UtcTicks ?? DBNull.Value);
             await insert.ExecuteNonQueryAsync(cancellationToken);
+            if (session.TriggerKind == SessionTriggerKind.Manual)
+            {
+                await RefreshLastUsedFromSessionsAsync(connection, transaction, cancellationToken);
+            }
+
             return new StoredSessionAddResult(StoredSessionAddStatus.Added, null);
         });
     }
@@ -113,9 +117,15 @@ VALUES ($session_id, $state_version, $profile_id, $trigger_kind, $started, $plan
         return await RunAsync(write: true, cancellationToken, async (connection, transaction) =>
         {
             await using var command = CreateCommand(connection, transaction,
-                "DELETE FROM active_sessions WHERE CAST(session_id AS TEXT) = $session_id;");
+                $"DELETE FROM active_sessions WHERE CAST(session_id AS TEXT) = $session_id RETURNING {SessionColumns};");
             command.Parameters.AddWithValue("$session_id", sessionId);
-            return await command.ExecuteNonQueryAsync(cancellationToken) > 0;
+            var removed = await ReadSessionsAsync(command, cancellationToken);
+            if (removed.Any(x => x.Session is null || x.Session.TriggerKind == SessionTriggerKind.Manual))
+            {
+                await RefreshLastUsedFromSessionsAsync(connection, transaction, cancellationToken);
+            }
+
+            return removed.Count > 0;
         });
     }
 
@@ -133,6 +143,12 @@ VALUES ($session_id, $state_version, $profile_id, $trigger_kind, $started, $plan
             while (await reader.ReadAsync(cancellationToken))
             {
                 var key = reader.GetString(0);
+                if (DefaultExceptionEntryKeys.IsFixed(key))
+                {
+                    // Older builds could store an Explorer override. Keep the row but never expose it as mutable state.
+                    continue;
+                }
+
                 if (TryLong(reader, 1, out var version) && version == StateVersion
                     && TryFlag(reader, 2, out var enabled) && DefaultExceptionEntryKeys.IsValid(key))
                 {
@@ -153,6 +169,11 @@ VALUES ($session_id, $state_version, $profile_id, $trigger_kind, $started, $plan
         if (!DefaultExceptionEntryKeys.IsValid(entryKey))
         {
             throw new ArgumentException("The entry key is not valid.", nameof(entryKey));
+        }
+
+        if (DefaultExceptionEntryKeys.IsFixed(entryKey))
+        {
+            throw new ArgumentException("A fixed default cannot be overridden.", nameof(entryKey));
         }
 
         await RunAsync(write: true, cancellationToken, async (connection, transaction) =>
@@ -186,8 +207,22 @@ ON CONFLICT(entry_key) DO UPDATE SET state_version = excluded.state_version, ena
 
     public async Task<StartupSelectionRecord> LoadSelectionAsync(CancellationToken cancellationToken = default)
     {
-        return await RunAsync(write: false, cancellationToken,
-            (connection, transaction) => ReadSelectionAsync(connection, transaction, cancellationToken));
+        return await RunAsync(write: false, cancellationToken, async (connection, transaction) =>
+        {
+            var record = await ReadSelectionAsync(connection, transaction, cancellationToken);
+            if (record.Status != StartupSelectionStatus.Valid)
+            {
+                return record;
+            }
+
+            // Old T130 snapshots can contain ended profiles. The readable manual rows are authoritative,
+            // including when no rows remain. Keep old preferences and raw snapshots unchanged on reads.
+            var activeManualIds = await ReadManualLastUsedAsync(connection, transaction, cancellationToken);
+            return record with
+            {
+                Selection = record.Selection with { LastUsedProfileIds = activeManualIds }
+            };
+        });
     }
 
     public async Task SaveAsync(StartupProfileSelection selection, CancellationToken cancellationToken = default)
@@ -216,20 +251,38 @@ ON CONFLICT(entry_key) DO UPDATE SET state_version = excluded.state_version, ena
 
         await RunAsync(write: true, cancellationToken, async (connection, transaction) =>
         {
-            var current = await ReadSelectionAsync(connection, transaction, cancellationToken);
-
-            // A row written by a newer build or an unreadable one is left unchanged; only SaveAsync replaces it.
-            if (current.Status is StartupSelectionStatus.Default or StartupSelectionStatus.Valid)
-            {
-                await WriteSelectionAsync(
-                    connection,
-                    transaction,
-                    current.Selection with { LastUsedProfileIds = [.. profileIds] },
-                    cancellationToken);
-            }
-
+            await WriteLastUsedIfReadableAsync(connection, transaction, profileIds, cancellationToken);
             return true;
         });
+    }
+
+    private static async Task RefreshLastUsedFromSessionsAsync(
+        SqliteConnection connection, SqliteTransaction transaction, CancellationToken cancellationToken)
+    {
+        var profileIds = await ReadManualLastUsedAsync(connection, transaction, cancellationToken);
+        await WriteLastUsedIfReadableAsync(connection, transaction, profileIds, cancellationToken);
+    }
+
+    private static async Task<IReadOnlyList<string>> ReadManualLastUsedAsync(
+        SqliteConnection connection, SqliteTransaction transaction, CancellationToken cancellationToken)
+    {
+        await using var command = CreateCommand(connection, transaction,
+            $"SELECT {SessionColumns} FROM active_sessions WHERE trigger_kind = 'manual' ORDER BY started_at_utc_ticks, session_id;");
+        var rows = await ReadSessionsAsync(command, cancellationToken);
+        return StartupSelectionResolver.LastUsedFromActiveSessions(rows);
+    }
+
+    private static async Task WriteLastUsedIfReadableAsync(
+        SqliteConnection connection, SqliteTransaction transaction, IReadOnlyList<string> profileIds, CancellationToken cancellationToken)
+    {
+        var current = await ReadSelectionAsync(connection, transaction, cancellationToken);
+
+        // A row written by a newer build or an unreadable one is left unchanged; only SaveAsync replaces it.
+        if (current.Status is StartupSelectionStatus.Default or StartupSelectionStatus.Valid)
+        {
+            await WriteSelectionAsync(connection, transaction,
+                current.Selection with { LastUsedProfileIds = [.. profileIds] }, cancellationToken);
+        }
     }
 
     // ---- Lifetime --------------------------------------------------------------------------------------

@@ -1,8 +1,7 @@
 {
   "version": 1,
   "suite": "startup-selection",
-  "provisionalNote": "Cases marked provisional encode a T130 interpretation of last-used semantics that the owner has not confirmed (see the PRF-007 question in docs/spec/profiles.md). A consumer must not treat them as settled requirements.",
-  "description": "PRF-007 startup profile selection (T130): which profiles an automatic start on launch begins, from the stored selection and the profiles that currently exist, and what 'last used' records after manual starts. Resolution only chooses profiles; it never ends, replaces or restarts an active or recovered session (SM-002).",
+  "description": "PRF-007 startup profile selection (T130/T153): resolve the stored selection, or track the profiles with active manual sessions. Automatic starts never change last-used. Resolution does not end, replace or restart active or recovered sessions (SM-002).",
   "cases": [
     {
       "id": "off-by-default-starts-nothing",
@@ -62,31 +61,53 @@
       "id": "last-used-after-two-manual-starts",
       "requirement": "PRF-007",
       "kind": "lastUsed",
-      "provisional": true,
-      "provisionalReason": "T130 interpretation pending the PRF-007 question in docs/spec/profiles.md: whether a manual start replaces last-used while earlier manually started profiles stay active, and whether an automatic start leaves it unchanged. Not a settled requirement.",
-      "profiles": [{ "id": "study" }, { "id": "sleep" }, { "id": "work" }],
-      "manualStarts": [["study"], ["sleep", "work"]],
-      "expectedLastUsed": ["sleep", "work"]
+      "profiles": [{"id": "study"}, {"id": "sleep"}],
+      "steps": [
+        {"op": "manualStart", "profiles": ["study"], "expectedLastUsed": ["study"]},
+        {"op": "manualStart", "profiles": ["sleep"], "expectedLastUsed": ["study", "sleep"]}
+      ]
+    },
+    {
+      "id": "ending-a-profile-removes-it-from-last-used",
+      "requirement": "PRF-007",
+      "kind": "lastUsed",
+      "profiles": [{"id": "study"}, {"id": "sleep"}],
+      "steps": [
+        {"op": "manualStart", "profiles": ["study", "sleep"], "expectedLastUsed": ["study", "sleep"]},
+        {"op": "end", "profile": "study", "expectedLastUsed": ["sleep"]},
+        {"op": "end", "profile": "sleep", "expectedLastUsed": []}
+      ]
+    },
+    {
+      "id": "automatic-start-does-not-change-last-used",
+      "requirement": "PRF-007",
+      "kind": "lastUsed",
+      "profiles": [{"id": "study"}, {"id": "sleep"}, {"id": "work"}],
+      "steps": [
+        {"op": "manualStart", "profiles": ["study"], "expectedLastUsed": ["study"]},
+        {"op": "autoStart", "profiles": ["study", "work"], "expectedLastUsed": ["study"]},
+        {"op": "manualStart", "profiles": ["work"], "expectedLastUsed": ["study"]},
+        {"op": "manualStart", "profiles": ["sleep"], "expectedLastUsed": ["study", "sleep"]}
+      ]
     },
     {
       "id": "rejected-manual-start-keeps-previous-last-used",
       "requirement": "PRF-007",
       "kind": "lastUsed",
-      "provisional": true,
-      "provisionalReason": "T130 interpretation pending the PRF-007 question in docs/spec/profiles.md: whether a manual start replaces last-used while earlier manually started profiles stay active, and whether an automatic start leaves it unchanged. Not a settled requirement.",
-      "profiles": [{ "id": "study" }, { "id": "removed", "deleted": true }],
-      "manualStarts": [["study"], ["removed", "never-existed"]],
-      "expectedLastUsed": ["study"]
+      "profiles": [{"id": "study"}, {"id": "removed", "deleted": true}],
+      "steps": [
+        {"op": "manualStart", "profiles": ["study"], "expectedLastUsed": ["study"]},
+        {"op": "manualStart", "profiles": ["removed", "never-existed"], "expectedLastUsed": ["study"]}
+      ]
     },
     {
       "id": "manual-start-records-only-profiles-that-became-active",
       "requirement": "PRF-007",
       "kind": "lastUsed",
-      "provisional": true,
-      "provisionalReason": "T130 interpretation pending the PRF-007 question in docs/spec/profiles.md: whether a manual start replaces last-used while earlier manually started profiles stay active, and whether an automatic start leaves it unchanged. Not a settled requirement.",
-      "profiles": [{ "id": "study" }, { "id": "sleep" }, { "id": "removed", "deleted": true }],
-      "manualStarts": [["study", "removed", "sleep"]],
-      "expectedLastUsed": ["study", "sleep"]
+      "profiles": [{"id": "study"}, {"id": "sleep"}, {"id": "removed", "deleted": true}],
+      "steps": [
+        {"op": "manualStart", "profiles": ["study", "removed", "sleep"], "expectedLastUsed": ["study", "sleep"]}
+      ]
     }
   ]
 }

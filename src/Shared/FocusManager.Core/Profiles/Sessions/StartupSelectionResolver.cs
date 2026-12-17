@@ -13,8 +13,9 @@ public enum StartupResolutionReason
 }
 
 /// <summary>
-/// The profiles to start for the startup selection. <see cref="SkippedProfileIds"/> are selected IDs whose
-/// profile is missing or deleted.
+/// Candidates from the startup selection. <see cref="ProfileIdsToStart"/> can request new sessions in
+/// explicit mode; in last-used mode it lists candidate existing manual sessions to observe only.
+/// <see cref="SkippedProfileIds"/> are selected IDs whose profile is missing or deleted.
 /// </summary>
 public sealed record StartupSelectionResolution(
     StartupResolutionReason Reason,
@@ -27,6 +28,16 @@ public sealed record StartupSelectionResolution(
 /// </summary>
 public static class StartupSelectionResolver
 {
+    /// <summary>Projects distinct manually started profiles from readable active sessions in store order.</summary>
+    public static IReadOnlyList<string> LastUsedFromActiveSessions(IEnumerable<ActiveSessionRecord> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        return [.. rows
+            .Where(x => x.Status == ActiveSessionRecordStatus.Valid && x.Session?.TriggerKind == SessionTriggerKind.Manual)
+            .Select(x => x.Session!.ProfileId)
+            .Distinct(StringComparer.Ordinal)];
+    }
+
     /// <summary>
     /// With the setting off the result is empty. Otherwise it is the explicit list (explicit mode) or the
     /// last-used list (last-used mode), in stored order, without profiles that are missing or deleted.

@@ -105,7 +105,11 @@ public sealed class StartupSelectionResolverTests
     public void Overrides_DefaultToEnabled_AndRemovalAppliesOnlyToItsKey()
     {
         var state = new DefaultExceptionOverrideState(
-            [new DefaultExceptionOverride("calculator", false), new DefaultExceptionOverride("clock", true)], []);
+            [
+                new DefaultExceptionOverride("calculator", false),
+                new DefaultExceptionOverride("clock", true),
+                new DefaultExceptionOverride(DefaultExceptionEntryKeys.WindowsFileExplorer, false)
+            ], []);
 
         Assert.True(state.IsEnabled("file-explorer"));
         Assert.False(state.IsEnabled("calculator"));

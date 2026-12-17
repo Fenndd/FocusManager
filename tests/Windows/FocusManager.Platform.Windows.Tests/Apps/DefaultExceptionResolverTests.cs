@@ -31,6 +31,9 @@ public sealed class DefaultExceptionResolverTests
         var explorer = resolution.Entries[0];
         Assert.Equal(Path.Combine(FakeWindowsHost.WindowsDir, "explorer.exe"), explorer.ExecutablePath);
         Assert.False(explorer.IsPackaged);
+        Assert.False(explorer.IsRemovable);
+        Assert.True(resolution.Entries[1].IsRemovable);
+        Assert.True(resolution.Entries[2].IsRemovable);
         Assert.True(resolution.Entries[1].IsPackaged);
         Assert.Equal(Path.GetFullPath(Path.Combine(AlarmsInstall, "Alarms.exe")), resolution.Entries[1].ExecutablePath);
         Assert.Equal(Path.GetFullPath(Path.Combine(CalculatorInstall, "Calculator.exe")), resolution.Entries[2].ExecutablePath);

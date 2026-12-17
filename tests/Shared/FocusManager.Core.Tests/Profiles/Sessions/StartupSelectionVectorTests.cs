@@ -6,7 +6,7 @@ using Xunit;
 
 namespace FocusManager.Core.Tests.Profiles.Sessions;
 
-/// <summary>Runs <c>test-vectors/startup-selection.json</c> (PRF-007, T130).</summary>
+/// <summary>Runs <c>test-vectors/startup-selection.json</c> (PRF-007, T130/T153).</summary>
 public sealed class StartupSelectionVectorTests
 {
     private const string Suite = "startup-selection";
@@ -51,19 +51,35 @@ public sealed class StartupSelectionVectorTests
                 }
 
                 var selectionStore = new InMemorySelectionStore();
-                var service = new ActiveSessionService(store, new InMemorySessionStore(), selectionStore);
-                foreach (var request in item.GetProperty("manualStarts").EnumerateArray())
+                var clock = new FixedClock(new DateTimeOffset(2026, 12, 16, 9, 0, 0, TimeSpan.Zero));
+                var nextSessionId = 0;
+                var service = new ActiveSessionService(store, new InMemorySessionStore(), selectionStore,
+                    clock, () => $"session-{++nextSessionId:D4}");
+                foreach (var step in item.GetProperty("steps").EnumerateArray())
                 {
-                    // Each manual start is a new request over a clean session set.
-                    foreach (var session in await service.ListSessionsAsync())
+                    clock.Advance(TimeSpan.FromSeconds(1));
+                    switch (step.GetProperty("op").GetString())
                     {
-                        await service.EndSessionAsync(session.SessionId);
+                        case "manualStart":
+                            await service.StartAsync(Strings(step, "profiles"), SessionTriggerKind.Manual);
+                            break;
+
+                        case "autoStart":
+                            await service.StartAsync(Strings(step, "profiles"), SessionTriggerKind.AutoStart);
+                            break;
+
+                        case "end":
+                            var id = step.GetProperty("profile").GetString();
+                            var session = Assert.Single(await service.ListSessionsAsync(), x => x.ProfileId == id);
+                            Assert.Equal(SessionEndStatus.Ended, (await service.EndSessionAsync(session.SessionId)).Status);
+                            break;
+
+                        default:
+                            throw new InvalidDataException($"Unknown last-used step operation in '{caseId}'.");
                     }
 
-                    await service.StartAsync([.. request.EnumerateArray().Select(x => x.GetString()!)], SessionTriggerKind.Manual);
+                    Assert.Equal(Strings(step, "expectedLastUsed"), selectionStore.Selection.LastUsedProfileIds);
                 }
-
-                Assert.Equal(Strings(item, "expectedLastUsed"), selectionStore.Selection.LastUsedProfileIds);
                 break;
 
             default:

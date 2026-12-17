@@ -72,14 +72,14 @@ Platform-specific profile parts (desktop folders, applications for a particular 
 Platforms: Android — planned · Windows — planned · Linux — planned · iOS — deferred
 
 ### PRF-007 Profile selection for automatic blocking
-When the separate automatic-blocking setting starts a new session on application launch, it uses
-the last-used profile or profiles by default. The user may configure an explicit selection instead
-([L1 owner answers, 2026-11-18](decisions.md#l1-profiles-default-exceptions-and-protection)). The new-session automatic-blocking setting remains **off by default** (K1 Q7).
-This selection does not replace restoration of already-active sessions under SM-002.
+The startup preference defaults to last-used mode; the user may configure an explicit selection instead
+([L1 owner answers, 2026-11-18](decisions.md#l1-profiles-default-exceptions-and-protection)).
+Automatic blocking remains **off by default** (K1 Q7). The startup preference does not replace restoration
+of already-active sessions under SM-002.
 
-Desktop resolution (T130): the selection is kept in local storage on the device. With the setting off, resolution starts nothing. In explicit mode it yields the configured profiles; in last-used mode, the last-used profiles. Profiles that no longer exist or are deleted are skipped and the rest are used. Resolution only decides which profiles to start: it never ends, replaces or restarts a session that is already active or being recovered.
+Desktop resolution (T130/T153): the launch toggle and explicitly configured profiles are kept in local storage on the device. With the setting off, startup starts nothing. In explicit mode it may start configured profiles if they do not have a session. In last-used mode it only observes the current manual sessions and reports selected sessions that still exist as already active. It never issues a new start for that mode, even if a session ends between reads. Missing or deleted profiles are skipped in either mode. Neither mode ends or replaces a session restored under SM-002.
 
-"Last used" (owner, 2026-12-16, [Q4](decisions.md#q4-profiles-folders-and-default-exceptions)): the last-used profiles are all manually started profiles that are still active; an automatic start does not change them. The current T130 code still uses the earlier provisional rule (the most recent manual request replaces the list); [T153](../../tasks/T153-apply-owner-answers-to-session-set-and-explorer.md) changes it.
+"Last used" (owner, 2026-12-16, [Q4](decisions.md#q4-profiles-folders-and-default-exceptions)): the last-used profiles are all profiles with a current manual session, in active-session storage order. A successful manual start adds the profile without forgetting the other manual sessions. Ending its last manual session drops it; attempting to manually start an already-active profile does not make an automatic session manual. Automatic starts never change the list. [T153](../../tasks/T153-apply-owner-answers-to-session-set-and-explorer.md) updates the device-local SQLite list atomically with the corresponding session mutation and preserves the explicit selection and launch toggle. Effective last-used is projected from readable manual session records without rewriting the database on reads. If there are none, the effective list is empty; saved legacy IDs cannot restart an ended session. The launch toggle and explicit selection still apply separately, and startup does not replace sessions restored under SM-002.
 
 
 "Launching FocusManager" for automatic blocking (owner, 2026-12-16, [Q4](decisions.md#q4-profiles-folders-and-default-exceptions)) means user sign-in on Windows, and device boot or the first app open after boot on Android (T138, T144).

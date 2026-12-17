@@ -1,6 +1,8 @@
+using FocusManager.Core.Profiles.Sessions;
+
 namespace FocusManager.Platform.Windows.Apps;
 
-/// <summary>The ordinary Windows default exceptions selected by decision L6.</summary>
+/// <summary>The Windows default exceptions selected by decisions L6 and Q4.</summary>
 public enum DefaultExceptionFunction
 {
     FileExplorer,
@@ -21,6 +23,8 @@ public sealed record DefaultExceptionEntry(
     PackageIdentity? Package)
 {
     public bool IsPackaged => Package is not null;
+
+    public bool IsRemovable => !DefaultExceptionEntryKeys.IsFixed(Key);
 }
 
 /// <summary>Resolved Default Exceptions and the functions with no installed application on this host.</summary>
@@ -35,7 +39,7 @@ public sealed record DefaultExceptionResolution(
 /// </summary>
 public sealed class DefaultExceptionResolver
 {
-    public const string FileExplorerKey = "file-explorer";
+    public const string FileExplorerKey = DefaultExceptionEntryKeys.WindowsFileExplorer;
     public const string ClockKey = "clock";
     public const string CalculatorKey = "calculator";
 
@@ -67,7 +71,7 @@ public sealed class DefaultExceptionResolver
             entries.Add(new DefaultExceptionEntry(
                 FileExplorerKey,
                 DefaultExceptionFunction.FileExplorer,
-                "Default exception (L6): File Explorer windows. The desktop shell is listed under Protected System Components.",
+                "Fixed default exception (Q4): File Explorer. Folder rules still apply. The desktop shell is also protected.",
                 "File Explorer",
                 Path.GetFullPath(explorer),
                 Package: null));

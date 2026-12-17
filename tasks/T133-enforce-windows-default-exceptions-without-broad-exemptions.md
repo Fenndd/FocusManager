@@ -35,7 +35,7 @@ Out of scope: UI for overrides (T137), IPC (T135), FocusManager component verifi
 
 1. Agent tests: with an allowlist profile that does not list them, Clock and Calculator are allowed while their ordinary defaults are enabled and blocked once each is removed; a blocklist profile naming Calculator blocks it even while its default is enabled.
 2. No code path allows an executable merely because it lies under the Windows directory or `Program Files\WindowsApps`; a synthetic unlisted executable there is blocked under an allowlist profile.
-3. File Explorer stays allowed as a fixed default under every profile, the shell process is never terminated, and folder rules still apply to Explorer windows.
+3. The canonical File Explorer executable stays allowed as a fixed default under every profile, even if a legacy database contains a removal override. The shell process is never terminated, and folder rules still apply to Explorer windows. Do not expose or test Explorer removal as a supported action; the removal-effect checks apply only to Clock and Calculator.
 4. In a disposable Windows VM with an allowlist session that excludes all ordinary defaults, sign-in, Start menu, taskbar, input, lock and unlock keep working; the Windows version and each observation are recorded, or the live check is reported as not verified.
 
 ## Checks
