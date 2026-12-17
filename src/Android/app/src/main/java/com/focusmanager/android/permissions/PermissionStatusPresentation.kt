@@ -72,11 +72,9 @@ internal object PermissionStatusPresentation {
             R.string.permission_status_notification_channel_off,
         ))
 
-        add(PermissionStatusRow(R.string.permission_status_battery, when (diagnostics.batteryOptimization) {
-            Advisory.NO_KNOWN_RESTRICTION -> R.string.permission_status_battery_no_known_restriction
-            Advisory.RESTRICTED -> R.string.permission_status_battery_restricted
-            Advisory.UNKNOWN -> R.string.permission_status_battery_unknown
-        }))
+        add(PermissionStatusRow(
+            R.string.permission_status_battery, BatteryGuidance.statusDescription(diagnostics.batteryOptimization),
+        ))
     }
 
     private fun prerequisiteRow(

@@ -136,6 +136,20 @@ class AndroidPermissionSnapshotTest {
         }
     }
 
+    @Test
+    fun batteryOnlyRefreshReadsNoOtherFactsAndDoesNotAssumeAChangeAfterSettings() {
+        val fake = FakeReads(batteryExempt = false)
+        val snapshot = AndroidPermissionSnapshot(36, fake)
+        assertEquals(false, snapshot.captureBatteryExemption())
+        assertEquals(false, snapshot.captureBatteryExemption())
+        fake.failures[Fact.BATTERY] = SecurityException("synthetic battery query unavailable")
+        assertNull(snapshot.captureBatteryExemption())
+        fake.failures.clear()
+        fake.batteryExempt = true
+        assertEquals(true, snapshot.captureBatteryExemption())
+        assertEquals(List(4) { Fact.BATTERY }, fake.calls)
+    }
+
     private fun diagnosis(facts: PermissionObservations) = AndroidCapabilityDiagnostics.evaluate(ACTIVE, ACTIVE, facts)
 
     private enum class Fact { USAGE, OVERLAY, POST, LEGACY_APP_NOTICES, CHANNEL, BATTERY }
@@ -146,7 +160,7 @@ class AndroidPermissionSnapshotTest {
         var postGrant: Int? = PackageManager.PERMISSION_GRANTED,
         private val legacyNotices: Boolean? = true,
         var channelImportance: Int? = NotificationManager.IMPORTANCE_LOW,
-        private val batteryExempt: Boolean? = true,
+        var batteryExempt: Boolean? = true,
     ) : OwnPermissionReads {
         val calls = mutableListOf<Fact>()
         val failures = mutableMapOf<Fact, RuntimeException>()

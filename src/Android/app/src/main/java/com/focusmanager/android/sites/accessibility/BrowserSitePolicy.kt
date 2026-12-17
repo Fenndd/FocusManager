@@ -1,6 +1,7 @@
 package com.focusmanager.android.sites.accessibility
 
 import com.focusmanager.android.profiles.composition.ProfileCompositionEvaluator
+import com.focusmanager.android.profiles.composition.ProfileRules
 import com.focusmanager.android.profiles.data.ActiveProfileSet
 import com.focusmanager.android.sites.HostParser
 import com.focusmanager.android.sites.SiteListMode
@@ -30,6 +31,11 @@ internal data class BrowserAddressEvidence(
 internal object BrowserSitePolicy {
     private const val CHROME = "com.android.chrome"
     private const val CHROME_ADDRESS_BAR = "com.android.chrome:id/url_bar"
+    private val composition = ProfileCompositionEvaluator()
+
+    /** Active rules require guidance when filtering is unavailable; this is not protection status. */
+    fun hasActiveWebsiteRestrictions(activeSet: ActiveProfileSet): Boolean =
+        restrictedWebsiteRules(activeSet) != null
 
     /**
      * [confirmedBrowserPackage] is null for non-browsers or unknown app identities. Only pass
@@ -66,6 +72,13 @@ internal object BrowserSitePolicy {
         evidence: BrowserAddressEvidence?,
         addressBarText: () -> String?,
     ): BrowserSiteDecision {
+        val rules = restrictedWebsiteRules(activeSet) ?: return BrowserSiteDecision.NOT_APPLICABLE
+        return classify(
+            confirmedBrowserPackage, true, hasAddressBarConsent, evidence, addressBarText,
+        ) { host -> composition.evaluateSiteOpen(host, rules).isAllowed }
+    }
+
+    private fun restrictedWebsiteRules(activeSet: ActiveProfileSet): List<ProfileRules>? {
         val activeIds = activeSet.sessions.mapTo(hashSetOf()) { it.profileId }
         val rules = activeSet.rules
         // The T142 snapshot supplies one rule row per active profile, including empty lists.
@@ -73,13 +86,9 @@ internal object BrowserSitePolicy {
         if (activeIds.isEmpty() || rules.size != activeIds.size ||
             rules.mapTo(hashSetOf()) { it.profileId } != activeIds
         ) {
-            return BrowserSiteDecision.NOT_APPLICABLE
+            return null
         }
-        val evaluator = ProfileCompositionEvaluator()
-        return classify(
-            confirmedBrowserPackage, evaluator.restrictsWebsites(rules),
-            hasAddressBarConsent, evidence, addressBarText,
-        ) { host -> evaluator.evaluateSiteOpen(host, rules).isAllowed }
+        return rules.takeIf(composition::restrictsWebsites)
     }
 
     private fun classify(

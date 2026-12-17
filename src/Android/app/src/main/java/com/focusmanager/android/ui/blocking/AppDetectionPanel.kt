@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.focusmanager.android.FocusManagerApplication
 import com.focusmanager.android.R
+import com.focusmanager.android.permissions.BatteryGuidancePanel
 import com.focusmanager.android.service.AppDetectionService
 import com.focusmanager.android.service.FocusSessionService
 import com.focusmanager.android.service.hasUsageAccess
@@ -40,7 +41,7 @@ internal fun AppDetectionSummary(active: Boolean, hasAppRestrictions: Boolean? =
     status?.let { Text(stringResource(it)) }
 }
 
-/** Session controls only. Full permission onboarding remains separate (T115). */
+/** Session controls and a separate battery advisory. Full permission onboarding remains separate (T115). */
 @Composable
 internal fun AppDetectionPanel() {
     val context = LocalContext.current
@@ -97,6 +98,7 @@ internal fun AppDetectionPanel() {
         OutlinedButton(onClick = { disclose = true }) { Text(stringResource(R.string.detection_optional)) }
     }
     if (unavailable) Text(stringResource(R.string.settings_unavailable))
+    BatteryGuidancePanel(app)
     if (disclose) {
         AlertDialog(
             onDismissRequest = { disclose = false },

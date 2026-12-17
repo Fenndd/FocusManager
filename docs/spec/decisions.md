@@ -1381,9 +1381,55 @@ The independently reviewed author pin `a8233249c8b0cc312535a557c4f0c2612b129c7f`
 has Desktop tree `31589c47daebd15657d5f69e84fbd05879d89bd4`. Its sealed run passed
 all 47 Node tests with no failures or skips and TypeScript 6.0.3 `--noEmit`
 with exit 0 and no diagnostics. The Node cases include the unchanged shared
-normalization vectors and draft validation regressions. The run used 65 exact
-lock-matched packages from the public npm registry; install scripts did not run.
+normalization vectors and draft validation regressions. From the public npm
+registry, npm installed 29 packages with scripts disabled against a lockfile
+inventory of 65 SHA-512-matched entries, including nonselected packages.
 The four-file evidence manifest SHA-256 is
 `8e2be5dd9ccc3d7b153d9e2fd75deca3c71364579e67f3f09b07eb669445a5a8`.
 No Vite bundle, UI mount, app launch, IPC/persistence, WinUI change or Windows solution
 verification is implied.
+
+### S68. Verify Android site warning and battery guidance
+
+T143 mounts a bilingual warning in the existing runtime summary when the exact
+readable active profile set contains website rules. The pure predicate rejects
+inconsistent active-rule associations, and the warning does not claim that a
+website was read or blocked. T115 mounts a separate battery advisory with EN/RU
+guidance for six manufacturer groups. It reads only the app's exemption on resume,
+keeps an unknown result distinct from exemption, and opens the general Android
+battery-optimization settings only on an explicit action. Neither slice adds
+permissions, service declarations, real-browser access, address collection or
+website/session enforcement.
+
+One focused Gradle Debug unit-test run using the existing offline cache passed
+all 42 selected cases in seven class reports, with no failures, errors or skips.
+It ran in 93.16 seconds and left no Gradle workers. The tested staged tree was
+`8c4fcdd17deed956295265d625821503a2b8cf4b` on local base `3896c96`
+(Android `ee7a8ef9bb81fa94a34310f844a9199122db75f9`,
+App `760ec006a70c602a1a5528d4c37006624e47dc2d`).
+The 14-file provenance and raw XML manifest SHA-256 is
+`170507be84047665dc056d7367adad6663d507ade9279532139171ae53b132cf`.
+The Debug compilation and fixtures do not verify device rendering or Android Settings,
+and do not replace the full build, Release/lint, native browser, onboarding, emulator,
+or physical-device checks. T115, T143 and T114 remain partial; T082/T156 and the
+owner manual QA scope are unchanged.
+
+### S69. Prepare the detached Desktop profile website draft section
+
+T136 reuses the verified T018 website editor and T134 generated profile/session
+types in a controlled EN/RU section that only proposes changes to a caller's
+draft. An active, deleted or unconfirmed-session profile is read-only. Additions
+use the T018 normalizer. Removal uses the selected row's index, exact host and
+display name: two equal host strings can have different names, and removing one
+keeps the other row and its metadata. The shared editor supports this as an
+optional callback while keeping the standalone T018 string-list fallback.
+There is no app/folder editor, full profile workflow, mount, IPC or persistence.
+
+The independently reviewed author pin `f2043453d63da2ce1a02d9d65714977b168d8148`
+(Desktop tree `cc0733c157a3f127f0b5c472deaaf8f1ff4c8478`) passed all 59 Node
+tests with no failures or skips. This exact run includes three React callback
+fixtures without a browser. Locked TypeScript 6.0.3 `--noEmit` and
+`node contracts/generate.mjs --check` exited 0. The four-file evidence manifest
+SHA-256 is `c16c8f11830d4224a5fc104b7e8395187bfd04fa29bad7315773295753349f25`.
+No Vite bundle, native UI, runtime agent or save was verified; T136 remains
+planned and T018's cutover gates are unchanged.

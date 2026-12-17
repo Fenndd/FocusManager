@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="battery_guidance_show">Show battery guidance</string>
+    <string name="battery_guidance_hide">Hide battery guidance</string>
+    <string name="battery_guidance_fallback">In your phone settings, search for Battery optimization or App battery usage. If FocusManager is listed, review only its settings. If it already works as expected, leave them as they are.</string>
+    <string name="battery_guidance_limits">Menus vary by phone and software. If the options do not match or show usage only, leave them as they are. Less restrictive options may use more battery. Do not change global settings. An exemption cannot guarantee that FocusManager stays running; force-stopping the app can interrupt it.</string>
+    <string name="battery_guidance_open_settings">Open Android battery optimization settings</string>
+    <string name="battery_guidance_settings_unavailable">This settings screen could not be opened. Search the phone settings manually instead.</string>
+    <string name="battery_guidance_samsung">On some Samsung Galaxy phones, open Battery (sometimes under Device care), then Background usage limits. Look for FocusManager under Never sleeping apps or Never auto sleeping apps.</string>
+    <string name="battery_guidance_xiaomi">On the Xiaomi 15 with HyperOS 2.0, look under Settings → Battery for FocusManager. No restrictions is an optional choice if shown for FocusManager. Other Xiaomi menus may differ.</string>
+    <string name="battery_guidance_oppo_realme">On matching ColorOS 14/15 or realme UI 6/7 versions, check Battery → Power saving settings → App battery management. If shown for FocusManager, Allow background activity is optional.</string>
+    <string name="battery_guidance_huawei">On compatible EMUI versions, look for App launch. If FocusManager appears, Manage automatically can be turned off only for FocusManager to make Run in background available.</string>
+    <string name="battery_guidance_vivo">Look under Battery → Background power consumption management. Review the background option for FocusManager if offered; some vivo phones show usage only.</string>
+    <string name="battery_guidance_pixel">On matching Pixel versions, try Apps → See all apps → FocusManager → App battery usage. Keep Optimized if the app works as expected. The Pixel menu or background toggle alone does not confirm an exemption.</string>
+</resources>

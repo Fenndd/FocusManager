@@ -54,13 +54,16 @@ internal class AndroidPermissionSnapshot(private val api: Int, private val reads
                 NotificationManager.IMPORTANCE_MAX -> true
                 else -> null
             },
-            batteryOptimizationExempt = readFact { reads.batteryOptimizationExempt() },
+            batteryOptimizationExempt = captureBatteryExemption(),
             // Optional Accessibility has no evidence in this read boundary. Both fields stay unknown.
         )
     }
 
+    /** Read this advisory alone without touching other permission or Settings sources. */
+    fun captureBatteryExemption(): Boolean? = readFact { reads.batteryOptimizationExempt() }
+
     companion object {
-        /** Kept unmounted; a future approved host decides when to capture. */
+        /** The host chooses the exact own-app observation needed for its screen. */
         fun forApplication(application: FocusManagerApplication): AndroidPermissionSnapshot =
             AndroidPermissionSnapshot(Build.VERSION.SDK_INT, PlatformOwnPermissionReads(application))
     }

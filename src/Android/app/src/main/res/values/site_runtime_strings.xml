@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sites_active_filtering_unavailable">Website filtering is unavailable. These profiles are not blocking websites. If you need website blocking, do not rely on this session.</string>
+</resources>

@@ -32,6 +32,7 @@ import androidx.lifecycle.lifecycleScope
 import com.focusmanager.android.profiles.data.ActiveProfileSet
 import com.focusmanager.android.service.ProfileSessionCommandAdapter
 import com.focusmanager.android.profiles.startup.handleStartupLaunch
+import com.focusmanager.android.sites.accessibility.BrowserSitePolicy
 import com.focusmanager.android.ui.apps.DefaultExceptionsScreen
 import com.focusmanager.android.ui.apps.DefaultExceptionsViewModel
 import com.focusmanager.android.ui.blocking.AppDetectionPanel
@@ -170,4 +171,9 @@ private fun RuntimeBanner(runtime: RuntimeSummary) {
         active = set?.sessions?.isNotEmpty() == true,
         hasAppRestrictions = set?.rules?.any { it.applications.isNotEmpty() },
     )
+    // Site-rule intent is separate from application detection and does not prove protection.
+    // No browser Accessibility path is mounted yet; never imply that these sites are blocked.
+    if (set != null && BrowserSitePolicy.hasActiveWebsiteRestrictions(set)) {
+        Text(stringResource(R.string.sites_active_filtering_unavailable))
+    }
 }

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sites_active_filtering_unavailable">Фильтрация сайтов недоступна. Эти профили не блокируют сайты. Если нужна блокировка сайтов, не полагайтесь на эту сессию.</string>
+</resources>

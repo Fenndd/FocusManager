@@ -6,6 +6,8 @@ import com.focusmanager.android.profiles.data.ActiveProfileSession
 import com.focusmanager.android.profiles.data.ActiveProfileSet
 import com.focusmanager.android.profiles.data.ProfileSessionSource
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ComposedBrowserSitePolicyTest {
@@ -79,6 +81,35 @@ class ComposedBrowserSitePolicyTest {
             BrowserSiteDecision.NOT_APPLICABLE,
             BrowserSitePolicy.evaluateComposed(chrome, unrestricted, true, trusted, ::mustNotRead),
         )
+    }
+
+    @Test
+    fun activeWebsiteGuidanceUsesBothModesAndClearsWithTheLastWebsiteSession() {
+        val appOnly = ProfileRules("apps", ProfileMode.ALLOWLIST, applications = listOf("org.editor"))
+        val allowSites = allow("allow", "example.com")
+        val blockSites = block("block", "bad.test")
+        assertTrue(BrowserSitePolicy.hasActiveWebsiteRestrictions(sessionSet(allowSites, blockSites, appOnly)))
+        assertTrue(BrowserSitePolicy.hasActiveWebsiteRestrictions(sessionSet(allowSites, appOnly)))
+        assertTrue(BrowserSitePolicy.hasActiveWebsiteRestrictions(sessionSet(blockSites, appOnly)))
+        assertFalse(BrowserSitePolicy.hasActiveWebsiteRestrictions(sessionSet(appOnly, allow("empty"), block("empty2"))))
+        assertFalse(BrowserSitePolicy.hasActiveWebsiteRestrictions(sessionSet()))
+    }
+
+    @Test
+    fun activeWebsiteGuidanceDoesNotTreatStaleOrUnsupportedRowsAsActiveRules() {
+        val active = sessionSet(allow("allow", "example.com"), block("block", "bad.test"))
+        assertTrue(BrowserSitePolicy.hasActiveWebsiteRestrictions(active.copy(hasUnsupportedSessions = true)))
+        assertFalse(BrowserSitePolicy.hasActiveWebsiteRestrictions(
+            ActiveProfileSet(emptyList(), emptyList(), hasUnsupportedSessions = true),
+        ))
+        for (inconsistent in listOf(
+            active.copy(sessions = emptyList()),
+            active.copy(rules = listOf(active.rules.first())),
+            active.copy(rules = listOf(active.rules.first(), active.rules.first())),
+            active.copy(rules = listOf(active.rules.first(), block("stale", "bad.test"))),
+        )) {
+            assertFalse(BrowserSitePolicy.hasActiveWebsiteRestrictions(inconsistent))
+        }
     }
 
     @Test

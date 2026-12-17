@@ -4,7 +4,7 @@ title: Implement Android permission onboarding and battery guidance
 milestone: M3
 status: partial
 depends_on: ["T008", "T009", "T111", "T114"]
-area: ["tasks/T115-implement-android-permission-onboarding-and-battery-guide.md", "src/Android/app/src/main/java/com/focusmanager/android/permissions/**", "src/Android/app/src/test/java/com/focusmanager/android/permissions/**", "src/Android/app/src/main/res/values/permission_status_strings.xml", "src/Android/app/src/main/res/values-ru/permission_status_strings.xml", "src/Android/BATTERY_GUIDE.md", "src/Android/README.md", "docs/architecture/decisions/0010-android-app-blocking-mechanisms.md"]
+area: ["tasks/T115-implement-android-permission-onboarding-and-battery-guide.md", "src/Android/app/src/main/java/com/focusmanager/android/permissions/**", "src/Android/app/src/test/java/com/focusmanager/android/permissions/**", "src/Android/app/src/main/res/values/permission_status_strings.xml", "src/Android/app/src/main/res/values-ru/permission_status_strings.xml", "src/Android/app/src/main/java/com/focusmanager/android/ui/blocking/AppDetectionPanel.kt", "src/Android/app/src/main/res/values/battery_guidance_strings.xml", "src/Android/app/src/main/res/values-ru/battery_guidance_strings.xml", "src/Android/BATTERY_GUIDE.md", "src/Android/README.md", "docs/architecture/decisions/0010-android-app-blocking-mechanisms.md"]
 ---
 
 # T115 — Implement Android permission onboarding and battery guidance
@@ -24,7 +24,7 @@ Implement the Android first-launch permission onboarding flow, live missing-perm
 
 ## Scope
 
-Current slice: AC1 synthetic mapping and an unmounted own-app permission snapshot adapter, plus detached bilingual AC3 status presentation. The adapter can read only this app and supplies no Accessibility or website evidence. Reuses T111's verified pure detection policy, not its open API 26/29/36 permission/launcher/enforcement/reboot checks. Consumes no T114 live functionality, address-bar text or website enforcement; website capability stays unavailable. No mounted reader or UI, prompts, manifest changes, Settings launches, device or application wiring. Re-expand the area under serialized ownership before runtime integration.
+Current slice: AC1 synthetic mapping and an unmounted own-app permission snapshot adapter, plus detached bilingual AC3 status presentation. The adapter can read only this app and supplies no Accessibility or website evidence. Reuses T111's verified pure detection policy, not its open API 26/29/36 permission/launcher/enforcement/reboot checks. Consumes no T114 live functionality, address-bar text or website enforcement; website capability stays unavailable. This diagnostics increment does not mount its full reader or UI. A follow-up mounts only the battery advisory in `AppDetectionPanel`: read the own-app exemption on resume, present conditional OEM guidance and open the general battery-optimization Settings list on explicit action. No prompts, manifest permissions, other app wiring or live/device verification are added.
 
 [S66](../docs/spec/decisions.md#s66-transfer-t017-and-t114-native-checks-to-the-owner) lets T115 continue without T114's owner-run browser checks. Until the T114 runtime and consent flow exist, T115 must not report working website protection from own-app permission status or change the scope of its T111 dependency.
 
@@ -171,11 +171,16 @@ system list from observed standard exemption and OEM background behavior.
   `93987cc9564dbd06e8b0865e060954c1666921428eaeaa5e0d29b35163e7cbbc`), new local
   links/anchors, unchanged acceptance criteria and an unchanged Android app tree.
   This is documentation only; APIs and links were not exercised on a device.
-- AC4 remains open: mount the guidance and own-app advisory, open the general
-  Settings list only on explicit action, handle no matching screen and return
-  without inventing a change, and verify that a fresh positive exemption reading
-  clears only the standard warning. Native EN/RU emulator checks on API 26/29/36
-  remain here; real OEM intent resolution and instruction accuracy remain in
-  [T156](T156-validate-on-physical-android-devices.md). AC2 and live AC3 remain
-  open. No Settings action, permission change, device work or Gradle run was
-  performed for this documentation increment.
+- This documentation increment did not run a device, Settings or Gradle check.
+  The mounted follow-up and remaining native AC4 validation are recorded below.
+
+**Mounted battery advisory (2026-12-17).** The existing app detection panel
+includes a separate EN/RU battery advisory and help for six OEM groups. The
+read on lifecycle resume requests only this app's standard battery exemption;
+unknown or failed reads remain unknown. Opening the general battery optimization
+Settings list requires a user action, and returning does not assume a change.
+The isolated focused Debug batch in [S68](../docs/spec/decisions.md#s68-verify-android-site-warning-and-battery-guidance) passed all 20 selected permission
+tests, including new battery guidance and snapshot checks. The code compiled,
+but device rendering, actual Settings navigation/exemption behavior and native
+AC4 validation on API 26/29/36 stay open. AC2 and live AC3 onboarding stay open;
+OEM intent resolution and instruction accuracy on physical hardware remain T156.
