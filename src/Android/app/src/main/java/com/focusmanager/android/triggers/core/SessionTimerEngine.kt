@@ -1,0 +1,198 @@
+package com.focusmanager.android.triggers.core
+
+import com.focusmanager.android.profiles.composition.ProfileProtectionLevel
+import java.util.UUID
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+/** TRG-001 protected elapsed timer: all clock evidence, persistence and delivery are injected. */
+class SessionTimerEngine(
+    private val clock: ProtectedClock,
+    private val store: SessionTimerStore,
+    private val listener: TimerExpiryListener,
+    private val newGeneration: () -> UUID = UUID::randomUUID,
+) {
+    private val gate = Mutex()
+    private val ownCheckpoints = mutableMapOf<TimerIdentity, ProtectedTimeReading>()
+    private val reporting = mutableSetOf<TimerIdentity>()
+
+    suspend fun start(timerId: String, durationMillis: Long, protection: ProfileProtectionLevel): TimerResult {
+        require(timerId.isNotEmpty())
+        return gate.withLock {
+            if (store.load(timerId) != null) return@withLock TimerResult.ALREADY_EXISTS
+            if (durationMillis !in MINIMUM_MILLIS..MAXIMUM_MILLIS) return@withLock TimerResult.INVALID_DURATION
+
+            save(
+                TimerState(
+                    TimerIdentity(timerId, newGeneration()),
+                    protection,
+                    TimerPhase.RUNNING,
+                    durationMillis,
+                    consumedMillis = 0,
+                    checkpoint = clock.read(),
+                ),
+            )
+            TimerResult.STARTED
+        }
+    }
+
+    /** Computes status without changing the store or performing delivery. */
+    suspend fun status(timerId: String): TimerStatus {
+        require(timerId.isNotEmpty())
+        return gate.withLock {
+            when (val row = store.load(timerId)) {
+                null -> TimerStatus(TimerStatusKind.NOT_FOUND)
+                is TimerRecord.Valid -> reconcile(row.state, clock.read()).status()
+                TimerRecord.Corrupt, TimerRecord.UnsupportedVersion -> TimerStatus(TimerStatusKind.UNAVAILABLE)
+            }
+        }
+    }
+
+    /**
+     * Save expiry before delivering it, then mark it reported. Delivery can re-enter the engine;
+     * never call it with the gate held. A failure or crash before acknowledgement allows retry.
+     */
+    suspend fun tick() {
+        val pending = mutableListOf<TimerIdentity>()
+        try {
+            gate.withLock {
+                val now = clock.read()
+                for (record in store.loadAll()) {
+                    if (record !is TimerRecord.Valid) continue
+                    val state = reconcile(record.state, now)
+                    save(state)
+                    if (state.phase == TimerPhase.EXPIRED && !state.expiryReported && reporting.add(state.identity)) {
+                        pending += state.identity
+                    }
+                }
+            }
+
+            for (identity in pending) {
+                // A preceding callback may already have removed this timer.
+                if (!gate.withLock { unreportedExpiry(identity) != null }) continue
+                listener.onExpired(identity)
+                gate.withLock {
+                    // Do not resurrect a removed timer or mark its replacement as reported.
+                    unreportedExpiry(identity)?.let { save(it.copy(expiryReported = true)) }
+                }
+            }
+        } finally {
+            if (pending.isNotEmpty()) {
+                withContext(NonCancellable) { gate.withLock { reporting.removeAll(pending.toSet()) } }
+            }
+        }
+    }
+
+    suspend fun extend(timerId: String, millis: Long, confirmed: Boolean): TimerResult = change(timerId) { state ->
+        when {
+            millis <= 0 || millis > MAXIMUM_MILLIS - state.durationMillis -> TimerResult.INVALID_DURATION to state
+            state.protection != ProfileProtectionLevel.NORMAL && !confirmed -> TimerResult.CONFIRMATION_REQUIRED to state
+            else -> TimerResult.EXTENDED to state.copy(durationMillis = state.durationMillis + millis)
+        }
+    }
+
+    suspend fun shorten(timerId: String, millis: Long, earlyExitCheckPassed: Boolean): TimerResult =
+        change(timerId) { state ->
+            val denied = denyEarlyExit(state, earlyExitCheckPassed)
+            when {
+                denied != null -> denied to state
+                millis <= 0 || millis > state.remainingMillis - MINIMUM_MILLIS -> TimerResult.INVALID_DURATION to state
+                else -> TimerResult.SHORTENED to state.copy(durationMillis = state.durationMillis - millis)
+            }
+        }
+
+    suspend fun pause(timerId: String, earlyExitCheckPassed: Boolean): TimerResult = change(timerId) { state ->
+        val denied = denyEarlyExit(state, earlyExitCheckPassed)
+        when {
+            denied != null -> denied to state
+            state.phase != TimerPhase.RUNNING -> TimerResult.NOT_RUNNING to state
+            else -> TimerResult.PAUSED to state.copy(phase = TimerPhase.PAUSED)
+        }
+    }
+
+    suspend fun resume(timerId: String): TimerResult = change(timerId) { state ->
+        if (state.phase != TimerPhase.PAUSED) {
+            TimerResult.NOT_PAUSED to state
+        } else {
+            TimerResult.RESUMED to state.copy(phase = TimerPhase.RUNNING)
+        }
+    }
+
+    /** For use after the owning session ends, even if no supported timer row can be read. */
+    suspend fun remove(timerId: String): TimerResult {
+        require(timerId.isNotEmpty())
+        return gate.withLock {
+            ownCheckpoints.keys.removeAll { it.timerId == timerId }
+            if (store.delete(timerId)) TimerResult.REMOVED else TimerResult.NOT_FOUND
+        }
+    }
+
+    private suspend fun change(
+        timerId: String,
+        action: (TimerState) -> Pair<TimerResult, TimerState>,
+    ): TimerResult {
+        require(timerId.isNotEmpty())
+        return gate.withLock {
+            val record = store.load(timerId) ?: return@withLock TimerResult.NOT_FOUND
+            if (record !is TimerRecord.Valid) return@withLock TimerResult.UNAVAILABLE
+
+            val current = reconcile(record.state, clock.read())
+            if (current.phase == TimerPhase.EXPIRED) {
+                save(current)
+                return@withLock TimerResult.EXPIRED
+            }
+            val (result, changed) = action(current)
+            save(changed)
+            result
+        }
+    }
+
+    private fun denyEarlyExit(state: TimerState, passed: Boolean): TimerResult? = when (state.protection) {
+        ProfileProtectionLevel.STRICT -> TimerResult.NOT_ALLOWED_AT_STRICT
+        ProfileProtectionLevel.NORMAL -> null
+        else -> if (passed) null else TimerResult.EARLY_EXIT_CHECK_REQUIRED
+    }
+
+    private suspend fun unreportedExpiry(identity: TimerIdentity): TimerState? =
+        (store.load(identity.timerId) as? TimerRecord.Valid)?.state?.takeIf {
+            it.identity == identity && it.phase == TimerPhase.EXPIRED && !it.expiryReported
+        }
+
+    private suspend fun save(state: TimerState) {
+        store.save(state)
+        if (state.checkpoint.monotonicMillis == null) {
+            ownCheckpoints.remove(state.identity)
+        } else {
+            ownCheckpoints[state.identity] = state.checkpoint
+        }
+    }
+
+    private fun reconcile(state: TimerState, now: ProtectedTimeReading): TimerState {
+        if (state.phase != TimerPhase.RUNNING) return state.copy(checkpoint = now)
+
+        val delta = timedSessionCredit(state.checkpoint, now, ownCheckpoints[state.identity] == state.checkpoint)
+        val expired = delta.millis >= state.remainingMillis
+        return state.copy(
+            phase = if (expired) TimerPhase.EXPIRED else TimerPhase.RUNNING,
+            consumedMillis = if (expired) state.durationMillis else state.consumedMillis + delta.millis,
+            checkpoint = now,
+            elapsedUnverified = state.elapsedUnverified || delta.unverified,
+        )
+    }
+
+    private fun TimerState.status(): TimerStatus {
+        val kind = when (phase) {
+            TimerPhase.RUNNING -> TimerStatusKind.RUNNING
+            TimerPhase.PAUSED -> TimerStatusKind.PAUSED
+            TimerPhase.EXPIRED -> TimerStatusKind.EXPIRED
+        }
+        return TimerStatus(kind, remainingMillis, elapsedUnverified, expiryReported)
+    }
+
+    companion object {
+        const val MINIMUM_MILLIS: Long = 60_000
+        const val MAXIMUM_MILLIS: Long = 7L * 24 * 60 * 60 * 1_000
+    }
+}

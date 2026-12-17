@@ -2,9 +2,9 @@
 id: T093
 title: Implement the Android trigger runtime and shared-vector tests
 milestone: M6
-status: planned
+status: partial
 depends_on: ["T088", "T089", "T090", "T009", "T030", "T031", "T149", "T150"]
-area: ["src/Android/app/src/main/java/com/focusmanager/android/triggers/core/**", "src/Android/app/src/main/java/com/focusmanager/android/triggers/data/**", "src/Android/app/src/main/java/com/focusmanager/android/triggers/runtime/**", "src/Android/app/src/main/java/com/focusmanager/android/data/FocusManagerDatabase.kt", "src/Android/app/src/test/java/com/focusmanager/android/triggers/**", "src/Android/app/build.gradle.kts", "src/Android/app/src/main/AndroidManifest.xml", "docs/spec/platforms/android.md", "tasks/T093-*"]
+area: ["src/Android/app/src/main/java/com/focusmanager/android/triggers/core/**", "src/Android/app/src/test/java/com/focusmanager/android/triggers/**", "tasks/T093-*"]
 ---
 
 # T093 — Implement the Android trigger runtime and shared-vector tests
@@ -21,6 +21,14 @@ Implement in Kotlin the Android equivalents of the shared trigger logic — prot
 - [T009](T009-bootstrap-android-projects.md) (project skeleton, Room), [T030](T030-research-android-advanced-capabilities.md) (usage/launch research), [T031](T031-plan-android-enforcement.md) (Android session runtime children)
 
 ## Scope
+
+First slice authorized after the integrated T150 vectors: the framework-free protected-clock port,
+elapsed timer engine and in-place JUnit loader for `trigger-timers.json`. The existing T009 Gradle
+test-vector property is reused. T089/T149 preserve evidence gaps outside this slice; this work
+does not consume their pending native/platform validation. The rest of the original scope and
+acceptance criteria remain open. Any follow-up restores or assigns its own path area before
+writing. T102 may consume only the verified clock and vector loader; visible protection waits
+must not inherit the session timer's trusted-reboot credit rule.
 
 In scope:
 1. Gradle configuration that lets JUnit unit tests read the shared `test-vectors/trigger-*.json` files without copying them; Kotlin loaders for the T088–T090 suites.
@@ -53,4 +61,45 @@ Wait for accepted T088–T090 and final vectors.
 
 ## Result
 
-Not started. Created by T033 as a planned child; no implementation or checks have been completed.
+**Partial: protected clock and elapsed timer slice.** Implemented the Kotlin clock port, local
+state and store contracts, elapsed timer engine, injected expiry port, and the reusable
+versioned JUnit vector loader. No API initializes a real device clock or chooses whether a
+device wall clock is trusted. The owner-approved C1/C2 rules use suspend-inclusive
+monotonic credit within a verified boot. On lost continuity only two trusted wall readings
+can supply downtime; an explicit boot-ID change overrides an engine-owned checkpoint.
+Unverified time never reduces the remaining duration. The whole-duration cap, pause,
+shorten, and protection-level requirements match the T088 vectors.
+
+The single engine serializes store operations. It saves expiry before delivering it, calls the
+listener outside the lock, retries a failed delivery and acknowledges by generation without
+resurrecting or acknowledging a replacement. The real session consumer must also match that
+generation before ending a session. The model is device-local, with no references from sync
+contracts. No Room store was added in this slice.
+
+1. **Partially verified.** All 21 cases and all 217 steps in the version 1
+   `trigger-timers.json` run with the scripted clock and in-memory store, including fake
+   reboot/process reconstruction, corrupt/newer/missing stored rows and expiry reporting.
+   The loader rejects missing files, missing/unknown/coerced versions, unexpected suites or
+   group sets, and empty/duplicate case IDs; unknown timer operations fail. Both Android
+   variants also ran nine focused engine tests and five loader tests. The timer vector file's
+   SHA-256 was `a92e7c09e6d53500207dd0fa295b748f35e26f2ad17aff0d8392f087a8918634`;
+   it is unchanged from the C# vector input covered by the accepted T150 shared run on this base.
+   Schedule, network/combination, budget and launch-count Kotlin ports and their suites remain open.
+2. **Not verified on Android.** Fake samples cover suspend, wall shifts, reboot and clock trust at
+   the domain boundary. Android elapsed clock, boot discrimination, deep sleep, 30-minute
+   sessions and real process death/recovery on API 26, 29 and 36 are not measured.
+3. **Not verified.** No alarm/Doze, time-zone broadcast, permission/fallback or runtime
+   integration was implemented or exercised.
+4. **Build and locality verified for this slice only.** No Android/AndroidX imports in
+   `triggers/core`, no Room/sync contract, manifest or Gradle delta, no live permissions added.
+   Durable Android timer/counter state remains open.
+5. Physical checks remain in T156; no device, VM or AVD was created or used.
+
+Checks from `src/Android`: `./gradlew.bat testDebugUnitTest build --offline --max-workers=1 --no-daemon --console plain '-Dorg.gradle.jvmargs=-Xmx1050m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8' '-Pkotlin.compiler.execution.strategy=in-process'`
+passed in 3m43s. Debug and Release each passed 114 tests (15 focused T093), with zero failed,
+errored or skipped tests. Android lint passed with no errors. Exact tested tree:
+`14b7c31b06e2643e255ffb530e5d61f4fe11a659`; only this task Result and status were updated
+after testing. `git diff --check` passed. Independent review/acceptance applies to this slice
+only; full T093 cannot be closed with any of the above checks pending.
+
+The integration agent provisionally accepted this reviewed input boundary on 2026-12-17 under [S24](../docs/spec/decisions.md#s24-t093-timer-and-vector-boundary), not the full task. The tested [T102](T102-implement-android-protection-domain-logic.md) input consists of the clock interface and the loader only. Author revision `2cb9ddc` had no unresolved review finding for this increment.

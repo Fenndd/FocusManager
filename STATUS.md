@@ -4,7 +4,7 @@ Updated: 2026-12-17.
 
 ## Current Focus
 
-**Integrated task count:** 158 total; 73 done and 6 cancelled. The 79 remaining tasks comprise 13 partial, 58 planned, 8 blocked. Provisional use of a partial or review result does not count as closure.
+**Integrated task count:** 158 total; 73 done and 6 cancelled. The 79 remaining tasks comprise 14 partial, 57 planned, 8 blocked. Provisional use of a partial or review result does not count as closure.
 
 The owner resumed prepared implementation on 2026-12-17 and delegated technical decisions, testing and provisional acceptance to subagents. [Section S](docs/spec/decisions.md#s-delegated-implementation-decisions---2026-12-17) records those decisions separately from owner answers [Q](docs/spec/decisions.md#q-owner-answers-to-the-acceptance-queue--2026-12-16) and [R](docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16). Task files and the [roadmap](ROADMAP.md) track integrated results; work in isolated branches does not imply acceptance.
 
@@ -32,6 +32,7 @@ The owner resumed prepared implementation on 2026-12-17 and delegated technical 
 - [T141](tasks/T141-implement-android-profile-screens.md) is partial: the profile editor, session command port and startup settings passed 91 tests in each variant including five focused tests. The mounted route and API 26/36 screens are not verified.
 - [T086](tasks/T086-implement-windows-opera-site-policy.md) is partial: 12 in-memory Chromium policy checks passed. The supported catalog and unsupported matcher remain unchanged. No real registry proof or isolated Opera-family matrix; keep the unsupported fallback.
 - [T149](tasks/T149-apply-owner-answers-to-limit-engines.md) is partial: per-target counters and limit decisions passed shared tests. Old rule-level totals without sufficient provenance cannot be attributed to individual targets. The full isolated Windows suite is still open.
+- [T093](tasks/T093-implement-android-trigger-runtime.md) is partial. The timer port and loader passed all 21 timer scenarios (217 operations) and the offline build. Other vectors, OS clock measurements, Room, alarms, Doze and recovery remain open. No emulator proof.
 - Partial: T089 needs actual IANA resolution on Windows 10 22H2 build 19045, not a Windows 11 substitute. T116 and T117 lack live observations despite acceptance of their ADRs. T149 and T150 exclude that open check.
 
 ## Verification assigned to agents
@@ -44,7 +45,7 @@ Use the local `dot/focusmanager-integration-20261217` branch in `focusmanager-do
 
 - Android: `android-ui` provided T141 at `cb0a303`; `android-adoption` builds directly on that source revision. T142 alone wires the service, application and recovery. Do not accept the first passing 99-test build. Verify already-active handling, exclusion of unsupported sessions from enforcement, and access to normal-session exit even when another record cannot be decoded. Verify [single-writer adoption](docs/spec/decisions.md#s19-android-data-editor-and-enforcement-handoff) before closing T140's remaining scope.
 - T114 (`t114`, `491097d`): keep pure matching separate from any live Accessibility changes. T143 can test composition on synthetic inputs without consuming the unverified browser matrix.
-- T149 and T150 integrated from `792860b` and `a075e8e`. T093 (`android-timers`, base `721137e`) starts with clock and timer parity. Keep the remaining vector families and runtime evidence open. T102 can use only the independently verified clock port and loader.
+- T149 and T150 integrated from `792860b` and `a075e8e`. T093 (`android-timers`, `2cb9ddc`) supplies only a reviewed clock port and test loader to T102 (`t102`). Verify the 164 protection and 20 emergency cases against the current T151-adjusted C# counts. Do not use timed-session reboot credit for an exit challenge.
 - Windows agent (`opera`): T086 isolated candidate integrated from `dc5857e`. Do not remove the production fallback before the [live family checks](tasks/T086-implement-windows-opera-site-policy.md).
 - Windows agent: reuse only the existing [T055](tasks/T055-verify-windows-sqlite-startup-and-restarts.md) test VM, with stable free memory of at least 6.5 GiB and other builds paused. SDK images are present, but known locations and the emulator and AVD manager lists contained no configured Android devices. Preserve existing fixtures; no clone, new AVD or personal profile as a substitute.
 

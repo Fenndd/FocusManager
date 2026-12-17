@@ -232,7 +232,7 @@ Exit criteria:
 | [T149](tasks/T149-apply-owner-answers-to-limit-engines.md) | Apply the owner's limit answers to the shared limit engines | T089, T090 | partial |
 | [T091](tasks/T091-implement-windows-trigger-runtime-and-adapters.md) | Implement the Windows trigger runtime and platform adapters | T088–T090, T003, T048, T050, T052, T149, T150 | planned |
 | [T092](tasks/T092-implement-desktop-trigger-editors-and-status.md) | Implement desktop trigger editors, IPC and status display | T091, T017, T032, T047 | planned |
-| [T093](tasks/T093-implement-android-trigger-runtime.md) | Implement the Android trigger runtime and shared-vector tests | T088–T090, T009, T030, T031, T149, T150 | planned |
+| [T093](tasks/T093-implement-android-trigger-runtime.md) | Implement the Android trigger runtime and shared-vector tests | T088–T090, T009, T030, T031, T149, T150 | partial |
 | [T094](tasks/T094-implement-android-usage-network-and-geofence-adapters.md) | Implement Android usage, launch, Wi-Fi and geofence adapters | T093, T089, T090, T030, T031, T149 | planned |
 | [T095](tasks/T095-implement-android-trigger-editors.md) | Implement Android trigger editors and status screens | T093, T094, T032 | planned |
 
