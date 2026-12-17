@@ -936,6 +936,8 @@ The contract agent reconciled the picker with [Q4](#q4-profiles-folders-and-defa
 
 Agent choices: retain v1 commands 0-4. Commands 5-17 require the advertised `profiles` capability and a command-specific `replyTo` on success; use new rejection codes for new callers only. At coordinated cutover, legacy controls that can no longer be honored return `Unavailable` instead of silently targeting another profile. Return an ordered outcome per requested profile; the agent, not the client, computes last-used history under Q4. Keep canonical embedded documents strict while permitting additive envelope fields. This is a contract, not live support.
 
+T134 review correction: forbid event framing and non-null legacy status or whitelist payloads on the 14 new error codes without rejecting existing v1 legacy error shapes. The scoped contract check covers all new commands. Eight pre-existing Integration-tagged legacy cases exercise only commands 0-3 and generic failures, not new profile behavior. Preserve all eight tests; their unfiltered host run remains an explicit T047 gap.
+
 ### S10. T017 desktop build boundary
 
 The desktop and integration agents selected a bounded Windows build over the alternatives of unconditional UI compilation or omitting the UI job. T017 scope item 7 now applies because T006 is accepted. Keep a separate, path-filtered Windows desktop clean build rather than expanding every .NET run or replicating reliable local tests. Pin actions, restrict permissions to content reads, bound job duration and cancel superseded work. No push or hosted run is authorized. Linux stays deferred.

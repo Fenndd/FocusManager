@@ -19,16 +19,21 @@ using Xunit;
 
 namespace FocusManager.Agent.Tests;
 
-public sealed class IpcContractSchemaTests
+public sealed partial class IpcContractSchemaTests
 {
     private static readonly JsonSchema ContractSchema = LoadContractSchema();
-    private static readonly EvaluationOptions SchemaEvaluationOptions = new()
+    private static readonly EvaluationOptions SchemaEvaluationOptions = LoadEvaluationOptions();
+
+    private static EvaluationOptions LoadEvaluationOptions()
     {
-        OutputFormat = OutputFormat.List
-    };
+        var options = new EvaluationOptions { OutputFormat = OutputFormat.List };
+        var model = Path.Combine(AppContext.BaseDirectory, "contracts", "profile-data-model.schema.json");
+        options.SchemaRegistry.Register(JsonSchema.FromText(File.ReadAllText(model)));
+        return options;
+    }
 
     [Fact]
-    public void RequestEnvelopes_ForAllCommands_ValidateAgainstSchema_AndPreserveWireFormat()
+    public void RequestEnvelopes_ForOriginalCommandsAndDiscovery_ValidateAgainstSchema_AndPreserveWireFormat()
     {
         var populatedConfig = CreatePopulatedWhitelistDto();
 
@@ -59,7 +64,7 @@ public sealed class IpcContractSchemaTests
 
     [Trait("Category", "Integration")]
     [Fact]
-    public async Task AgentHostedService_SerializedResponses_ForAllCommands_ValidateAgainstSchema()
+    public async Task AgentHostedService_SerializedResponses_ForLegacyCommands_ValidateAgainstSchema()
     {
         using var harness = new AgentServiceTestHarness();
 

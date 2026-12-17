@@ -7,22 +7,90 @@
     { "$ref": "#/$defs/AgentRequestEnvelope" },
     { "$ref": "#/$defs/AgentResponseEnvelope" }
   ],
+  "x-commandExamples": [
+    {
+      "request": {"command": 5},
+      "response": {"success": true, "replyTo": 5, "profiles": [{"$fixture": "profile-study-allowlist.json"}]}
+    },
+    {
+      "request": {"command": 6, "profileId": "study"},
+      "response": {"success": true, "replyTo": 6, "profile": {"$fixture": "profile-study-allowlist.json"}}
+    },
+    {
+      "request": {"command": 7, "profile": {"$fixture": "profile-study-allowlist.json"}},
+      "response": {"success": true, "replyTo": 7, "profile": {"$fixture": "profile-study-allowlist.json"}}
+    },
+    {
+      "request": {"command": 8, "profile": {"$fixture": "profile-study-allowlist.json"}},
+      "response": {"success": true, "replyTo": 8, "profile": {"$fixture": "profile-study-allowlist.json"}}
+    },
+    {
+      "request": {"command": 9, "profileId": "study"},
+      "response": {"success": true, "replyTo": 9}
+    },
+    {
+      "request": {"command": 10, "profileIds": ["study"]},
+      "response": {"success": true, "replyTo": 10, "sessionStarts": [{"profileId": "study", "state": "started", "session": {"sessionId": "session-1", "profileId": "study", "triggerKind": "manual", "startedAtUtc": "2026-12-17T09:00:00Z"}}]}
+    },
+    {
+      "request": {"command": 11, "sessionId": "session-1"},
+      "response": {"success": true, "replyTo": 11}
+    },
+    {
+      "request": {"command": 12},
+      "response": {"success": true, "replyTo": 12, "activeSessions": [{"sessionId": "session-1", "profileId": "study", "triggerKind": "manual", "startedAtUtc": "2026-12-17T09:00:00Z"}]}
+    },
+    {
+      "request": {"command": 13},
+      "response": {"success": true, "replyTo": 13, "defaultExceptions": [{"key": "file-explorer", "classification": "fixedDefault", "displayName": "File Explorer", "reason": "Browse allowed folders", "enabled": true, "fullPath": "C:\\Windows\\explorer.exe"}, {"key": "system-drive-root", "classification": "protectedSystemComponent", "displayName": "System drive root", "reason": "Root only", "enabled": true, "fullPath": "C:\\"}]}
+    },
+    {
+      "request": {"command": 14, "defaultException": {"key": "clock", "enabled": false}},
+      "response": {"success": true, "replyTo": 14}
+    },
+    {
+      "request": {"command": 15},
+      "response": {"success": true, "replyTo": 15, "installedApplications": [{"displayName": "Editor", "executablePath": "C:\\Tools\\editor.exe", "source": "startMenuShortcut"}]}
+    },
+    {
+      "request": {"command": 16},
+      "response": {"success": true, "replyTo": 16, "startupSelection": {"autoStartBlockingOnLaunch": false, "selectionMode": "lastUsed", "explicitProfileIds": [], "lastUsedProfileIds": ["study"]}}
+    },
+    {
+      "request": {"command": 17, "startupSelection": {"autoStartBlockingOnLaunch": false, "selectionMode": "lastUsed", "explicitProfileIds": [], "lastUsedProfileIds": ["study"]}},
+      "response": {"success": true, "replyTo": 17, "startupSelection": {"autoStartBlockingOnLaunch": false, "selectionMode": "lastUsed", "explicitProfileIds": [], "lastUsedProfileIds": ["study"]}}
+    }
+  ],
   "$defs": {
     "AgentCommandType": {
       "type": "integer",
-      "enum": [0, 1, 2, 3, 4],
+      "enum": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
       "x-enumNames": [
         "GetStudyModeStatus",
         "SetStudyMode",
         "GetWhitelist",
         "SaveWhitelist",
-        "GetAgentInfo"
+        "GetAgentInfo",
+        "ListProfiles",
+        "GetProfile",
+        "CreateProfile",
+        "UpdateProfile",
+        "DeleteProfile",
+        "StartManualSessions",
+        "EndSession",
+        "ListActiveSessions",
+        "ListDefaultExceptions",
+        "SetDefaultException",
+        "ListInstalledApplications",
+        "GetStartupSelection",
+        "SetStartupSelection"
       ],
-      "description": "IPC command identifier serialized as a JSON integer (0=GetStudyModeStatus, 1=SetStudyMode, 2=GetWhitelist, 3=SaveWhitelist, 4=GetAgentInfo)."
+      "description": "Stable integer command identifiers. Numeric values map positionally to x-enumNames."
     },
     "AgentErrorCode": {
       "type": "string",
-      "enum": ["InvalidRequest", "UnknownCommand", "UnsupportedProtocolVersion", "Unauthorized", "Unavailable", "Internal"]
+      "enum": ["InvalidRequest", "UnknownCommand", "UnsupportedProtocolVersion", "Unauthorized", "Unavailable", "Internal",
+        "ActiveProfileReadOnly", "InvalidApplication", "ApplicationNotFound", "DuplicateApplication", "InvalidSite", "DuplicateSite", "InvalidFolder", "DuplicateFolder", "ProfileNotFound", "DuplicateProfile", "SessionNotFound", "ProtectedSession", "ProtectedSystemComponent", "FixedDefault"]
     },
     "AgentMessageKind": {
       "type": "string",
@@ -164,6 +232,86 @@
       },
       "required": ["config"]
     },
+    "ManualStartState": {
+      "type": "string",
+      "enum": ["started", "alreadyActive", "profileNotFound", "profileDeleted", "unsupportedTrigger"]
+    },
+    "ManualStartResult": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "profileId": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$"},
+        "state": {"$ref": "#/$defs/ManualStartState"},
+        "session": {"$ref": "profile-data-model.schema.json#/$defs/ActiveLocalSession"}
+      },
+      "required": ["profileId", "state"],
+      "allOf": [
+        {"if": {"properties": {"state": {"const": "started"}}, "required": ["state"]}, "then": {"required": ["session"]}},
+        {"if": {"required": ["session"]}, "then": {"properties": {"state": {"type": "string", "enum": ["started", "alreadyActive"]}}}}
+      ]
+    },
+    "DefaultExceptionOverrideRequest": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "key": {"type": "string", "enum": ["clock", "calculator"]},
+        "enabled": {"type": "boolean"}
+      },
+      "required": ["key", "enabled"]
+    },
+    "ExceptionClassification": {
+      "type": "string",
+      "enum": ["ordinary", "fixedDefault", "protectedSystemComponent"]
+    },
+    "PackageIdentityDto": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "publisher": {"type": "string", "minLength": 1},
+        "familyName": {"type": "string", "minLength": 1},
+        "applicationId": {"type": "string", "minLength": 1},
+        "fullName": {"type": "string", "minLength": 1}
+      },
+      "required": ["name", "publisher", "familyName", "fullName"]
+    },
+    "DefaultExceptionDto": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "key": {"type": "string", "minLength": 1},
+        "classification": {"$ref": "#/$defs/ExceptionClassification"},
+        "displayName": {"type": "string", "minLength": 1},
+        "reason": {"type": "string", "minLength": 1},
+        "enabled": {"type": "boolean"},
+        "fullPath": {"type": "string", "minLength": 1},
+        "package": {"$ref": "#/$defs/PackageIdentityDto"}
+      },
+      "required": ["key", "classification", "displayName", "reason", "enabled"],
+      "allOf": [
+        {"if": {"properties": {"classification": {"const": "ordinary"}}}, "then": {"properties": {"key": {"type": "string", "enum": ["clock", "calculator"]}}, "required": ["fullPath"]}},
+        {"if": {"properties": {"classification": {"const": "fixedDefault"}}}, "then": {"properties": {"key": {"const": "file-explorer"}, "enabled": {"const": true}}, "required": ["fullPath"]}},
+        {"if": {"properties": {"classification": {"const": "protectedSystemComponent"}}}, "then": {"properties": {"key": {"not": {"enum": ["file-explorer", "clock", "calculator"]}}, "enabled": {"const": true}}}}
+      ]
+    },
+    "ApplicationSource": {
+      "type": "string",
+      "enum": ["startMenuShortcut", "packagedApplication"]
+    },
+    "InstalledApplicationDto": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "displayName": {"type": "string", "minLength": 1},
+        "executablePath": {"type": "string", "minLength": 1},
+        "source": {"$ref": "#/$defs/ApplicationSource"},
+        "package": {"$ref": "#/$defs/PackageIdentityDto"}
+      },
+      "required": ["displayName", "executablePath", "source"],
+      "allOf": [
+        {"if": {"properties": {"source": {"const": "packagedApplication"}}}, "then": {"required": ["package"], "properties": {"package": {"required": ["applicationId"]}}}, "else": {"not": {"required": ["package"]}}}
+      ]
+    },
     "AgentRequestEnvelope": {
       "type": "object",
       "not": { "required": ["success"] },
@@ -187,9 +335,23 @@
           "default": null
         },
         "protocolVersion": { "type": "integer", "const": 1, "description": "Absent means major version 1." },
-        "requestId": { "type": "string", "minLength": 1 }
+        "requestId": { "type": "string", "minLength": 1 },
+        "profileId": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$"},
+        "profile": {"$ref": "profile-data-model.schema.json#/$defs/ProfileDocument"},
+        "profileIds": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$"}, "minItems": 1, "uniqueItems": true},
+        "sessionId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "defaultException": {"$ref": "#/$defs/DefaultExceptionOverrideRequest"},
+        "startupSelection": {"$ref": "profile-data-model.schema.json#/$defs/StartupProfileSelection"}
       },
       "required": ["command"],
+      "dependentSchemas": {
+        "profileId": {"properties": {"command": {"enum": [6, 9]}}},
+        "profile": {"properties": {"command": {"enum": [7, 8]}}},
+        "profileIds": {"properties": {"command": {"enum": [10]}}},
+        "sessionId": {"properties": {"command": {"enum": [11]}}},
+        "defaultException": {"properties": {"command": {"enum": [14]}}},
+        "startupSelection": {"properties": {"command": {"enum": [17]}}}
+      },
       "allOf": [
         {
           "if": {
@@ -218,7 +380,14 @@
             },
             "required": ["saveWhitelist"]
           }
-        }
+        },
+        {"if": {"properties": {"command": {"minimum": 5}}}, "then": {"properties": {"setStudyMode": {"type": "null"}, "saveWhitelist": {"type": "null"}}}},
+        {"if": {"properties": {"command": {"enum": [6, 9]}}, "required": ["command"]}, "then": {"required": ["profileId"]}},
+        {"if": {"properties": {"command": {"enum": [7, 8]}}, "required": ["command"]}, "then": {"required": ["profile"]}},
+        {"if": {"properties": {"command": {"enum": [10]}}, "required": ["command"]}, "then": {"required": ["profileIds"]}},
+        {"if": {"properties": {"command": {"enum": [11]}}, "required": ["command"]}, "then": {"required": ["sessionId"]}},
+        {"if": {"properties": {"command": {"enum": [14]}}, "required": ["command"]}, "then": {"required": ["defaultException"]}},
+        {"if": {"properties": {"command": {"enum": [17]}}, "required": ["command"]}, "then": {"required": ["startupSelection"]}}
       ]
     },
     "AgentResponseEnvelope": {
@@ -251,13 +420,59 @@
         "requestId": { "type": "string", "minLength": 1 },
         "kind": { "$ref": "#/$defs/AgentMessageKind" },
         "errorCode": { "$ref": "#/$defs/AgentErrorCode" },
-        "agentInfo": { "$ref": "#/$defs/GetAgentInfoResponse" }
+        "agentInfo": { "$ref": "#/$defs/GetAgentInfoResponse" },
+        "replyTo": { "$ref": "#/$defs/AgentCommandType", "minimum": 5 },
+        "profiles": {"type": "array", "items": {"$ref": "profile-data-model.schema.json#/$defs/ProfileDocument"}},
+        "profile": {"$ref": "profile-data-model.schema.json#/$defs/ProfileDocument"},
+        "sessionStarts": {"type": "array", "items": {"$ref": "#/$defs/ManualStartResult"}, "minItems": 1},
+        "activeSessions": {"type": "array", "items": {"$ref": "profile-data-model.schema.json#/$defs/ActiveLocalSession"}},
+        "defaultExceptions": {"type": "array", "items": {"$ref": "#/$defs/DefaultExceptionDto"}},
+        "installedApplications": {"type": "array", "items": {"$ref": "#/$defs/InstalledApplicationDto"}},
+        "startupSelection": {"$ref": "profile-data-model.schema.json#/$defs/StartupProfileSelection"}
       },
       "required": ["success"],
       "dependentSchemas": {
         "errorCode": { "properties": { "success": { "const": false } } },
-        "agentInfo": { "properties": { "success": { "const": true } } }
-      }
+        "agentInfo": { "properties": { "success": { "const": true } } },
+        "replyTo": {"properties": {"success": {"const": true}, "kind": {"const": "response"}, "error": {"type": "null"}, "agentInfo": false, "studyModeStatus": {"type": "null"}, "whitelist": {"type": "null"}}},
+        "profiles": {"required": ["replyTo"], "properties": {"replyTo": {"enum": [5]}}},
+        "profile": {"required": ["replyTo"], "properties": {"replyTo": {"enum": [6, 7, 8]}}},
+        "sessionStarts": {"required": ["replyTo"], "properties": {"replyTo": {"enum": [10]}}},
+        "activeSessions": {"required": ["replyTo"], "properties": {"replyTo": {"enum": [12]}}},
+        "defaultExceptions": {"required": ["replyTo"], "properties": {"replyTo": {"enum": [13]}}},
+        "installedApplications": {"required": ["replyTo"], "properties": {"replyTo": {"enum": [15]}}},
+        "startupSelection": {"required": ["replyTo"], "properties": {"replyTo": {"enum": [16, 17]}}}
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "errorCode": {
+                "enum": [
+                  "ActiveProfileReadOnly", "InvalidApplication", "ApplicationNotFound", "DuplicateApplication",
+                  "InvalidSite", "DuplicateSite", "InvalidFolder", "DuplicateFolder", "ProfileNotFound",
+                  "DuplicateProfile", "SessionNotFound", "ProtectedSession", "ProtectedSystemComponent", "FixedDefault"
+                ]
+              }
+            },
+            "required": ["errorCode"]
+          },
+          "then": {
+            "properties": {
+              "kind": { "const": "response" },
+              "studyModeStatus": { "type": "null" },
+              "whitelist": { "type": "null" }
+            }
+          }
+        },
+        {"if": {"properties": {"replyTo": {"enum": [5]}}, "required": ["replyTo"]}, "then": {"required": ["profiles"]}},
+        {"if": {"properties": {"replyTo": {"enum": [6, 7, 8]}}, "required": ["replyTo"]}, "then": {"required": ["profile"]}},
+        {"if": {"properties": {"replyTo": {"enum": [10]}}, "required": ["replyTo"]}, "then": {"required": ["sessionStarts"]}},
+        {"if": {"properties": {"replyTo": {"enum": [12]}}, "required": ["replyTo"]}, "then": {"required": ["activeSessions"]}},
+        {"if": {"properties": {"replyTo": {"enum": [13]}}, "required": ["replyTo"]}, "then": {"required": ["defaultExceptions"]}},
+        {"if": {"properties": {"replyTo": {"enum": [15]}}, "required": ["replyTo"]}, "then": {"required": ["installedApplications"]}},
+        {"if": {"properties": {"replyTo": {"enum": [16, 17]}}, "required": ["replyTo"]}, "then": {"required": ["startupSelection"]}}
+      ]
     }
   }
 }

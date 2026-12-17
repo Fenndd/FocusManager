@@ -199,7 +199,7 @@ Exit criteria:
 | [T153](tasks/T153-apply-owner-answers-to-session-set-and-explorer.md) | Apply the owner's last-used and File Explorer answers | T130, T131 | planned |
 | [T132](tasks/T132-adopt-multi-profile-runtime-in-windows-agent.md) | Adopt multi-profile sessions in the shared controller and Windows agent | T003, T013, T048, T129, T130, T153 | planned |
 | [T133](tasks/T133-enforce-windows-default-exceptions-without-broad-exemptions.md) | Enforce Windows Default Exceptions without broad directory exemptions | T131, T132, T153 | planned |
-| [T134](tasks/T134-define-profile-and-session-ipc-contract.md) | Define the profile, session and default-exception IPC contract | T021, T047 | planned |
+| [T134](tasks/T134-define-profile-and-session-ipc-contract.md) | Define the profile, session and default-exception IPC contract | T021, T047 | done |
 | [T135](tasks/T135-serve-profile-and-session-ipc-in-windows-agent.md) | Serve profile, session and default-exception IPC in the Windows agent | T051, T130, T131, T132, T134 | planned |
 | [T136](tasks/T136-implement-desktop-profile-list-and-editors.md) | Implement desktop profile management and list editors | T017, T018, T134 | planned |
 | [T137](tasks/T137-implement-desktop-default-exceptions-and-app-picker.md) | Implement the desktop Default Exceptions view, installed-app picker and startup selection | T134, T136, T153 | planned |
