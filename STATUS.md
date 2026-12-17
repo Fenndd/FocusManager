@@ -4,7 +4,7 @@ Updated: 2026-12-17.
 
 ## Current Focus
 
-**Integrated task count:** 158 total; 76 done and 6 cancelled. The 76 remaining tasks comprise 15 partial, 53 planned, 8 blocked. Provisional use of a partial or review result does not count as closure.
+**Integrated task count:** 158 total; 76 done and 6 cancelled. The 76 remaining tasks comprise 16 partial, 52 planned, 8 blocked. Provisional use of a partial or review result does not count as closure.
 
 The owner resumed prepared implementation on 2026-12-17 and delegated technical decisions, testing and provisional acceptance to subagents. [Section S](docs/spec/decisions.md#s-delegated-implementation-decisions---2026-12-17) records those decisions separately from owner answers [Q](docs/spec/decisions.md#q-owner-answers-to-the-acceptance-queue--2026-12-16) and [R](docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16). Task files and the [roadmap](ROADMAP.md) track integrated results; work in isolated branches does not imply acceptance.
 
@@ -22,6 +22,8 @@ The owner resumed prepared implementation on 2026-12-17 and delegated technical 
 ## Waiting on the User
 
 - [T157](tasks/T157-assess-closing-tray-and-task-manager-exit-without-a-service.md): research provisionally accepted, not implementation. The [assessment for the owner](docs/reviews/2026-12-16-t157-no-service-assessment.ru.md) and [WIN-010](docs/spec/platforms/windows.md#win-010-agent-as-a-windows-service) distinguish isolated termination tests from a usable configuration. R1 presentation and the owner's choice, including the R3 boundary, still precede T048 and its dependents.
+
+- [T059](tasks/T059-research-optional-windows-account-switch-restriction.md) is partial: the documented Windows controls do not establish an optional restriction isolated to one consenting OS session. Returning this limitation to the owner is still pending. No system change or prototype.
 
 ## Obstacles
 

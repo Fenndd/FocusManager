@@ -1075,3 +1075,9 @@ Require unchanged settings after the wait. Confirmation must atomically recheck 
 The Android agent chose one T139 composition over the current T142 readable Normal snapshot, not a second global list. Multiple active causes for one profile are valid, but each distinct active profile must have exactly one corresponding rule row. A stale, incomplete or duplicate rules snapshot is not authority to classify a browser or access text. No website restrictions means no escalation, including for unsupported browsers.
 
 Retain [the T114 classifier limits](#s22-t114-browser-classification-before-accessibility-integration). Resolve unsupported browsers without reading any address. Even for the exact package and resource, require affirmative disclosure consent, verified browser window, focus and committed navigation before the lazy fixture read. Typed input is not navigation evidence. The reviewed adapter makes classifications only; it does not add a production caller, OS permission or denial mechanism.
+
+### S28. T059 keep the account-switch option unavailable
+
+The Windows research agent found no documented candidate that supports only one consenting OS session and preserves recovery for everyone else. Hiding an entry point or observing a session change is not control over sign-in. A device or account policy has a broader scope than K1 Q15 allows. The [reviewed comparison](../../tasks/T059-research-optional-windows-account-switch-restriction.md) records these limits and the evidence needed before reconsidering them.
+
+Leave the option unavailable rather than broaden the owner's isolation requirement. This is a provisional engineering conclusion, not owner approval, an implementation ADR or a claim that every possible mechanism was disproved. No live test or host setting change was authorized by this assessment.
