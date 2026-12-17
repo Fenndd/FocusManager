@@ -34,7 +34,8 @@ internal object BrowserSitePolicy {
     /**
      * [confirmedBrowserPackage] is null for non-browsers or unknown app identities. Only pass
      * an independently identified browser, never an arbitrary foreground package (SITE-006).
-     * [patterns] is empty outside a site-restricted session. [addressBarText] is lazy so
+     * [patterns] is empty outside a site-restricted session. [evidence] must establish the
+     * exact address bar and all independent navigation facts. [addressBarText] stays lazy so
      * unrelated nodes and unconsented, inactive or unverified inputs need no text access.
      */
     fun evaluate(
@@ -42,10 +43,10 @@ internal object BrowserSitePolicy {
         mode: SiteListMode,
         patterns: Collection<String>,
         hasAddressBarConsent: Boolean,
-        resourceId: String?,
+        evidence: BrowserAddressEvidence?,
         addressBarText: () -> String?,
     ): BrowserSiteDecision = classify(
-        confirmedBrowserPackage, patterns.isNotEmpty(), hasAddressBarConsent, resourceId, addressBarText,
+        confirmedBrowserPackage, patterns.isNotEmpty(), hasAddressBarConsent, evidence, addressBarText,
     ) { host ->
         when (mode) {
             SiteListMode.ALLOWLIST -> SiteRuleMatcher.isAllowedByAllowlist(host, patterns)
@@ -75,12 +76,9 @@ internal object BrowserSitePolicy {
             return BrowserSiteDecision.NOT_APPLICABLE
         }
         val evaluator = ProfileCompositionEvaluator()
-        val addressResource = evidence?.takeIf {
-            it.confirmedBrowserWindow && it.focusedAddressBar && it.committedNavigation
-        }?.resourceId
         return classify(
             confirmedBrowserPackage, evaluator.restrictsWebsites(rules),
-            hasAddressBarConsent, addressResource, addressBarText,
+            hasAddressBarConsent, evidence, addressBarText,
         ) { host -> evaluator.evaluateSiteOpen(host, rules).isAllowed }
     }
 
@@ -88,7 +86,7 @@ internal object BrowserSitePolicy {
         confirmedBrowserPackage: String?,
         restrictsWebsites: Boolean,
         hasAddressBarConsent: Boolean,
-        resourceId: String?,
+        evidence: BrowserAddressEvidence?,
         addressBarText: () -> String?,
         isAllowed: (String) -> Boolean,
     ): BrowserSiteDecision {
@@ -96,7 +94,9 @@ internal object BrowserSitePolicy {
             return BrowserSiteDecision.NOT_APPLICABLE
         }
         if (confirmedBrowserPackage != CHROME) return BrowserSiteDecision.UNSUPPORTED_BROWSER
-        if (!hasAddressBarConsent || resourceId != CHROME_ADDRESS_BAR) {
+        if (!hasAddressBarConsent || evidence == null || evidence.resourceId != CHROME_ADDRESS_BAR ||
+            !evidence.confirmedBrowserWindow || !evidence.focusedAddressBar || !evidence.committedNavigation
+        ) {
             return BrowserSiteDecision.ADDRESS_UNAVAILABLE
         }
         val host = extractHost(addressBarText()) ?: return BrowserSiteDecision.ADDRESS_UNAVAILABLE

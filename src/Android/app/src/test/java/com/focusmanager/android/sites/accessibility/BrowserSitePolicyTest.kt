@@ -14,7 +14,12 @@ import org.junit.Test
 
 class BrowserSitePolicyTest {
     private val chrome = "com.android.chrome"
-    private val addressBar = "com.android.chrome:id/url_bar"
+    private val confirmedAddress = BrowserAddressEvidence(
+        resourceId = "com.android.chrome:id/url_bar",
+        confirmedBrowserWindow = true,
+        focusedAddressBar = true,
+        committedNavigation = true,
+    )
     private val modes = listOf(ALLOWLIST, BLOCKLIST)
 
     @Test
@@ -41,7 +46,7 @@ class BrowserSitePolicyTest {
             "other.example?redirect=https://example.org/",
         )) {
             assertEquals("other.example", BrowserSitePolicy.extractHost(text))
-            assertEquals(SITE_DENIED, evaluate(chrome, ALLOWLIST, listOf("example.org"), true, addressBar) { text })
+            assertEquals(SITE_DENIED, evaluate(chrome, ALLOWLIST, listOf("example.org"), true, confirmedAddress) { text })
         }
     }
 
@@ -57,8 +62,8 @@ class BrowserSitePolicyTest {
         )
         for ((text, expected) in cases) {
             assertEquals(expected, BrowserSitePolicy.extractHost(text))
-            assertEquals(SITE_DENIED, evaluate(chrome, BLOCKLIST, listOf(expected), true, addressBar) { text })
-            assertEquals(SITE_ALLOWED, evaluate(chrome, ALLOWLIST, listOf(expected), true, addressBar) { text })
+            assertEquals(SITE_DENIED, evaluate(chrome, BLOCKLIST, listOf(expected), true, confirmedAddress) { text })
+            assertEquals(SITE_ALLOWED, evaluate(chrome, ALLOWLIST, listOf(expected), true, confirmedAddress) { text })
         }
     }
 
@@ -67,12 +72,12 @@ class BrowserSitePolicyTest {
         for (pattern in listOf("example.org", "*.Example.Org.")) {
             val patterns = listOf(pattern)
             for (address in listOf("example.org.", "https://a.b.EXAMPLE.org.:8443/a?q=1")) {
-                assertEquals(SITE_DENIED, evaluate(chrome, BLOCKLIST, patterns, true, addressBar) { address })
-                assertEquals(SITE_ALLOWED, evaluate(chrome, ALLOWLIST, patterns, true, addressBar) { address })
+                assertEquals(SITE_DENIED, evaluate(chrome, BLOCKLIST, patterns, true, confirmedAddress) { address })
+                assertEquals(SITE_ALLOWED, evaluate(chrome, ALLOWLIST, patterns, true, confirmedAddress) { address })
             }
             val other = "notexample.org/?next=https://example.org"
-            assertEquals(SITE_ALLOWED, evaluate(chrome, BLOCKLIST, patterns, true, addressBar) { other })
-            assertEquals(SITE_DENIED, evaluate(chrome, ALLOWLIST, patterns, true, addressBar) { other })
+            assertEquals(SITE_ALLOWED, evaluate(chrome, BLOCKLIST, patterns, true, confirmedAddress) { other })
+            assertEquals(SITE_DENIED, evaluate(chrome, ALLOWLIST, patterns, true, confirmedAddress) { other })
         }
     }
 
@@ -80,10 +85,10 @@ class BrowserSitePolicyTest {
     fun noSiteRestrictionOrNoConfirmedBrowserNeverRequestsText() {
         for (mode in modes) {
             for (browser in listOf(chrome, "org.mozilla.firefox", "unknown.browser")) {
-                assertEquals(NOT_APPLICABLE, evaluate(browser, mode, emptyList(), true, addressBar, ::unexpected))
+                assertEquals(NOT_APPLICABLE, evaluate(browser, mode, emptyList(), true, confirmedAddress, ::unexpected))
             }
             for (browser in listOf(null, "", "  ")) {
-                assertEquals(NOT_APPLICABLE, evaluate(browser, mode, listOf("*"), true, addressBar, ::unexpected))
+                assertEquals(NOT_APPLICABLE, evaluate(browser, mode, listOf("*"), true, confirmedAddress, ::unexpected))
             }
         }
     }
@@ -101,7 +106,7 @@ class BrowserSitePolicyTest {
         )
         for (browser in browsers) {
             for (mode in modes) {
-                val result = evaluate(browser, mode, listOf("*"), true, addressBar, ::unexpected)
+                val result = evaluate(browser, mode, listOf("*"), true, confirmedAddress, ::unexpected)
                 assertEquals(UNSUPPORTED_BROWSER, result)
             }
         }
@@ -111,10 +116,43 @@ class BrowserSitePolicyTest {
     fun chromeRequiresSpecificConsentAndExactNodeBeforeText() {
         for (mode in modes) {
             val rules = listOf("example.org")
-            assertEquals(ADDRESS_UNAVAILABLE, evaluate(chrome, mode, rules, false, addressBar, ::unexpected))
+            assertEquals(ADDRESS_UNAVAILABLE, evaluate(chrome, mode, rules, false, confirmedAddress, ::unexpected))
             for (node in listOf(null, "url_bar", "com.other:id/url_bar", "com.android.chrome:id/url_bar_suffix")) {
-                assertEquals(ADDRESS_UNAVAILABLE, evaluate(chrome, mode, rules, true, node, ::unexpected))
+                assertEquals(ADDRESS_UNAVAILABLE, evaluate(chrome, mode, rules, true, confirmedAddress.copy(resourceId = node), ::unexpected))
             }
+        }
+    }
+
+    @Test
+    fun aChromeNodeDoesNotAuthorizeAReadWithoutEachIndependentNavigationFact() {
+        val missingEvidence = listOf(
+            null,
+            confirmedAddress.copy(confirmedBrowserWindow = false),
+            confirmedAddress.copy(focusedAddressBar = false),
+            confirmedAddress.copy(committedNavigation = false),
+        )
+        for (mode in modes) {
+            for (evidence in missingEvidence) {
+                assertEquals(
+                    ADDRESS_UNAVAILABLE,
+                    evaluate(chrome, mode, listOf("*"), true, evidence, ::unexpected),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun verifiedNavigationReadsExactlyOnceAndStillUsesTheExistingListMode() {
+        for ((mode, result) in listOf(ALLOWLIST to SITE_ALLOWED, BLOCKLIST to SITE_DENIED)) {
+            var reads = 0
+            assertEquals(
+                result,
+                evaluate(chrome, mode, listOf("example.org"), true, confirmedAddress) {
+                    reads += 1
+                    "https://example.org/path"
+                },
+            )
+            assertEquals(1, reads)
         }
     }
 
@@ -130,7 +168,7 @@ class BrowserSitePolicyTest {
         for (text in inputs) {
             assertNull(BrowserSitePolicy.extractHost(text))
             for (mode in modes) {
-                assertEquals(ADDRESS_UNAVAILABLE, evaluate(chrome, mode, listOf("*"), true, addressBar) { text })
+                assertEquals(ADDRESS_UNAVAILABLE, evaluate(chrome, mode, listOf("*"), true, confirmedAddress) { text })
             }
         }
     }
