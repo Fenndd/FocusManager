@@ -996,6 +996,8 @@ Missing permissions or unreadable Wi-Fi are not confirmed departures. Preserve o
 
 ADR-0011 was accepted under Q5; Opera and GX are one family. The Windows agent chose an isolated Chromium-list candidate with in-memory writes and restoration tests rather than a second mechanism or premature production enablement. Keep the candidate outside runtime registration. Preserve existing unsupported handling for the executable and launcher: removal before proof risks a gap during active sessions. Verify N1 restoration, session scope, restart and the actual family matrix in the existing isolated guest before treating the family as supported. A fake backend does not verify OS registry or browser behavior.
 
+Review correction: check cancellation before touching the replacement lists, but once clearing the block list begins, restore the complete blocking list before observing cancellation again. Otherwise a cancelled reapplication using an earlier backup could leave the wildcard missing. Preserve existing backup ownership and verify ordering without touching the real registry.
+
 S16-S18 describe scoped implementation choices. Task evidence, not this record, determines which parts have passed.
 
 ### S19. Android data, editor and enforcement handoff

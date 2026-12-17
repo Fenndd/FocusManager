@@ -65,12 +65,12 @@ Platforms: Windows — partial (new-launch termination exists; startup/recovery 
 Supported-browser restrictions must apply only in the associated Windows OS session (K1 Q15). Machine-wide
 HKLM policies are not acceptable if they restrict other sessions; this supersedes the conflicting part of
 historical I5. Keep browser enforcement device-local under OA A3. Preserve local isolation.
-E1. Opera and Opera GX are one primary Windows browser family with Chrome, Edge, Firefox and Brave. Use native policies with N1. No separate standard Opera verification. GX observations remain GX observations. Where feasible automatically restart an already open affected browser when blocking starts. Warn about unsaved work and report actual enforcement until applied. GX supplied the existing prototype evidence in T011.
+E1. Opera and Opera GX are one primary Windows browser family with Chrome, Edge, Firefox and Brave. Use native policies with N1. No separate standard Opera verification. GX observations remain GX observations. E1.1 requires immediately restarting an already open affected browser when blocking starts, with an unsaved-work warning and truthful enforcement status. A closed browser is not started. GX supplied the T011 prototype evidence. The Opera family remains unsupported at runtime until [T086](../../../tasks/T086-implement-windows-opera-site-policy.md) qualifies safe restart and N1 restoration.
 
 Restrictions are removed at session end, allowed service stop and service failure under WIN-010/SM-004;
 only policies owned by FocusManager may be restored/removed.
 
-Platforms: Windows — partial (T013 covers Chrome, Edge, Brave, Vivaldi, Chromium and Firefox. Live enforcement and same-user session isolation remain unverified.)
+Platforms: Windows — partial (T013 covers Chrome, Edge, Brave and Firefox; Vivaldi and Chromium were checked at registry level. The T086 Opera/GX candidate is not registered. Same-user session handling remains unverified.)
 [N1](../decisions.md#n1-temporary-replacement-and-restoration) requires backing up existing site policies before temporary replacement and restoring them on release. Reapplying restrictions must preserve the original backup. Clearing without a previous replacement must leave existing policies intact.
 
 ### WIN-006 Storage

@@ -19,12 +19,23 @@ public sealed record UnsupportedBrowserDefinition(
     string ExecutableName,
     IReadOnlyList<string>? RequiredDirectoryNames = null);
 
+internal sealed record BrowserPolicyCandidate(
+    string Id,
+    string DisplayName,
+    BrowserPolicyKind PolicyKind,
+    string PolicyRegistryPath);
+
 /// <summary>
 /// Data-driven catalog of supported Windows browser policy targets (SITE-005)
 /// and known unsupported browser executables blocked during site-restricted sessions (SITE-006).
 /// </summary>
 public static class BrowserPolicyCatalog
 {
+    // ADR-0011 / T086: an isolated candidate, not an active Chromium policy target.
+    // The existing executable fallback remains in place until T086 completes live qualification.
+    internal static BrowserPolicyCandidate OperaCandidate { get; } = new(
+        "opera", "Opera / Opera GX", BrowserPolicyKind.Chromium, @"Software\Policies\OperaSoftware\Opera");
+
     public static IReadOnlyList<SupportedBrowserDefinition> SupportedBrowsers { get; } =
     [
         new(

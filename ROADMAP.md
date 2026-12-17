@@ -127,7 +127,7 @@ Exit criteria:
 | [T122](tasks/T122-assess-windows-browser-restart.md) | Assess automatic Windows browser restart and navigation denial | T013 | partial |
 | [T147](tasks/T147-restart-windows-browsers-at-activation-and-release.md) | Restart open Windows browsers at activation and a background Edge at release | T013, T122 | planned |
 | [T011](tasks/T011-research-opera-site-filtering.md) | Find a site-filtering mechanism for Opera | — | done |
-| [T086](tasks/T086-implement-windows-opera-site-policy.md) | Implement Windows Opera and Opera GX site-policy enforcement | T011, T013 | planned |
+| [T086](tasks/T086-implement-windows-opera-site-policy.md) | Implement Windows Opera and Opera GX site-policy enforcement | T011, T013 | partial |
 | [T014](tasks/T014-enable-block-notifications-with-setting.md) | Enable configurable blocking notifications | T016, T017 | planned |
 
 ## M3 — Android blocking foundation
