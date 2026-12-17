@@ -10,6 +10,13 @@ import com.focusmanager.android.apps.AppPackageEntity
 import com.focusmanager.android.apps.AppRuleDao
 import com.focusmanager.android.apps.AppRuleSettingsEntity
 import com.focusmanager.android.apps.DefaultExceptionStateEntity
+import com.focusmanager.android.profiles.data.ExplicitStartupProfileRow
+import com.focusmanager.android.profiles.data.ProfileAppRow
+import com.focusmanager.android.profiles.data.ProfileDao
+import com.focusmanager.android.profiles.data.ProfileRow
+import com.focusmanager.android.profiles.data.ProfileSessionRow
+import com.focusmanager.android.profiles.data.ProfileSiteRow
+import com.focusmanager.android.profiles.data.ProfileStartupRow
 import com.focusmanager.android.sites.SitePatternEntity
 import com.focusmanager.android.sites.SiteRuleDao
 import com.focusmanager.android.sites.SiteRuleSettingsEntity
@@ -22,8 +29,14 @@ import com.focusmanager.android.sites.SiteRuleSettingsEntity
         AppPackageEntity::class,
         AppRuleSettingsEntity::class,
         DefaultExceptionStateEntity::class,
+        ProfileRow::class,
+        ProfileAppRow::class,
+        ProfileSiteRow::class,
+        ProfileSessionRow::class,
+        ProfileStartupRow::class,
+        ExplicitStartupProfileRow::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class FocusManagerDatabase : RoomDatabase() {
@@ -32,6 +45,8 @@ abstract class FocusManagerDatabase : RoomDatabase() {
     abstract fun siteRuleDao(): SiteRuleDao
 
     abstract fun appRuleDao(): AppRuleDao
+
+    internal abstract fun profileDao(): ProfileDao
 
     companion object {
         const val DATABASE_NAME = "focus_manager.db"
@@ -79,7 +94,7 @@ abstract class FocusManagerDatabase : RoomDatabase() {
             }
         }
 
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, ProfileStorageMigration)
 
         fun create(context: Context, name: String = DATABASE_NAME): FocusManagerDatabase =
             Room.databaseBuilder(

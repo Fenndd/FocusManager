@@ -2,9 +2,9 @@
 id: T140
 title: Implement Android profile storage and the active session set
 milestone: M5
-status: planned
+status: partial
 depends_on: ["T110", "T111", "T112", "T139"]
-area: ["src/Android/app/src/main/java/com/focusmanager/android/profiles/data/**", "src/Android/app/src/main/java/com/focusmanager/android/data/**", "src/Android/app/src/test/java/com/focusmanager/android/profiles/data/**", "tasks/T140-implement-android-profile-storage-and-session-set.md"]
+area: ["src/Android/app/schemas/**", "src/Android/app/src/main/java/com/focusmanager/android/profiles/data/**", "src/Android/app/src/main/java/com/focusmanager/android/data/**", "src/Android/app/src/test/java/com/focusmanager/android/profiles/data/**", "tasks/T140-implement-android-profile-storage-and-session-set.md"]
 ---
 
 # T140 — Implement Android profile storage and the active session set
@@ -22,6 +22,10 @@ Store user-created Android profiles in Room with their mode and per-profile appl
 ## Scope
 
 Created by [T032](T032-plan-profile-runtime-and-editors.md). Edits of `FocusManagerDatabase.kt` run sequentially with T110–T115.
+
+T111 is partial: T140 consumes only the verified Room session-state/recovery entry-point shape (`SessionRecoveryReceiver` reading `SessionStateRepository`); it does not consume the open real API 26/29/36 app-launch, BAL, Accessibility, foreground, cleanup, or reboot/recovery checks. T140 verifies storage and simulated process restart, not OS delivery or live enforcement (T111/T142).
+
+This increment registers the non-destructive Room migration and implements the replacement storage layer. It does not wire the live editor or recovery/enforcement caller (T141/T142), copy legacy rows into profiles, or maintain dual writable profile session state: only `active_profile_sessions` governs the new repository. The legacy singleton remains available to the unchanged T111 baseline until cutover.
 
 In scope:
 1. Room entities, DAOs and a migration for profiles (name, mode, order, T021-compatible fields), per-profile application and website entries, local-only active sessions and the local `StartupProfileSelection` (off by default).
@@ -48,4 +52,14 @@ None.
 
 ## Result
 
-Not started.
+Storage increment, 2026-12-17:
+
+- Room v3 to v4 is additive and uses the existing production migration chain. All six legacy tables retain their schemas and data. Nothing is imported into the new profiles or active sessions, and no existing Default Exceptions override is changed. The new startup preference is off without a seed row.
+- Profile repository edits and start/end operations use Room transactions. The T139 guard rejects active-profile edits at every protection level. Installed-app validation uses the existing APP-006 source; site validation uses the existing SITE-003 normalizer. Mutations affect only the requested profile; replacement is atomic.
+- `active_profile_sessions` is the authoritative new set, keyed by session ID, with one active row per profile and source. A manual or explicit automatic start of any already-active profile is a no-op, preserving the original ID and source. Mixed requests distinguish started from already-active profiles. LastUsed is read from current Manual rows only, cannot recreate ended sessions, and differs from persisted explicit selection. The new repository never writes the legacy singleton. Source-specific automatic trigger identities and actual auto-start wiring remain future tasks.
+- The production builder migrated synthetic files at v1, v2 and the tracked v3 export. SQLite metadata matches the exported fresh v4 schema; reopening two stored sessions and ending one retains only the other profile's effective rules. Robolectric tests also cover mutation-vs-start interleaving, replacing profiles, normalization and duplicates, and snapshot invalidation even when row counts are unchanged.
+- Green check from Android root: `.\gradlew.bat testDebugUnitTest build --offline --max-workers=1 --no-daemon --console plain '-Dorg.gradle.jvmargs=-Xmx1050m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8' '-Pkotlin.compiler.execution.strategy=in-process'` (3m, 84/84 in both Debug and Release, 9 new tests, zero skips or failures). Lint: 0 errors and 6 existing warnings. Fixed test scaffolding issues on two preliminary runs (Room close helper and optional index array in archived JSON). One Kotlin warning remains in the test fixture's parent-directory lookup; it uses the configured Gradle path and both migration fixtures ran.
+- Q4 follow-up: a manual request over an automatic session and an explicit automatic request over a manual session perform no insert or source change, even in a mixed batch. Cross-repository calls share the Room transaction boundary, and any preexisting causes are ordered by start time then session ID for a stable already-active result. The same full offline Gradle command passed in 2m51s, 86/86 in both variants, zero skips or failures, lint 0 errors/6 baseline warnings.
+- Not verified or claimed: live UI use, boot delivery, foreground detection, enforcement, and Android emulator/device behavior. The original T111 receiver entry was not changed; wiring the replacement storage into live recovery/enforcement remains a T141/T142 boundary. Test databases are synthetic and disposable; no owner data or device was opened.
+
+**Integration check (2026-12-17).** The integration agent independently replayed the seven migration statements against the exported v3 DDL in memory. All six legacy tables were unchanged, six new tables were empty, and SQLite column, foreign-key and index metadata agreed with a fresh v4 schema. Independent review cleared the Q4 cross-source duplicate fix. The integration agent also counted the final test XML (86 passed per variant, no skips or failures). Accept the tested storage surface as an input to T141/T142, not as evidence of live adoption. Keep this task partial until Scope item 4 has exactly one session source throughout UI, enforcement and recovery.

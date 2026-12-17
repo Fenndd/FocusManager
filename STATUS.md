@@ -4,7 +4,7 @@ Updated: 2026-12-17.
 
 ## Current Focus
 
-**Integrated task count:** 158 total; 72 done and 6 cancelled. The 80 remaining tasks comprise 8 partial, 64 planned, 8 blocked. Provisional use of a partial or review result does not count as closure.
+**Integrated task count:** 158 total; 72 done and 6 cancelled. The 80 remaining tasks comprise 9 partial, 63 planned, 8 blocked. Provisional use of a partial or review result does not count as closure.
 
 The owner resumed prepared implementation on 2026-12-17 and delegated technical decisions, testing and provisional acceptance to subagents. [Section S](docs/spec/decisions.md#s-delegated-implementation-decisions---2026-12-17) records those decisions separately from owner answers [Q](docs/spec/decisions.md#q-owner-answers-to-the-acceptance-queue--2026-12-16) and [R](docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16). Task files and the [roadmap](ROADMAP.md) track integrated results; work in isolated branches does not imply acceptance.
 
@@ -26,6 +26,7 @@ The owner resumed prepared implementation on 2026-12-17 and delegated technical 
 - [T017](tasks/T017-bootstrap-tauri-desktop-ui.md) is partial. A locked Windows executable, five UI tests and a Rust matrix (8/8/9/9 across four feature combinations) passed. Launch, tray/menu, synthetic pipe and live EN/RU checks still need the existing isolated VM. No real service or T052 verification.
 - [T153](tasks/T153-apply-owner-answers-to-session-set-and-explorer.md) is partial: startup selection and fixed Explorer behavior passed synthetic checks. Unfiltered Windows verification remains open.
 - [T111](tasks/T111-implement-android-baseline-app-enforcement-and-recovery.md) is partial: the offline Android build passed 75 tests in each variant and lint reported no errors. Live launcher, permissions, blocking and reboot behavior are unverified on API 26/29/36. No existing AVD definition was identified. No device was created.
+- [T140](tasks/T140-implement-android-profile-storage-and-session-set.md) is partial: Room v4 migration and storage passed, but T111's legacy runtime must still yield to the new session source in a coordinated T141/T142 change. No live boot check.
 - Partial: T089 needs actual IANA resolution on Windows 10 22H2 build 19045, not a Windows 11 substitute. T116 and T117 lack live observations despite acceptance of their ADRs. T149 and T150 may use the tested T089 outputs only when their scopes explicitly exclude that open check.
 
 ## Verification assigned to agents
@@ -36,7 +37,7 @@ Check available test environments first. Reuse the existing Windows test VM with
 
 Use the local `dot/focusmanager-integration-20261217` branch in `focusmanager-dot-20261217/integration`. Resolve its current checkpoint with `git rev-parse HEAD`. The verified code checkpoint is `c74e5ed` (T152, including T153 and T111). Final integrated checks: 1,512 Shared, 92 contract/mapper, 10 synthetic resolver and 5 Desktop tests passed. Generated output, profile validation and Desktop type checks also passed. No unfiltered Windows suite or hosted CI run. Compare branch heads and working changes against these pins before resuming; never overwrite another agent's uncommitted changes.
 
-- Android agent (`android-data`, base `2997602`): T140 Room data only, no T141/T142 application cutover. Verify the migration and simulated restart independently of T111's outstanding live checks.
+- Android: T140 storage from `9f01d8a` is available for scoped UI and enforcement changes. Keep legacy entry points intact until the coordinated single-writer switch.
 - Shared agent (`t149`, base `c74e5ed`): T149 limit engines and sole next SQLite migration. Verify nonempty v7 upgrades. T150 remains queued; no competing schema, combiner or vector edits.
 - Windows agent (`opera`, base `c74e5ed`): T086 isolated candidate only. Do not remove the production fallback before the [live family checks](tasks/T086-implement-windows-opera-site-policy.md).
 - Windows agent: reuse only the existing [T055](tasks/T055-verify-windows-sqlite-startup-and-restarts.md) test VM, with stable free memory of at least 6.5 GiB and other builds paused. SDK images are present, but known locations and the emulator and AVD manager lists contained no configured Android devices. Preserve existing fixtures; no clone, new AVD or personal profile as a substitute.

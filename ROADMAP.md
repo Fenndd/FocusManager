@@ -205,7 +205,7 @@ Exit criteria:
 | [T137](tasks/T137-implement-desktop-default-exceptions-and-app-picker.md) | Implement the desktop Default Exceptions view, installed-app picker and startup selection | T134, T136, T153 | planned |
 | [T138](tasks/T138-start-windows-automatic-blocking-on-launch.md) | Start Windows automatic blocking on launch with the startup selection | T130, T135, T153 | planned |
 | [T139](tasks/T139-implement-android-profile-composition-and-edit-guard.md) | Implement Android profile composition and active profile edit guard | T009, T112, T128, T129 | done |
-| [T140](tasks/T140-implement-android-profile-storage-and-session-set.md) | Implement Android profile storage and the active session set | T110, T111, T112, T139 | planned |
+| [T140](tasks/T140-implement-android-profile-storage-and-session-set.md) | Implement Android profile storage and the active session set | T110, T111, T112, T139 | partial |
 | [T141](tasks/T141-implement-android-profile-screens.md) | Implement Android profile management screens | T140 | planned |
 | [T142](tasks/T142-adopt-profile-composition-in-android-app-enforcement.md) | Adopt profile composition in Android application enforcement | T111, T140 | planned |
 | [T143](tasks/T143-adopt-profile-composition-in-android-website-filtering.md) | Adopt profile composition in Android website filtering | T114, T142 | planned |
