@@ -1081,3 +1081,9 @@ Retain [the T114 classifier limits](#s22-t114-browser-classification-before-acce
 The Windows research agent found no documented candidate that supports only one consenting OS session and preserves recovery for everyone else. Hiding an entry point or observing a session change is not control over sign-in. A device or account policy has a broader scope than K1 Q15 allows. The [reviewed comparison](../../tasks/T059-research-optional-windows-account-switch-restriction.md) records these limits and the evidence needed before reconsidering them.
 
 Leave the option unavailable rather than broaden the owner's isolation requirement. This is a provisional engineering conclusion, not owner approval, an implementation ADR or a claim that every possible mechanism was disproved. No live test or host setting change was authorized by this assessment.
+
+### S29. T093 target histories and reliable retries
+
+The Android agent followed T149: attribute each observed interval to a target and captured device date, even if there is no limit today. Keep monotonic interval geometry per boot so overlapping usage across group members is counted once. A zone change or a new rule must not move history between days. Exhaustion applies only to its target, not the entire profile.
+
+A retry is the same attempt only when its opaque identifier, target and day match a valid receipt. An inconsistent result is unavailable, not fresh quota or a denial copied from another attempt. Preserve unresolved admissions in order, including pending state on a failed write. An independently proven denial may be recorded while an earlier admission remains unresolved because the denial does not consume admitted quota. The Kotlin tests use synthetic stores; Room durability and trustworthy observation remain separate work.

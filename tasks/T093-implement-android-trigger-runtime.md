@@ -4,7 +4,7 @@ title: Implement the Android trigger runtime and shared-vector tests
 milestone: M6
 status: partial
 depends_on: ["T088", "T089", "T090", "T009", "T030", "T031", "T149", "T150"]
-area: ["src/Android/app/src/main/java/com/focusmanager/android/triggers/core/schedule/**", "src/Android/app/src/main/java/com/focusmanager/android/triggers/core/network/**", "src/Android/app/src/main/java/com/focusmanager/android/triggers/core/combination/**", "src/Android/app/src/test/java/com/focusmanager/android/triggers/schedule/**", "src/Android/app/src/test/java/com/focusmanager/android/triggers/network/**", "src/Android/app/src/test/java/com/focusmanager/android/triggers/combination/**", "tasks/T093-*"]
+area: ["src/Android/app/src/main/java/com/focusmanager/android/triggers/core/limits/**", "src/Android/app/src/test/java/com/focusmanager/android/triggers/limits/**", "tasks/T093-*"]
 ---
 
 # T093 — Implement the Android trigger runtime and shared-vector tests
@@ -35,6 +35,12 @@ in-process occurrence state, Wi-Fi matching, and activation combination with an 
 T089's minimum-build native check and T149's host counters are not used. The verified timer/clock and
 vector loader interfaces are frozen for T102. Budgets/launch counts, Room, alarms, adapters, and all
 emulator/runtime verification remain open. This does not remove any original acceptance criterion.
+
+Third slice on integrated T149/T150: pure foreground budget and launch-limit engines,
+device-date attribution, injected local-ledger contracts, target-only status, and the final
+budget/launch vector suites. T149's deferred native captures and Android T094's measurement
+adapters are not consumed. First- and second-slice clock, loader and core APIs are frozen;
+no Room, OS adapter, Gradle, permission or live application changes are included.
 
 In scope:
 1. Gradle configuration that lets JUnit unit tests read the shared `test-vectors/trigger-*.json` files without copying them; Kotlin loaders for the T088–T090 suites.
@@ -157,3 +163,60 @@ alarms, services, permission, application binding, emulator, physical device or
 Windows native validation was added or asserted. Remaining acceptance criteria and
 vector families stay open. The accepted clock and loader from the first slice were
 not modified.
+
+
+### Third slice: foreground budgets and launch admissions
+
+**Pure-vector coverage verified; T093 still partial.** The Kotlin engines capture
+foreground time and deliberate application admissions even with no configured
+limit, then evaluate the current rule against target/date history rather than
+owning or resetting that history. Typed app/site identities are distinct. Usage
+requires valid same-boot monotonic readings and captured wall/zone evidence. The
+calendar splits geometry at device-date boundaries without substituting wall
+duration for measured time; a replay cannot reassign an already recorded span to
+a later date or zone. Groups union same-boot, same-date foreground coverage.
+
+An admission is identified by its immutable UUID, target and capture date, never
+by timestamps or the current rule. An unknown or contradictory stored receipt
+cannot authorize an admission, replay a different UUID, or mutate history. A
+verified denial is recorded independently of admitted launches; it can proceed
+while an earlier unverified admission is stalled, without spending that allowance.
+Legacy unbound pools are preserved, not redistributed, ignored as zero or
+double-counted. Exact history can establish a lower bound for denial. The
+transaction port models atomic receipt, counter and coverage writes; retained
+work is retried after failure in the same engine. Fake committed state survives
+engine reconstruction, not a real Android process or Room database. A real
+adopter needs one ordered capture/admission stream or durable ordering across
+multiple consumers; the transaction alone provides deduplication, not global FIFO.
+
+Reports identify only the affected targets, never start a profile session, and
+distinguish unavailable from known-clear or exhausted. No first/second-slice
+code, vectors, Gradle, Room or Android runtime wiring was changed.
+
+- `trigger-budgets.json` v1: all 28 cases and 233 steps, SHA-256
+  `1a02f8111526640bb5cb0869743ffd8dc462220375aea0784208b9f1be939734`.
+- `trigger-launches.json` v1: all 10 cases and 70 steps, SHA-256
+  `9675e96c8d17e5df9788b40f3838af4c82b5b7cb4f0c8f0fef596c36db90b53d`.
+- Eighteen focused tests additionally verify no-limit capture, typed target
+  separation, midnight/date provenance and replay, incomparable observations,
+  atomic failure with empty-port recovery, matching/foreign/malformed receipts,
+  nil identity and missing capture evidence, legacy ambiguity, independent
+  proven denials, and cross-handle receipt deduplication.
+- The same single-worker offline Gradle command above succeeded in 3m30s on
+  exact tested tree `f6d67d44cd98db99cc191a3aa0a15d1f18136531` (base
+  `b956615`). Debug and Release each passed 159 tests, including 20 from this
+  slice and 49 from all three T093 slices, with zero failures, errors, or skips.
+  Lint reported zero errors and six warnings. Only this task status and Result
+  changed after testing; `git diff --check` is clean.
+- Across the six shared trigger files, all 133 unique cases and 893 scripted
+  steps now run in Kotlin (combination replay variations are additional).
+  This completes the pure portion of criterion 1, not actual Android runtime
+  acceptance. Native protected-clock/boot and usage/capture evidence, Room,
+  services, alarms, Doze, permission/fallback behavior and the API 26/29/36
+  emulator matrix remain unverified. Physical-device verification stays in T156.
+
+The integration agent compared this reviewed pin (`8ecc52e`) against the passing
+C# Core TRX from `721137e`. All 133 base trigger case IDs matched across the six
+unchanged vector files (unique prefixes for truncated report names); neither
+Shared source nor its tests changed between the runs. This compares both ports
+against the same expectations, not live Android timings or platform behavior.
