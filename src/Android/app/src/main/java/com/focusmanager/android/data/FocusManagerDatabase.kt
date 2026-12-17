@@ -27,6 +27,12 @@ import com.focusmanager.android.protection.data.StartedProtectionRow
 import com.focusmanager.android.sites.SitePatternEntity
 import com.focusmanager.android.sites.SiteRuleDao
 import com.focusmanager.android.sites.SiteRuleSettingsEntity
+import com.focusmanager.android.statistics.StatisticsAppAttemptRow
+import com.focusmanager.android.statistics.StatisticsAppUsageRow
+import com.focusmanager.android.statistics.StatisticsDao
+import com.focusmanager.android.statistics.StatisticsSessionRow
+import com.focusmanager.android.statistics.StatisticsStorageMigration
+import com.focusmanager.android.statistics.StatisticsUsageReceiptRow
 
 @Database(
     entities = [
@@ -47,8 +53,12 @@ import com.focusmanager.android.sites.SiteRuleSettingsEntity
         EmergencySettingsRow::class,
         EmergencyUseRow::class,
         ProfileBootClaimRow::class,
+        StatisticsSessionRow::class,
+        StatisticsAppUsageRow::class,
+        StatisticsAppAttemptRow::class,
+        StatisticsUsageReceiptRow::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 abstract class FocusManagerDatabase : RoomDatabase() {
@@ -61,6 +71,8 @@ abstract class FocusManagerDatabase : RoomDatabase() {
     internal abstract fun profileDao(): ProfileDao
 
     internal abstract fun protectionDao(): ProtectionDao
+
+    internal abstract fun statisticsDao(): StatisticsDao
 
     companion object {
         const val DATABASE_NAME = "focus_manager.db"
@@ -110,6 +122,7 @@ abstract class FocusManagerDatabase : RoomDatabase() {
 
         val MIGRATIONS: Array<Migration> = arrayOf(
             MIGRATION_1_2, MIGRATION_2_3, ProfileStorageMigration, ProfileBootClaimMigration, ProtectionStorageMigration,
+            StatisticsStorageMigration,
         )
 
         fun create(context: Context, name: String = DATABASE_NAME): FocusManagerDatabase =

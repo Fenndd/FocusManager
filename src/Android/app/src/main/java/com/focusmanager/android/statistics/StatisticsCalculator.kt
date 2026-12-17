@@ -17,7 +17,7 @@ internal object StatisticsCalculator {
         val sessions = data.sessions.filter { completionDate(it, zone) == date }.sortedWith(byStartAndId)
         val usage = data.usage.filter { it.date == date }
             .groupBy { it.category to it.target }
-            .map { (key, entries) -> UsageTotal(key.first, key.second, entries.sumOf { it.durationSeconds.toLong() }) }
+            .map { (key, entries) -> UsageTotal(key.first, key.second, usageSeconds(entries)) }
             .sortedWith(compareBy(UsageTotal::category, UsageTotal::target))
         val attempts = distinctAttempts(data).filter { attemptDate(it, zone) == date }
             .groupBy { it.category to it.target }
@@ -57,7 +57,7 @@ internal object StatisticsCalculator {
             sessions.count { it.first.outcome == SessionOutcome.COMPLETED },
             sessions.count { it.first.outcome == SessionOutcome.ENDED_EARLY },
             sessions.filter { isQualifying(it.first) }.map { it.second }.toSet().size,
-            data.usage.filter { it.date in range }.sumOf { it.durationSeconds.toLong() },
+            usageSeconds(data.usage.filter { it.date in range }),
             distinctAttempts(data).count { attemptDate(it, zone) in range },
         )
     }
@@ -129,6 +129,9 @@ internal object StatisticsCalculator {
 
     private fun attemptDate(attempt: BlockedAttemptRecord, zone: ZoneId): LocalDate =
         attempt.attemptedAtUtc.atZone(attempt.zone?.resolve(attempt.attemptedAtUtc) ?: zone).toLocalDate()
+
+    private fun usageSeconds(records: List<UsageRecord>): Long =
+        records.fold(Duration.ZERO) { total, record -> total.plus(record.elapsed) }.seconds
 
     private fun distinctAttempts(data: StatisticsData): List<BlockedAttemptRecord> =
         data.attempts.distinctBy { it.eventId }

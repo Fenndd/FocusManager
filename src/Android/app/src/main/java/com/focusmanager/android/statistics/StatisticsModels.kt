@@ -2,6 +2,7 @@ package com.focusmanager.android.statistics
 
 import java.time.DateTimeException
 import java.time.DayOfWeek
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -54,7 +55,7 @@ internal data class UsageRecord(
     val date: LocalDate,
     val category: UsageCategory,
     val target: String,
-    val durationSeconds: Int,
+    val elapsed: Duration,
     val zone: RecordingZone? = null,
 )
 

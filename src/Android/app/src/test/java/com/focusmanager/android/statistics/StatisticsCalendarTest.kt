@@ -1,6 +1,7 @@
 package com.focusmanager.android.statistics
 
 import java.time.DayOfWeek
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -24,7 +25,7 @@ class StatisticsCalendarTest {
         for (stamp in offsetStamps) {
             val session = session("session", "profile", start, zone = stamp)
             val attempt = BlockedAttemptRecord("event", AttemptCategory.APP, "synthetic.app", Instant.parse(start), stamp)
-            val usage = UsageRecord(tuesday, UsageCategory.APP, "synthetic.app", 120, stamp)
+            val usage = UsageRecord(tuesday, UsageCategory.APP, "synthetic.app", Duration.ofSeconds(120), stamp)
             val data = StatisticsData(listOf(session), listOf(usage), listOf(attempt))
             val mondayStats = StatisticsCalculator.day(data, monday, ZoneId.of("Asia/Tokyo"))
             val tuesdayStats = StatisticsCalculator.day(data, tuesday, ZoneId.of("Asia/Tokyo"))

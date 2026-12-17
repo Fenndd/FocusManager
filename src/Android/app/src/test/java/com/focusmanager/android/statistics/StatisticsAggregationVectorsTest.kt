@@ -1,6 +1,7 @@
 package com.focusmanager.android.statistics
 
 import com.focusmanager.android.triggers.SharedTriggerVectorLoader
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -77,7 +78,7 @@ class StatisticsAggregationVectorsTest {
             val date = row.date("date")
             UsageRecord(
                 date, enumValueOf<UsageCategory>(row.getString("category").uppercase()),
-                row.getString("target"), row.getInt("durationSeconds"), RecordingZone.onDate(zone, date),
+                row.getString("target"), Duration.ofSeconds(row.getLong("durationSeconds")), RecordingZone.onDate(zone, date),
             )
         }
         val attempts = input.getJSONArray("attempts").objects().map { row ->
