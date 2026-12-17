@@ -34,7 +34,16 @@ also includes a data-only protocol test.
 ## Windows interaction check
 
 Run these interactive checks in an **existing isolated Windows test VM**, not on the
-owner's Windows host. For the bootstrap, use only the debug synthetic fixture:
+owner's Windows host.
+
+For the exact [S64 build](../../docs/spec/decisions.md#s64-build-the-inactive-windows-qa-fixture),
+reuse the inactive Debug fixture with embedded assets instead of rebuilding the frontend
+or starting a development server. Use it only after confirming the source and artifact
+hashes, a verified transfer with matching guest bytes, and WebView2 in the visible,
+non-elevated guest session. That handoff is not yet verified. See the
+[owner QA checklist](../../docs/reviews/owner-manual-qa.md) for what remains to be checked.
+
+For a separately authorized development run, use only the debug synthetic fixture:
 
 ```powershell
 npm run tauri dev -- --features synthetic-fixture

@@ -87,3 +87,11 @@ Independent review cleared `491097d` including the lexical IPv6 guard. On 2026-1
 agent provisionally accepted the synthetic AC1 and build evidence only, not runtime adoption.
 
 **Synthetic address-read boundary (2026-12-17).** Single and composed evaluation share the same explicit window, address-bar focus and committed-navigation evidence requirement before invoking the lazy address supplier. Each missing fact suppresses the read; valid synthetic input is read once. Browser support, text parser, rules and composition precedence, consent and platform permissions are unchanged. The exact focused offline Debug check passed 29 sites tests, including browser, composed, shared-vector and repository/resource tests, as part of the 58-test batch in [S61](../docs/spec/decisions.md#s61-verify-the-detached-android-range-and-site-guards). No mounted Accessibility path, live browser, visibility, filtering or emulator result is implied.
+
+**Owner acceptance and continuation (2026-12-17).** [S66](../docs/spec/decisions.md#s66-transfer-t017-and-t114-native-checks-to-the-owner) accepts the
+verified synthetic result provisionally and permits dependent implementation without waiting
+for the owner's API 26/29/36 manual results in the [owner manual QA checklist](../docs/reviews/owner-manual-qa.md). No such checks ran.
+The production Accessibility and committed-navigation bridge, unsupported-browser enforcement
+and disclosure/consent flow (AC2–AC4) still need implementation; exact browser support has not
+changed. The task stays partial. The owner QA handoff starts when those product paths exist
+and does not transfer their implementation, an automated build check or the T082/T156 gates.

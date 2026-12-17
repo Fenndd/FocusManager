@@ -31,6 +31,8 @@ and coverage map before coding. Completing a planning/research gate never comple
 milestone: all resulting implementation children and the observable exit criteria must be accepted.
 Do not invent platform mechanisms to make the distant backlog appear ready.
 
+The T017 residual manual check and the T114 browser QA waiver are recorded in [S66](docs/spec/decisions.md#s66-transfer-t017-and-t114-native-checks-to-the-owner). T114 implementation gaps and unrelated prerequisites still apply.
+
 See [requirement coverage](docs/engineering/REQUIREMENT_COVERAGE.md) for every functional area's
 implementation or preparation owner. K3 now permits cloud from the first version when needed, subject to
 zero/minimal expense priority; T037 retains detailed account/synchronization/release semantics and T060
@@ -113,7 +115,7 @@ Exit criteria:
 | [T058](tasks/T058-reconcile-service-design-with-owner-decisions.md) | Reconcile the service design with confirmed owner decisions | T056 | done |
 | [T157](tasks/T157-assess-closing-tray-and-task-manager-exit-without-a-service.md) | Assess closing the tray and Task Manager exits without a Windows service | T027 | done |
 | [T003](tasks/T003-extract-study-mode-orchestration-to-shared.md) | Extract session orchestration from the Windows agent into Shared | T001 | done |
-| [T017](tasks/T017-bootstrap-tauri-desktop-ui.md) | Bootstrap the Tauri 2 and React desktop UI | T005, T047 | partial |
+| [T017](tasks/T017-bootstrap-tauri-desktop-ui.md) | Bootstrap the Tauri 2 and React desktop UI | T005, T047 | done |
 | [T016](tasks/T016-run-agent-as-windows-service.md) | Run the Windows agent as a service without its own UI | T027, T003, T017, T047–T052 | planned |
 | [T047](tasks/T047-add-contract-versioning-and-agent-info.md) | Add protocol versioning, GetAgentInfo and error codes to the UI-agent contract | T005, T027 | partial |
 | [T048](tasks/T048-make-windows-enforcement-session-aware.md) | Make Windows enforcement session-aware with a policy ledger | T003, T013, T027, T157 | planned |
@@ -207,7 +209,7 @@ Exit criteria:
 | [T139](tasks/T139-implement-android-profile-composition-and-edit-guard.md) | Implement Android profile composition and active profile edit guard | T009, T112, T128, T129 | done |
 | [T140](tasks/T140-implement-android-profile-storage-and-session-set.md) | Implement Android profile storage and the active session set | T110, T111, T112, T139 | done |
 | [T141](tasks/T141-implement-android-profile-screens.md) | Implement Android profile management screens | T140 | done |
-| [T142](tasks/T142-adopt-profile-composition-in-android-app-enforcement.md) | Adopt profile composition in Android application enforcement | T111, T140, T141 | partial |
+| [T142](tasks/T142-adopt-profile-composition-in-android-app-enforcement.md) | Adopt profile composition in Android application enforcement | T111, T140, T141 | done |
 | [T143](tasks/T143-adopt-profile-composition-in-android-website-filtering.md) | Adopt profile composition in Android website filtering | T114, T142 | partial |
 | [T144](tasks/T144-start-android-automatic-blocking-on-launch.md) | Start Android automatic blocking on launch with the startup selection | T140, T142 | done |
 | [T145](tasks/T145-verify-windows-and-android-profile-parity.md) | Verify Windows and Android profile behavior parity | T133, T135, T136, T137, T141, T142, T143 | planned |

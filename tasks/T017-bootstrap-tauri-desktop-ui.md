@@ -2,7 +2,7 @@
 id: T017
 title: Bootstrap the Tauri 2 and React desktop UI
 milestone: M2
-status: partial
+status: done
 depends_on: ["T005", "T047"]
 area: ["src/Desktop/**", ".github/workflows/desktop-ci.yml", "AGENTS.md", "tasks/T017-*"]
 ---
@@ -61,7 +61,7 @@ None for the bootstrap. UI Exit only closes the UI; it neither ends a session no
 
 ## Result
 
-**2026-12-17, implementation complete; isolated Windows interaction check still open.**
+**2026-12-17, implementation accepted with isolated Windows interaction QA transferred to the owner.**
 The Windows-only Tauri 2 shell, React homepage, common English/Russian labels, tray menu,
 typed v1 client, debug fixture, documentation and path-filtered Windows CI build are in
 [Desktop](../src/Desktop/README.md). No WinUI, agent, shared contracts, Android or Linux
@@ -72,7 +72,8 @@ sources changed.
   and `cargo build --offline --locked --jobs 1 --manifest-path src-tauri/Cargo.toml --features custom-protocol`
   passed. The linked binary embedded the frontend (12,255,232 bytes; SHA-256
   `4F046978C80D48662DE7CA1C3164916B387CED280B9A3ADC40E31A571BB5B698`).
-  The later exact source passed the TypeScript/Vite frontend build. It has not been linked into a current Tauri executable.
+  The current frontend subsequently passed TypeScript/Vite and was linked into the inactive
+  synthetic Debug fixture in S64 below.
   **Still open:** launch and tray/open/close/Exit, start/end and status via the separate
   synthetic named pipe in the existing isolated Windows VM. No application was launched
   on the owner host. T016 retains real-agent acceptance after R1 and the applicable
@@ -96,7 +97,7 @@ the UI Exit command does not call the IPC client. The Desktop CI workflow passed
 local actionlint 1.7.12 and has not run on GitHub. No installer, external push or hosted
 run was attempted.
 
-**Integration (2026-12-17).** Independent review of `bf8cd81` cleared the development-mode IPC finding and reran all five Node tests. The integration agent verified equal sets of 33 English/Russian keys, reviewed lockfile registry origins and checked that the CI custom-protocol feature and client capability gate match the build. [S10](../docs/spec/decisions.md#s10-t017-desktop-build-boundary) records the delegated choices. Provisional acceptance covers the build and offline controls only. Keep the task partial for the isolated interactive checks above.
+**Integration (2026-12-17).** Independent review of `bf8cd81` cleared the development-mode IPC finding and reran all five Node tests. The integration agent verified equal sets of 33 English/Russian keys, reviewed lockfile registry origins and checked that the CI custom-protocol feature and client capability gate match the build. [S10](../docs/spec/decisions.md#s10-t017-desktop-build-boundary) records the delegated choices. That provisional acceptance covered only the build and offline controls; the owner later accepted the listed residual checks as a handoff below.
 
 **Session action checks.** The independently reviewed `76273fe` extracts the existing
 request-generation and read-back behavior behind a fakeable port. A late success, error or busy
@@ -113,3 +114,8 @@ records the exact local proof. No Rust/Tauri bundle, native launch, live tray or
 language rendering or Windows pipe exchange was verified for this source.
 
 **Subscription registration (2026-12-17).** The initial snapshot stays usable while the tray listeners register. If a change happens before the state listener is ready, one authoritative reconciliation follows that listener's successful registration, independent of the error listener. It waits for an in-flight UI write without retrying it; disposal still removes late listeners and suppresses late replies. Failure to register does not start a timer or repeat commands. The exact isolated source passed 16 Node tests and two deliberately failing fault-injection checks, then one offline TypeScript and Vite frontend build. See [S62](../docs/spec/decisions.md#s62-verify-desktop-subscription-registration). No Rust/Tauri package or native tray/pipe/rendering check.
+
+**Inactive Windows QA fixture.** The exact accepted frontend assets were embedded in one offline and locked Windows x64 Debug build with `custom-protocol,synthetic-fixture`. The current Rust/Tauri fixture compile and link passed; the inactive artifact and its independent checksum are recorded in [S64](../docs/spec/decisions.md#s64-build-the-inactive-windows-qa-fixture). The binary is for later isolated interactive QA only. No native launch, tray or language rendering, synthetic or real pipe exchange, production/Release build or installer was verified. Under [S66](../docs/spec/decisions.md#s66-transfer-t017-and-t114-native-checks-to-the-owner), the owner accepted the implemented bootstrap as done and took the
+isolated launch, window/tray/menu, synthetic pipe session controls and live EN/RU
+checks in the [owner manual QA checklist](../docs/reviews/owner-manual-qa.md). Those checks are not verified; neither
+production-agent integration (T016) nor Windows 10 execution was confirmed.

@@ -26,6 +26,8 @@ Implement the Android first-launch permission onboarding flow, live missing-perm
 
 Current slice: AC1 synthetic mapping and an unmounted own-app permission snapshot adapter, plus detached bilingual AC3 status presentation. The adapter can read only this app and supplies no Accessibility or website evidence. Reuses T111's verified pure detection policy, not its open API 26/29/36 permission/launcher/enforcement/reboot checks. Consumes no T114 live functionality, address-bar text or website enforcement; website capability stays unavailable. No mounted reader or UI, prompts, manifest changes, Settings launches, device or application wiring. Re-expand the area under serialized ownership before runtime integration.
 
+[S66](../docs/spec/decisions.md#s66-transfer-t017-and-t114-native-checks-to-the-owner) lets T115 continue without T114's owner-run browser checks. Until the T114 runtime and consent flow exist, T115 must not report working website protection from own-app permission status or change the scope of its T111 dependency.
+
 In scope:
 1. Centralized `AndroidPermissionChecker` inspecting live grant/availability state for: Usage Access (`AppOpsManager.OPSTR_GET_USAGE_STATS`), Display Over Other Apps (`Settings.canDrawOverlays()`, flagged required on API 29+ when Accessibility is not active per `ADR-0010`), Notifications (`POST_NOTIFICATIONS` on API 33+), optional `AccessibilityService` (including Android 17+ `AdvancedProtectionManager` detection when available), and Battery Optimization exemption (`PowerManager.isIgnoringBatteryOptimizations()`).
 2. First-launch onboarding flow and persistent **Permissions & Protection Status** diagnostics screen (`AND-004`, `EN`/`RU` in `values/` and `values-ru/`) that:

@@ -1308,7 +1308,7 @@ The owner approved two temporary emulator profiles on 2026-12-17 at 17:07:58 loc
 
 **API 36: not verified.** The second temporary emulator booted, but the all-table route check disclosed IPv4 and IPv6 defaults using `dummy0`. The unprivileged live link-kind query returned permission denied, so the no-egress guard could not be completed. This is an isolation preflight stop, not an app failure: no APK was installed, no permission was granted, no app or fixture was opened, and no session or recovery reboot was tested. No fallback, privilege escalation or rerun followed. The separate 14-file seal, including the stop and cleanup receipts, has manifest SHA-256 `e1577fbf68010216118af289ac9b82d13b4c3f0eff90b916dda77a237cbedc15`.
 
-Both owned disposable profiles, their scoped scratch and listeners were removed after ordinary shutdown. The original profiles, API 29 and physical devices were not touched. Keep [T142](../../tasks/T142-adopt-profile-composition-in-android-app-enforcement.md) partial: API 36 enforcement/recovery and the broader native composition, ordinary defaults, protected-component and already-foreground checks were not verified; the separate T111 API 29 and T156 physical-device work does not change. Do not retry the same API 36 isolation probe or expand the approved permissions.
+Both owned disposable profiles, their scoped scratch and listeners were removed after ordinary shutdown. The original profiles, API 29 and physical devices were not touched. At this checkpoint [T142](../../tasks/T142-adopt-profile-composition-in-android-app-enforcement.md) remained partial: API 36 enforcement/recovery and the broader native composition, ordinary defaults, protected-component and already-foreground checks were not verified; the separate T111 API 29 and T156 physical-device work does not change. Do not retry the same API 36 isolation probe or expand the approved permissions.
 
 ### S61. Verify the detached Android range and site guards
 
@@ -1327,3 +1327,43 @@ The exact Desktop tree `2c3715366c474f3fe48d68e1d1060121c07500cf` passed 16 Node
 The unmounted T107 store now couples one process-local capture generation to each existing Room instance. Captures started before explicit clear cannot write app usage or receipts afterward; a clear that acquires the fence but fails or is cancelled does not become success or restore the older generation. The four-table transaction and schema are unchanged. This does not fence separately opened Room instances sharing a file, other writers or processes, re-tagged old data, or mounted collection/settings.
 
 One selected offline Debug run at staged tree `18835d0c4eebb6803d023e3fac1d7070d9765c88` passed all nine `StatisticsStoreTest` cases with no failures, errors or skips; the sealed proof manifest SHA-256 is `b9a5901922859bc63ff3fc8a932391da73e42f487ffe914832ff5d6b4ea8d1ef`. It covers a delayed and retried prior capture after a clear, a current and idempotent capture and rejection of an unrelated database's lease in synthetic fixtures. No release/lint, native permission, device test or T107 closure is implied.
+
+### S64. Build the inactive Windows QA fixture
+
+A single cached offline, locked one-job Debug build for `x86_64-pc-windows-msvc` with `custom-protocol,synthetic-fixture` compiled and linked on clean `344aa78da86dcaa24195a2f09ddfda82500b0483` (Desktop tree `2c3715366c474f3fe48d68e1d1060121c07500cf`). The three embedded frontend assets match the reviewed [S62](#s62-verify-desktop-subscription-registration) seal SHA-256 `d113e2a1c4ccd75afad687b04ae9ae4465d79839c4322b8082b0113eaf2c5d08`. Exact cached dependency resolution was sealed as `0af2c6c5ea4b85150e28f3f55a2c840f55c17fabbb9cd9ab70cbaa2f04c1f8a6`.
+
+The one build exited zero. Independent read-only verification confirmed an inactive 13,754,880-byte x64 PE32+ `focusmanager-desktop.exe` with SHA-256 `fac8306a4e9a14ba417835ed5e0393e2da59046ee401c69034fd990094ae6884`. Its binary and bounded, redacted receipts remain in the existing private scratch; the five-file build manifest SHA-256 is `e468636f9bd40c46c9d225b79590b6f1d743a75f48e9558ce3da7d9127269757`. No binary is tracked or published.
+
+The existing Debug fixture excludes the production endpoint and embeds a synthetic local fake. It does not need a development server in a later isolated interactive check. Nothing was launched: no window or tray use, synthetic or real IPC, language rendering, guest action, installation, signing, production/Release build or T017 acceptance. Keep the fixture inactive until the existing isolated interactive handoff and a verified artifact transfer are available. See the [single owner QA checklist](../reviews/owner-manual-qa.md) for the later scenarios.
+
+### S65. Accept the bounded T142 result and retain later manual QA
+
+On 2026-12-17 18:58:47 UTC+01:00, the owner explicitly accepted the verified T142 result as done with the listed broader native cases transferred to the existing [owner manual QA checklist](../reviews/owner-manual-qa.md). [S60](#s60-record-the-limited-t142-emulator-matrix) remains the evidence: verified scoped API 26 runtime and recovery, **API 36 app behavior not verified** because the isolation gate stopped before APK installation. No diagnostic retry, product change, new test, system permission or separate native/physical task acceptance is implied. The checklist retains API 36 enforcement/recovery and End behavior, and the still-unverified native allowlist/mixed composition, ordinary defaults including removal, protected-component and already-foreground checks. T111 API 29 and T156 physical-device work remain separate.
+
+### S66. Transfer T017 and T114 native checks to the owner
+
+On 2026-12-17 at 20:15:35 UTC+01:00, the owner requested acceptance and continuation
+without waiting for the T017 and T114 manual checks. The owner takes those checks
+in the existing [manual QA checklist](../reviews/owner-manual-qa.md). For dependency
+scheduling only, do not wait for those manual results. This is not a test result
+or acceptance of a milestone.
+
+- [T017](../../tasks/T017-bootstrap-tauri-desktop-ui.md): accept the implemented
+  Windows bootstrap as `done` with the listed manual checks outstanding. [S64](#s64-build-the-inactive-windows-qa-fixture)
+  proved the Debug fixture compiles, not that it launches or that its window, tray,
+  English/Russian rendering or synthetic IPC works in the existing isolated guest.
+  Production-agent integration and the Windows R1/service/transport and WinUI
+  cutover gates are unchanged.
+- [T114](../../tasks/T114-implement-android-browser-accessibility-site-filtering.md):
+  accept the existing synthetic result provisionally and let dependent work proceed
+  without the owner-run browser matrix. T114 remains `partial`: the production
+  Accessibility event and committed-navigation path, device enforcement
+  (including SITE-006), and per-feature disclosure/consent are not implemented or
+  verified. Continue that engineering rather than assigning it to the owner as QA
+  or treating missing interfaces as available. An unverified browser does not
+  become supported. Physical-device checks (T156) and Play approval (T082) are unchanged.
+
+Each dependent keeps its other prerequisites and task-specific verification. Work
+against an explicit synthetic boundary until a required implementation exists. If
+subsequent manual QA rejects a prerequisite, recheck the affected dependents and
+record which ones need correction.

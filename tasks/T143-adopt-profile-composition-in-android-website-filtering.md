@@ -23,7 +23,9 @@ Make Android browser website filtering and SITE-006 unsupported-browser blocking
 
 Created by [T032](T032-plan-profile-runtime-and-editors.md).
 
-This increment consumes only T114's independently reviewed synthetic classifier/host parser (AC1), T139 policy, and T142's verified readable normal-only active rule interface. T114 and T142 remain partial for the native gates; there is no assumption of a live browser, production navigation signal, or OS blocking path.
+This increment consumes only T114's independently reviewed synthetic classifier/host parser (AC1), T139 policy, and T142's verified readable normal-only active rule interface. T114 remains partial; T142 was accepted with listed native exceptions. There is no assumption of a live browser, production navigation signal, or OS blocking path.
+
+[S66](../docs/spec/decisions.md#s66-transfer-t017-and-t114-native-checks-to-the-owner) lets T143 continue without T114's owner-run API 26/29/36 browser checks. It does not supply the missing production Accessibility and committed-navigation path; any work that consumes it must implement or integrate that path explicitly and keep T143's own evidence separate.
 
 In scope for this increment: a pure composition adapter and unit cases (AC1), with synthetic metadata and lazily supplied text fixtures only. Verified browser identity, address-bar resource, confirmed window, focus, committed navigation and affirmative consent are gates before invoking the text supplier. Require one rule row per trusted active profile, with exact matching IDs; reject inconsistent snapshots before considering browser classification or text access. Return an unavailable result rather than infer allow/deny when observations are missing. SITE-006 results are classifications, not device actions.
 
