@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">FocusManager</string>
-    <string name="fgs_special_use_subtype" translatable="false">User-initiated focus session service scaffold (no app blocking in bootstrap).</string>
+    <string name="fgs_special_use_subtype" translatable="false">Detect app launches during a user-initiated focus session and present the local blocking screen.</string>
 
     <string name="session_screen_title">Focus Session</string>
-    <string name="session_screen_subtitle">Manage your local focus session state. Blocking rules will be added in later milestones.</string>
+    <string name="session_screen_subtitle">Choose which apps to pause during a session. Website rules are not enforced yet.</string>
     <string name="session_toggle_label">Focus session active</string>
     <string name="session_toggle_description">Toggle focus session state</string>
     <string name="session_status_active">Session is active</string>
     <string name="session_status_inactive">Session is inactive</string>
-    <string name="session_service_active_note">Background foreground service is running and stays active when this screen is closed.</string>
-    <string name="session_service_inactive_note">Background foreground service is stopped.</string>
+    <string name="session_service_active_note">You can end the session here at any time.</string>
+    <string name="session_service_inactive_note">App restrictions are off.</string>
     <string name="session_last_updated">Last updated: %1$s</string>
     <string name="session_never_updated">Not started yet</string>
 
     <string name="notification_channel_name">Focus session</string>
     <string name="notification_channel_description">Persistent status notification while a focus session is active.</string>
     <string name="notification_title">Focus session active</string>
-    <string name="notification_text">FocusManager is running in the background.</string>
+    <string name="notification_text">Checking app restrictions…</string>
 
     <string name="navigation_back">Back</string>
     <string name="session_open_sites">Website rules</string>
@@ -96,4 +96,31 @@
     <string name="exceptions_reason_dialer">Phone and calls</string>
     <string name="exceptions_reason_emergency">Emergency calls</string>
     <string name="exceptions_reason_keyboard">Keyboard (input method)</string>
+    <string name="detection_title">App protection</string>
+    <string name="detection_ready">A list is configured. Check permissions before starting.</string>
+    <string name="detection_empty">The app list is empty. No apps will be restricted.</string>
+    <string name="detection_need_usage">App blocking is off. Usage access is missing.</string>
+    <string name="detection_need_overlay">App blocking is off. Allow display over other apps.</string>
+    <string name="detection_usage">App blocking is active via usage access.</string>
+    <string name="detection_accessibility">App blocking is active via Accessibility.</string>
+    <string name="detection_unavailable">App blocking is unavailable. Check permissions and reopen FocusManager.</string>
+    <string name="usage_explanation">Usage access identifies the current app when a session starts and detects app switches without Accessibility.</string>
+    <string name="usage_action">Review usage access</string>
+    <string name="overlay_explanation">Android requires display over other apps to open the blocking screen from the background without Accessibility. No overlay is drawn.</string>
+    <string name="overlay_action">Review display permission</string>
+    <string name="detection_label">FocusManager app detection</string>
+    <string name="detection_optional">Optional: faster detection with Accessibility</string>
+    <string name="detection_disclosure">During active sessions, FocusManager uses Accessibility to read the package name when you switch apps and open a blocking screen for restricted apps. This works without display over other apps. No screen content is read. Package events stay on this device and are not saved or shared. You can decline and use usage access instead, or revoke consent here at any time.</string>
+    <string name="detection_authorize">Agree and open settings</string>
+    <string name="detection_decline">No thanks</string>
+    <string name="detection_revoke">Revoke Accessibility consent</string>
+    <string name="detection_disconnected">Optional service disconnected. Usage access is required, plus display permission on Android 10 or later.</string>
+    <string name="detection_settings">Accessibility settings</string>
+    <string name="settings_unavailable">Could not open settings. Review this permission in Android settings.</string>
+    <string name="app_blocked">App paused</string>
+    <string name="in_blocklist">This app is on your blocklist for this session.</string>
+    <string name="outside_allowlist">This app is not on your allowlist for this session.</string>
+    <string name="return_home">Go to home screen</string>
+    <string name="detection_switches_only">Without usage access, blocking starts on the next app switch.</string>
+    <string name="detection_awaiting_display">Waiting for Android to show the blocking screen. Blocking is not yet confirmed.</string>
 </resources>

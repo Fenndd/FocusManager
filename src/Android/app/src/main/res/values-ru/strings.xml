@@ -3,20 +3,20 @@
     <string name="app_name">FocusManager</string>
 
     <string name="session_screen_title">Сеанс фокусировки</string>
-    <string name="session_screen_subtitle">Управление локальным состоянием сеанса фокусировки. Правила блокировки появятся в следующих этапах.</string>
+    <string name="session_screen_subtitle">Выбери, какие приложения ограничить на время сеанса. Правила сайтов пока не действуют.</string>
     <string name="session_toggle_label">Сеанс фокусировки активен</string>
     <string name="session_toggle_description">Переключить состояние сеанса фокусировки</string>
     <string name="session_status_active">Сеанс активен</string>
     <string name="session_status_inactive">Сеанс неактивен</string>
-    <string name="session_service_active_note">Фоновая служба работает и остаётся активной после закрытия экрана.</string>
-    <string name="session_service_inactive_note">Фоновая служба остановлена.</string>
+    <string name="session_service_active_note">Сеанс можно закончить здесь в любой момент.</string>
+    <string name="session_service_inactive_note">Ограничения приложений отключены.</string>
     <string name="session_last_updated">Последнее обновление: %1$s</string>
     <string name="session_never_updated">Ещё не запускался</string>
 
     <string name="notification_channel_name">Сеанс фокусировки</string>
     <string name="notification_channel_description">Постоянное уведомление о состоянии во время активного сеанса фокусировки.</string>
     <string name="notification_title">Сеанс фокусировки активен</string>
-    <string name="notification_text">FocusManager работает в фоновом режиме.</string>
+    <string name="notification_text">Проверяем ограничения приложений…</string>
 
     <string name="navigation_back">Назад</string>
     <string name="session_open_sites">Правила для сайтов</string>
@@ -95,4 +95,31 @@
     <string name="exceptions_reason_dialer">Телефон и звонки</string>
     <string name="exceptions_reason_emergency">Экстренные вызовы</string>
     <string name="exceptions_reason_keyboard">Клавиатура (способ ввода)</string>
+    <string name="detection_title">Защита приложений</string>
+    <string name="detection_ready">Список настроен. Перед стартом проверь разрешения.</string>
+    <string name="detection_empty">Список приложений пуст. Ограничений не будет.</string>
+    <string name="detection_need_usage">Блокировка не работает. Нет доступа к статистике использования.</string>
+    <string name="detection_need_overlay">Блокировка не работает. Разреши показ поверх других приложений.</string>
+    <string name="detection_usage">Блокировка работает через статистику использования.</string>
+    <string name="detection_accessibility">Блокировка работает через специальные возможности.</string>
+    <string name="detection_unavailable">Блокировка недоступна. Проверь разрешения и снова открой FocusManager.</string>
+    <string name="usage_explanation">Статистика использования помогает определить приложение при старте сеанса и отслеживать переключения без специальных возможностей.</string>
+    <string name="usage_action">Проверить доступ к статистике</string>
+    <string name="overlay_explanation">Для открытия экрана блокировки из фона без специальных возможностей Android требует разрешения на показ поверх других приложений. Мы не рисуем поверх окон.</string>
+    <string name="overlay_action">Проверить разрешение на показ</string>
+    <string name="detection_label">Определение приложений FocusManager</string>
+    <string name="detection_optional">По желанию: ускорить через специальные возможности</string>
+    <string name="detection_disclosure">Во время сеанса FocusManager использует специальные возможности, чтобы узнавать имя пакета при смене приложения и открывать экран блокировки для запрещённых приложений. Разрешение на показ поверх других окон не нужно. Содержимое экрана не читается. События остаются на устройстве, не сохраняются и не передаются. Можно отказаться и пользоваться статистикой использования или отозвать согласие здесь в любой момент.</string>
+    <string name="detection_authorize">Согласиться и открыть настройки</string>
+    <string name="detection_decline">Нет, спасибо</string>
+    <string name="detection_revoke">Отозвать согласие на специальные возможности</string>
+    <string name="detection_disconnected">Дополнительная служба отключена. Нужен доступ к статистике, а на Android 10 и новее ещё и разрешение на показ.</string>
+    <string name="detection_settings">Настройки специальных возможностей</string>
+    <string name="settings_unavailable">Не удалось открыть настройки. Проверь это разрешение в настройках Android.</string>
+    <string name="app_blocked">Приложение приостановлено</string>
+    <string name="in_blocklist">Приложение в списке запрещённых на время сеанса.</string>
+    <string name="outside_allowlist">Приложения нет в списке разрешённых на время сеанса.</string>
+    <string name="return_home">На главный экран</string>
+    <string name="detection_switches_only">Без доступа к статистике блокировка сработает при следующем переключении приложения.</string>
+    <string name="detection_awaiting_display">Проверяем, может ли Android показать экран блокировки. Блокировка ещё не подтверждена.</string>
 </resources>

@@ -147,7 +147,7 @@ Exit criteria:
 | [T009](tasks/T009-bootstrap-android-projects.md) | Bootstrap the Kotlin and Compose Android application | T008 | done |
 | [T031](tasks/T031-plan-android-enforcement.md) | Plan Android application and website enforcement | T008, T009, T044 | done |
 | [T110](tasks/T110-implement-android-installed-app-picker-and-exceptions.md) | Implement Android installed-app picker and essential exceptions | T008, T009 | done |
-| [T111](tasks/T111-implement-android-baseline-app-enforcement-and-recovery.md) | Implement Android baseline app enforcement and session recovery | T008, T009, T110 | planned |
+| [T111](tasks/T111-implement-android-baseline-app-enforcement-and-recovery.md) | Implement Android baseline app enforcement and session recovery | T008, T009, T110 | partial |
 | [T112](tasks/T112-implement-android-site-vectors-and-method-selector.md) | Implement Android site matching vectors and website editor | T009, T044 | done |
 | [T113](tasks/T113-implement-android-local-dns-vpn-site-filtering.md) | Implement Android local DNS VpnService website filtering | T009, T044, T111, T112 | cancelled |
 | [T114](tasks/T114-implement-android-browser-accessibility-site-filtering.md) | Implement Android browser Accessibility site filtering and SITE-006 | T009, T044, T111, T112 | planned |

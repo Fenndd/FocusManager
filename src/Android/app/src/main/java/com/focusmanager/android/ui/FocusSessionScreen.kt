@@ -1,5 +1,7 @@
 package com.focusmanager.android.ui
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,6 +29,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.focusmanager.android.R
+import com.focusmanager.android.ui.blocking.AppDetectionPanel
+import com.focusmanager.android.ui.blocking.AppDetectionSummary
 import java.text.DateFormat
 import java.util.Date
 
@@ -63,6 +67,7 @@ fun FocusSessionScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -149,6 +154,8 @@ fun FocusSessionScreen(
                 }
             }
 
+            AppDetectionSummary(state.isSessionActive)
+
             OutlinedButton(
                 onClick = onOpenApps,
                 modifier = Modifier
@@ -166,6 +173,8 @@ fun FocusSessionScreen(
             ) {
                 Text(text = stringResource(R.string.session_open_sites))
             }
+
+            AppDetectionPanel()
         }
     }
 }
