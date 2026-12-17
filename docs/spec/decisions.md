@@ -1093,3 +1093,11 @@ A retry is the same attempt only when its opaque identifier, target and day matc
 The Android agent reused T111's detection policy rather than maintaining a second precedence table. A connected Accessibility service alone does not demonstrate user consent. Without Usage Access, the consented Accessibility route observes new switches but does not establish the initial app. The fallback needs overlay permission on API 29 and later. Keep unknown observations explicit wherever plausible completions could change the result.
 
 Notification delivery and battery restrictions are separate from the app detector. Report those warnings without treating them as a blanket loss of enforcement. Keep website capability unavailable until the live T114 path exists. [T115](../../tasks/T115-implement-android-permission-onboarding-and-battery-guide.md) tests synthetic facts only; it does not query settings or add permissions.
+
+### S31. T103 account for a single authorized exit in local storage
+
+The Android storage agent chose an additive Room v6 migration over deriving past authority from today's profile. Preserve all v5 tables and the T144 boot marker. Store the immutable protection snapshot with its session. Check the expected profile revision and verify that the serialized snapshot can be read back before inserting either row. Do not infer a legacy session's missing snapshot.
+
+Bind the local exit handle to its session and wait kind, identity, required duration and settings revision. A stale handle must not delete, overwrite or confirm a replacement wait, even after the same settings are selected again. Validate SQLite storage types and full integer bounds before converting singleton IDs. Corrupt or unsupported data does not authorize a debit and must not be silently reset.
+
+Keep allowance use keyed by device date, not elapsed wait time. Recheck the selected session and its finite deadline in the same transaction as the debit and end. Roll back both on failure; do not debit a cancellation or a second concurrent confirmation. Keep these storage adapters disconnected from live controls until T103 supplies the platform clock, visible exit path, disclosure and B7 recovery. The synthetic checks do not demonstrate OS delivery or protection against disabling or uninstalling the app.

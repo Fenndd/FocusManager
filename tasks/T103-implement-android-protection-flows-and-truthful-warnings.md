@@ -2,9 +2,9 @@
 id: T103
 title: Implement Android protection flows, storage and truthful limit warnings
 milestone: M7
-status: planned
-depends_on: ["T102", "T093", "T030", "T031"]
-area: ["tasks/T103-implement-android-protection-flows-and-truthful-warnings.md", "src/Android/app/src/main/java/com/focusmanager/android/protection/ui/**", "src/Android/app/src/main/java/com/focusmanager/android/protection/data/**", "src/Android/app/src/main/java/com/focusmanager/android/protection/platform/**", "src/Android/app/src/main/java/com/focusmanager/android/service/FocusSessionService.kt", "src/Android/app/src/main/java/com/focusmanager/android/data/FocusManagerDatabase.kt", "src/Android/app/src/main/res/values/strings_protection.xml", "src/Android/app/src/main/res/values-ru/strings_protection.xml", "src/Android/app/src/test/java/com/focusmanager/android/protection/data/**", "src/Android/app/src/androidTest/java/com/focusmanager/android/protection/**"]
+status: partial
+depends_on: ["T102", "T093", "T030", "T031", "T144"]
+area: ["tasks/T103-implement-android-protection-flows-and-truthful-warnings.md","src/Android/app/src/main/java/com/focusmanager/android/protection/data/**","src/Android/app/src/main/java/com/focusmanager/android/data/FocusManagerDatabase.kt","src/Android/app/schemas/com.focusmanager.android.data.FocusManagerDatabase/6.json","src/Android/app/src/test/java/com/focusmanager/android/protection/data/**","src/Android/app/src/test/java/com/focusmanager/android/profiles/data/ProfileStorageMigrationTest.kt"]
 ---
 
 # T103 — Implement Android protection flows, storage and truthful limit warnings
@@ -22,7 +22,7 @@ Connect the Android protection domain to the app: persist protection state in Ro
 
 ## Scope
 
-T121 clarification. [OB](../docs/spec/decisions.md#ob-protection) and [OC](../docs/spec/decisions.md#oc-triggers) govern earlier P1–P9 references. Reject all active profile edits. Keep elapsed waits separate from calendar quotas. Use [P1 B4.1](../docs/spec/decisions.md#p1-protection-and-calendar) for local credentials and mandatory offline recovery. Preserve platform and evidence prerequisites.
+T121 clarification. [OB](../docs/spec/decisions.md#ob-protection) and [OC](../docs/spec/decisions.md#oc-triggers) govern earlier P1–P9 references. Reject all active profile edits. Keep elapsed waits separate from calendar quotas. Use [P1 B4.1](../docs/spec/decisions.md#p1-protection-and-calendar) for local credentials and mandatory offline recovery. Preserve platform and evidence prerequisites. This delivery consumes only T093's verified clock port (not runtime or emulator checks) and T144's v5 Room lineage. It is the storage-only portion of item 1 plus unregistered storage adapters and migration/transaction tests. Items 2–5, protected start/exit service and UI, live visibility/device/reboot checks and B7 backup or release handling stay open.
 
 In scope:
 1. Room entities, DAO and migration for protection state: the allowance ledger, the started-with protection (as P1(c) requires) and any resumable wait (P4(b)), with the P9 outcome for missing or corrupt records; state survives process death and `BOOT_COMPLETED` recovery.
@@ -54,4 +54,12 @@ Out of scope: the domain logic (T102); implementing uninstall protection or sett
 
 ## Result
 
-Not started. Created by T034. No implementation or checks have been completed.
+**Storage-only candidate; T103 remains partial.** Implemented the additive Room 5→6 migration with four device-local tables for the started-with snapshot, resumable waits, singleton emergency settings and a date-keyed allowance ledger. The generated v6 export preserves all 13 v5 tables, including the boot marker. No snapshot, deadline or rule is invented for any retained session. The existing active-set profile locks and normal-only command guards remain unchanged.
+
+- The storage insert checks the current profile revision, a valid started-with configuration and a finite protected deadline for strict sessions. The exact serialized record must round-trip through the reader before either row is created. Only local credential hash metadata is retained, no plaintext credential or remembered phrase success. The private unregistered challenge adapters persist only accrued waits and never treat wall time or downtime as visible credit.
+- An emergency handle is bound to the exact session, checked finite deadline, exact wait kind/UUID/required duration and a monotonic settings revision, including changes away and back. The date comes from the device-calendar port on explicit final confirmation. One Room transaction rereads those bindings and the typed ledger, charges and ends only the selected session, or rolls back both. Reaching zero, cancelling, duplicate confirmations and failures do not spend a use. A stale checkpoint requires deliberate discard; a damaged or newer row is never overwritten. There is no default-policy write on an absent or damaged setting; genuine absence of quota rows is a valid empty ledger.
+- Missing, corrupt, newer and unavailable data are distinct outcomes. In particular malformed singleton keys, wait identity/discriminators or credential snapshot payloads do not get fixed up into usable data. B7's actual protected-backup recovery, scoped release and user reporting belong to future host wiring. Across a boot without separately restored protected deadline evidence the unregistered strict adapter refuses a commit; no persisted visible-time anchor is credited.
+- Full offline Android Gradle build passed with **364/364 each** in Debug and Release (zero failed, errored or skipped), including 15 protection-storage and 4 migration tests per variant. The first run exposed file-backed fixture setup on Windows; shorter fixture paths and IO-only assertion reads fixed it without touching production code. Lint: 0 errors and 6 warnings outside the changed storage scope. The tests cover file reopening, a simulated boot refusing an unverified strict deadline, date rollover/rollback, exact cancellation and grant isolation, changed settings, concurrent Room handles, a forced failed end rolling back the debit, corrupt/future records, and preservation of v5 rules, prior sessions and the boot claim.
+- Exact tested staged source tree: dfb08ad5505a9d0f3e36f8c9288daf74972639c2. Only the generated Room schema and this task evidence note were staged afterward. The v6 schema SHA-256 is E51B2A4896AA6AAECDABC6F22BBFB1E96631B4593294815157FECFDBC2E90987.
+
+No service or screen was wired or run, no permissions/system settings changed, and no existing VM, emulator or physical device was started. Live visibility sensors, resumable runtime after actual boot, B7 release/backup, protected UI/command authorization, capability warnings and localization, and emulator acceptance remain open under T103. T156 still owns physical-device verification. Independent review confirmed the exact storage candidate `8d90c52` and both test reports. The integration agent also compared the v5 upgrade with fresh v6 under SQLite: all 17 table structures matched and the existing boot marker remained intact.

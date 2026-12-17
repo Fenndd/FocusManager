@@ -18,6 +18,12 @@ import com.focusmanager.android.profiles.data.ProfileRow
 import com.focusmanager.android.profiles.data.ProfileSessionRow
 import com.focusmanager.android.profiles.data.ProfileSiteRow
 import com.focusmanager.android.profiles.data.ProfileStartupRow
+import com.focusmanager.android.protection.data.EmergencySettingsRow
+import com.focusmanager.android.protection.data.EmergencyUseRow
+import com.focusmanager.android.protection.data.ProtectionDao
+import com.focusmanager.android.protection.data.ProtectionStorageMigration
+import com.focusmanager.android.protection.data.ResumableWaitRow
+import com.focusmanager.android.protection.data.StartedProtectionRow
 import com.focusmanager.android.sites.SitePatternEntity
 import com.focusmanager.android.sites.SiteRuleDao
 import com.focusmanager.android.sites.SiteRuleSettingsEntity
@@ -36,9 +42,13 @@ import com.focusmanager.android.sites.SiteRuleSettingsEntity
         ProfileSessionRow::class,
         ProfileStartupRow::class,
         ExplicitStartupProfileRow::class,
+        StartedProtectionRow::class,
+        ResumableWaitRow::class,
+        EmergencySettingsRow::class,
+        EmergencyUseRow::class,
         ProfileBootClaimRow::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 abstract class FocusManagerDatabase : RoomDatabase() {
@@ -49,6 +59,8 @@ abstract class FocusManagerDatabase : RoomDatabase() {
     abstract fun appRuleDao(): AppRuleDao
 
     internal abstract fun profileDao(): ProfileDao
+
+    internal abstract fun protectionDao(): ProtectionDao
 
     companion object {
         const val DATABASE_NAME = "focus_manager.db"
@@ -97,7 +109,7 @@ abstract class FocusManagerDatabase : RoomDatabase() {
         }
 
         val MIGRATIONS: Array<Migration> = arrayOf(
-            MIGRATION_1_2, MIGRATION_2_3, ProfileStorageMigration, ProfileBootClaimMigration,
+            MIGRATION_1_2, MIGRATION_2_3, ProfileStorageMigration, ProfileBootClaimMigration, ProtectionStorageMigration,
         )
 
         fun create(context: Context, name: String = DATABASE_NAME): FocusManagerDatabase =

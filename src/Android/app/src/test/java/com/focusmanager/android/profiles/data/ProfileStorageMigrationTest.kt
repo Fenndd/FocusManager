@@ -36,7 +36,7 @@ class ProfileStorageMigrationTest {
             }
             FocusManagerDatabase.create(context, name).useDatabase { db ->
                 val data = ProfileRepository(db, FakeInstalledApps()).snapshot()
-                assertEquals(5, db.openHelper.writableDatabase.version)
+                assertEquals(6, db.openHelper.writableDatabase.version)
                 assertNull(db.profileDao().claimedBootCount())
                 assertEquals(emptySnapshot(), data)
                 assertEquals(listOf("org.legacy.app"), db.appRuleDao().getPackages())
@@ -67,7 +67,7 @@ class ProfileStorageMigrationTest {
                 }
                 FocusManagerDatabase.create(context, name).useDatabase { db ->
                     assertEquals(emptySnapshot(), ProfileRepository(db, FakeInstalledApps()).snapshot())
-                    assertEquals(5, db.openHelper.writableDatabase.version)
+                    assertEquals(6, db.openHelper.writableDatabase.version)
                     assertNull(db.profileDao().claimedBootCount())
                     assertEquals(321L, db.sessionStateDao().getSessionState()?.updatedAtEpochMs)
                     assertEquals(if (version == 2) listOf("legacy.example") else emptyList<String>(), db.siteRuleDao().getPatterns())
@@ -79,7 +79,7 @@ class ProfileStorageMigrationTest {
         }
         FocusManagerDatabase.createInMemory(context).useDatabase { db ->
             assertEquals(emptySnapshot(), ProfileRepository(db, FakeInstalledApps()).snapshot())
-            assertEquals(5, db.openHelper.writableDatabase.version)
+            assertEquals(6, db.openHelper.writableDatabase.version)
             assertNull(db.profileDao().claimedBootCount())
         }
     }
@@ -102,7 +102,7 @@ class ProfileStorageMigrationTest {
             FocusManagerDatabase.create(context, name).useDatabase { db ->
                 val repo = ProfileRepository(db, FakeInstalledApps())
                 val data = repo.snapshot()
-                assertEquals(5, db.openHelper.writableDatabase.version)
+                assertEquals(6, db.openHelper.writableDatabase.version)
                 assertNull(db.profileDao().claimedBootCount())
                 assertEquals(listOf("org.example.app"), data.profiles.single().applications)
                 assertEquals(listOf("example.org"), data.profiles.single().websites)
@@ -120,6 +120,47 @@ class ProfileStorageMigrationTest {
         }
     }
 
+    @Test
+    fun v5ToV6KeepsRulesSessionsAndBootClaim() = runTest {
+        val name = "p56.db"
+        context.deleteDatabase(name)
+        try {
+            createLegacy(name, 5) {
+                execSQL("INSERT INTO session_state VALUES (1, 1, 123)")
+                execSQL("INSERT INTO site_patterns (pattern) VALUES ('legacy.example')")
+                execSQL("INSERT INTO app_packages (package_name) VALUES ('org.legacy.app')")
+                execSQL("INSERT INTO default_exception_states VALUES ('calculator', 1)")
+                execSQL("INSERT INTO profiles VALUES ('p', 1, 'Existing', 'allowlist', 0, 'strict', 1, 2, 1)")
+                execSQL("INSERT INTO profile_apps VALUES ('p', 'org.example.app')")
+                execSQL("INSERT INTO profile_sites VALUES ('p', 'example.org')")
+                execSQL("INSERT INTO profile_startup VALUES (1, 1, 'explicit')")
+                execSQL("INSERT INTO profile_startup_explicit VALUES ('p', 0)")
+                execSQL("INSERT INTO active_profile_sessions VALUES ('s', 'p', 'manual', 3)")
+                execSQL("INSERT INTO profile_boot_claim VALUES (1, 41)")
+            }
+            FocusManagerDatabase.create(context, name).useDatabase { db ->
+                val repo = ProfileRepository(db, FakeInstalledApps())
+                assertEquals(6, db.openHelper.writableDatabase.version)
+                assertEquals(41, db.profileDao().claimedBootCount())
+                assertEquals(listOf("org.legacy.app"), db.appRuleDao().getPackages())
+                assertEquals(listOf("legacy.example"), db.siteRuleDao().getPatterns())
+                assertEquals("calculator", db.appRuleDao().getDefaultExceptionStates().single().functionKey)
+                assertEquals(123L, db.sessionStateDao().getSessionState()?.updatedAtEpochMs)
+                assertEquals(listOf("org.example.app"), repo.snapshot().profiles.single().applications)
+                assertEquals(listOf("example.org"), repo.snapshot().profiles.single().websites)
+                assertEquals(AndroidStartupSelection(true, StartupProfileMode.EXPLICIT, listOf("p")), repo.snapshot().startup)
+                assertEquals(listOf(ActiveProfileSession("s", "p", ProfileSessionSource.MANUAL, 3)), repo.snapshot().sessions)
+                assertTrue(repo.activeSet().hasUnsupportedSessions)
+                assertTrue(repo.activeSet().sessions.isEmpty())
+                db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM started_with_protection").use {
+                    assertTrue(it.moveToFirst())
+                    assertEquals(0, it.getInt(0))
+                }
+            }
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
     private fun createLegacy(name: String, version: Int, populate: SQLiteDatabase.() -> Unit) {
         val path = context.getDatabasePath(name)
         path.parentFile?.mkdirs()
@@ -132,7 +173,7 @@ class ProfileStorageMigrationTest {
                 )
             } else {
                 val vectors = File(checkNotNull(System.getProperty("focusmanager.testVectorsDir")))
-                val schema = vectors.parentFile.resolve(
+                val schema = checkNotNull(vectors.parentFile).resolve(
                     "src/Android/app/schemas/com.focusmanager.android.data.FocusManagerDatabase/$version.json",
                 )
                 val definition = JSONObject(schema.readText()).getJSONObject("database")
