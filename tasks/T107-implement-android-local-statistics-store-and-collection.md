@@ -2,9 +2,9 @@
 id: T107
 title: Implement Android local statistics store and collection
 milestone: M9
-status: planned
+status: partial
 depends_on: ["T104", "T009", "T031", "T111", "T115", "T152"]
-area: ["tasks/T107-implement-android-local-statistics-store-and-collection.md", "src/Android/app/src/main/java/com/focusmanager/android/statistics/**", "src/Android/app/src/main/java/com/focusmanager/android/data/FocusManagerDatabase.kt", "src/Android/app/src/test/java/com/focusmanager/android/statistics/**", "src/Android/app/build.gradle.kts"]
+area: ["tasks/T107-implement-android-local-statistics-store-and-collection.md", "src/Android/app/src/main/java/com/focusmanager/android/statistics/**", "src/Android/app/src/test/java/com/focusmanager/android/statistics/**"]
 ---
 
 # T107 — Implement Android local statistics store and collection
@@ -21,6 +21,8 @@ Give the Android app a Room-backed local statistics store that runs the shared a
 - [Shared test-vector rules](../test-vectors/README.md) and `test-vectors/statistics-aggregation.json` from [T104](T104-implement-shared-local-statistics-store-and-aggregation.md); [T009](T009-bootstrap-android-projects.md) skeleton; [T031](T031-plan-android-enforcement.md) enforcement and permission tasks
 
 ## Scope
+
+Current slice: AC1 only. Consume the checked shared vector/aggregation data; use explicit, synthetic Kotlin snapshots and no live inputs. T111 and T115 are partial: unverified permission/native capture, session lifecycle, recovery and device behavior are excluded from this slice. No Room, Gradle configuration, storage, collection, lifecycle wiring, retention/clearing, permission changes, emulator or physical-device claims. The original scope below remains the target for later slices.
 
 In scope:
 1. Room entities, DAOs and a migration (database version bump from the T009 schema) for usage, session history, blocked attempts and daily progress, under `statistics/`.
@@ -59,4 +61,9 @@ T123 update under P2. Test all-day coverage, permission loss and all distinct at
 
 ## Result
 
-Not started. Created by T036. No implementation or checks have been completed.
+Partial (AC1 only). The pure Kotlin calculator consumes explicit, local synthetic snapshots. It uses the same checked-in statistics suite as Shared (v1, 21 cases, 39 query expectations: 23 day, 1 previous day, 3 previous week and 12 progress; SHA-256 `d2187d45600956d088241e46af197bdad13f348d4df479e35dc1ebc137352106`). No shared vector, loader, Gradle, Room or production call site was changed.
+
+- Uses recorded session/attempt zone and offset and preserves date-only usage buckets. An unavailable or offset-disagreeing zone falls back to its saved offset. Focus uses protected elapsed time and global first-start/ordinal-ID overlap ownership before civil-date clipping. Explicit rest dates remain valid; profile rest is unanimous among represented profiles, honoring effective-date changes and tombstones without backfilling missing history. The optional live floor closes a previously observed date without advancing the evaluated range.
+- Exact check: offline Gradle `testDebugUnitTest build`, one worker, `aggregation-2.txt`; tested tree `5383a569232caedcd470dd22cea257b0e03aa4cb`, `BUILD SUCCESSFUL` (3m 55s). Raw XML: 395 debug and 395 release tests, zero failures, errors or skips in either; 10 focused T107 tests per variant (one vector replay and nine focused regressions). Debug lint: zero errors/fatal, six warnings. Copies of both test suites and lint XML are retained in the local `aggregation-2-raw` evidence directory. Source scan found no Android/native, storage, network or telemetry imports/calls in the new calculator. The 91-day example proves visibility in a synthetic snapshot, not persisted retention.
+- Calendar caveat: contemporary/ordinary midnight and DST gap/fold cases are checked, not arbitrary historical time-zone rule parity. A historical transition that briefly re-enters the previous date (e.g. America/Goose_Bay on 2009-11-01) yields noncontiguous local-date ranges. Kotlin's first-midnight rule and Shared's single monotone boundary search can disagree; this isolated slice retains the existing assumptions rather than changing Shared or guessing historical data.
+- Open: AC2 Room migration, close/reopen and preserved history; AC3 real Usage access, revocation, no events and collection; AC4 lifecycle/recorder wiring and native outcome sources; AC5 actual clearing/retention; AC6 owned emulator plus T156 physical run. No production monitoring, observed websites, native permission interaction or live emulator was exercised.

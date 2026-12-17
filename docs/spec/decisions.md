@@ -1052,7 +1052,7 @@ The independent reviewer cleared [T142](../../tasks/T142-adopt-profile-compositi
 
 The timer agent chose a pure clock port and a reusable test loader before runtime wiring. Reuse the existing Gradle input directory rather than copying vectors. Reject a missing file, unsupported version, wrong suite, incomplete groups or duplicate case IDs. For session timers only, separate same-boot elapsed evidence from trusted time after a loss of continuity. Key expiry acknowledgments by generation so a delayed callback cannot mark a replacement as reported. Keep listener delivery outside the state lock.
 
-This split does not drop any [T093](../../tasks/T093-implement-android-trigger-runtime.md) suite. Schedules, network, combination, budgets, launches, Room and OS integration remain separate verification work. T102 may reuse only the reviewed clock evidence and loader, not timed-session restart credit for a visible exit challenge. Reboot, alarm and sleep behavior still need the specified emulator checks.
+This split does not drop any [T093](../../tasks/T093-implement-android-trigger-runtime.md) suite. [S25](#s25-t093-schedule-network-and-combination-parity) and [S29](#s29-t093-target-histories-and-reliable-retries) cover the remaining pure vector suites. Room and OS integration remain separate verification work. T102 may reuse only the reviewed clock evidence and loader, not timed-session restart credit for a visible exit challenge. Reboot, alarm and sleep behavior still need the specified emulator checks.
 
 ### S25. T093 schedule, network and combination parity
 
@@ -1060,7 +1060,7 @@ The Android agent chose explicit zone rules over the default local-time conversi
 
 Carry [T150's bounded grace](#s17-t150-device-schedules-and-unavailable-network) through observation loss. A terminal report may repeat after missed delivery. Never transfer a network reason to another occurrence or a later session without a fresh match. Keep the command port serial and non-reentrant. A normal return means an authorized, committed change. A rejected action, including a strict start with no qualifying deadline or authorization, must fail rather than simulate a committed start. The synthetic port does not enable device enforcement.
 
-The integration agent accepted the reviewed domain boundary at `f4cd9b1` for further work only. Continue with target-level budget and launch logic using the existing shared vectors. Keep T102's clock and loader unchanged. Do not create or retain a profile session merely because a target allowance is exhausted.
+The integration agent accepted the reviewed domain boundary at `f4cd9b1` for further work only. The target-level budget and launch logic uses the existing shared vectors. Keep T102's clock and loader unchanged. Do not create or retain a profile session merely because a target allowance is exhausted.
 
 ### S26. T102 protection decisions and recovery accounting
 
@@ -1101,3 +1101,17 @@ The Android storage agent chose an additive Room v6 migration over deriving past
 Bind the local exit handle to its session and wait kind, identity, required duration and settings revision. A stale handle must not delete, overwrite or confirm a replacement wait, even after the same settings are selected again. Validate SQLite storage types and full integer bounds before converting singleton IDs. Corrupt or unsupported data does not authorize a debit and must not be silently reset.
 
 Keep allowance use keyed by device date, not elapsed wait time. Recheck the selected session and its finite deadline in the same transaction as the debit and end. Roll back both on failure; do not debit a cancellation or a second concurrent confirmation. Keep these storage adapters disconnected from live controls until T103 supplies the platform clock, visible exit path, disclosure and B7 recovery. The synthetic checks do not demonstrate OS delivery or protection against disabling or uninstalling the app.
+
+### S32. T107 count observations without rewriting history
+
+The Android statistics agent reused the shared T152 examples rather than inferring activity from missing Usage Access. Take explicit observations only. Resolve a recorded zone if it agrees with the captured offset, otherwise retain that fixed offset. Attribute overlaps in UTC by earliest start then ordinal ID before clipping to dates. Measure actual elapsed duration, add subsecond portions and floor once for the total. Keep usage on its captured date.
+
+A profile participates from the first recorded completion of any outcome. Only a qualifying completion of at least 900 seconds earns a day. Automatic rest needs all participating profiles to be off, with deletion distinct from a zero weekday mask. Explicit rest is preserved separately. The observed-date floor can close grace on a repeated day without projecting the streak beyond the requested date.
+
+The shared fixtures do not cover every historical clock transition. A civil date can leave and re-enter the same UTC interval (Goose Bay, November 2009); revisit the contiguous-day assumption across both platforms before claiming general parity. The calculation does not establish data availability, permissions, collection, retention or deletion behavior.
+
+### S33. Local branch promotion and evidence
+
+**Owner direction, 2026-12-17:** merge finished branches into local `main` and remove their branch names. This does not authorize a push. The accepted integration commits include deliberately consolidated task metadata. Do not apply the same patches twice or rewrite the owner's history to remove their original branch names.
+
+**Integration safeguards:** promote only an independently reviewed and tested checkpoint by fast-forward from a clean, unchanged main. Verify each finished topic's exact file changes against the integration commit where they landed, checking acceptance-note differences separately. Preserve the original refs and commits in a verified local Git bundle before removing branch names; retain detached evidence directories. Exclude user branches, active work and any unverifiable tip. These steps do not accept an incomplete task, select the R1 mechanism or retire the legacy Windows controls.

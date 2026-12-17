@@ -258,7 +258,7 @@ Exit criteria:
 | [T101](tasks/T101-implement-desktop-protection-settings-and-exit-screens.md) | Implement desktop protection settings, exit screens and warnings | T100, T017, T018 | planned |
 | [T102](tasks/T102-implement-android-protection-domain-logic.md) | Implement the Android protection domain logic against shared vectors | T009, T021, T093, T096, T097, T151 | done |
 | [T103](tasks/T103-implement-android-protection-flows-and-truthful-warnings.md) | Implement Android protection flows, storage and truthful limit warnings | T102, T093, T030, T031, T144 | partial |
-| [T059](tasks/T059-research-optional-windows-account-switch-restriction.md) | Research an optional Windows account switching restriction | T034 | partial |
+| [T059](tasks/T059-research-optional-windows-account-switch-restriction.md) | Research an optional Windows account switching restriction | T034 | done |
 
 ## M8 — Content and notification controls
 
@@ -299,7 +299,7 @@ Exit criteria:
 | [T152](tasks/T152-apply-owner-answers-to-statistics.md) | Apply the owner's statistics answers to the shared statistics store | T104 | done |
 | [T105](tasks/T105-collect-windows-usage-session-and-blocked-attempt-statistics.md) | Collect Windows application usage, session and blocked-attempt statistics | T104, T003, T048, T049, T050, T152 | planned |
 | [T106](tasks/T106-implement-desktop-statistics-ipc-and-screens.md) | Implement desktop statistics IPC and Tauri screens | T104, T105, T017, T018, T047 | planned |
-| [T107](tasks/T107-implement-android-local-statistics-store-and-collection.md) | Implement Android local statistics store and collection | T104, T009, T031, T111, T115, T152 | planned |
+| [T107](tasks/T107-implement-android-local-statistics-store-and-collection.md) | Implement Android local statistics store and collection | T104, T009, T031, T111, T115, T152 | partial |
 | [T108](tasks/T108-implement-android-statistics-screens.md) | Implement Android statistics and progress screens | T107, T009 | planned |
 | [T124](tasks/T124-plan-achievement-catalog.md) | Plan achievement rules and progress views | T036 | planned |
 | [T126](tasks/T126-plan-site-usage-measurement.md) | Assess active website time measurement | T036 | planned |
