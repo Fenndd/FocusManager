@@ -1,6 +1,7 @@
 package com.focusmanager.android.ui.sites
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -60,10 +61,14 @@ fun SiteRulesScreen(
     onInputChanged: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    showModeSelector: Boolean = true,
+    actionPending: Boolean = false,
+    feedbackOverride: String? = null,
+    @StringRes emptyWarning: Int = R.string.sites_empty_warning,
 ) {
     BackHandler(onBack = onBack)
     var input by rememberSaveable { mutableStateOf("") }
-    val editable = state.isLoaded && !state.isReadOnly
+    val editable = state.isLoaded && !state.isReadOnly && !actionPending
     val submit = { if (editable) onAddPattern(input) { input = "" } }
 
     Scaffold(
@@ -109,28 +114,30 @@ fun SiteRulesScreen(
                 }
             }
 
-            item {
-                Text(
-                    text = stringResource(R.string.sites_mode_title),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Column(modifier = Modifier.selectableGroup()) {
-                    ModeOption(
-                        selected = state.mode == SiteListMode.ALLOWLIST,
-                        enabled = editable,
-                        label = stringResource(R.string.sites_mode_allowlist),
-                        description = stringResource(R.string.sites_mode_allowlist_description),
-                        tag = "sites_mode_allowlist",
-                        onSelect = { onModeSelected(SiteListMode.ALLOWLIST) },
+            if (showModeSelector) {
+                item {
+                    Text(
+                        text = stringResource(R.string.sites_mode_title),
+                        style = MaterialTheme.typography.titleMedium,
                     )
-                    ModeOption(
-                        selected = state.mode == SiteListMode.BLOCKLIST,
-                        enabled = editable,
-                        label = stringResource(R.string.sites_mode_blocklist),
-                        description = stringResource(R.string.sites_mode_blocklist_description),
-                        tag = "sites_mode_blocklist",
-                        onSelect = { onModeSelected(SiteListMode.BLOCKLIST) },
-                    )
+                    Column(modifier = Modifier.selectableGroup()) {
+                        ModeOption(
+                            selected = state.mode == SiteListMode.ALLOWLIST,
+                            enabled = editable,
+                            label = stringResource(R.string.sites_mode_allowlist),
+                            description = stringResource(R.string.sites_mode_allowlist_description),
+                            tag = "sites_mode_allowlist",
+                            onSelect = { onModeSelected(SiteListMode.ALLOWLIST) },
+                        )
+                        ModeOption(
+                            selected = state.mode == SiteListMode.BLOCKLIST,
+                            enabled = editable,
+                            label = stringResource(R.string.sites_mode_blocklist),
+                            description = stringResource(R.string.sites_mode_blocklist_description),
+                            tag = "sites_mode_blocklist",
+                            onSelect = { onModeSelected(SiteListMode.BLOCKLIST) },
+                        )
+                    }
                 }
             }
 
@@ -169,7 +176,9 @@ fun SiteRulesScreen(
                 }
             }
 
-            state.feedback?.let { feedback ->
+            if (feedbackOverride != null) {
+                item { Text(feedbackOverride, color = MaterialTheme.colorScheme.error) }
+            } else state.feedback?.let { feedback ->
                 item {
                     val isError = feedback != SiteRuleFeedback.ADDED
                     Text(
@@ -185,7 +194,7 @@ fun SiteRulesScreen(
                 item {
                     NoticeCard(
                         title = stringResource(R.string.sites_empty_title),
-                        body = stringResource(R.string.sites_empty_warning),
+                        body = stringResource(emptyWarning),
                         containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                         tag = "sites_empty_warning",
                     )

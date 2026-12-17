@@ -2,9 +2,9 @@
 id: T141
 title: Implement Android profile management screens
 milestone: M5
-status: planned
+status: partial
 depends_on: ["T140"]
-area: ["src/Android/app/src/main/java/com/focusmanager/android/ui/profiles/**", "src/Android/app/src/main/java/com/focusmanager/android/MainActivity.kt", "src/Android/app/src/main/res/values/strings.xml", "src/Android/app/src/main/res/values-ru/strings.xml", "src/Android/app/src/test/java/com/focusmanager/android/ui/profiles/**", "tasks/T141-implement-android-profile-screens.md"]
+area: ["src/Android/app/src/main/java/com/focusmanager/android/ui/profiles/**", "src/Android/app/src/main/java/com/focusmanager/android/ui/sites/SiteRulesScreen.kt", "src/Android/app/src/main/res/values/profile_strings.xml", "src/Android/app/src/main/res/values-ru/profile_strings.xml", "src/Android/app/src/test/java/com/focusmanager/android/ui/profiles/**", "tasks/T141-implement-android-profile-screens.md"]
 ---
 
 # T141 — Implement Android profile management screens
@@ -21,7 +21,9 @@ Let an Android user create, rename, delete and edit profiles, choose the mode, e
 
 ## Scope
 
-Created by [T032](T032-plan-profile-runtime-and-editors.md). Edits of shared string resources run sequentially with T110–T115.
+Created by [T032](T032-plan-profile-runtime-and-editors.md). T141 consumes the verified storage and session-set interface of partial T140, not the pending legacy-runtime replacement or live OS verification.
+
+T141 provides disconnected feature UI and a typed session-command port. T142 owns the single application/service/recovery cutover, entry point and real command adapter. Keep the existing app route unchanged until then; do not introduce a second session writer. Both lists use one profile-wide mode. Refuse new protected starts and protected ends until T102/T103 support them. The injected production adapter must recheck protection transactionally; a disabled control is not an enforcement boundary.
 
 In scope:
 1. Profile list with an empty state that offers creating the first profile; no seeded profile.
@@ -52,4 +54,33 @@ None.
 
 ## Result
 
-Not started.
+Partial. Implemented the disconnected Compose profile list, editor, manual session choices and
+startup settings with the T140-backed ViewModel in `ui/profiles`. The app picker and website editor
+reuse T110/T112 presentation; the per-profile mode is shared between both rule lists. The legacy site
+editor defaults, app entry point, Room schema, manifest and services are unchanged.
+
+1. Verified by five focused ViewModel tests using synthetic Room data and an injected session command:
+   empty state, CRUD, mode and list edits, all-level active read-only behavior, more than one manual
+   profile, Q4 already-active no-op, ending only one session, and no dispatch for a batch containing an
+   unsupported new protected start or for a protected end.
+2. Verified via UI state and source binding: app and site counts independently show empty categories
+   as unrestricted by this profile. Counts update as entries are added or removed in both modes.
+   Actual rendering has not been verified on an emulator.
+3. Verified across a file-backed Room reopen: off by default, both modes persist, saving does not
+   start or end sessions. Last used is projected from surviving manual sessions only. The settings
+   screen says automatic startup is not available until T144; it does not promise boot enforcement.
+4. Verified: 48 new English/Russian resource keys and placeholders match; all 56 resource keys
+   referenced by this feature exist in both locales. The following Windows offline run succeeded;
+   Android lint and both package builds passed. Debug and release each ran 91 tests (five focused
+   T141 tests), with zero failures, errors or skips.
+
+   ```powershell
+   .\gradlew.bat testDebugUnitTest build --offline --max-workers=1 --no-daemon --console plain '-Dorg.gradle.jvmargs=-Xmx1050m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8' '-Pkotlin.compiler.execution.strategy=in-process'
+   ```
+
+5. Not verified: the API 26 and 36 emulator screens or the mounted app entry point. T142 owns the
+   single runtime cutover; then verify the existing-app route and profile interactions on both
+   emulator versions before closing T141. No AVD, test-only host or second session writer was added.
+
+Independent review of `cb0a303` confirmed the disconnected feature, both 91-test reports and locale parity.
+The integration agent provisionally accepted this scope only under S12. No live enforcement is claimed.
