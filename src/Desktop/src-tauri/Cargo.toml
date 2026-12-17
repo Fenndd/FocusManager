@@ -1,0 +1,29 @@
+[package]
+name = "focusmanager-desktop"
+version = "0.1.0"
+description = "FocusManager desktop session control"
+edition = "2024"
+rust-version = "1.100"
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]
+synthetic-fixture = []
+
+[build-dependencies]
+tauri-build = "=2.8.1"
+
+[dependencies]
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+tauri = { version = "=2.13.1", features = ["tray-icon"] }
+tokio = { version = "=1.54.2", features = ["io-util", "net", "sync", "time"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "=0.61.2", features = [
+  "Win32_Foundation",
+  "Win32_Globalization",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_Storage_FileSystem",
+  "Win32_System_IO",
+] }

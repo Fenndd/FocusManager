@@ -1,0 +1,15 @@
+{
+  "identifier": "main-local",
+  "description": "The local window may read the agent status and explicitly start or end the current session.",
+  "local": true,
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "allow-agent-snapshot",
+    "allow-set-study-mode",
+    "allow-ui-bootstrap",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten"
+  ]
+}
