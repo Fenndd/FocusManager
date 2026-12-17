@@ -1024,11 +1024,15 @@ The Android reviewer chose [Settings.Global.BOOT_COUNT](https://developer.androi
 
 Keep the claim local to Room; no sync or extra permissions. Preserve active sessions regardless of the preference or marker. Skip missing, already-active and unsupported protected selections rather than lowering protection. Start service reconciliation after commit. Even if that fails, the next visible opening can reconcile committed sessions without inserting duplicates. Validate concurrent signals, rollback, recovery and replay independently of live OS delivery.
 
+Store the marker in its own Room v5 row, not on the preference that the editor replaces. An actual zero is a valid first provider result, unlike an absent setting (compare [AndroidX BootCountUtil](https://android.googlesource.com/platform/frameworks/support/+/1bffb18b59ca26c429076a6b0a7c16f08cba859c%5E!/)). Regressions, including a later zero after seven, do not count as a reboot. Check the stored SQLite type and integer bounds before conversion. A damaged marker must not turn into a smaller number or a missing row, nor be overwritten.
+
+Only explicit opt-in starts missing readable Normal profiles. Check all raw active IDs, not just those currently eligible for enforcement; keep last-used observational under Q4. The storage transaction is independent of recovery of valid sessions. The Android agents verified these decisions with synthetic data; no device boot or foreground-service guarantee follows.
+
 ### S21. T141 profile editor and command boundaries
 
 The Android agents chose one profile mode for both application and site rules. Reuse the T110 picker and T112 editor, hiding the site's second mode selector only on the profile route. Report empty categories independently. Use a Room-backed snapshot for the editor and an injected start/end command for session operations, not a second application route or direct session deletion. Refuse unavailable protection in the view model and recheck in T142's write transaction; a UI check cannot prevent concurrent changes. Keep non-normal starts and ends unavailable until T103 supplies authorization.
 
-Under [Q4](#q4-profiles-folders-and-default-exceptions), show last-used from surviving manual rows. Preserve explicit choices and the off-by-default toggle independently. Saving settings must not start a session. Explain that automatic launch is not yet available until T144 rather than claiming boot protection. Test the screen model, persistence and both locales without a debug host. [T141](../../tasks/T141-implement-android-profile-screens.md) records the verified scope; mounting and actual API 26/36 rendering require separate evidence.
+Under [Q4](#q4-profiles-folders-and-default-exceptions), show last-used from surviving manual rows. Preserve explicit choices and the off-by-default toggle independently. Saving settings must not start a session. The original editor described the T144 gate; after adoption it describes the actual launch policy, not guaranteed boot delivery. Test the screen model, persistence and both locales without a debug host. [T141](../../tasks/T141-implement-android-profile-screens.md) records the verified scope; mounting and actual API 26/36 rendering require separate evidence.
 
 ### S22. T114 browser classification before Accessibility integration
 

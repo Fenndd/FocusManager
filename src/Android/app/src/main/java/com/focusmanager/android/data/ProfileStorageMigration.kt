@@ -3,6 +3,15 @@ package com.focusmanager.android.data
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
+/** T144. An empty table is unclaimed; never seed from a preference or a legacy session. */
+internal object ProfileBootClaimMigration : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE profile_boot_claim (id INTEGER NOT NULL PRIMARY KEY, boot_count INTEGER NOT NULL)",
+        )
+    }
+}
+
 /**
  * T140 adds an empty profile store. Legacy rule lists, singleton session and Default Exceptions
  * overrides are intentionally neither destroyed nor imported. T141/T142 own the live cutover.

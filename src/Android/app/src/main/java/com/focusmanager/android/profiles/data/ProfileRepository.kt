@@ -313,6 +313,32 @@ class ProfileRepository(
         if (dao.endSession(id) == 1) ProfileCloseResult.ENDED else ProfileCloseResult.NOT_FOUND
     }
 
+    /**
+     * Consumes a single trusted Q4 launch, independent of recovery. The marker, preference read,
+     * active-set check and new rows commit together. Existing raw causes win, even unreadable ones.
+     */
+    internal suspend fun applyBootStartup(bootCount: Int) {
+        if (bootCount < 0) return
+        database.withTransaction {
+            val previous = dao.claimedBootCount()
+            if (previous != null && (previous < 0 || bootCount <= previous)) return@withTransaction
+            dao.setBootClaim(ProfileBootClaimRow(bootCount = bootCount))
+
+            if (!dao.startupIsEnabledInMode(StartupProfileMode.EXPLICIT.wire)) return@withTransaction
+            val selected = dao.explicitIds()
+            if (selected.isEmpty()) return@withTransaction
+            val active = dao.activeProfileIds().toSet()
+            val eligible = dao.profiles().filter {
+                it.id !in active && it.hasSupportedSettings() && it.protection() == ProfileProtectionLevel.NORMAL
+            }.mapTo(hashSetOf(), ProfileRow::id)
+            val time = now()
+            selected.filter { it in eligible }.forEach { id ->
+                val row = ProfileSessionRow(UUID.randomUUID().toString(), id, ProfileSessionSource.AUTO_START.wire, time)
+                check(dao.startSession(row) != -1L) { "Session identity already exists" }
+            }
+        }
+    }
+
     /** Persists preferences, never starts a session. LastUsed profile IDs are not persisted. */
     suspend fun setStartup(preferences: AndroidStartupSelection): Boolean = database.withTransaction {
         val ids = preferences.explicitProfileIds.toList()

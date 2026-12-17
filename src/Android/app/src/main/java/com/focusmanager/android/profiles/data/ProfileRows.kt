@@ -51,6 +51,13 @@ internal data class ProfileSessionRow(
     @ColumnInfo(name = "started_at_epoch_ms") val startedAtEpochMs: Long,
 )
 
+/** Device-local marker, not part of user preferences or profile sync. */
+@Entity(tableName = "profile_boot_claim")
+internal data class ProfileBootClaimRow(
+    @PrimaryKey val id: Int = 1,
+    @ColumnInfo(name = "boot_count") val bootCount: Int,
+)
+
 @Entity(tableName = "profile_startup")
 internal data class ProfileStartupRow(
     @PrimaryKey val id: Int = 1,

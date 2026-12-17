@@ -31,7 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.focusmanager.android.profiles.data.ActiveProfileSet
 import com.focusmanager.android.service.ProfileSessionCommandAdapter
-import com.focusmanager.android.service.SessionRecoveryReceiver
+import com.focusmanager.android.profiles.startup.handleStartupLaunch
 import com.focusmanager.android.ui.apps.DefaultExceptionsScreen
 import com.focusmanager.android.ui.apps.DefaultExceptionsViewModel
 import com.focusmanager.android.ui.blocking.AppDetectionPanel
@@ -116,9 +116,8 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         lifecycleScope.launch {
             try {
-                // Recover a saved session if Android did not allow the earlier service start.
-                // This is a read of active sessions, not the T144 automatic-start policy.
-                SessionRecoveryReceiver().recover(app)
+                // The persistent boot claim makes repeated resumes recovery-only.
+                handleStartupLaunch(app)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: RuntimeException) {

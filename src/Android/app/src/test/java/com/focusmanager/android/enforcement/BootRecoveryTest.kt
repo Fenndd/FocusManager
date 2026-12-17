@@ -1,6 +1,7 @@
 package com.focusmanager.android.enforcement
 
 import android.content.Intent
+import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import com.focusmanager.android.FocusManagerApplication
 import com.focusmanager.android.apps.AppRuleMutationResult
@@ -15,6 +16,8 @@ import com.focusmanager.android.profiles.data.ProfileSessionStart
 import com.focusmanager.android.profiles.data.ProfileSettings
 import com.focusmanager.android.profiles.data.ProfileWrite
 import com.focusmanager.android.profiles.data.StartupProfileMode
+import com.focusmanager.android.profiles.startup.handleStartupLaunch
+import com.focusmanager.android.profiles.startup.recoverActiveSessions
 import com.focusmanager.android.service.FocusSessionService
 import com.focusmanager.android.service.SessionRecoveryReceiver
 import kotlinx.coroutines.flow.first
@@ -29,6 +32,34 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = FocusManagerApplication::class)
 class BootRecoveryTest {
+    @Test
+    fun sharedAppLaunchEntrypointUsesAndroidCountAndRequestsCommittedSession() = runTest {
+        val app = ApplicationProvider.getApplicationContext<FocusManagerApplication>()
+        val repo = app.profileRepository
+        val system = shadowOf(app)
+        system.clearStartedServices()
+        try {
+            val id = (repo.create(ProfileSettings("Selected")) as ProfileWrite.Applied).profileId
+            assertTrue(repo.setStartup(AndroidStartupSelection(true, StartupProfileMode.EXPLICIT, listOf(id))))
+            Settings.Global.putString(app.contentResolver, Settings.Global.BOOT_COUNT, null)
+            handleStartupLaunch(app)
+            assertNull(system.nextStartedService)
+            assertTrue(repo.activeSet().sessions.isEmpty())
+            Settings.Global.putInt(app.contentResolver, Settings.Global.BOOT_COUNT, 0)
+            handleStartupLaunch(app)
+            val session = repo.activeSet().sessions.single()
+            assertEquals(id, session.profileId)
+            assertEquals(ProfileSessionSource.AUTO_START, session.source)
+            assertEquals(FocusSessionService::class.java.name, system.nextStartedService?.component?.className)
+            assertEquals(ProfileCloseResult.ENDED, repo.endNormalSession(session.id))
+            handleStartupLaunch(app)
+            assertTrue(repo.activeSet().sessions.isEmpty())
+            assertNull(system.nextStartedService)
+        } finally {
+            app.database.close()
+        }
+    }
+
     @Test
     fun recoveryIgnoresLegacyFlagAndExplicitStartupButRestoresTheExistingSet() = runTest {
         val app = ApplicationProvider.getApplicationContext<FocusManagerApplication>()
@@ -47,7 +78,7 @@ class BootRecoveryTest {
             assertEquals(AppRuleMutationResult.Applied, app.appRuleRepository.setDefaultExceptionRemoved(DefaultFunction.CLOCK, true))
             repo.addSite(first, "one.example")
             repo.addSite(second, "two.example")
-            receiver.recover(app)
+            recoverActiveSessions(app)
             assertNull(system.nextStartedService)
             assertTrue(repo.activeSet().sessions.isEmpty())
             assertFalse(app.observeWebsiteRestrictions().first())
@@ -55,7 +86,7 @@ class BootRecoveryTest {
             val active = (repo.startProfiles(listOf(first, second)) as ProfileSessionStart.Applied).started
             receiver.onReceive(app, Intent(Intent.ACTION_TIME_CHANGED))
             assertNull(system.nextStartedService)
-            receiver.recover(app)
+            recoverActiveSessions(app)
             val intent = checkNotNull(system.nextStartedService)
             assertEquals(FocusSessionService::class.java.name, intent.component?.className)
             assertEquals(FocusSessionService.ACTION_START, intent.action)
@@ -69,7 +100,7 @@ class BootRecoveryTest {
             assertEquals(listOf(second), remaining.rules.map { it.profileId })
             assertTrue(ComposedProfileEnforcement(remaining, emptySet()).restrictsWebsites)
             assertEquals(ProfileCloseResult.ENDED, repo.endNormalSession(active[1].id))
-            receiver.recover(app)
+            recoverActiveSessions(app)
             assertNull(system.nextStartedService)
             assertTrue(legacy.getState().isSessionActive)
             assertEquals(createOnLaunch, repo.snapshot().startup)
@@ -82,7 +113,6 @@ class BootRecoveryTest {
     @Test
     fun recoveryPreservesUnsupportedRowsWithoutReenforcingThemOrDroppingNormalRules() = runTest {
         val app = ApplicationProvider.getApplicationContext<FocusManagerApplication>()
-        val receiver = SessionRecoveryReceiver()
         val repo = app.profileRepository
         val system = shadowOf(app)
         system.clearStartedServices()
@@ -100,7 +130,7 @@ class BootRecoveryTest {
             app.database.openHelper.writableDatabase.execSQL(
                 "UPDATE profiles SET schema_version = 99 WHERE profile_id = ?", arrayOf(unknown),
             )
-            receiver.recover(app)
+            recoverActiveSessions(app)
             assertNull(system.nextStartedService)
             assertTrue(repo.activeSet().hasUnsupportedSessions)
             assertTrue(repo.activeSet().sessions.isEmpty())
@@ -108,7 +138,7 @@ class BootRecoveryTest {
             assertFalse(app.observeWebsiteRestrictions().first())
 
             val added = (repo.startNormalProfiles(listOf(normal)) as ProfileSessionStart.Applied).started.single()
-            receiver.recover(app)
+            recoverActiveSessions(app)
             assertNotNull(system.nextStartedService)
             val active = repo.activeSet()
             assertTrue(active.hasUnsupportedSessions)
@@ -117,7 +147,7 @@ class BootRecoveryTest {
             assertTrue(app.observeWebsiteRestrictions().first())
 
             assertEquals(ProfileCloseResult.ENDED, repo.endNormalSession(added.id))
-            receiver.recover(app)
+            recoverActiveSessions(app)
             assertNull(system.nextStartedService)
             assertTrue(repo.activeSet().sessions.isEmpty())
             assertTrue(repo.activeSet().hasUnsupportedSessions)

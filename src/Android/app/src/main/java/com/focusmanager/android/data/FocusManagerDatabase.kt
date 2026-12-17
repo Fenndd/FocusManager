@@ -12,6 +12,7 @@ import com.focusmanager.android.apps.AppRuleSettingsEntity
 import com.focusmanager.android.apps.DefaultExceptionStateEntity
 import com.focusmanager.android.profiles.data.ExplicitStartupProfileRow
 import com.focusmanager.android.profiles.data.ProfileAppRow
+import com.focusmanager.android.profiles.data.ProfileBootClaimRow
 import com.focusmanager.android.profiles.data.ProfileDao
 import com.focusmanager.android.profiles.data.ProfileRow
 import com.focusmanager.android.profiles.data.ProfileSessionRow
@@ -35,8 +36,9 @@ import com.focusmanager.android.sites.SiteRuleSettingsEntity
         ProfileSessionRow::class,
         ProfileStartupRow::class,
         ExplicitStartupProfileRow::class,
+        ProfileBootClaimRow::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class FocusManagerDatabase : RoomDatabase() {
@@ -94,7 +96,9 @@ abstract class FocusManagerDatabase : RoomDatabase() {
             }
         }
 
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, ProfileStorageMigration)
+        val MIGRATIONS: Array<Migration> = arrayOf(
+            MIGRATION_1_2, MIGRATION_2_3, ProfileStorageMigration, ProfileBootClaimMigration,
+        )
 
         fun create(context: Context, name: String = DATABASE_NAME): FocusManagerDatabase =
             Room.databaseBuilder(

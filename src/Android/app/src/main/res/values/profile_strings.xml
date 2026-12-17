@@ -43,7 +43,7 @@
     <string name="profiles_delete_confirm">Delete the profile “%1$s” and its rules?</string>
     <string name="profiles_startup_title">Automatic blocking</string>
     <string name="profiles_startup_enabled">Enable automatic blocking</string>
-    <string name="profiles_startup_explanation">Preferences are saved here, but automatic blocking at boot or first app open is not available in this version. Saving does not start or end sessions.</string>
+    <string name="profiles_startup_explanation">When enabled, selected normal profiles can start once at device boot or when you first open the app after boot. Last used does not restart ended sessions. Saving alone does not start or end sessions.</string>
     <string name="profiles_startup_last_used">Last used</string>
     <string name="profiles_startup_explicit">Selected profiles</string>
     <string name="profiles_last_used_explanation">Only profiles with a current manually started session are included. This option does not restart an ended session.</string>

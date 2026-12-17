@@ -67,6 +67,24 @@ internal interface ProfileDao {
     @Query("DELETE FROM active_profile_sessions WHERE session_id = :sessionId")
     suspend fun endSession(sessionId: String): Int
 
+    // Validate before the Room Int adapter can truncate or coerce a corrupt SQLite value.
+    // No row is null; a malformed row is the distinct, non-launching sentinel -1.
+    @Query(
+        """
+        SELECT CASE WHEN typeof(boot_count) = 'integer' AND boot_count BETWEEN 0 AND 2147483647
+          THEN boot_count ELSE -1 END
+        FROM profile_boot_claim WHERE id = 1
+        """,
+    )
+    suspend fun claimedBootCount(): Int?
+
+    @Upsert
+    suspend fun setBootClaim(row: ProfileBootClaimRow)
+
+    // Only the stored explicit opt-in value enables starts; other raw integer values are not consent.
+    @Query("SELECT EXISTS (SELECT 1 FROM profile_startup WHERE id = 1 AND enabled = 1 AND mode = :mode)")
+    suspend fun startupIsEnabledInMode(mode: String): Boolean
+
     @Query("SELECT * FROM profile_startup WHERE id = 1")
     suspend fun startup(): ProfileStartupRow?
 

@@ -43,7 +43,7 @@
     <string name="profiles_delete_confirm">Удалить профиль «%1$s» и его правила?</string>
     <string name="profiles_startup_title">Автоматическая блокировка</string>
     <string name="profiles_startup_enabled">Включить автоматическую блокировку</string>
-    <string name="profiles_startup_explanation">Настройки сохраняются, но автоматическая блокировка при включении устройства или первом открытии приложения в этой версии пока недоступна. Сохранение не запускает и не завершает сеансы.</string>
+    <string name="profiles_startup_explanation">Если функция включена, выбранные обычные профили могут запуститься один раз при включении устройства или при первом открытии приложения после него. Режим последних профилей не возобновляет завершённые сеансы. Сохранение настроек не запускает и не завершает сеансы.</string>
     <string name="profiles_startup_last_used">Последние использованные</string>
     <string name="profiles_startup_explicit">Выбранные профили</string>
     <string name="profiles_last_used_explanation">Учитываются только профили с действующим сеансом, запущенным вручную. Этот вариант не перезапускает завершённый сеанс.</string>

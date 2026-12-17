@@ -67,8 +67,9 @@ editor defaults. T142 supplies the app entry, service and guarded command adapte
    as unrestricted by this profile. Counts update as entries are added or removed in both modes.
    Actual rendering has not been verified on an emulator.
 3. Verified across a file-backed Room reopen: off by default, both modes persist, saving does not
-   start or end sessions. Last used is projected from surviving manual sessions only. The settings
-   screen says automatic startup is not available until T144; it does not promise boot enforcement.
+   start or end sessions. Last used is projected from surviving manual sessions only. The original
+   notice marked startup unavailable; T144 now describes the opt-in launch and recovery rules.
+   Real boot delivery is not verified.
 4. Verified: 48 new English/Russian resource keys and placeholders match; all 56 resource keys
    referenced by this feature exist in both locales. The following Windows offline run succeeded;
    Android lint and both package builds passed. Debug and release each ran 91 tests (five focused

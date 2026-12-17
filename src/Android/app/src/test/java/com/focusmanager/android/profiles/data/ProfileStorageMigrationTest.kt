@@ -36,7 +36,8 @@ class ProfileStorageMigrationTest {
             }
             FocusManagerDatabase.create(context, name).useDatabase { db ->
                 val data = ProfileRepository(db, FakeInstalledApps()).snapshot()
-                assertEquals(4, db.openHelper.writableDatabase.version)
+                assertEquals(5, db.openHelper.writableDatabase.version)
+                assertNull(db.profileDao().claimedBootCount())
                 assertEquals(emptySnapshot(), data)
                 assertEquals(listOf("org.legacy.app"), db.appRuleDao().getPackages())
                 assertEquals("blocklist", db.appRuleDao().getMode())
@@ -66,7 +67,8 @@ class ProfileStorageMigrationTest {
                 }
                 FocusManagerDatabase.create(context, name).useDatabase { db ->
                     assertEquals(emptySnapshot(), ProfileRepository(db, FakeInstalledApps()).snapshot())
-                    assertEquals(4, db.openHelper.writableDatabase.version)
+                    assertEquals(5, db.openHelper.writableDatabase.version)
+                    assertNull(db.profileDao().claimedBootCount())
                     assertEquals(321L, db.sessionStateDao().getSessionState()?.updatedAtEpochMs)
                     assertEquals(if (version == 2) listOf("legacy.example") else emptyList<String>(), db.siteRuleDao().getPatterns())
                     assertTrue(db.appRuleDao().getDefaultExceptionStates().isEmpty())
@@ -77,7 +79,44 @@ class ProfileStorageMigrationTest {
         }
         FocusManagerDatabase.createInMemory(context).useDatabase { db ->
             assertEquals(emptySnapshot(), ProfileRepository(db, FakeInstalledApps()).snapshot())
-            assertEquals(4, db.openHelper.writableDatabase.version)
+            assertEquals(5, db.openHelper.writableDatabase.version)
+            assertNull(db.profileDao().claimedBootCount())
+        }
+    }
+
+    @Test
+    fun migrationFromExportedV4PreservesAllKindsOfDataAndDoesNotClaimOrStart() = runTest {
+        val name = "profiles-export-v4-test.db"
+        context.deleteDatabase(name)
+        try {
+            createLegacy(name, 4) {
+                execSQL("INSERT INTO session_state VALUES (1, 1, 123)")
+                execSQL("INSERT INTO default_exception_states VALUES ('calculator', 1)")
+                execSQL("INSERT INTO profiles VALUES ('p', 1, 'Existing', 'allowlist', 0, 'normal', 1, 2, 1)")
+                execSQL("INSERT INTO profile_apps VALUES ('p', 'org.example.app')")
+                execSQL("INSERT INTO profile_sites VALUES ('p', 'example.org')")
+                execSQL("INSERT INTO profile_startup VALUES (1, 1, 'explicit')")
+                execSQL("INSERT INTO profile_startup_explicit VALUES ('p', 0)")
+                execSQL("INSERT INTO active_profile_sessions VALUES ('s', 'p', 'manual', 3)")
+            }
+            FocusManagerDatabase.create(context, name).useDatabase { db ->
+                val repo = ProfileRepository(db, FakeInstalledApps())
+                val data = repo.snapshot()
+                assertEquals(5, db.openHelper.writableDatabase.version)
+                assertNull(db.profileDao().claimedBootCount())
+                assertEquals(listOf("org.example.app"), data.profiles.single().applications)
+                assertEquals(listOf("example.org"), data.profiles.single().websites)
+                assertEquals(listOf(ActiveProfileSession("s", "p", ProfileSessionSource.MANUAL, 3)), data.sessions)
+                assertEquals(AndroidStartupSelection(true, StartupProfileMode.EXPLICIT, listOf("p")), data.startup)
+                assertEquals(123L, db.sessionStateDao().getSessionState()?.updatedAtEpochMs)
+                assertEquals("calculator", db.appRuleDao().getDefaultExceptionStates().single().functionKey)
+                assertTrue(db.appRuleDao().getDefaultExceptionStates().single().isRemoved)
+                repo.applyBootStartup(0)
+                assertEquals(0, db.profileDao().claimedBootCount())
+                assertEquals(data, repo.snapshot())
+            }
+        } finally {
+            context.deleteDatabase(name)
         }
     }
 
