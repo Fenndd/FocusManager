@@ -9,6 +9,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
@@ -40,7 +42,7 @@ class StatisticsStoreTest {
                     60, 120, SessionOutcome.ENDED_EARLY, recordZone)
                 store.recordSession(fixtureId(14), fixtureId(15), started.plusSeconds(3000), started.plusSeconds(3060),
                     60, null, SessionOutcome.INTERRUPTED, recordZone)
-                assertEquals(AppUsageWrite.Applied, store.recordUsage(usageObservation(
+                assertEquals(AppUsageWrite.Applied, store.recordUsage(store.beginUsageCapture(), usageObservation(
                     anchor = "2026-09-14T21:59:59Z", zone = recordZone, until = 1500,
                 )))
                 repeat(10) { withinSecond ->
@@ -52,7 +54,7 @@ class StatisticsStoreTest {
             }
             FocusManagerDatabase.create(context, name).useDatabase { db ->
                 val store = StatisticsStore(db)
-                assertEquals(AppUsageWrite.AlreadyRecorded, store.recordUsage(usageObservation(
+                assertEquals(AppUsageWrite.AlreadyRecorded, store.recordUsage(store.beginUsageCapture(), usageObservation(
                     anchor = "2026-09-14T21:59:59Z", zone = recordZone, until = 1500,
                 )))
                 val after = store.snapshot()
@@ -138,23 +140,23 @@ class StatisticsStoreTest {
             val store = StatisticsStore(db)
             val observation = usageObservation()
             assertEquals(AppUsageWrite.Unavailable(UsageUnavailableReason.ACCESS_UNKNOWN),
-                store.recordUsage(observation.copy(accessAtEnd = UsageAccess.UNKNOWN)))
+                store.recordUsage(store.beginUsageCapture(), observation.copy(accessAtEnd = UsageAccess.UNKNOWN)))
             assertEquals(AppUsageWrite.Unavailable(UsageUnavailableReason.ACCESS_REVOKED),
-                store.recordUsage(observation.copy(events = listOf(UsageObservationEvent.AccessLost(UsageMoment(7, 500))))))
+                store.recordUsage(store.beginUsageCapture(), observation.copy(events = listOf(UsageObservationEvent.AccessLost(UsageMoment(7, 500))))))
             assertEquals(AppUsageWrite.CoveredEmpty,
-                store.recordUsage(usageObservation(captureId = fixtureId(2), state = UsageDeviceState.NoEligibleApp)))
+                store.recordUsage(store.beginUsageCapture(), usageObservation(captureId = fixtureId(2), state = UsageDeviceState.NoEligibleApp)))
             assertEquals(StatisticsData(), store.snapshot())
             db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM statistics_usage_receipts").use {
                 assertTrue(it.moveToFirst())
                 assertEquals(0, it.getInt(0))
             }
-            assertEquals(AppUsageWrite.Applied, store.recordUsage(observation))
-            assertEquals(AppUsageWrite.AlreadyRecorded, store.recordUsage(observation.copy(
+            assertEquals(AppUsageWrite.Applied, store.recordUsage(store.beginUsageCapture(), observation))
+            assertEquals(AppUsageWrite.AlreadyRecorded, store.recordUsage(store.beginUsageCapture(), observation.copy(
                 initialState = UsageDeviceState.NoEligibleApp,
             )))
             val mutatedPositive = observation.copy(initialState =
                 UsageDeviceState.Visible(otherApp, ProvenAppSurface.FOREGROUND, 0))
-            assertEquals(AppUsageWrite.AlreadyRecorded, store.recordUsage(mutatedPositive))
+            assertEquals(AppUsageWrite.AlreadyRecorded, store.recordUsage(store.beginUsageCapture(), mutatedPositive))
             assertEquals(demoApp.packageName, store.snapshot().usage.single().target)
         }
     }
@@ -163,10 +165,10 @@ class StatisticsStoreTest {
     fun subsecondUsageAcrossDistinctCapturesAndZoneStampsIsNotDiscarded() = runTest {
         FocusManagerDatabase.createInMemory(context).useDatabase { db ->
             val store = StatisticsStore(db)
-            assertEquals(AppUsageWrite.Applied, store.recordUsage(usageObservation(
+            assertEquals(AppUsageWrite.Applied, store.recordUsage(store.beginUsageCapture(), usageObservation(
                 fixtureId(1), 700, "2026-12-14T00:00:00Z", ZoneOffset.UTC,
             )))
-            assertEquals(AppUsageWrite.Applied, store.recordUsage(usageObservation(
+            assertEquals(AppUsageWrite.Applied, store.recordUsage(store.beginUsageCapture(), usageObservation(
                 fixtureId(2), 600, "2026-12-14T00:01:00Z", ZoneId.of("Europe/Bratislava"),
             )))
             val data = store.snapshot()
@@ -186,16 +188,74 @@ class StatisticsStoreTest {
             db.statisticsDao().putUsage(StatisticsAppUsageRow(day, demoApp.packageName, "Z", 0, Long.MAX_VALUE))
             val batch = usageObservation(until = 2000, anchor = "2026-12-14T23:59:59Z")
             try {
-                store.recordUsage(batch)
+                store.recordUsage(store.beginUsageCapture(), batch)
                 fail("Overflow must abort the transaction")
             } catch (_: ArithmeticException) {
                 // Deliberately malformed synthetic aggregate; neither first day nor receipt may commit.
             }
             assertEquals(day, store.snapshot().usage.single().date.toString())
             db.statisticsDao().clearUsage()
-            assertEquals(AppUsageWrite.Applied, store.recordUsage(batch))
-            assertEquals(AppUsageWrite.AlreadyRecorded, store.recordUsage(batch))
+            assertEquals(AppUsageWrite.Applied, store.recordUsage(store.beginUsageCapture(), batch))
+            assertEquals(AppUsageWrite.AlreadyRecorded, store.recordUsage(store.beginUsageCapture(), batch))
             assertEquals(listOf(1000L, 1000L), store.snapshot().usage.map { it.elapsed.toMillis() })
+        }
+    }
+
+    @Test
+    fun aDifferentStoreClearsStoredUsageAndRejectsLateCapturesWithoutLeavingReceipts() = runTest {
+        FocusManagerDatabase.createInMemory(context).useDatabase { db ->
+            val recording = StatisticsStore(db)
+            val clearing = StatisticsStore(db)
+            val storedLease = recording.beginUsageCapture()
+            val stored = usageObservation(captureId = fixtureId(21))
+            assertEquals(AppUsageWrite.Applied, recording.recordUsage(storedLease, stored))
+            assertEquals(AppUsageWrite.AlreadyRecorded, recording.recordUsage(storedLease, stored))
+
+            val entered = CompletableDeferred<Unit>()
+            val deliver = CompletableDeferred<Unit>()
+            val delayed = async {
+                val lease = recording.beginUsageCapture()
+                val observed = usageObservation(captureId = fixtureId(22))
+                entered.complete(Unit)
+                deliver.await()
+                recording.recordUsage(lease, observed)
+            }
+            entered.await()
+            clearing.clearAllLocalStatistics()
+            deliver.complete(Unit)
+
+            assertEquals(AppUsageWrite.StaleCapture, delayed.await())
+            assertEquals(AppUsageWrite.StaleCapture, recording.recordUsage(storedLease, stored))
+            assertEquals(AppUsageWrite.StaleCapture, recording.recordUsage(storedLease, stored.copy(
+                initialState = UsageDeviceState.NoEligibleApp,
+            )))
+            assertEquals(StatisticsData(), clearing.snapshot())
+            assertFalse(db.statisticsDao().hasUsageReceipt(fixtureId(21).toString()))
+            assertFalse(db.statisticsDao().hasUsageReceipt(fixtureId(22).toString()))
+
+            val fresh = clearing.beginUsageCapture()
+            assertEquals(AppUsageWrite.CoveredEmpty, recording.recordUsage(fresh, usageObservation(
+                captureId = fixtureId(23), state = UsageDeviceState.NoEligibleApp,
+            )))
+            val newUsage = usageObservation(captureId = fixtureId(24), until = 2000)
+            assertEquals(AppUsageWrite.Applied, recording.recordUsage(fresh, newUsage))
+            assertEquals(AppUsageWrite.AlreadyRecorded, recording.recordUsage(fresh, newUsage))
+            assertEquals(2000L, clearing.snapshot().usage.single().elapsed.toMillis())
+        }
+    }
+
+    @Test
+    fun aCaptureLeaseFromAnotherDatabaseCannotWriteToThisStore() = runTest {
+        FocusManagerDatabase.createInMemory(context).useDatabase { origin ->
+            val foreign = StatisticsStore(origin).beginUsageCapture()
+            FocusManagerDatabase.createInMemory(context).useDatabase { target ->
+                val store = StatisticsStore(target)
+                val observation = usageObservation(captureId = fixtureId(27))
+                assertEquals(AppUsageWrite.StaleCapture, store.recordUsage(foreign, observation))
+                assertEquals(StatisticsData(), store.snapshot())
+                assertFalse(target.statisticsDao().hasUsageReceipt(fixtureId(27).toString()))
+                assertEquals(AppUsageWrite.Applied, store.recordUsage(store.beginUsageCapture(), observation))
+            }
         }
     }
 
@@ -208,7 +268,7 @@ class StatisticsStoreTest {
             store.recordSession(fixtureId(11), fixtureId(15), started, started.plusSeconds(600),
                 600, 900, SessionOutcome.INTERRUPTED, recordZone)
             assertTrue(store.recordAppAttempt(fixtureId(2), demoApp, started, recordZone))
-            assertEquals(AppUsageWrite.Applied, store.recordUsage(usageObservation()))
+            assertEquals(AppUsageWrite.Applied, store.recordUsage(store.beginUsageCapture(), usageObservation()))
             store.clearAllLocalStatistics()
             assertEquals(StatisticsData(), store.snapshot())
             db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM statistics_usage_receipts").use {

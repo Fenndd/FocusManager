@@ -29,6 +29,7 @@ import com.focusmanager.android.sites.SiteRuleDao
 import com.focusmanager.android.sites.SiteRuleSettingsEntity
 import com.focusmanager.android.statistics.StatisticsAppAttemptRow
 import com.focusmanager.android.statistics.StatisticsAppUsageRow
+import com.focusmanager.android.statistics.StatisticsCaptureFence
 import com.focusmanager.android.statistics.StatisticsDao
 import com.focusmanager.android.statistics.StatisticsSessionRow
 import com.focusmanager.android.statistics.StatisticsStorageMigration
@@ -84,6 +85,8 @@ abstract class FocusManagerDatabase : RoomDatabase() {
     internal abstract fun protectionDao(): ProtectionDao
 
     internal abstract fun statisticsDao(): StatisticsDao
+
+    internal val statisticsCaptureFence = StatisticsCaptureFence()
 
     internal abstract fun sessionTimerDao(): SessionTimerDao
 

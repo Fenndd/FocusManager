@@ -15,6 +15,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Statistics deliberately have no foreign key to the current profiles or runtime sessions.
@@ -118,7 +120,37 @@ internal sealed interface AppUsageWrite {
     data object CoveredEmpty : AppUsageWrite
     data object Applied : AppUsageWrite
     data object AlreadyRecorded : AppUsageWrite
+    /** Work belongs to another or invalidated capture generation; do not retry under a new lease. */
+    data object StaleCapture : AppUsageWrite
     data class Unavailable(val reason: UsageUnavailableReason) : AppUsageWrite
+}
+
+/**
+ * An opaque lease obtained before collecting usage. In-memory identity, never persisted or refreshed
+ * for work that was already started. This is separate from the observer's monotonic clock epoch.
+ */
+internal class StatisticsCaptureLease
+
+/** One fence per Room database instance, shared by every StatisticsStore using that instance. */
+internal class StatisticsCaptureFence {
+    private val gate = Mutex()
+    private var current = StatisticsCaptureLease()
+
+    suspend fun begin(): StatisticsCaptureLease = gate.withLock { current }
+
+    suspend fun write(
+        lease: StatisticsCaptureLease,
+        persist: suspend () -> AppUsageWrite,
+    ): AppUsageWrite = gate.withLock {
+        if (lease !== current) AppUsageWrite.StaleCapture else persist()
+    }
+
+    suspend fun clear(erase: suspend () -> Unit) = gate.withLock {
+        // Fail closed on cancellation or rollback as well. A failed clear is still reported to
+        // its caller; it does not reopen the previous generation or let a queued capture replay.
+        current = StatisticsCaptureLease()
+        erase()
+    }
 }
 
 /** Local-only statistics repository. No app/service, permission, sync, or deletion UI is bound here. */
@@ -166,8 +198,16 @@ internal class StatisticsStore(private val database: FocusManagerDatabase) {
         )) != -1L
     }
 
-    suspend fun recordUsage(observation: CapturedAppUsage): AppUsageWrite {
-        return when (val result = AppUsageCollector.measure(observation)) {
+    /** Take a lease before observing an interval; keep the same lease and capture ID for a retry. */
+    suspend fun beginUsageCapture(): StatisticsCaptureLease = database.statisticsCaptureFence.begin()
+
+    suspend fun recordUsage(lease: StatisticsCaptureLease, observation: CapturedAppUsage): AppUsageWrite {
+        val result = AppUsageCollector.measure(observation)
+        return database.statisticsCaptureFence.write(lease) { persistUsage(observation, result) }
+    }
+
+    private suspend fun persistUsage(observation: CapturedAppUsage, result: AppUsageMeasurement): AppUsageWrite {
+        return when (result) {
             is AppUsageMeasurement.Unavailable -> AppUsageWrite.Unavailable(result.reason)
             is AppUsageMeasurement.Measured -> {
                 val captureId = observation.captureId.toString()
@@ -210,10 +250,12 @@ internal class StatisticsStore(private val database: FocusManagerDatabase) {
     }
 
     /** Only call for an explicit local statistics clear. Other Room tables are not touched. */
-    suspend fun clearAllLocalStatistics() = database.withTransaction {
-        dao.clearSessions()
-        dao.clearUsage()
-        dao.clearAttempts()
-        dao.clearUsageReceipts()
+    suspend fun clearAllLocalStatistics() = database.statisticsCaptureFence.clear {
+        database.withTransaction {
+            dao.clearSessions()
+            dao.clearUsage()
+            dao.clearAttempts()
+            dao.clearUsageReceipts()
+        }
     }
 }
