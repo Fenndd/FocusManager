@@ -1195,3 +1195,21 @@ The additive Room migration retains earlier data. The local fixture verification
 The T108 agent consumes the existing T107 local snapshot and independent caller-supplied coverage. Stored rows cannot establish that an interval was fully observed. Do not invent a total for lost, denied, incomplete or unknown coverage. Only confirmed complete coverage may show a measured zero.
 
 This is a read-only adapter exercised with synthetic fixtures. It does not expose a route, establish live coverage, connect a collection or deletion path or validate device rendering.
+
+### S47. Keep Android own-notice dispatch separate from platform delivery
+
+The T070 agent sends an admitted FocusManager-owned category/reason candidate only through the dedicated injected own-notice port, never the foreground-service notification or third-party inbox. Unsupported or unknown readiness produces no dispatch. Keep E8 setting and NTF-002 duplicate admission semantics unchanged. A port outcome cannot prove a system notification reached the user.
+
+This is pure fake-sink evidence. No NotificationManager, real channel/permission, system action, listener, log or cross-app data was wired. Keep production adoption and device checks open.
+
+### S48. Keep Android native qualification distinct from synthetic proof
+
+T070 already has a typed own-notice port. The only configured Android channel is the existing foreground session-status channel. Do not reuse or rename it for blocking notices, or treat an additional symbolic name as channel creation, native delivery or the separate third-party listener. The dedicated channel and app settings/producer adoption still need native checks. Keep item identity private, the listener/inbox separate and the T156 physical-device checks deferred.
+
+T141's adopted profile screens and T142's normal-session route still need their specified API 26 and 36 emulator checks. Earlier screenshots and offline view-model tests predate or do not exercise that mounted path. Reuse an existing verified isolated fixture if available; do not create or start one just to change a task status. Keep T111's API 29 requirement separate and do not change the acceptance criteria.
+
+### S49. Read only the Android app's own capability facts
+
+The T115 agent separates raw own-app observations from the existing diagnostics policy. A missing or unreadable service or channel is unknown, not denied. Use the existing foreground session channel only to report its independently observed category importance, not the separate own-notice channel or actual delivery. On Android API 33 and later the app-wide check aliases runtime notification permission. Omit that non-independent fact and its row rather than reporting a second denial or an extra unknown. Before API 33 the distinct app-wide visibility observation remains part of the advisory. A genuinely unknown applicable permission or channel remains unknown.
+
+The native facade has no production caller, and the fixture tests use an injected substitute. Do not query other apps, UsageStats events, Accessibility or consent; open no settings or grant prompt. The earlier T111/T114 native limits, separate website consent, API 26/29/36 checks and actual onboarding remain open.

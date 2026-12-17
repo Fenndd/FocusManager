@@ -24,7 +24,7 @@ Implement Android selective hiding and local offline Room storage of blocked-app
 
 ## Scope
 
-Current slices: the synthetic NTF-002 duplicate-suppression gate, the NTF-001 category-and-reason presentation for its admissions, an isolated E8 single-choice persistence adapter, and a detached Compose preference control (parts of AC3). Content and control copy have English/Russian resources; the control uses only caller-supplied observations, intents and receipts. The persistence adapter has no runtime caller and writes only the explicit notice choice under an existing app-private no-backup directory supplied by its owner; tests use synthetic directories. No notification delivery, listener, access to third-party events or payload, other settings, Room, statistics coalescing, permissions, manifest, runtime UI integration, platform clocks or native checks. Does not consume any open T111/T115/T142 runtime verification. An enabled notice setting is not Notification Access consent. Re-expand the area under serialized ownership before runtime integration.
+Current slices: the synthetic NTF-002 duplicate-suppression gate, the NTF-001 category-and-reason presentation for its admissions, an isolated E8 single-choice persistence adapter, a detached Compose preference control, and a fake-only own-notice submission boundary (parts of AC3). Content and control copy have English/Russian resources; the control uses only caller-supplied observations, intents and receipts. The persistence adapter has no runtime caller and writes only the explicit notice choice under an existing app-private no-backup directory supplied by its owner; tests use synthetic directories. The submission boundary has no Android channel identifier, real delivery, platform API or other kind of notification. No listener, access to third-party events or payload, other settings, Room, statistics coalescing, permissions, manifest, runtime UI integration, platform clocks or native checks. Does not consume any open T111/T115/T142 runtime verification. An enabled notice setting is not Notification Access consent. Re-expand the area under serialized ownership before runtime integration.
 
 In scope:
 1. `CNT-003` (suppressed third-party app notifications): implement `NotificationListenerService`-based selective hiding/dismissal and local offline Room storage per `T030` evidence, enforcing owner-approved retention, user clearing, and sensitive-content display rules from `docs/spec/content.md`, with zero cloud upload.
@@ -143,3 +143,23 @@ ask for permissions, read or write files, or deliver notices.
   succeeded in 4m48s. Debug and Release each passed 495/495 (six new), with no failures,
   errors or skips. Lint: zero errors and six existing warnings. Tested Android source tree:
   `cbc5f878d0e16aefac612ebca0b1f06f38a97d61`.
+
+Synthetic NTF-001 own-notice handoff increment of AC3 (2026-12-17, delegated executor, Astra 6.3 XHigh).
+`OwnBlockedNoticeHandoff` accepts a caller's synthetic observation of its dedicated route. An
+unsupported or unavailable route stops before the existing NTF-002 gate and leaves its clock and
+admissions unchanged. Only a presenter admission with confirmed FocusManager-owned block evidence
+can reach the dedicated fake port, which receives only the typed category/reason resources.
+No alternate foreground-service or CNT-003 route exists at this boundary. Port acceptance,
+rejection, unavailability, duplication and unknown outcomes are distinct from an actual delivery
+receipt, and none retries, rolls back, retimes or reopens the two-second admission window.
+
+- Eight synthetic contract tests cover eligibility and exact payload bounds, route unavailable/
+  unsupported, opt-out and unknown observations, the existing repeat gate, fake receipts,
+  exceptions without fallback, and cancellation/interruption propagation.
+- AC3 stays partial: no Android channel ID or configuration, NotificationManager, real event
+  input, item-specific notice identity, permission or actual delivery was implemented or
+  verified. AC1/AC2/AC4 and physical-device verification remain untouched.
+- From `src/Android`, command `./gradlew.bat testDebugUnitTest build --offline --max-workers=1 --no-daemon --console plain '-Dorg.gradle.jvmargs=-Xmx1050m -XX:MaxMetaspaceSize=640m -Dfile.encoding=UTF-8' '-Pkotlin.compiler.execution.strategy=in-process'`
+  succeeded in 4m53s. Debug and Release each passed 512/512 (eight new), with no failures,
+  errors or skips. Lint: zero errors and six existing warnings. Tested Android source tree:
+  `d9ef2860e2d6aab13f1a51174551aa9b21c05224`.
