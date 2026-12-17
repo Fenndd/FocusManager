@@ -45,13 +45,18 @@ data class ExceptionResolution(
     val defaults: List<ResolvedDefault>,
 )
 
+/** Device feature evidence; a missing dialer result is not itself proof of a non-calling device. */
+enum class CallingSupport { ADVERTISED, NOT_ADVERTISED, UNKNOWN }
+
 /**
- * Public package-resolution queries used by [SystemComponentResolver] (AND-003 technical mapping).
- * Every function returns package names only; implementations never launch or dial anything.
+ * Public package and device-capability queries used by [SystemComponentResolver] (AND-003).
+ * Implementations never launch or dial anything.
  */
 interface SystemPackageQueries {
     val sdkInt: Int
     val ownPackage: String
+
+    fun callingSupport(): CallingSupport = CallingSupport.UNKNOWN
 
     /** Resolved default `MAIN`/`HOME` activity package, or `null` when none or only a chooser. */
     fun defaultHomePackage(): String?
@@ -96,6 +101,11 @@ interface SystemPackageQueries {
 class SystemComponentResolver(
     private val queries: SystemPackageQueries,
 ) {
+    // Monotonic for this resolver's lifetime. Device feature flags can under-report capabilities;
+    // a later Telecom outage cannot erase a role that was demonstrably callable.
+    @Volatile
+    private var hasObservedCallingRole = false
+
     fun resolve(): ExceptionResolution {
         val protectedComponents = resolveProtected()
         return ExceptionResolution(
@@ -104,33 +114,64 @@ class SystemComponentResolver(
         )
     }
 
-    fun resolveProtected(): List<ProtectedComponent> {
+    fun resolveProtected(): List<ProtectedComponent> = resolveProtected(reliable = false).orEmpty()
+
+    /**
+     * Enforcement needs a fresh role snapshot before an actual denial. Unlike the app picker,
+     * a failed platform query cannot safely be treated as evidence that the role is unassigned.
+     */
+    internal fun resolveCurrentProtected(): List<ProtectedComponent>? =
+        try { resolveProtected(reliable = true) } catch (_: RuntimeException) { null }
+
+    private fun resolveProtected(reliable: Boolean): List<ProtectedComponent>? {
+        fun <T> query(block: () -> T): T? = if (reliable) block() else guarded(block)
         val reasons = linkedMapOf<String, MutableSet<ProtectedReason>>()
         fun add(packageName: String?, reason: ProtectedReason, applyK2Guard: Boolean = false) {
             val name = packageName?.takeIf { it.isNotBlank() } ?: return
-            if (applyK2Guard && guarded { queries.isSettingsStoreOrInstaller(name) } == true) return
+            if (applyK2Guard && query { queries.isSettingsStoreOrInstaller(name) } == true) return
             reasons.getOrPut(name) { linkedSetOf() }.add(reason)
         }
 
         add(queries.ownPackage, ProtectedReason.FOCUSMANAGER)
 
-        val home = guarded { queries.defaultHomePackage() }
-        if (home != null) {
+        val home = query { queries.defaultHomePackage() }
+        if (!home.isNullOrBlank()) {
             add(home, ProtectedReason.LAUNCHER)
         } else {
-            guarded { queries.homeCandidatePackages() }.orEmpty()
+            query { queries.homeCandidatePackages() }.orEmpty()
                 .forEach { add(it, ProtectedReason.LAUNCHER, applyK2Guard = true) }
+            if (reliable && reasons.values.none { ProtectedReason.LAUNCHER in it }) return null
         }
 
         add(SYSTEM_UI_PACKAGE, ProtectedReason.SYSTEM_UI)
-        add(guarded { queries.defaultDialerPackage() }, ProtectedReason.DIALER)
-        if (queries.sdkInt >= SYSTEM_DIALER_MIN_SDK) {
-            add(guarded { queries.systemDialerPackage() }, ProtectedReason.DIALER)
+        fun noteCallingEvidence(found: Boolean) {
+            if (reliable && found) hasObservedCallingRole = true
         }
-        guarded { queries.emergencyDialerPackages() }.orEmpty()
-            .forEach { add(it, ProtectedReason.EMERGENCY_DIALER, applyK2Guard = true) }
-        guarded { queries.enabledKeyboardPackages() }.orEmpty()
-            .forEach { add(it, ProtectedReason.KEYBOARD) }
+        val defaultDialer = query { queries.defaultDialerPackage() }
+        noteCallingEvidence(!defaultDialer.isNullOrBlank())
+        val systemDialer = if (queries.sdkInt >= SYSTEM_DIALER_MIN_SDK) {
+            query { queries.systemDialerPackage() }
+        } else {
+            null
+        }
+        noteCallingEvidence(!systemDialer.isNullOrBlank())
+        val emergency = query { queries.emergencyDialerPackages() }.orEmpty()
+        noteCallingEvidence(emergency.any { it.isNotBlank() })
+        add(defaultDialer, ProtectedReason.DIALER)
+        add(systemDialer, ProtectedReason.DIALER)
+        emergency.forEach { add(it, ProtectedReason.EMERGENCY_DIALER, applyK2Guard = true) }
+        if (reliable) {
+            val noCallingDevice = queries.callingSupport() == CallingSupport.NOT_ADVERTISED &&
+                !hasObservedCallingRole
+            val trustedEmergency = !systemDialer.isNullOrBlank() ||
+                reasons.values.any { ProtectedReason.EMERGENCY_DIALER in it }
+            // Telecom may return null on binder failure. Never infer that a known or possible
+            // calling device lost its protected dialer role, even if a fallback still resolves.
+            if (!noCallingDevice && (defaultDialer.isNullOrBlank() || !trustedEmergency)) return null
+        }
+        val keyboards = query { queries.enabledKeyboardPackages() }.orEmpty().filter { it.isNotBlank() }
+        if (reliable && keyboards.isEmpty()) return null
+        keyboards.forEach { add(it, ProtectedReason.KEYBOARD) }
 
         return reasons.map { (name, why) -> ProtectedComponent(name, why) }
     }

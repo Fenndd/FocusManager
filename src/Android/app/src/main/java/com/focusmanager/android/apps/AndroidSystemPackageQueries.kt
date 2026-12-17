@@ -27,6 +27,19 @@ class AndroidSystemPackageQueries(
     override val sdkInt: Int = Build.VERSION.SDK_INT
     override val ownPackage: String = appContext.packageName
 
+    // Feature metadata is independent of nullable Telecom binder responses. FEATURE_TELECOM
+    // replaced FEATURE_CONNECTION_SERVICE in API 33; retain the legacy positive signal too.
+    @Suppress("DEPRECATION")
+    override fun callingSupport(): CallingSupport {
+        val advertised = packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY) ||
+            packageManager.hasSystemFeature(PackageManager.FEATURE_CONNECTION_SERVICE) ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && (
+                packageManager.hasSystemFeature(PackageManager.FEATURE_TELECOM) ||
+                    packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_CALLING)
+                ))
+        return if (advertised) CallingSupport.ADVERTISED else CallingSupport.NOT_ADVERTISED
+    }
+
     override fun defaultHomePackage(): String? =
         resolveDefaultActivity(homeIntent(), PackageManager.MATCH_DEFAULT_ONLY)
 
