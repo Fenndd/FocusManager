@@ -67,17 +67,18 @@ typed v1 client, debug fixture, documentation and path-filtered Windows CI build
 [Desktop](../src/Desktop/README.md). No WinUI, agent, shared contracts, Android or Linux
 sources changed.
 
-- **AC1, build verified.** On Windows 11 build 26300, Node 24.15.0 / npm 11.12.1 and
+- **AC1, prior baseline build verified.** On Windows 11 build 26300, Node 24.15.0 / npm 11.12.1 and
   Rust 1.100.1 MSVC: `npm ci --ignore-scripts`, `npm run build` (TypeScript + Vite),
   and `cargo build --offline --locked --jobs 1 --manifest-path src-tauri/Cargo.toml --features custom-protocol`
   passed. The linked binary embedded the frontend (12,255,232 bytes; SHA-256
   `4F046978C80D48662DE7CA1C3164916B387CED280B9A3ADC40E31A571BB5B698`).
+  The later exact source passed the TypeScript/Vite frontend build. It has not been linked into a current Tauri executable.
   **Still open:** launch and tray/open/close/Exit, start/end and status via the separate
   synthetic named pipe in the existing isolated Windows VM. No application was launched
   on the owner host. T016 retains real-agent acceptance after R1 and the applicable
   T048/T051/T052 gates; Windows 10 minimum-build execution is not proven here.
 - **AC2, verified by inspection and tests.** Window and native tray use the same
-  `en.json` / `ru.json` labels; five Node tests passed (translation parity, status and
+  `en.json` / `ru.json` labels; the original five Node tests passed (translation parity, status and
   local capability boundary). Live English/Russian rendering joins the VM check.
 - **AC3, moved to T155 and not run** (Linux and WebKitGTK, J1).
 
@@ -96,3 +97,19 @@ local actionlint 1.7.12 and has not run on GitHub. No installer, external push o
 run was attempted.
 
 **Integration (2026-12-17).** Independent review of `bf8cd81` cleared the development-mode IPC finding and reran all five Node tests. The integration agent verified equal sets of 33 English/Russian keys, reviewed lockfile registry origins and checked that the CI custom-protocol feature and client capability gate match the build. [S10](../docs/spec/decisions.md#s10-t017-desktop-build-boundary) records the delegated choices. Provisional acceptance covers the build and offline controls only. Keep the task partial for the isolated interactive checks above.
+
+**Session action checks.** The independently reviewed `76273fe` extracts the existing
+request-generation and read-back behavior behind a fakeable port. A late success, error or busy
+completion cannot replace the latest view; an ambiguous command failure triggers one state read
+while preserving its action error, never a repeated write. Disposal invalidates older replies.
+The commands, tray events, capability and endpoint do not change. The exact Desktop tree
+`eeafadb43889b5ff3fa15dbb0cfcf861792f79c6` passed nine offline Node tests (the original five plus
+four new cases) and two temporary fault-injection variants failed as expected. TypeScript 6.0.3
+`tsc --noEmit` passed in an isolated reproduction with all 241 resolved inputs in scratch,
+including the unchanged exact generated IPC source. [S57](../docs/spec/decisions.md#s57-exercise-desktop-session-action-races-without-live-ipc)
+records the tests. The same pinned source subsequently passed one offline `npm run build`
+(TypeScript and Vite 8.4.4) and produced HTML, CSS and JavaScript. [S58](../docs/spec/decisions.md#s58-build-the-current-desktop-frontend-offline)
+records the exact local proof. No Rust/Tauri bundle, native launch, live tray or agent command,
+language rendering or Windows pipe exchange was verified for this source.
+
+**Subscription registration (2026-12-17).** The initial snapshot stays usable while the tray listeners register. If a change happens before the state listener is ready, one authoritative reconciliation follows that listener's successful registration, independent of the error listener. It waits for an in-flight UI write without retrying it; disposal still removes late listeners and suppresses late replies. Failure to register does not start a timer or repeat commands. The exact isolated source passed 16 Node tests and two deliberately failing fault-injection checks, then one offline TypeScript and Vite frontend build. See [S62](../docs/spec/decisions.md#s62-verify-desktop-subscription-registration). No Rust/Tauri package or native tray/pipe/rendering check.

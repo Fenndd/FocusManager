@@ -1,10 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { translations } from "./i18n.ts";
 import type { Language } from "./i18n.ts";
 import { categoryLabel, enforcementLabel, faultCode, sessionLabel } from "./ui-model.ts";
 import type { Category, Fault, Snapshot } from "./ui-model.ts";
+import { createSessionActions } from "./session-actions.ts";
+import { guardSessionWrites, startSessionSubscriptions } from "./session-subscriptions.ts";
 
 const categories = [
   ["applications", "appsLabel"],
@@ -19,45 +21,11 @@ export function App() {
   const [fault, setFault] = useState<Fault>();
   const [actionFault, setActionFault] = useState<Fault>();
   const [busy, setBusy] = useState(true);
-  // Tray and window operations may overlap; stale completions must not overwrite newer state.
-  const request = useRef(0);
+  const [actions] = useState(() => guardSessionWrites(createSessionActions({
+    read: () => invoke<Snapshot>("agent_snapshot"),
+    write: (enabled) => invoke<Snapshot>("set_study_mode", { enabled }),
+  }, { setBusy, setSnapshot, setFault, setActionFault })));
   const t = translations[language];
-
-  async function refresh() {
-    const id = ++request.current;
-    setBusy(true);
-    try {
-      const current = await invoke<Snapshot>("agent_snapshot");
-      if (id !== request.current) return;
-      setSnapshot(current);
-      setFault(undefined);
-    } catch (error) {
-      if (id !== request.current) return;
-      setSnapshot(undefined);
-      setFault(faultCode(error));
-    } finally {
-      if (id === request.current) setBusy(false);
-    }
-  }
-
-  async function setSession(enabled: boolean) {
-    const id = ++request.current;
-    setBusy(true);
-    setActionFault(undefined);
-    try {
-      const current = await invoke<Snapshot>("set_study_mode", { enabled });
-      if (id !== request.current) return;
-      setSnapshot(current);
-      setFault(undefined);
-    } catch (error) {
-      if (id !== request.current) return;
-      setActionFault(faultCode(error));
-      // A transport failure can occur after the change was applied; do not keep guessing the state.
-      await refresh();
-    } finally {
-      if (id === request.current) setBusy(false);
-    }
-  }
 
   useEffect(() => {
     let disposed = false;
@@ -67,22 +35,18 @@ export function App() {
         setSyntheticMode(value.syntheticMode);
       }
     }).catch(() => undefined);
-    const subscriptions = [
-      listen("tray-session-changed", () => { if (!disposed) { setActionFault(undefined); void refresh(); } }),
-      listen<Fault>("tray-session-error", ({ payload }) => {
-        if (!disposed) { setActionFault(faultCode(payload)); void refresh(); }
+    const releaseSubscriptions = startSessionSubscriptions({
+      changed: () => listen("tray-session-changed", () => { if (!disposed) { setActionFault(undefined); void actions.refresh(); } }),
+      error: () => listen<Fault>("tray-session-error", ({ payload }) => {
+        if (!disposed) { setActionFault(faultCode(payload)); void actions.refresh(); }
       }),
-    ];
-    for (const subscription of subscriptions) void subscription.catch(() => undefined);
-    void refresh();
+    }, actions);
     return () => {
       disposed = true;
-      request.current++;
-      for (const subscription of subscriptions) {
-        void subscription.then((unlisten) => unlisten()).catch(() => undefined);
-      }
+      actions.invalidate();
+      releaseSubscriptions();
     };
-  }, []);
+  }, [actions]);
 
   useEffect(() => {
     document.title = t.title;
@@ -109,10 +73,10 @@ export function App() {
         {actionFault && <p className="notice" role="status">{t[actionFault]}</p>}
         <div className="buttons">
           <button type="button" className="primary" disabled={busy || !session}
-            onClick={() => void setSession(!session?.isEnabled)}>
+            onClick={() => void actions.setSession(!session?.isEnabled)}>
             {session?.isEnabled ? t.end : t.start}
           </button>
-          <button type="button" disabled={busy} onClick={() => { setActionFault(undefined); void refresh(); }}>
+          <button type="button" disabled={busy} onClick={() => { setActionFault(undefined); void actions.refresh(); }}>
             {t.refresh}
           </button>
         </div>
