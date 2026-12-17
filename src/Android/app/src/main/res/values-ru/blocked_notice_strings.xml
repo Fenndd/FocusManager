@@ -9,4 +9,13 @@
     <string name="blocked_notice_website_rule">Действующее правило для сайтов запрещает доступ.</string>
     <string name="blocked_notice_content_keyword">Адрес или поисковый запрос соответствует действующему правилу по ключевым словам.</string>
     <string name="blocked_notice_content_section">Действующее правило для разделов запрещает доступ.</string>
+    <string name="blocked_notice_control_title">Уведомления FocusManager о блокировках</string>
+    <string name="blocked_notice_control_default_on">Включены по умолчанию</string>
+    <string name="blocked_notice_control_enabled">Включены (сохранённый выбор)</string>
+    <string name="blocked_notice_control_disabled">Выключены (сохранённый выбор)</string>
+    <string name="blocked_notice_control_unavailable">Не удалось прочитать настройку.</string>
+    <string name="blocked_notice_control_saving">Сохраняем настройку…</string>
+    <string name="blocked_notice_control_save_unconfirmed">Не удалось подтвердить изменение.</string>
+    <string name="blocked_notice_control_retry_on">Повторить включение уведомлений</string>
+    <string name="blocked_notice_control_retry_off">Повторить выключение уведомлений</string>
 </resources>

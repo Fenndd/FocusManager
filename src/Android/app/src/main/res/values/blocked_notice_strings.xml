@@ -9,4 +9,13 @@
     <string name="blocked_notice_website_rule">An active website rule prevents access.</string>
     <string name="blocked_notice_content_keyword">The address or search query matched an active keyword rule.</string>
     <string name="blocked_notice_content_section">An active section rule prevents access.</string>
+    <string name="blocked_notice_control_title">FocusManager blocking notices</string>
+    <string name="blocked_notice_control_default_on">On by default</string>
+    <string name="blocked_notice_control_enabled">On (saved choice)</string>
+    <string name="blocked_notice_control_disabled">Off (saved choice)</string>
+    <string name="blocked_notice_control_unavailable">The setting could not be read.</string>
+    <string name="blocked_notice_control_saving">Saving the setting…</string>
+    <string name="blocked_notice_control_save_unconfirmed">The change could not be confirmed.</string>
+    <string name="blocked_notice_control_retry_on">Retry turning notices on</string>
+    <string name="blocked_notice_control_retry_off">Retry turning notices off</string>
 </resources>

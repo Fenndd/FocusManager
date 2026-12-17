@@ -24,7 +24,7 @@ Implement Android selective hiding and local offline Room storage of blocked-app
 
 ## Scope
 
-Current slices: the synthetic NTF-002 duplicate-suppression gate and the NTF-001 category-and-reason presentation for its admissions (part of AC3). The latter includes only FocusManager-owned confirmed-block inputs, E8 preference interpretation and isolated English/Russian resources. No notification delivery, listener, access to third-party events or payload, persistent settings, Room, statistics coalescing, permissions, manifest, UI, platform clocks or native checks. Does not consume any open T111/T115/T142 runtime verification. An enabled notice setting is not Notification Access consent. Re-expand the area under serialized ownership before runtime integration.
+Current slices: the synthetic NTF-002 duplicate-suppression gate, the NTF-001 category-and-reason presentation for its admissions, an isolated E8 single-choice persistence adapter, and a detached Compose preference control (parts of AC3). Content and control copy have English/Russian resources; the control uses only caller-supplied observations, intents and receipts. The persistence adapter has no runtime caller and writes only the explicit notice choice under an existing app-private no-backup directory supplied by its owner; tests use synthetic directories. No notification delivery, listener, access to third-party events or payload, other settings, Room, statistics coalescing, permissions, manifest, runtime UI integration, platform clocks or native checks. Does not consume any open T111/T115/T142 runtime verification. An enabled notice setting is not Notification Access consent. Re-expand the area under serialized ownership before runtime integration.
 
 In scope:
 1. `CNT-003` (suppressed third-party app notifications): implement `NotificationListenerService`-based selective hiding/dismissal and local offline Room storage per `T030` evidence, enforcing owner-approved retention, user clearing, and sensitive-content display rules from `docs/spec/content.md`, with zero cloud upload.
@@ -100,3 +100,46 @@ package name, address, keyword, profile details, third-party payload or navigati
   succeeded in 4m38s. Debug and Release each passed 459/459 (six new), with no failures,
   errors or skips. Lint: zero errors and six existing warnings. Tested Android source tree:
   `e66323e52070f3a07020505bc626709096b7792c`.
+
+Isolated NTF-001 preference persistence increment of AC3 (2026-12-17, delegated executor, Astra 6.3 XHigh).
+`BlockedNoticePreferenceStore` reads and writes only the explicit E8 choice. The fixed two-byte
+versioned record is written to a unique sibling, forced, atomically moved without a fallback, and
+read back before success is reported. Known absence enables notices by default; malformed or
+unreadable state, a missing canonical record with matching orphan scratch, and an indeterminate
+write in the current owner remain unavailable. A verified canonical record is the last stored
+choice. An explicit successful retry can repair a known-v1 invalid flag but preserves unknown
+versions, unversioned bytes and unsupported record lengths. The owner must supply the trusted
+private directory and its trusted ancestry. This is isolated filesystem evidence, not proof
+of persistence after abrupt device power loss.
+
+- The ten synthetic filesystem tests cover default and fresh-reader persistence, invalid roots
+  and records, raw preservation for unsupported shapes on either save choice, respecting
+  unrelated or orphan files, explicit recovery, unavailable atomic replacement and
+  indeterminate writes, verification before success, and rejection of non-regular entries.
+- AC3 stays partial: a runtime owner, persisted preference integration with the settings
+  UI and presentation, item-specific notice identity, separate channel and actual delivery remain
+  open. AC1/AC2/AC4 and physical-device verification remain untouched.
+- From `src/Android`, command `./gradlew.bat testDebugUnitTest build --offline --max-workers=1 --no-daemon --console plain '-Dorg.gradle.jvmargs=-Xmx1050m -XX:MaxMetaspaceSize=640m -Dfile.encoding=UTF-8' '-Pkotlin.compiler.execution.strategy=in-process'`
+  succeeded in 4m44s. Debug and Release each passed 483/483 (ten new), with no failures,
+  errors or skips. Lint: zero errors and six existing warnings. Tested Android source tree:
+  `18487e31224a2b035f388ee476d907a441b7cf1d`.
+
+Detached NTF-001 preference control increment of AC3 (2026-12-17, delegated executor, Astra 6.3 XHigh).
+`BlockedNoticeSettingControl` shows the default-on choice, saved on/off, or an unreadable setting.
+The caller owns the initial observation, receives the explicit intent and supplies the matching typed
+receipt. Pending changes do not optimistically change the switch; the holder refuses extra intents
+while saving and ignores stale or foreign receipts. An unconfirmed write shows no switch or saved
+choice and allows only an explicit retry of that exact intent. The control does not obtain settings,
+ask for permissions, read or write files, or deliver notices.
+
+- Five local state-machine tests exercise E8 states, the one-request guard, matching receipt,
+  stale receipt rejection, and explicit retry after an indeterminate save. One additional
+  Robolectric test verifies the nine control strings in English/Russian. No Compose instrumentation,
+  emulator/device rendering, actual setting interaction or accessibility behavior was verified.
+- AC3 stays partial: no runtime owner or navigation/setting/store binding, enforcement event,
+  item-specific notice identity, separate notification channel or delivery. AC1/AC2/AC4 and
+  physical-device verification remain untouched.
+- From `src/Android`, command `./gradlew.bat testDebugUnitTest build --offline --max-workers=1 --no-daemon --console plain '-Dorg.gradle.jvmargs=-Xmx1050m -XX:MaxMetaspaceSize=640m -Dfile.encoding=UTF-8' '-Pkotlin.compiler.execution.strategy=in-process'`
+  succeeded in 4m48s. Debug and Release each passed 495/495 (six new), with no failures,
+  errors or skips. Lint: zero errors and six existing warnings. Tested Android source tree:
+  `cbc5f878d0e16aefac612ebca0b1f06f38a97d61`.

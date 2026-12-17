@@ -1159,3 +1159,15 @@ The admitted candidate contains only English/Russian category and reason resourc
 The T093 agent stores the existing one-owner timer model in Room v8 without creating a live session. Add one empty timer table when upgrading v7 and retain the prior 21 entities and their rows. Preserve missing monotonic, boot and wall-clock readings and explicit trust rather than inventing elapsed time. Check SQLite storage types before conversion. A save cannot replace a corrupt or unsupported record or a different generation.
 
 The migration test uses the normal database builder. The separate host close/reopen fixture uses a real file and a test-only TRUNCATE journal after a Robolectric WAL setup failure. This does not establish default-WAL recovery, real clock or reboot behavior. Budget and launch ledgers, live scheduling, alarms, Doze and device checks remain separate. Do not start a timer or session on this evidence.
+
+### S41. Render Android statistics without inferring missing measurements
+
+The T108 agent keeps the read-only Compose panels downstream of the verified view state. Use the existing period boundaries, measured values and session outcomes. A missing day is not an observed zero, and an incomplete week cannot support a full comparison. Provide text as well as chart cues in both languages.
+
+These checks establish presentation and resource mapping with synthetic inputs, not a live reader, navigation or a rendering walkthrough. Keep navigation, collection, rest controls, deletion and the API matrix separate.
+
+### S42. Persist the own-notice choice without silently enabling it
+
+Only proven absence of a user choice permits the E8 default. The T070 agent checked the existing private preference pattern against [AOSP SharedPreferencesImpl](https://android.googlesource.com/platform/frameworks/base/+/main/core/java/android/app/SharedPreferencesImpl.java) (blob `a87187b8`, load and commit paths). Some XML or I/O errors can yield an empty map, and memory is updated before disk success is known. A failed read or write must not be reported as a successful opt-in.
+
+Use a separate, versioned local choice in private no-backup storage with one owner, isolated from other settings or consent. Force the two-byte record, atomically replace it from the same directory and verify it before reporting success. Do not replace an unknown format with an older one. An uncertain save suppresses reads in that owner until a verified retry. Malformed input, a missing record with an orphaned pending write and unreadable storage are not a known default. Tests use synthetic directories; they do not prove survival of abrupt power loss. A live settings control, production wiring, delivery, third-party access and device behavior remain open.
