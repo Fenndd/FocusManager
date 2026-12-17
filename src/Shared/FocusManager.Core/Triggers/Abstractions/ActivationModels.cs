@@ -1,9 +1,11 @@
+using FocusManager.Core.Triggers.Limits;
+
 namespace FocusManager.Core.Triggers.Abstractions;
 
 /// <summary>What an activation source currently says about its profile (TRG-006).</summary>
 public enum ActivationState
 {
-    /// <summary>The source's condition holds: it asks for the profile to be active.</summary>
+    /// <summary>The source's condition holds; the effect identifies what it can activate.</summary>
     Active,
 
     /// <summary>The source's condition does not hold.</summary>
@@ -30,7 +32,15 @@ public enum ActivationReasonCode
     NetworkPermissionMissing,
     NetworkObservationLost,
     NetworkNameUnreadable,
-    NetworkNotSupported
+    NetworkNotSupported,
+    TimeLimitExhausted,
+    LaunchLimitReached
+}
+
+public enum ActivationEffect
+{
+    ProfileSession,
+    TargetBlock
 }
 
 /// <summary>
@@ -57,7 +67,9 @@ public sealed record ActivationReport(
     ActivationState State,
     ActivationReasonCode Reason = ActivationReasonCode.Unspecified,
     string? OccurrenceId = null,
-    TimeSpan? ProtectedRemaining = null);
+    TimeSpan? ProtectedRemaining = null,
+    ActivationEffect Effect = ActivationEffect.ProfileSession,
+    IReadOnlyList<LimitTarget>? BlockedTargets = null);
 
 /// <summary>
 /// An activation source (TRG-006): the schedule, Wi-Fi and, later, limit and geofence adapters implement

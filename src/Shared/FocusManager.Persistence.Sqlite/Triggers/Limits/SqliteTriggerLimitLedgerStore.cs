@@ -79,29 +79,9 @@ public sealed partial class SqliteTriggerLimitLedgerStore : ILimitLedgerStore, I
     public Task DeleteLimitAsync(string limitId, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(limitId);
-
-        return RunAsync(write: true, cancellationToken, async (connection, transaction) =>
-        {
-            await using (var counters = CreateCommand(connection, transaction, "DELETE FROM trigger_limit_counters WHERE limit_id = $limit_id;"))
-            {
-                counters.Parameters.AddWithValue("$limit_id", limitId);
-                await counters.ExecuteNonQueryAsync(cancellationToken);
-            }
-
-            await using (var anchors = CreateCommand(connection, transaction, "DELETE FROM trigger_limit_anchors WHERE limit_id = $limit_id;"))
-            {
-                anchors.Parameters.AddWithValue("$limit_id", limitId);
-                await anchors.ExecuteNonQueryAsync(cancellationToken);
-            }
-
-            await using (var coverage = CreateCommand(connection, transaction, "DELETE FROM trigger_limit_coverage WHERE limit_id = $limit_id;"))
-            {
-                coverage.Parameters.AddWithValue("$limit_id", limitId);
-                await coverage.ExecuteNonQueryAsync(cancellationToken);
-            }
-
-            return true;
-        });
+        cancellationToken.ThrowIfCancellationRequested();
+        // Removing a rule never removes device usage, including archival rule-owned evidence.
+        return Task.CompletedTask;
     }
 
     public void Dispose()

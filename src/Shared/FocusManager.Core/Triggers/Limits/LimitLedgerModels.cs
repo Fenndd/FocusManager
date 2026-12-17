@@ -105,6 +105,6 @@ public interface ILimitLedgerStore
     /// </summary>
     Task<T> ExecuteAsync<T>(Func<ILimitLedgerTransaction, T> work, CancellationToken cancellationToken = default);
 
-    /// <summary>Removes every counter, anchor and covered span of a limit.</summary>
+    /// <summary>Retires the legacy rule association; historical counters and coverage survive (Q1).</summary>
     Task DeleteLimitAsync(string limitId, CancellationToken cancellationToken = default);
 }

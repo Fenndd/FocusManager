@@ -229,7 +229,7 @@ Exit criteria:
 | [T089](tasks/T089-implement-shared-schedule-network-and-trigger-combination.md) | Implement shared schedules, network matching and trigger combination | T088, T021, T028 | partial |
 | [T150](tasks/T150-apply-owner-answers-to-schedules-and-combination.md) | Apply the owner's schedule and combination answers | T089 | planned |
 | [T090](tasks/T090-implement-shared-time-budget-and-launch-limit-engines.md) | Implement shared daily time-budget and launch-limit engines | T088, T089, T029 | done |
-| [T149](tasks/T149-apply-owner-answers-to-limit-engines.md) | Apply the owner's limit answers to the shared limit engines | T089, T090 | planned |
+| [T149](tasks/T149-apply-owner-answers-to-limit-engines.md) | Apply the owner's limit answers to the shared limit engines | T089, T090 | partial |
 | [T091](tasks/T091-implement-windows-trigger-runtime-and-adapters.md) | Implement the Windows trigger runtime and platform adapters | T088–T090, T003, T048, T050, T052, T149, T150 | planned |
 | [T092](tasks/T092-implement-desktop-trigger-editors-and-status.md) | Implement desktop trigger editors, IPC and status display | T091, T017, T032, T047 | planned |
 | [T093](tasks/T093-implement-android-trigger-runtime.md) | Implement the Android trigger runtime and shared-vector tests | T088–T090, T009, T030, T031, T149, T150 | planned |

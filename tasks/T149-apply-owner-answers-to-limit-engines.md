@@ -2,9 +2,9 @@
 id: T149
 title: Apply the owner's limit answers to the shared limit engines
 milestone: M6
-status: planned
+status: partial
 depends_on: ["T089", "T090"]
-area: ["src/Shared/FocusManager.Core/Triggers/**", "src/Shared/FocusManager.Persistence.Sqlite/**", "tests/Shared/**", "test-vectors/trigger-budgets.json", "test-vectors/trigger-launches.json", "test-vectors/trigger-combination.json", "test-vectors/README.md", "docs/spec/triggers.md"]
+area: ["src/Shared/FocusManager.Core/Triggers/Limits/**", "src/Shared/FocusManager.Core/Triggers/Abstractions/ActivationModels.cs", "src/Shared/FocusManager.Core/Triggers/Combination/TriggerCombiner.cs", "src/Shared/FocusManager.Persistence.Sqlite/Triggers/Limits/**", "src/Shared/FocusManager.Persistence.Sqlite/SqliteProfileStoreMigrations.cs", "tests/Shared/FocusManager.Core.Tests/Triggers/Limits/**", "tests/Shared/FocusManager.Core.Tests/Triggers/Combination/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/Triggers/Limits/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/SqliteProfileStoreTests.cs", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/Protection/SqliteProtectionStateMigrationTests.cs", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/Statistics/SqliteStatisticsStoreTests.cs", "test-vectors/trigger-budgets.json", "test-vectors/trigger-launches.json", "test-vectors/trigger-combination.json", "docs/spec/triggers.md", "tasks/T149-*", "test-vectors/README.md"]
 ---
 
 # T149 — Apply the owner's limit answers to the shared limit engines
@@ -18,6 +18,8 @@ The shared time-budget and launch-limit engines follow the owner's answers of 20
 [Q1](../docs/spec/decisions.md#q1-limits-and-triggers), C7–C10 in [OC](../docs/spec/decisions.md#oc-triggers), [triggers](../docs/spec/triggers.md#owner-answers-t090), [T090](T090-implement-shared-time-budget-and-launch-limit-engines.md), [T089](T089-implement-shared-schedule-network-and-trigger-combination.md).
 
 ## Scope
+
+T089 is partial. T149 consumes only its shared activation/combiner contract; it does not depend on the minimum-build IANA check, schedule zone/all-day fields or window ends, or Wi-Fi availability and wired handling.
 
 Created on 2026-12-16 from the owner's answers (a gap from this session, allowed by P5). In scope: daily usage counters per target and device date that exist independently of limits and survive adding, changing and removing limits; limits read those counters (group limits keep the union of member usage); every deliberate open counts as a launch and every denied attempt is counted (no coalescing window); exhaustion is reported as a block of the target or of every group member, never as a profile session start; reason codes for an exhausted time limit and a reached launch limit in the activation contract (a T089 contract change); a forward-only SQLite migration that preserves existing counters. Update triggers.md so the T090 section states the new behavior. Out of scope: platform adapters (T091, T093, T094).
 
@@ -39,4 +41,13 @@ None. The owner's answers of 2026-12-16 settle the behavior.
 
 ## Result
 
-Planned only.
+Implemented the shared launch, time-budget, activation and SQLite changes, plus the synthetic fixtures and vectors. Delegated implementation: GPT-6.3 Astra, high effort.
+
+1. Verified: deliberate opens at 0, 5 and 10 seconds count individually, as do distinct IDs with identical timestamps. Every denied attempt is counted separately; replay of the same captured ID uses its durable receipt and counts nothing again. Known targeted denials can be recorded even without a launch limit. Two SQLite handles cannot both pass the last allowance. With ambiguous archived launch history, exact current opens at N prove exhaustion and the next denial is stored with its receipt in the same transaction, including rollback and reopen checks; N−1 remains unavailable without a guessed decision. An earlier unresolved attempt preserves admission order but cannot suppress a distinct, already proven target denial. Tests retain the unresolved receipt/state while recording and deduplicating the later denial.
+2. Verified: typed target/day foreground history and launch counters exist without limits; changing/removing/re-creating rules does not delete that history. Groups use the union of protected monotonic member intervals per boot and device date, including late overlaps and reopened storage. Restoring a date does not discard or re-date its counters.
+3. Verified in the shared model: exhaustion carries the exact typed singleton or current group member set, the corresponding reason code, and a target-only effect. The session combiner ignores limit-kind reports even when an older caller labels one Active. Independent manual/session behavior remains unchanged. Actual targeted enforcement is not exercised here.
+4. Verified with populated v7/v9 SQLite fixtures: append-only v10 leaves the raw counters, anchors and legacy coverage unchanged; forced DDL failure rolls back the new tables and version, and retry succeeds. A uniquely attributable old app launch series carries into the effective decision. Old aggregate time/group data has no recoverable per-member provenance: preserve it, and if exact usage cannot otherwise establish exhaustion, return Unavailable for that named legacy limit instead of resetting its allowance or cloning counts to members. The specification distinguishes this limit from newly recorded exact history.
+
+Checks on Windows: full `dotnet test FocusManager.Shared.slnf` passed on the ambiguity follow-up (1,218 Core + 308 SQLite, no failures or skips); `dotnet test FocusManager.Windows.slnf` with a positive synthetic-only trigger/combination filter passed on the preceding implementation (184 Core + 25 SQLite; no host test selected). Package restore used only the local cache. Node parsed 28 time-budget, 10 launch and 24 combination vectors; `node contracts/generate.mjs --check` and `git diff --check` passed without IPC changes.
+
+Open verification: the listed unfiltered Windows solution test command was not run because it includes live host, registry and process fixtures; use the existing isolated Windows VM in a separately authorized test window. No adapter, browser, registry, UI or live enforcement verification. After independent review, the integration agent accepted the verified subset in `792860b` only. [S16](../docs/spec/decisions.md#s16-t149-independent-daily-usage) records the storage and legacy evidence boundaries. Reconciled the shared vector README during integration. The full Windows check remains open.

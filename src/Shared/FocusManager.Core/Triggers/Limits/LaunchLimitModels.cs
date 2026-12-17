@@ -15,8 +15,22 @@ public enum LaunchEventKind
     TechnicalRestart
 }
 
-/// <summary>One launch event from the launch-event port.</summary>
-public sealed record LaunchEvent(string TargetId, LaunchEventKind Kind, ProtectedTimeReading At);
+/// <summary>
+/// A launch intent with its capture-time device date. Every distinct deliberate attempt has a new ID;
+/// a retry of the same captured attempt must retain its ID and date. TargetAlreadyBlocked carries a
+/// known target-only decision (for example an exhausted group budget), not a whole-profile block.
+/// </summary>
+public sealed record LaunchEvent(
+    string TargetId, LaunchEventKind Kind, ProtectedTimeReading At, Guid EventId, DateOnly DeviceDate, bool TargetAlreadyBlocked = false)
+{
+    // Convenience for synthetic UTC application events. Adapters provide their captured date explicitly.
+    public LaunchEvent(string targetId, LaunchEventKind kind, ProtectedTimeReading at)
+        : this(targetId, kind, at, Guid.NewGuid(), DateOnly.FromDateTime(at.WallClockUtc.UtcDateTime))
+    {
+    }
+
+    public LimitTarget Target => LimitTarget.App(TargetId);
+}
 
 /// <summary>The launch-event port: each event is returned once, from the platform adapter (T091, T093, T094).</summary>
 public interface ILaunchEventPort
@@ -25,7 +39,7 @@ public interface ILaunchEventPort
 }
 
 /// <summary>A daily launch limit for one application (TRG-004).</summary>
-/// <param name="LimitId">Stable identifier; counts are kept per identifier, so edits keep them (C10).</param>
+/// <param name="LimitId">Stable configuration identifier; counts are keyed by application and date.</param>
 /// <param name="ProfileId">The profile the limit belongs to.</param>
 /// <param name="TargetId">The application identifier.</param>
 /// <param name="MaxLaunchesPerDay">N: launch N is allowed and launch N+1 is denied (C8). Must be at least 1.</param>
@@ -36,9 +50,6 @@ public enum LaunchOutcome
 {
     /// <summary>The event is not a deliberate open, so it has no effect.</summary>
     Ignored,
-
-    /// <summary>A repeat within the coalescing window of its group; nothing is counted or denied (C8).</summary>
-    Coalesced,
 
     /// <summary>Launch N or earlier of the device date; counted.</summary>
     Counted,
@@ -51,7 +62,7 @@ public enum LaunchOutcome
 }
 
 /// <summary>An outcome for one event and one limit.</summary>
-public sealed record LaunchEventResult(LaunchEvent Event, string LimitId, LaunchOutcome Outcome);
+public sealed record LaunchEventResult(LaunchEvent Event, string? LimitId, LaunchOutcome Outcome, bool IsRedelivery = false);
 
 /// <summary>The state of one launch limit on its device date.</summary>
 public enum LaunchLimitState
@@ -74,7 +85,8 @@ public sealed record LaunchLimitStatus(
     DateOnly DeviceDate,
     int Launches,
     int DeniedAttempts,
-    int MaxLaunchesPerDay);
+    int MaxLaunchesPerDay,
+    LimitTarget? Target = null);
 
 /// <summary>The result of one tick of the launch-limit engine.</summary>
 public sealed record LaunchTickResult(

@@ -280,6 +280,17 @@
         {"op": "report", "reports": [{"source": "schedule", "state": "active", "kindOverride": "networkOrLocation"}], "expect": {"calls": [], "ignored": 1, "state": {"session": null, "kind": null, "reasons": []}}},
         {"op": "report", "reports": [{"source": "schedule", "state": "active", "profile": "ghost"}], "expect": {"calls": [], "ignored": 1}}
       ]
+    },
+    {
+      "id": "limits-never-start-or-hold-a-profile-session",
+      "requirements": ["TRG-003", "TRG-004", "TRG-006", "Q1"],
+      "description": "Even a legacy Active limit report cannot create or keep a profile session. A manual session still starts and ends normally.",
+      "profiles": [{"id": "p1", "revision": "r1", "keepSessionWhenUnavailable": true, "sources": [{"id": "manual", "kind": "manual"}, {"id": "budget", "kind": "timeLimit"}, {"id": "launch", "kind": "launchLimit"}]}],
+      "steps": [
+        {"op": "report", "reports": [{"source": "budget", "kindOverride": "timeLimit", "state": "active"}, {"source": "launch", "kindOverride": "launchLimit", "state": "active"}], "expect": {"calls": [], "state": {"session": null, "kind": null, "reasons": []}, "ignored": 2}},
+        {"op": "report", "reports": [{"source": "manual", "state": "active"}], "expect": {"calls": [{"call": "start", "session": "s1", "kind": "manual", "reasons": ["manual"]}]}},
+        {"op": "report", "reports": [{"source": "budget", "kindOverride": "timeLimit", "state": "active"}, {"source": "manual", "state": "inactive"}], "expect": {"calls": [{"call": "end", "session": "s1", "reason": "allReasonsCleared"}], "state": {"session": null, "kind": null, "reasons": []}, "ignored": 1}}
+      ]
     }
   ]
 }

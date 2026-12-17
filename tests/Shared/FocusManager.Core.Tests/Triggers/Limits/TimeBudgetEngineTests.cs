@@ -73,14 +73,14 @@ public sealed class TimeBudgetEngineTests
         await TickAsync(engine);
         port.Add(Interval(100, 500));
         Assert.Equal(TimeSpan.FromSeconds(900), (await TickAsync(engine)).Consumed);
-        Assert.Equal(2, store.Coverage("L1").Count);
+        Assert.Equal(2, store.TargetUsage(LimitTarget.App("a")).Count);
 
         port.Add(Interval(500, 1000));
         var status = await TickAsync(engine);
 
         Assert.Equal(TimeSpan.FromSeconds(1200), status.Consumed);
         Assert.Equal(TimeBudgetState.Exhausted, status.State);
-        Assert.Single(store.Coverage("L1"));
+        Assert.Single(store.TargetUsage(LimitTarget.App("a")));
     }
 
     [Fact]
@@ -112,7 +112,7 @@ public sealed class TimeBudgetEngineTests
     {
         var group = new TimeBudgetLimit("G1", "p1", LimitTargetKind.Group, ["a", "b"], TimeSpan.FromSeconds(1000));
         var (engine, port, _) = Create();
-        var kinds = new[] { LimitTargetKind.Group };
+        var kinds = new[] { LimitTargetKind.App, LimitTargetKind.Group };
         var clock = new FakeProtectedClock("boot-1", TimeSpan.FromHours(2), Noon.AddHours(1));
         engine = new TimeBudgetEngine(clock, new ZoneHolder(TimeZoneInfo.Utc), port, new InMemoryLimitLedgerStore(), kinds);
         port.Add(Interval(0, 600, "a"));
@@ -143,7 +143,7 @@ public sealed class TimeBudgetEngineTests
 
         Assert.Equal(new DateOnly(2026, 3, 11), status.DeviceDate);
         Assert.Equal(TimeSpan.FromMinutes(20), status.Consumed);
-        Assert.Equal(TimeSpan.FromMinutes(10).Ticks, store.Value(new LimitCounterKey("L1", Monday, LimitCounter.UsageTicks)));
+        Assert.Equal(TimeSpan.FromMinutes(10).Ticks, store.ReadTargetUsage(LimitTarget.App("a"), Monday).Spans.Sum(s => s.EndTicks - s.StartTicks));
     }
 
     [Fact]
@@ -155,7 +155,7 @@ public sealed class TimeBudgetEngineTests
         clock.SetWallClock(TimeSpan.FromDays(3));
         port.Add(Interval(0, 600));
         await TickAsync(engine);
-        Assert.Single(store.Coverage("L1"));
+        Assert.Single(store.TargetUsage(LimitTarget.App("a")));
 
         clock.SetWallClock(TimeSpan.FromDays(-3));
         port.Add(Interval(300, 900));
@@ -178,29 +178,31 @@ public sealed class TimeBudgetEngineTests
         port.Add(Interval(900, 1000));
         await TickAsync(engine);
 
-        Assert.Equal(2, store.Coverage("L1").Count);
+        Assert.Equal(2, store.TargetUsage(LimitTarget.App("a")).Count);
     }
 
     [Fact]
-    public async Task CoverageOlderThanTheMonotonicWindowOfTheCurrentBoot_IsDropped()
+    public async Task OldCoverageIsNotPruned_AndGroupHistoryCanBeRecovered()
     {
         var clock = new FakeProtectedClock("boot-1", TimeSpan.FromHours(2), Noon.AddHours(1));
         var (engine, port, store) = Create(clock: clock);
         port.Add(Interval(0, 600));
         await TickAsync(engine);
-        Assert.Single(store.Coverage("L1"));
+        Assert.Single(store.TargetUsage(LimitTarget.App("a")));
 
         clock.Advance(TimeSpan.FromDays(3));
         var later = (int)TimeSpan.FromDays(3).TotalSeconds;
         port.Add(Interval(later, later + 60));
         await TickAsync(engine);
 
-        var kept = Assert.Single(store.Coverage("L1"));
-        Assert.Equal(TimeSpan.FromHours(1) + TimeSpan.FromSeconds(later), kept.Start.Monotonic);
+        Assert.Equal(2, store.TargetUsage(LimitTarget.App("a")).Count);
+        clock.SetWallClock(TimeSpan.FromDays(-3));
+        port.Add(Interval(300, 900));
+        Assert.Equal(TimeSpan.FromSeconds(900), (await TickAsync(engine)).Consumed);
     }
 
     [Fact]
-    public async Task OnlyTheMostRecentlyExtendedBoots_KeepTheirCoverage_InRecencyOrder()
+    public async Task OldBootsKeepTheirGeometryForGroupUnion()
     {
         var (engine, port, store) = Create();
         foreach (var boot in new[] { "b1", "b2", "b3", "b4", "b5", "b6" })
@@ -209,16 +211,16 @@ public sealed class TimeBudgetEngineTests
             await TickAsync(engine);
         }
 
-        Assert.Equal(["b3", "b4", "b5", "b6"], store.Coverage("L1").Select(c => c.BootId).Distinct());
+        Assert.Equal(6, store.TargetUsage(LimitTarget.App("a")).Select(c => c.BootId).Distinct().Count());
 
-        // Extending an older kept boot makes it the most recent.
+        // Late observations from older boots add only the uncovered duration.
         port.Add(Interval(100, 160, bootId: "b3"));
         await TickAsync(engine);
-        Assert.Equal(["b4", "b5", "b6", "b3"], store.Coverage("L1").Select(c => c.BootId).Distinct());
+        Assert.Equal(6, store.TargetUsage(LimitTarget.App("a")).Select(c => c.BootId).Distinct().Count());
 
         port.Add(Interval(0, 60, bootId: "b7"));
         await TickAsync(engine);
-        Assert.Equal(["b5", "b6", "b3", "b7"], store.Coverage("L1").Select(c => c.BootId).Distinct());
+        Assert.Equal(7, store.TargetUsage(LimitTarget.App("a")).Select(c => c.BootId).Distinct().Count());
     }
 
     [Theory]
@@ -234,7 +236,7 @@ public sealed class TimeBudgetEngineTests
         faulty.Next = fault;
         await Assert.ThrowsAsync<IOException>(() => engine.TickAsync([Limit]));
         Assert.Equal(LimitRowStatus.Missing, inner.RowStatus(new LimitCounterKey("L1", Monday, LimitCounter.UsageTicks)));
-        Assert.Empty(inner.Coverage("L1"));
+        Assert.Empty(inner.TargetUsage(LimitTarget.App("a")));
 
         Assert.Equal(TimeSpan.FromSeconds(600), (await TickAsync(engine)).Consumed);
         Assert.Equal(TimeSpan.FromSeconds(600), (await TickAsync(engine)).Consumed);
@@ -262,17 +264,50 @@ public sealed class TimeBudgetEngineTests
     public async Task UnreadableRow_ReportsUnavailable_KeepsTheInterval_AndAppliesItOnceTheRowIsGone()
     {
         var (engine, port, store) = Create();
-        store.SetCoverageStatus("L1", LimitRowStatus.Corrupt);
+        store.DamageTargetUsage(LimitTarget.App("a"), Monday, LimitRowStatus.Corrupt);
         port.Add(Interval(0, 600));
 
         Assert.Equal(TimeBudgetState.Unavailable, (await TickAsync(engine)).State);
         Assert.Equal(LimitRowStatus.Missing, store.RowStatus(new LimitCounterKey("L1", Monday, LimitCounter.UsageTicks)));
 
-        await store.DeleteLimitAsync("L1");
+        store.RepairTargetUsage(LimitTarget.App("a"), Monday);
         var status = await TickAsync(engine);
 
         Assert.Equal(TimeBudgetState.Running, status.State);
         Assert.Equal(TimeSpan.FromSeconds(600), status.Consumed);
+    }
+
+    [Fact]
+    public async Task UsageWithoutRules_SurvivesRemovalAndNewId_AndCanFormAMixedGroup()
+    {
+        var clock = new FakeProtectedClock("boot-1", TimeSpan.FromHours(2), Noon.AddHours(1));
+        var port = new QueueUsagePort();
+        var store = new InMemoryLimitLedgerStore();
+        var engine = new TimeBudgetEngine(clock, new ZoneHolder(TimeZoneInfo.Utc), port, store,
+            [LimitTargetKind.App, LimitTargetKind.Website, LimitTargetKind.Group]);
+        var site = new LimitTarget(LimitTargetKind.Website, "a");
+        port.Add(Interval(0, 10));
+        port.Add(new UsageInterval(site, At(5), At(15), TimeZoneInfo.Utc));
+        await engine.TickAsync([]);
+
+        var app = Limit with { Allowance = TimeSpan.FromSeconds(10) };
+        var group = new TimeBudgetLimit("group", "p1", LimitTargetKind.Group, [],
+            TimeSpan.FromSeconds(15), [LimitTarget.App("a"), site]);
+        var openGroup = group with { Allowance = TimeSpan.FromSeconds(20) };
+        Assert.Equal(TimeBudgetState.Running, (await engine.TickAsync([app, openGroup]))[1].State);
+        Assert.Null(new TimeBudgetActivationSource(engine, "group", "p1").Evaluate().BlockedTargets);
+        Assert.Equal([LimitTarget.App("a")], new TimeBudgetActivationSource(engine, "L1", "p1").Evaluate().BlockedTargets);
+
+        Assert.Equal(TimeSpan.FromSeconds(15), (await engine.TickAsync([app, group]))[1].Consumed);
+        Assert.Equal([LimitTarget.App("a"), site],
+            new TimeBudgetActivationSource(engine, "group", "p1").Evaluate().BlockedTargets);
+        Assert.Equal([LimitTarget.App("a")], new TimeBudgetActivationSource(engine, "L1", "p1").Evaluate().BlockedTargets);
+
+        await engine.RemoveLimitAsync("L1");
+        await engine.TickAsync([]);
+        Assert.Equal(ActivationState.Unavailable, new TimeBudgetActivationSource(engine, "group", "p1").Evaluate().State);
+        var recreated = app with { LimitId = "new-rule" };
+        Assert.Equal(TimeBudgetState.Exhausted, (await engine.TickAsync([recreated])).Single().State);
     }
 
     [Fact]
@@ -302,6 +337,9 @@ public sealed class TimeBudgetEngineTests
         Assert.Equal(ActivationState.Active, exhausted.State);
         Assert.Equal("2026-03-10", exhausted.OccurrenceId);
         Assert.Equal(TriggerKind.TimeLimit, exhausted.Kind);
+        Assert.Equal(ActivationEffect.TargetBlock, exhausted.Effect);
+        Assert.Equal(ActivationReasonCode.TimeLimitExhausted, exhausted.Reason);
+        Assert.Equal([LimitTarget.App("a")], exhausted.BlockedTargets);
 
         var unsupported = Limit with { LimitId = "L2", Kind = LimitTargetKind.Website };
         await engine.TickAsync([unsupported]);

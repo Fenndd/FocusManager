@@ -1,143 +1,120 @@
+using FocusManager.Core.Protection.Emergency;
 using FocusManager.Core.Time;
 
 namespace FocusManager.Core.Triggers.Limits;
 
-/// <summary>A part of a usage interval that no earlier interval of the limit has charged.</summary>
-internal sealed record UncoveredPart(LimitCoveragePoint Start, LimitCoveragePoint End)
-{
-    /// <summary>The protected (monotonic) duration of the part.</summary>
-    public TimeSpan Measured => End.Monotonic - Start.Monotonic;
-}
-
-/// <summary>The result of adding usage intervals to the coverage of a limit.</summary>
-internal sealed record UsageCoverageResult(IReadOnlyList<UncoveredPart> NewParts, IReadOnlyList<LimitCoverageSegment> Coverage);
-
-/// <summary>
-/// Counts overlapping usage once (TRG-003): the usage of a limit is the union of its intervals. Charged spans are kept as
-/// coverage, so an interval that overlaps an earlier tick's interval, a restart's or another member of a group is charged
-/// only for the part that was not charged before. The spans are kept ordered by the recency of their boot (the most
-/// recently extended boot last), which needs no wall clock. Only intervals whose two readings come from the same boot and whose
-/// monotonic readings do not decrease are measurable; others count nothing.
-/// </summary>
+/// <summary>Exact local foreground geometry. Time slices from distinct boots cannot overlap.</summary>
 internal static class UsageCoverage
 {
-    public static UsageCoverageResult Add(IEnumerable<UsageInterval> intervals, IReadOnlyList<LimitCoverageSegment> coverage)
+    private const ProtectedTimeSources Required = ProtectedTimeSources.Monotonic | ProtectedTimeSources.WallClock;
+
+    public static IReadOnlyList<TargetUsageSpan> Attribute(UsageInterval interval)
     {
-        var newParts = new List<UncoveredPart>();
-        var result = new List<LimitCoverageSegment>();
-
-        var intervalsByBoot = intervals
-            .Where(i => i.Start.HasBootId && i.End.HasBootId
-                && string.Equals(i.Start.BootId, i.End.BootId, StringComparison.Ordinal)
-                && i.End.Monotonic > i.Start.Monotonic)
-            .GroupBy(i => i.Start.BootId!, StringComparer.Ordinal)
-            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
-
-        var coverageByBoot = coverage
-            .GroupBy(s => s.BootId, StringComparer.Ordinal)
-            .ToDictionary(g => g.Key, g => g.OrderBy(s => s.Start.Monotonic).ToList(), StringComparer.Ordinal);
-
-        // Stored boot order first; the boots of this delivery move to the end, in the order they were delivered.
-        var bootOrder = coverage.Select(s => s.BootId).Distinct(StringComparer.Ordinal).ToList();
-        foreach (var delivered in intervalsByBoot.Keys)
+        if (!interval.Target.IsValid || interval.DeviceZone is null
+            || !interval.Start.HasBootId || !interval.End.HasBootId
+            || !string.Equals(interval.Start.BootId, interval.End.BootId, StringComparison.Ordinal)
+            || !interval.Start.Sources.HasFlag(Required) || !interval.End.Sources.HasFlag(Required)
+            || interval.Start.Monotonic < TimeSpan.Zero || interval.End.Monotonic <= interval.Start.Monotonic)
         {
-            bootOrder.Remove(delivered);
-            bootOrder.Add(delivered);
+            return [];
         }
 
-        foreach (var boot in bootOrder)
+        var cursor = interval.Start.Monotonic.Ticks;
+        var spans = new List<TargetUsageSpan>();
+        foreach (var (date, time) in DailyPeriod.Split(new TimeZoneDeviceCalendar(interval.DeviceZone),
+                     interval.Start.WallClockUtc, interval.End.WallClockUtc, interval.End.Monotonic - interval.Start.Monotonic))
         {
-            var existing = coverageByBoot.GetValueOrDefault(boot) ?? [];
-            if (!intervalsByBoot.TryGetValue(boot, out var bootIntervals))
+            var end = checked(cursor + time.Ticks);
+            var span = new TargetUsageSpan(date, interval.Start.BootId!, cursor, end);
+            if (!span.IsValid)
             {
-                result.AddRange(existing);
-                continue;
+                return [];
             }
 
-            // Overlapping intervals of this delivery are united first; then only the parts outside the stored coverage are new.
-            var united = Unite(bootIntervals.Select(i => (Start: ToPoint(i.Start), End: ToPoint(i.End))));
-            foreach (var (start, end) in united)
-            {
-                var cursor = start;
-                foreach (var covered in existing)
-                {
-                    if (covered.End.Monotonic <= cursor.Monotonic)
-                    {
-                        continue;
-                    }
-
-                    if (covered.Start.Monotonic >= end.Monotonic)
-                    {
-                        break;
-                    }
-
-                    if (covered.Start.Monotonic > cursor.Monotonic)
-                    {
-                        newParts.Add(new UncoveredPart(cursor, covered.Start));
-                    }
-
-                    cursor = covered.End;
-                }
-
-                if (cursor.Monotonic < end.Monotonic)
-                {
-                    newParts.Add(new UncoveredPart(cursor, end));
-                }
-            }
-
-            var all = existing.Select(s => (s.Start, s.End)).Concat(united);
-            result.AddRange(Unite(all).Select(u => new LimitCoverageSegment(boot, u.Start, u.End)));
+            spans.Add(span);
+            cursor = end;
         }
 
-        return new UsageCoverageResult(newParts, result);
+        return spans;
     }
 
     /// <summary>
-    /// Bounds the stored coverage without reading the wall clock, so editing the clock can neither drop nor keep spans. Only
-    /// the monotonic age within the current boot and the order of boots are used. A span of the current boot is dropped
-    /// when it ended more than <see cref="MaximumSpanAge"/> before the current monotonic reading; only the
-    /// <see cref="RetainedBoots"/> most recently extended boots (and the current boot) keep their spans. An interval that
-    /// is delivered after its span was dropped is charged in full, which can only count more, never less.
+    /// Append only newly observed time. Existing slices own their device date even if a clock change caused a replay
+    /// with a different wall reading. Adjacent spans of one boot/day are compacted without discarding history.
     /// </summary>
-    public static IReadOnlyList<LimitCoverageSegment> Prune(
-        IReadOnlyList<LimitCoverageSegment> coverage,
-        string? currentBootId,
-        TimeSpan currentMonotonic)
+    public static IReadOnlyList<TargetUsageSpan> Add(TargetUsageSpan observed, IReadOnlyList<TargetUsageSpan> existing)
     {
-        var keptBoots = coverage.Select(s => s.BootId).Distinct(StringComparer.Ordinal).Reverse().Take(RetainedBoots).ToHashSet(StringComparer.Ordinal);
-        return coverage
-            .Where(s => keptBoots.Contains(s.BootId) || string.Equals(s.BootId, currentBootId, StringComparison.Ordinal))
-            .Where(s => !string.Equals(s.BootId, currentBootId, StringComparison.Ordinal) || s.End.Monotonic >= currentMonotonic - MaximumSpanAge)
-            .ToList();
+        var additions = new List<TargetUsageSpan>();
+        var cursor = observed.StartTicks;
+        foreach (var old in existing.OrderBy(s => s.StartTicks))
+        {
+            if (old.EndTicks <= cursor)
+            {
+                continue;
+            }
+
+            if (old.StartTicks >= observed.EndTicks)
+            {
+                break;
+            }
+
+            if (old.StartTicks > cursor)
+            {
+                additions.Add(observed with { StartTicks = cursor, EndTicks = old.StartTicks });
+            }
+
+            cursor = old.EndTicks;
+        }
+
+        if (cursor < observed.EndTicks)
+        {
+            additions.Add(observed with { StartTicks = cursor });
+        }
+
+        return additions.Count == 0 ? existing : Unite(existing.Concat(additions));
     }
 
-    /// <summary>How long (monotonic time of the current boot) a charged span is kept.</summary>
-    public static readonly TimeSpan MaximumSpanAge = TimeSpan.FromDays(2);
-
-    /// <summary>How many boots (the most recently extended ones) keep their charged spans.</summary>
-    public const int RetainedBoots = 4;
-
-    private static LimitCoveragePoint ToPoint(ProtectedTimeReading reading) => new(reading.Monotonic, reading.WallClockUtc);
-
-    /// <summary>Unites spans that overlap or touch.</summary>
-    private static List<(LimitCoveragePoint Start, LimitCoveragePoint End)> Unite(IEnumerable<(LimitCoveragePoint Start, LimitCoveragePoint End)> spans)
+    public static long Total(IEnumerable<TargetUsageSpan> spans)
     {
-        var united = new List<(LimitCoveragePoint Start, LimitCoveragePoint End)>();
-        foreach (var span in spans.OrderBy(s => s.Start.Monotonic).ThenBy(s => s.End.Monotonic))
+        long ticks = 0;
+        foreach (var span in Unite(spans))
         {
-            if (united.Count > 0 && span.Start.Monotonic <= united[^1].End.Monotonic)
+            var duration = span.EndTicks - span.StartTicks;
+            ticks = duration > long.MaxValue - ticks ? long.MaxValue : ticks + duration;
+        }
+
+        return ticks;
+    }
+
+    private static IReadOnlyList<TargetUsageSpan> Unite(IEnumerable<TargetUsageSpan> spans)
+    {
+        var result = new List<TargetUsageSpan>();
+        foreach (var group in spans.GroupBy(s => (s.DeviceDate, s.BootId)))
+        {
+            TargetUsageSpan? pending = null;
+            foreach (var span in group.OrderBy(s => s.StartTicks).ThenBy(s => s.EndTicks))
             {
-                if (span.End.Monotonic > united[^1].End.Monotonic)
+                if (pending is null)
                 {
-                    united[^1] = (united[^1].Start, span.End);
+                    pending = span;
+                }
+                else if (pending.EndTicks >= span.StartTicks)
+                {
+                    pending = pending with { EndTicks = Math.Max(pending.EndTicks, span.EndTicks) };
+                }
+                else
+                {
+                    result.Add(pending);
+                    pending = span;
                 }
             }
-            else
+
+            if (pending is not null)
             {
-                united.Add(span);
+                result.Add(pending);
             }
         }
 
-        return united;
+        return result;
     }
 }

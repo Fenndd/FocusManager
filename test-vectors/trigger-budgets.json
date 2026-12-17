@@ -2,7 +2,7 @@
   "version": 1,
   "suite": "trigger-budgets",
   "provenance": "T090. Expected values are worked by hand from the rules in docs/spec/triggers.md (Daily time budgets and launch limits, T090). Device zone rules are the IANA rules in Europe/Bratislava (CET UTC+1, CEST UTC+2; 2026 DST starts 29 March and ends 25 October).",
-  "description": "Daily time budgets (TRG-003): foreground intervals from a usage port, measured with protected-clock monotonic durations and charged to device calendar dates (C9). Cases cover accumulation, overlap, exhaustion, device midnight and rollback, wall-clock edits, time-zone and DST days, suspend and reboot, group pooling, unsupported kinds, edits (C10), removal, damaged stored rows and restarts. A case with \"provisional\": true relies on an open question in docs/spec/triggers.md and is marked in its description.",
+  "description": "Daily time budgets (TRG-003): foreground intervals from a usage port, measured with protected-clock monotonic durations and charged to device calendar dates (C9). Cases cover accumulation, overlap, exhaustion, device midnight and rollback, wall-clock edits, time-zone and DST days, suspend and reboot, group pooling, unsupported kinds, edits (C10), removal, damaged stored rows and restarts.",
   "cases": [
     {
       "id": "accumulates-across-intervals",
@@ -254,8 +254,7 @@
     {
       "id": "group-pools-members-once",
       "requirements": ["TRG-003", "C7"],
-      "provisional": true,
-      "description": "A group of two apps charges the union of its members' use: 600 s when both are used over the same 300 s; a member outside the group counts nothing. (provisional: union rather than sum, see docs/spec/triggers.md, Open questions)",
+      "description": "A group of two apps charges the union of its members' use: 600 s when the first app runs for 600 s and the second overlaps its last 300 s; a member outside the group counts nothing.",
       "zone": "Europe/Bratislava",
       "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
       "limits": [{ "id": "G1", "profile": "p1", "kind": "group", "targets": ["app-a", "app-b"], "allowanceSeconds": 900 }],
@@ -306,10 +305,9 @@
       ]
     },
     {
-      "id": "removed-limit-clears-counters",
+      "id": "removed-limit-preserves-target-history",
       "requirements": ["TRG-003", "C10"],
-      "provisional": true,
-      "description": "Removing a limit deletes its stored counters. (provisional: deletion versus survival of counters, see docs/spec/triggers.md, Open questions)",
+      "description": "Removing a limit preserves the daily history of its target.",
       "zone": "Europe/Bratislava",
       "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
       "limits": [{ "id": "L1", "profile": "p1", "kind": "app", "targets": ["app-a"], "allowanceSeconds": 1800 }],
@@ -319,7 +317,7 @@
         { "op": "interval", "target": "app-a", "startMark": "m1" },
         { "op": "tick" },
         { "op": "remove", "limit": "L1" },
-        { "op": "stored", "limit": "L1", "expect": { "date": "2026-03-10", "status": "missing", "seconds": 0 } }
+        { "op": "stored", "limit": "L1", "expect": { "date": "2026-03-10", "status": "valid", "seconds": 600 } }
       ]
     },
     {
@@ -481,8 +479,7 @@
     {
       "id": "group-members-overlap-across-ticks-count-once",
       "requirements": ["TRG-003", "C7"],
-      "provisional": true,
-      "description": "Two members of a group are used in overlapping intervals that arrive in different ticks; the group is charged the union (900 s). (provisional: union rather than sum, see docs/spec/triggers.md, Open questions)",
+      "description": "Two members of a group are used in overlapping intervals that arrive in different ticks; the group is charged the union (900 s).",
       "zone": "Europe/Bratislava",
       "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
       "limits": [{ "id": "G1", "profile": "p1", "kind": "group", "targets": ["app-a", "app-b"], "allowanceSeconds": 1000 }],

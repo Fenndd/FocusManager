@@ -13,23 +13,39 @@ public enum LimitTargetKind
 /// <summary>
 /// A daily time budget (TRG-003, C7). A group limit charges the union of its members' usage (pooled usage).
 /// </summary>
-/// <param name="LimitId">Stable identifier; consumption is kept per identifier, so edits keep it (C10).</param>
+/// <param name="LimitId">Stable configuration identifier; consumption is keyed to the targets, not this ID.</param>
 /// <param name="ProfileId">The profile the limit belongs to.</param>
 /// <param name="Kind">The target kind. Unsupported kinds are reported, not measured.</param>
 /// <param name="TargetIds">The member target identifiers.</param>
 /// <param name="Allowance">The daily allowance, greater than zero.</param>
+/// <param name="TypedTargets">Canonical constituent app/website keys. Groups may mix both kinds.</param>
 public sealed record TimeBudgetLimit(
     string LimitId,
     string ProfileId,
     LimitTargetKind Kind,
     IReadOnlyList<string> TargetIds,
-    TimeSpan Allowance);
+    TimeSpan Allowance,
+    IReadOnlyList<LimitTarget>? TypedTargets = null)
+{
+    public IReadOnlyList<LimitTarget> Members => TypedTargets
+        ?? [.. TargetIds.Select(id => new LimitTarget(Kind == LimitTargetKind.Website ? Kind : LimitTargetKind.App, id))];
+}
 
 /// <summary>
 /// One foreground interval reported by the usage-event port. The interval is measured by the monotonic readings of
 /// its start and end, and only when both readings come from the same boot.
 /// </summary>
-public sealed record UsageInterval(string TargetId, ProtectedTimeReading Start, ProtectedTimeReading End);
+public sealed record UsageInterval(
+    LimitTarget Target, ProtectedTimeReading Start, ProtectedTimeReading End, TimeZoneInfo DeviceZone)
+{
+    // Convenience for synthetic UTC application observations. Adapters supply the capture zone and typed identity.
+    public UsageInterval(string targetId, ProtectedTimeReading start, ProtectedTimeReading end)
+        : this(LimitTarget.App(targetId), start, end, TimeZoneInfo.Utc)
+    {
+    }
+
+    public string TargetId => Target.Id;
+}
 
 /// <summary>The usage-event port: each interval is returned once, from the platform adapter (T091, T093, T094).</summary>
 public interface IUsageEventPort
@@ -60,7 +76,8 @@ public sealed record TimeBudgetStatus(
     TimeBudgetState State,
     DateOnly DeviceDate,
     TimeSpan Consumed,
-    TimeSpan Allowance)
+    TimeSpan Allowance,
+    IReadOnlyList<LimitTarget>? Targets = null)
 {
     public TimeSpan Remaining => Allowance > Consumed ? Allowance - Consumed : TimeSpan.Zero;
 }

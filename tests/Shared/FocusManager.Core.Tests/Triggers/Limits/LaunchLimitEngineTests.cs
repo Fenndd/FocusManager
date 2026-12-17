@@ -91,18 +91,54 @@ public sealed class LaunchLimitEngineTests
     public async Task UnreadableRow_ReportsUnavailable_AndTheLaunchIsCountedOnceTheRowIsGone()
     {
         var (engine, port, store, _) = Create();
-        store.SetAnchorStatus("L1", "a", LimitRowStatus.Corrupt);
+        store.DamageTargetLaunches(LimitTarget.App("a"), Monday, LimitRowStatus.Corrupt);
         port.Add(Open(0));
 
         var blocked = await engine.TickAsync([Limit]);
         Assert.Equal(LaunchOutcome.Unavailable, blocked.Results.Single().Outcome);
         Assert.Equal(LaunchLimitState.Unavailable, blocked.Statuses.Single().State);
 
-        await store.DeleteLimitAsync("L1");
+        store.RepairTargetLaunches(LimitTarget.App("a"), Monday);
         var result = await engine.TickAsync([Limit]);
 
         Assert.Equal(LaunchOutcome.Counted, result.Results.Single().Outcome);
         Assert.Equal(1, result.Statuses.Single().Launches);
+    }
+
+    [Fact]
+    public async Task NoLimitAndRepeatedTimestampsStillCount_ButRedeliveryDoesNot()
+    {
+        var (engine, port, store, _) = Create();
+        var once = Open(0);
+        port.Add(once);
+        port.Add(Open(0));
+        Assert.All((await engine.TickAsync([])).Results, result => Assert.Equal(LaunchOutcome.Counted, result.Outcome));
+        var replay = Open(0) with { EventId = once.EventId };
+        port.Add(replay);
+        port.Add(Open(0));
+        port.Add(Open(0));
+        var result = await engine.TickAsync([Limit with { MaxLaunchesPerDay = 2 }, Limit with { LimitId = "more" }]);
+        Assert.True(result.Results[0].IsRedelivery);
+        Assert.Equal([LaunchOutcome.Counted, LaunchOutcome.Denied, LaunchOutcome.Denied], result.Results.Select(x => x.Outcome));
+        Assert.Equal(new TargetLaunchCounts(2, 2), store.ReadTargetLaunches(LimitTarget.App("a"), Monday).Counts);
+        await engine.RemoveLimitAsync("L1");
+        Assert.Equal(new TargetLaunchCounts(2, 2), store.ReadTargetLaunches(LimitTarget.App("a"), Monday).Counts);
+    }
+
+    [Fact]
+    public async Task KnownTargetBlock_CountsTheDeniedAttemptEvenWithoutALaunchLimit()
+    {
+        var (engine, port, store, _) = Create();
+        var blocked = Open(0) with { TargetAlreadyBlocked = true };
+        port.Add(blocked);
+        port.Add(Open(0, "uneffected"));
+        port.Add(blocked);
+        var result = await engine.TickAsync([]);
+
+        Assert.Equal([LaunchOutcome.Denied, LaunchOutcome.Counted, LaunchOutcome.Denied], result.Results.Select(x => x.Outcome));
+        Assert.True(result.Results[2].IsRedelivery);
+        Assert.Equal(new TargetLaunchCounts(0, 1), store.ReadTargetLaunches(LimitTarget.App("a"), Monday).Counts);
+        Assert.Equal(new TargetLaunchCounts(1, 0), store.ReadTargetLaunches(LimitTarget.App("uneffected"), Monday).Counts);
     }
 
     [Fact]
@@ -133,8 +169,11 @@ public sealed class LaunchLimitEngineTests
         Assert.Equal(ActivationState.Active, reached.State);
         Assert.Equal("2026-03-10", reached.OccurrenceId);
         Assert.Equal(TriggerKind.LaunchLimit, reached.Kind);
+        Assert.Equal(ActivationEffect.TargetBlock, reached.Effect);
+        Assert.Equal(ActivationReasonCode.LaunchLimitReached, reached.Reason);
+        Assert.Equal([LimitTarget.App("a")], reached.BlockedTargets);
 
-        store.SetRowStatus(new LimitCounterKey("L1", Monday, LimitCounter.Launches), LimitRowStatus.Corrupt);
+        store.DamageTargetLaunches(LimitTarget.App("a"), Monday, LimitRowStatus.Corrupt);
         await engine.TickAsync([one]);
         Assert.Equal(ActivationState.Unavailable, source.Evaluate().State);
     }

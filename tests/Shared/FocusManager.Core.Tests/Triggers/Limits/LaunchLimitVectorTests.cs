@@ -18,10 +18,10 @@ public sealed class LaunchLimitVectorTests
         Assert.Superset(
             new HashSet<string>
             {
-                "counts-up-to-limit-and-denies-next", "coalesces-rapid-repeats-within-ten-seconds",
+                "counts-up-to-limit-and-denies-next", "counts-distinct-opens-at-0-5-10-seconds",
                 "helper-and-technical-restarts-ignored", "denied-attempts-recorded-separately",
-                "rollover-resets-and-rollback-restores", "wall-clock-change-does-not-change-coalescing",
-                "reboot-starts-a-new-group", "restart-keeps-counts", "edit-limit-keeps-counts",
+                "rollover-resets-and-rollback-restores", "wall-clock-changes-do-not-coalesce-opens",
+                "reboot-keeps-device-date-launches", "restart-keeps-counts", "edit-limit-keeps-counts",
                 "corrupt-counter-unavailable-and-unchanged"
             },
             ids);

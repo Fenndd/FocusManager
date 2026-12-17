@@ -1,6 +1,7 @@
 using FocusManager.Core.Tests.Time;
 using FocusManager.Core.Tests.Triggers.Limits;
 using FocusManager.Core.Time;
+using FocusManager.Core.Triggers.Abstractions;
 using FocusManager.Core.Triggers.Limits;
 using FocusManager.Persistence.Sqlite.Triggers.Limits;
 using Microsoft.Data.Sqlite;
@@ -40,16 +41,17 @@ public sealed class SqliteTriggerLimitLedgerStoreTests
         await using (var store = new SqliteTriggerLimitLedgerStore(Options(database)))
         {
             var after = (await new TimeBudgetEngine(clock, zones, port, store, [LimitTargetKind.App]).TickAsync(limits))[0];
-            Assert.Equal(before, after);
+            Assert.Equal(before.Consumed, after.Consumed);
+            Assert.Equal(before.Targets, after.Targets);
             Assert.Equal(TimeBudgetState.Exhausted, after.State);
             Assert.Equal(TimeSpan.FromSeconds(1800), after.Consumed);
         }
 
-        Assert.Equal(1, database.QueryLong("SELECT COUNT(*) FROM trigger_limit_counters WHERE limit_id = 'L1' AND device_date = '2026-03-10';"));
+        Assert.Equal(1, database.QueryLong("SELECT COUNT(*) FROM trigger_target_usage WHERE target_id = 'app-a' AND device_date = '2026-03-10';"));
     }
 
     [Fact]
-    public async Task LaunchCountAndAnchor_SurviveRestart()
+    public async Task LaunchCountersAndReceipts_SurviveRestart()
     {
         using var database = new TempDatabase();
         var clock = Clock();
@@ -57,20 +59,24 @@ public sealed class SqliteTriggerLimitLedgerStoreTests
         var port = new QueueLaunchPort();
         var limits = new[] { new LaunchLimit("L1", "p1", "app-a", 5) };
 
+        var original = new LaunchEvent("app-a", LaunchEventKind.DeliberateOpen, clock.Read());
         await using (var store = new SqliteTriggerLimitLedgerStore(Options(database)))
         {
-            port.Add(new LaunchEvent("app-a", LaunchEventKind.DeliberateOpen, clock.Read()));
+            port.Add(original);
             await new LaunchLimitEngine(clock, zones, port, store).TickAsync(limits);
         }
 
         clock.Advance(TimeSpan.FromSeconds(2));
         await using (var store = new SqliteTriggerLimitLedgerStore(Options(database)))
         {
-            // The anchor was stored, so a repeat 2 s after the first open is coalesced after the restart.
+            port.Add(original);
             port.Add(new LaunchEvent("app-a", LaunchEventKind.DeliberateOpen, clock.Read()));
             var result = await new LaunchLimitEngine(clock, zones, port, store).TickAsync(limits);
-            Assert.Equal(LaunchOutcome.Coalesced, result.Results.Single().Outcome);
-            Assert.Equal(1, result.Statuses.Single().Launches);
+            Assert.Equal(2, result.Results.Count);
+            Assert.True(result.Results[0].IsRedelivery);
+            Assert.False(result.Results[1].IsRedelivery);
+            Assert.All(result.Results, row => Assert.Equal(LaunchOutcome.Counted, row.Outcome));
+            Assert.Equal(2, result.Statuses.Single().Launches);
         }
     }
 
@@ -179,7 +185,7 @@ public sealed class SqliteTriggerLimitLedgerStoreTests
     }
 
     [Fact]
-    public async Task DeleteLimitAsync_RemovesCountersAnchorsAndCoverage_OfThatLimitOnly()
+    public async Task DeleteLimitAsync_DoesNotRemoveArchivedCountersAnchorsOrCoverage()
     {
         using var database = new TempDatabase();
         await using var store = new SqliteTriggerLimitLedgerStore(Options(database));
@@ -197,9 +203,9 @@ public sealed class SqliteTriggerLimitLedgerStoreTests
 
         await store.DeleteLimitAsync("L1");
 
-        Assert.Equal(LimitRowStatus.Missing, (await store.ReadCounterAsync(key)).Status);
-        Assert.Equal(LimitRowStatus.Missing, (await store.ReadAnchorAsync("L1", "app-a")).Status);
-        Assert.Equal(LimitRowStatus.Missing, (await store.ExecuteAsync(step => step.ReadCoverage("L1"))).Status);
+        Assert.Equal(2L, (await store.ReadCounterAsync(key)).Value);
+        Assert.Equal(LimitRowStatus.Valid, (await store.ReadAnchorAsync("L1", "app-a")).Status);
+        Assert.Equal(LimitRowStatus.Valid, (await store.ExecuteAsync(step => step.ReadCoverage("L1"))).Status);
         Assert.Equal(LimitRowStatus.Valid, (await store.ExecuteAsync(step => step.ReadCoverage("L2"))).Status);
         Assert.Equal(1L, (await store.ReadCounterAsync(other)).Value);
     }
@@ -230,11 +236,12 @@ public sealed class SqliteTriggerLimitLedgerStoreTests
 
         var status = (await engine.TickAsync(limits))[0];
 
-        Assert.Equal(TimeSpan.FromSeconds(900), status.Consumed);
+        Assert.Equal(TimeBudgetState.Unavailable, status.State); // Legacy aggregate provenance is unknown.
+        Assert.Equal(TimeSpan.FromSeconds(300), status.Consumed);
         Assert.Equal(LatestVersion, database.UserVersion());
-        Assert.True(LatestVersion >= 7);
-        Assert.Equal(1, database.QueryLong("SELECT COUNT(*) FROM trigger_limit_coverage;"));
-        Assert.Equal(1, database.QueryLong("SELECT COUNT(*) FROM trigger_limit_counters;"));
+        Assert.Equal(0, database.QueryLong("SELECT COUNT(*) FROM trigger_limit_coverage;"));
+        Assert.Equal(6000000000L, database.QueryLong("SELECT counter_value FROM trigger_limit_counters;"));
+        Assert.Equal(1, database.QueryLong("SELECT COUNT(*) FROM trigger_target_usage;"));
     }
 
     // The coverage table exactly as build 628ddf6 created it in the version 5 step (first layout, no position column).
@@ -253,7 +260,7 @@ CREATE TABLE trigger_limit_coverage (
     [Theory]
     [InlineData(5)]
     [InlineData(6)]
-    public async Task DatabaseOfBuild628ddf6_ConvertsTheCoverageInPlace_KeepsRowsInRecencyOrder_AndChargesOnlyTheNewPart(int version)
+    public async Task DatabaseOfBuild628ddf6_ConvertsTheCoverageInPlace_AndDoesNotInventTargetAttribution(int version)
     {
         using var database = new TempDatabase();
         using (var profiles = database.CreateProfileStore(SqliteProfileStoreMigrations.All.Take(version).ToArray()))
@@ -298,14 +305,15 @@ CREATE TABLE trigger_limit_coverage (
             converted.Segments.Select(c => (c.BootId, c.Start.Monotonic.Ticks)));
         Assert.Equal("b", Assert.Single((await store.ExecuteAsync(step => step.ReadCoverage("L2"))).Segments).BootId);
 
-        // 300 s to 900 s overlaps the kept 0 s to 600 s: only 600 s to 900 s is new, on top of the stored 600 s.
+        // Neither the old overlaps nor its totals identify an app. Record the new measurable span,
+        // keep the old pool as evidence, and don't treat the limit as a fresh allowance.
         var status = (await engine.TickAsync(limits))[0];
 
-        Assert.Equal(TimeSpan.FromSeconds(900), status.Consumed);
-        Assert.Equal(TimeBudgetState.Running, status.State);
+        Assert.Equal(TimeSpan.FromSeconds(600), status.Consumed);
+        Assert.Equal(TimeBudgetState.Unavailable, status.State);
         var after = (await store.ExecuteAsync(step => step.ReadCoverage("L1"))).Segments;
-        Assert.Equal(["z-old", "z-old", "boot-1"], after.Select(c => c.BootId));
-        Assert.Equal(Mono(900), after[^1].End.Monotonic.Ticks);
+        Assert.Equal(converted.Segments, after);
+        Assert.Equal(Mono(600), after[^1].End.Monotonic.Ticks);
         Assert.Equal(0, database.QueryLong("SELECT COUNT(*) FROM sqlite_master WHERE name LIKE 'trigger_limit_coverage_%';"));
         Assert.Equal(1, database.QueryLong("SELECT COUNT(*) FROM pragma_table_info('trigger_limit_coverage') WHERE name = 'position';"));
     }
@@ -371,9 +379,9 @@ CREATE TABLE trigger_limit_coverage (
         var limits = new[] { new TimeBudgetLimit("L1", "p1", LimitTargetKind.App, ["app-a"], TimeSpan.FromSeconds(1000)) };
         port.Add(new UsageInterval("app-a", At(clock, 0), At(clock, 600)));
 
-        database.Execute("CREATE TRIGGER fail_write BEFORE INSERT ON trigger_limit_counters BEGIN SELECT RAISE(ABORT, 'synthetic write outage'); END;");
+        database.Execute("CREATE TRIGGER fail_write BEFORE INSERT ON trigger_target_usage BEGIN SELECT RAISE(ABORT, 'synthetic write outage'); END;");
         await Assert.ThrowsAsync<SqliteException>(() => engine.TickAsync(limits));
-        Assert.Equal(0, database.QueryLong("SELECT COUNT(*) FROM trigger_limit_coverage;"));
+        Assert.Equal(0, database.QueryLong("SELECT COUNT(*) FROM trigger_target_usage;"));
 
         database.Execute("DROP TRIGGER fail_write;");
         Assert.Equal(TimeSpan.FromSeconds(600), (await engine.TickAsync(limits))[0].Consumed);
@@ -409,8 +417,8 @@ CREATE TABLE trigger_limit_coverage (
         await Task.WhenAll(tick1, tick2);
         var status2 = await tick2;
 
-        var stored = await first.ReadCounterAsync(new LimitCounterKey("L1", Monday, LimitCounter.UsageTicks));
-        Assert.Equal(TimeSpan.FromSeconds(600).Ticks, stored.Value);
+        var stored = await first.ExecuteAsync(step => step.ReadTargetUsage(LimitTarget.App("app-a"), Monday));
+        Assert.Equal(TimeSpan.FromSeconds(600).Ticks, stored.Spans.Sum(span => span.EndTicks - span.StartTicks));
         Assert.Equal(TimeSpan.FromSeconds(600), status2[0].Consumed);
     }
 
@@ -464,12 +472,12 @@ CREATE TABLE trigger_limit_coverage (
 
         Assert.Equal(LaunchOutcome.Counted, (await tick1).Results.Single().Outcome);
         Assert.Equal(LaunchOutcome.Denied, (await tick2).Results.Single().Outcome);
-        Assert.Equal(1L, (await first.ReadCounterAsync(new LimitCounterKey("L1", Monday, LimitCounter.Launches))).Value);
-        Assert.Equal(1L, (await first.ReadCounterAsync(new LimitCounterKey("L1", Monday, LimitCounter.DeniedAttempts))).Value);
+        Assert.Equal(new TargetLaunchCounts(1, 1),
+            (await first.ExecuteAsync(step => step.ReadTargetLaunches(LimitTarget.App("app-a"), Monday))).Counts);
     }
 
     [Fact]
-    public async Task TwoHandles_RapidRepeatOnTheOtherHandle_IsCoalescedByTheStoredAnchor()
+    public async Task TwoHandles_SameTimestampDistinctEvents_AreNotCoalesced()
     {
         using var database = new TempDatabase();
         var clock = Clock();
@@ -481,12 +489,12 @@ CREATE TABLE trigger_limit_coverage (
         var port1 = new QueueLaunchPort();
         port1.Add(new LaunchEvent("app-a", LaunchEventKind.DeliberateOpen, At(clock, 0)));
         var port2 = new QueueLaunchPort();
-        port2.Add(new LaunchEvent("app-a", LaunchEventKind.DeliberateOpen, At(clock, 4)));
+        port2.Add(new LaunchEvent("app-a", LaunchEventKind.DeliberateOpen, At(clock, 0)));
         await new LaunchLimitEngine(clock, zones, port1, first).TickAsync(limits);
         var result = await new LaunchLimitEngine(clock, zones, port2, second).TickAsync(limits);
 
-        Assert.Equal(LaunchOutcome.Coalesced, result.Results.Single().Outcome);
-        Assert.Equal(1, result.Statuses.Single().Launches);
+        Assert.Equal(LaunchOutcome.Counted, result.Results.Single().Outcome);
+        Assert.Equal(2, result.Statuses.Single().Launches);
     }
 
     [Fact]
@@ -496,10 +504,13 @@ CREATE TABLE trigger_limit_coverage (
         await using var store = new SqliteTriggerLimitLedgerStore(Options(database));
         await store.ExecuteAsync(step =>
         {
-            step.WriteCoverage("L1", [Segment(0, 60)]);
+            var from = At(Clock(), 0);
+            var to = At(Clock(), 60);
+            step.UpdateTargetUsage(LimitTarget.App("app-a"), [],
+                [new TargetUsageSpan(Monday, from.BootId!, from.Monotonic.Ticks, to.Monotonic.Ticks)]);
             return true;
         });
-        database.Execute("UPDATE trigger_limit_coverage SET state_version = 2;");
+        database.Execute("UPDATE trigger_target_usage SET state_version = 2;");
 
         var clock = Clock();
         var port = new QueueUsagePort();
@@ -508,8 +519,268 @@ CREATE TABLE trigger_limit_coverage (
         var limits = new[] { new TimeBudgetLimit("L1", "p1", LimitTargetKind.App, ["app-a"], TimeSpan.FromSeconds(1000)) };
 
         Assert.Equal(TimeBudgetState.Unavailable, (await engine.TickAsync(limits))[0].State);
-        Assert.Equal(2L, database.QueryLong("SELECT state_version FROM trigger_limit_coverage;"));
+        Assert.Equal(2L, database.QueryLong("SELECT state_version FROM trigger_target_usage;"));
+        Assert.Equal(1, database.QueryLong("SELECT COUNT(*) FROM trigger_target_usage;"));
         Assert.Equal(0, database.QueryLong("SELECT COUNT(*) FROM trigger_limit_counters;"));
+    }
+
+    [Fact]
+    public async Task VersionSevenWithUsage_UpgradesWithoutResettingOrCloningLegacyEvidence()
+    {
+        using var database = new TempDatabase();
+        using (var profiles = database.CreateProfileStore(SqliteProfileStoreMigrations.All.Take(7).ToArray()))
+        {
+            await profiles.InitializeAsync();
+        }
+
+        database.Execute("""
+            INSERT INTO trigger_limit_counters VALUES ('group', '2026-03-10', 'usage_ticks', 1, 7000000000);
+            INSERT INTO trigger_limit_counters VALUES ('old-app-rule', '2026-03-10', 'launches', 1, 2);
+            INSERT INTO trigger_limit_counters VALUES ('old-app-rule', '2026-03-10', 'denied_attempts', 1, 1);
+            INSERT INTO trigger_limit_anchors VALUES ('old-app-rule', 'app-a', 1, 'boot-1', 100);
+            """);
+        var rawBefore = database.Snapshot().Where(line => line.StartsWith("trigger_limit_", StringComparison.Ordinal)).ToArray();
+        using var store = new SqliteTriggerLimitLedgerStore(Options(database));
+        var clock = Clock();
+        var zones = new ZoneHolder(TimeZoneInfo.Utc);
+        var budget = new TimeBudgetEngine(clock, zones, new QueueUsagePort(), store, [LimitTargetKind.App, LimitTargetKind.Group]);
+        var archivedGroup = new TimeBudgetLimit("group", "p1", LimitTargetKind.Group, ["app-a", "app-b"], TimeSpan.FromMinutes(10));
+        Assert.Equal(TimeBudgetState.Unavailable, (await budget.TickAsync([archivedGroup])).Single().State);
+        Assert.Equal(0, database.QueryLong("SELECT count(*) FROM trigger_target_usage;"));
+
+        var port = new QueueLaunchPort();
+        port.Add(new LaunchEvent("app-a", LaunchEventKind.DeliberateOpen, clock.Read()));
+        var launch = await new LaunchLimitEngine(clock, zones, port, store).TickAsync([new LaunchLimit("new-id", "p1", "app-a", 2)]);
+        Assert.Equal(LaunchOutcome.Denied, launch.Results.Single().Outcome);
+        Assert.Equal(2, launch.Statuses.Single().Launches);
+        Assert.Equal(2, launch.Statuses.Single().DeniedAttempts);
+        Assert.Equal(LatestVersion, database.UserVersion());
+        Assert.Equal(rawBefore, database.Snapshot().Where(line => line.StartsWith("trigger_limit_", StringComparison.Ordinal)).ToArray());
+        Assert.Equal(1, database.QueryLong("SELECT count(*) FROM trigger_launch_receipts;"));
+    }
+
+    [Fact]
+    public async Task TwoUnattributableLegacyLaunchSeries_NeverBecomeADoubledOrFreshAllowance()
+    {
+        using var database = new TempDatabase();
+        using var store = new SqliteTriggerLimitLedgerStore(Options(database));
+        var target = LimitTarget.App("app-a");
+        await store.ReadCounterAsync(new LimitCounterKey("warm", Monday, LimitCounter.Launches));
+        SeedAmbiguousLaunches(database);
+        var clock = Clock();
+        var port = new QueueLaunchPort();
+        var engine = new LaunchLimitEngine(clock, new ZoneHolder(TimeZoneInfo.Utc), port, store);
+
+        for (var i = 0; i < 3; i++)
+        {
+            port.Add(new LaunchEvent(target.Id, LaunchEventKind.DeliberateOpen, clock.Read()));
+        }
+
+        Assert.All((await engine.TickAsync([])).Results, result => Assert.Equal(LaunchOutcome.Counted, result.Outcome));
+        var before = database.Snapshot();
+        var unresolved = new LaunchEvent(target.Id, LaunchEventKind.DeliberateOpen, clock.Read());
+        port.Add(unresolved);
+        var result = await engine.TickAsync([new LaunchLimit("new-id", "profile", target.Id, 4)]);
+
+        Assert.Equal(LaunchLimitState.Unavailable, Assert.Single(result.Statuses).State);
+        Assert.Equal(LaunchOutcome.Unavailable, Assert.Single(result.Results).Outcome);
+        Assert.Equal(new TargetLaunchCounts(3, 0), (await store.ExecuteAsync(step => step.ReadTargetLaunches(target, Monday))).Counts);
+        Assert.Equal(LimitRowStatus.Missing, (await store.ExecuteAsync(step => step.ReadLaunchReceipt(unresolved.EventId))).Status);
+        Assert.Equal(before, database.Snapshot());
+    }
+
+    [Fact]
+    public async Task ExactLaunchesAtLimit_ProveTargetExhaustionDespiteAmbiguousLegacy_AndDenialReplaysOnce()
+    {
+        using var database = new TempDatabase();
+        var app = LimitTarget.App("app-a");
+        var clock = Clock();
+        var zones = new ZoneHolder(TimeZoneInfo.Utc);
+        var rules = new[]
+        {
+            new LaunchLimit("new-id", "profile", app.Id, 4),
+            new LaunchLimit("wider", "profile", app.Id, 5)
+        };
+        var attempt = new LaunchEvent(app.Id, LaunchEventKind.DeliberateOpen, clock.Read());
+        IReadOnlyList<string> oldRows;
+
+        using (var store = new SqliteTriggerLimitLedgerStore(Options(database)))
+        {
+            await store.ReadCounterAsync(new LimitCounterKey("warm", Monday, LimitCounter.Launches));
+            SeedAmbiguousLaunches(database);
+            oldRows = database.Snapshot().Where(line => line.StartsWith("trigger_limit_", StringComparison.Ordinal)).ToArray();
+            var port = new QueueLaunchPort();
+            var engine = new LaunchLimitEngine(clock, zones, port, store);
+            for (var i = 0; i < 4; i++)
+            {
+                port.Add(new LaunchEvent(app.Id, LaunchEventKind.DeliberateOpen, clock.Read()));
+            }
+
+            Assert.Collection((await engine.TickAsync([])).Results,
+                x => Assert.Equal(LaunchOutcome.Counted, x.Outcome), x => Assert.Equal(LaunchOutcome.Counted, x.Outcome),
+                x => Assert.Equal(LaunchOutcome.Counted, x.Outcome), x => Assert.Equal(LaunchOutcome.Counted, x.Outcome));
+
+            var states = (await engine.TickAsync(rules)).Statuses;
+            Assert.Equal(LaunchLimitState.Reached, states[0].State);
+            Assert.Equal(4, states[0].Launches);
+            Assert.Equal(LaunchLimitState.Unavailable, states[1].State);
+            var report = new LaunchLimitActivationSource(engine, "new-id", "profile").Evaluate();
+            Assert.Equal(ActivationEffect.TargetBlock, report.Effect);
+            Assert.Equal(ActivationReasonCode.LaunchLimitReached, report.Reason);
+            Assert.Equal([app], report.BlockedTargets);
+
+            port.Add(attempt);
+            database.Execute("CREATE TRIGGER synthetic_receipt_fault BEFORE INSERT ON trigger_launch_receipts BEGIN SELECT RAISE(ABORT, 'synthetic receipt error'); END;");
+            var beforeFault = database.Snapshot();
+            await Assert.ThrowsAsync<SqliteException>(() => engine.TickAsync(rules));
+            Assert.Equal(beforeFault, database.Snapshot());
+            Assert.Equal(LimitRowStatus.Missing, (await store.ExecuteAsync(step => step.ReadLaunchReceipt(attempt.EventId))).Status);
+            database.Execute("DROP TRIGGER synthetic_receipt_fault;");
+
+            var denied = await engine.TickAsync(rules);
+            var decision = Assert.Single(denied.Results);
+            Assert.Equal(LaunchOutcome.Denied, decision.Outcome);
+            Assert.False(decision.IsRedelivery);
+            Assert.Equal(LaunchLimitState.Reached, denied.Statuses[0].State);
+            Assert.Equal(1, denied.Statuses[0].DeniedAttempts);
+            Assert.Equal(new LaunchReceipt(attempt.EventId, app, Monday, LaunchOutcome.Denied),
+                (await store.ExecuteAsync(step => step.ReadLaunchReceipt(attempt.EventId))).Receipt);
+        }
+
+        using var reopened = new SqliteTriggerLimitLedgerStore(Options(database));
+        var replay = new QueueLaunchPort();
+        replay.Add(attempt);
+        replay.Add(new LaunchEvent("app-b", LaunchEventKind.DeliberateOpen, clock.Read()));
+        var read = await new LaunchLimitEngine(clock, zones, replay, reopened).TickAsync(rules);
+        Assert.Collection(read.Results,
+            item => { Assert.True(item.IsRedelivery); Assert.Equal(LaunchOutcome.Denied, item.Outcome); },
+            item => Assert.Equal(LaunchOutcome.Counted, item.Outcome));
+        Assert.Equal(LaunchLimitState.Reached, read.Statuses[0].State);
+        Assert.Equal(LaunchLimitState.Unavailable, read.Statuses[1].State);
+        Assert.Equal(new TargetLaunchCounts(4, 1),
+            (await reopened.ExecuteAsync(step => step.ReadTargetLaunches(app, Monday))).Counts);
+        Assert.Equal(new TargetLaunchCounts(1, 0),
+            (await reopened.ExecuteAsync(step => step.ReadTargetLaunches(LimitTarget.App("app-b"), Monday))).Counts);
+        Assert.Equal(oldRows, database.Snapshot().Where(line => line.StartsWith("trigger_limit_", StringComparison.Ordinal)).ToArray());
+    }
+
+    [Fact]
+    public async Task EarlierAmbiguousAdmission_DoesNotDelayADistinctKnownTargetDenial()
+    {
+        using var database = new TempDatabase();
+        using var store = new SqliteTriggerLimitLedgerStore(Options(database));
+        var target = LimitTarget.App("app-a");
+        await store.ReadCounterAsync(new LimitCounterKey("warm", Monday, LimitCounter.Launches));
+        SeedAmbiguousLaunches(database);
+        var clock = Clock();
+        var port = new QueueLaunchPort();
+        var engine = new LaunchLimitEngine(clock, new ZoneHolder(TimeZoneInfo.Utc), port, store);
+        for (var i = 0; i < 3; i++)
+        {
+            port.Add(new LaunchEvent(target.Id, LaunchEventKind.DeliberateOpen, clock.Read()));
+        }
+
+        Assert.All((await engine.TickAsync([])).Results, result => Assert.Equal(LaunchOutcome.Counted, result.Outcome));
+        var prior = new LaunchEvent(target.Id, LaunchEventKind.DeliberateOpen, clock.Read());
+        var knownDenial = new LaunchEvent(target.Id, LaunchEventKind.DeliberateOpen, clock.Read()) with { TargetAlreadyBlocked = true };
+        var later = new LaunchEvent(target.Id, LaunchEventKind.DeliberateOpen, clock.Read());
+        var limits = new[] { new LaunchLimit("new-id", "profile", target.Id, 4) };
+        port.Add(prior);
+        port.Add(knownDenial);
+        port.Add(later);
+        var first = await engine.TickAsync(limits);
+
+        Assert.Equal([LaunchOutcome.Unavailable, LaunchOutcome.Denied, LaunchOutcome.Unavailable],
+            first.Results.Select(r => r.Outcome));
+        Assert.Equal(LaunchLimitState.Unavailable, Assert.Single(first.Statuses).State);
+        Assert.Equal(new TargetLaunchCounts(3, 1),
+            (await store.ExecuteAsync(step => step.ReadTargetLaunches(target, Monday))).Counts);
+        Assert.Equal(LimitRowStatus.Missing, (await store.ExecuteAsync(step => step.ReadLaunchReceipt(prior.EventId))).Status);
+        Assert.Equal(LimitRowStatus.Missing, (await store.ExecuteAsync(step => step.ReadLaunchReceipt(later.EventId))).Status);
+        Assert.Equal(LaunchOutcome.Denied, (await store.ExecuteAsync(step => step.ReadLaunchReceipt(knownDenial.EventId))).Receipt!.Outcome);
+
+        port.Add(knownDenial);
+        var retry = await engine.TickAsync(limits);
+        Assert.Equal([prior, later, knownDenial], retry.Results.Select(r => r.Event));
+        Assert.Equal([LaunchOutcome.Unavailable, LaunchOutcome.Unavailable, LaunchOutcome.Denied],
+            retry.Results.Select(r => r.Outcome));
+        Assert.True(retry.Results[2].IsRedelivery);
+        Assert.Equal(new TargetLaunchCounts(3, 1),
+            (await store.ExecuteAsync(step => step.ReadTargetLaunches(target, Monday))).Counts);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EarlierUnreadableReceipt_DoesNotDelayADistinctReachedThresholdDenial(bool attributableLegacy)
+    {
+        using var database = new TempDatabase();
+        using var store = new SqliteTriggerLimitLedgerStore(Options(database));
+        var target = LimitTarget.App("app-a");
+        var clock = Clock();
+        var port = new QueueLaunchPort();
+        var engine = new LaunchLimitEngine(clock, new ZoneHolder(TimeZoneInfo.Utc), port, store);
+        var old = new LaunchEvent(target.Id, LaunchEventKind.DeliberateOpen, clock.Read());
+        port.Add(old);
+        Assert.Equal(LaunchOutcome.Counted, Assert.Single((await engine.TickAsync([])).Results).Outcome);
+        database.Execute("UPDATE trigger_launch_receipts SET state_version = 2;");
+        if (attributableLegacy)
+        {
+            database.Execute("""
+                INSERT INTO trigger_limit_counters VALUES ('scope-a', '2026-03-10', 'launches', 1, 1);
+                INSERT INTO trigger_limit_anchors VALUES ('scope-a', 'app-a', 1, 'boot', 100);
+                """);
+        }
+
+        var denied = new LaunchEvent(target.Id, LaunchEventKind.DeliberateOpen, clock.Read());
+        port.Add(old);
+        port.Add(denied);
+
+        var threshold = attributableLegacy ? 2 : 1;
+        var result = await engine.TickAsync([new LaunchLimit("rule", "profile", target.Id, threshold)]);
+
+        Assert.Equal([LaunchOutcome.Unavailable, LaunchOutcome.Denied], result.Results.Select(r => r.Outcome));
+        Assert.Equal(LaunchLimitState.Reached, Assert.Single(result.Statuses).State);
+        Assert.Equal(new TargetLaunchCounts(1, 1),
+            (await store.ExecuteAsync(step => step.ReadTargetLaunches(target, Monday))).Counts);
+        Assert.Equal(LimitRowStatus.UnsupportedVersion, (await store.ExecuteAsync(step => step.ReadLaunchReceipt(old.EventId))).Status);
+        Assert.Equal(LaunchOutcome.Denied, (await store.ExecuteAsync(step => step.ReadLaunchReceipt(denied.EventId))).Receipt!.Outcome);
+    }
+
+    private static void SeedAmbiguousLaunches(TempDatabase database) => database.Execute("""
+        INSERT INTO trigger_limit_counters VALUES ('scope-a', '2026-03-10', 'launches', 1, 2);
+        INSERT INTO trigger_limit_counters VALUES ('scope-b', '2026-03-10', 'launches', 1, 3);
+        INSERT INTO trigger_limit_anchors VALUES ('scope-a', 'app-a', 1, 'boot', 100);
+        INSERT INTO trigger_limit_anchors VALUES ('scope-b', 'app-a', 1, 'boot', 101);
+        """);
+
+    [Fact]
+    public async Task VersionTenMigrationFailure_RollsBackNewTables_AndLeavesLegacyUsage()
+    {
+        using var database = new TempDatabase();
+        using (var profiles = database.CreateProfileStore(SqliteProfileStoreMigrations.All.Take(9).ToArray()))
+        {
+            await profiles.InitializeAsync();
+        }
+
+        database.Execute("""
+            INSERT INTO trigger_limit_counters VALUES ('group', '2026-03-10', 'usage_ticks', 1, 7000000000);
+            CREATE INDEX ix_trigger_limit_anchors_target ON trigger_limit_anchors(limit_id);
+            """);
+        var before = database.Snapshot();
+        using (var failing = new SqliteTriggerLimitLedgerStore(Options(database)))
+        {
+            await Assert.ThrowsAsync<SqliteException>(() => failing.ReadCounterAsync(new LimitCounterKey("group", Monday, LimitCounter.UsageTicks)));
+        }
+
+        Assert.Equal(9, database.UserVersion());
+        Assert.Equal(before, database.Snapshot());
+        Assert.Equal(0, database.QueryLong("SELECT count(*) FROM sqlite_master WHERE name='trigger_target_usage';"));
+
+        database.Execute("DROP INDEX ix_trigger_limit_anchors_target;");
+        using var retry = new SqliteTriggerLimitLedgerStore(Options(database));
+        Assert.Equal(7000000000L, (await retry.ReadCounterAsync(new LimitCounterKey("group", Monday, LimitCounter.UsageTicks))).Value);
+        Assert.Equal(LatestVersion, database.UserVersion());
     }
 
     [Fact]
@@ -550,6 +821,7 @@ CREATE TABLE trigger_limit_coverage (
                 && !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}Triggers{Path.DirectorySeparatorChar}Limits{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .Where(path => !path.EndsWith("SqliteProfileStoreMigrations.cs", StringComparison.Ordinal))
+            .Where(path => !path.EndsWith("ActivationModels.cs", StringComparison.Ordinal))
             .Where(path => File.ReadAllText(path).Contains("Triggers.Limits", StringComparison.Ordinal)
                 || File.ReadAllText(path).Contains("trigger_limit_", StringComparison.Ordinal))
             .Select(path => Path.GetRelativePath(root, path))

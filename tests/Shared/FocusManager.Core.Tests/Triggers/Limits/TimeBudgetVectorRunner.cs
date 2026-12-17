@@ -41,6 +41,7 @@ internal static class TimeBudgetVectorRunner
             : AllKinds.ToList();
 
         var limits = testCase.GetProperty("limits").EnumerateArray().Select(ParseLimit).ToList();
+        var known = limits.ToDictionary(limit => limit.LimitId, StringComparer.Ordinal);
         var engine = new TimeBudgetEngine(clock, zones, port, store, supported);
         var marks = new Dictionary<string, ProtectedTimeReading>(StringComparer.Ordinal);
 
@@ -57,7 +58,10 @@ internal static class TimeBudgetVectorRunner
                 case "interval":
                     var start = marks[step.GetProperty("startMark").GetString()!];
                     var end = step.TryGetProperty("endMark", out var endMark) ? marks[endMark.GetString()!] : clock.Read();
-                    port.Add(new UsageInterval(step.GetProperty("target").GetString()!, start, end));
+                    var id = step.GetProperty("target").GetString()!;
+                    var target = known.Values.SelectMany(limit => limit.Members).FirstOrDefault(member => member.Id == id)
+                        ?? LimitTarget.App(id);
+                    port.Add(new UsageInterval(target, start, end, zones.Current));
                     break;
                 case "advance":
                 case "suspend":
@@ -91,16 +95,16 @@ internal static class TimeBudgetVectorRunner
                     limits = limits.Where(l => l.LimitId != removed).ToList();
                     break;
                 case "corrupt":
-                    store.SetRowStatus(Key(step), LimitRowStatus.Corrupt);
+                    Damage(step, known, store, LimitRowStatus.Corrupt);
                     break;
                 case "newerVersion":
-                    store.SetRowStatus(Key(step), LimitRowStatus.UnsupportedVersion);
+                    Damage(step, known, store, LimitRowStatus.UnsupportedVersion);
                     break;
                 case "check":
-                    AssertCheck(where, step, engine, store);
+                    AssertCheck(where, step, engine, store, known);
                     break;
                 case "stored":
-                    AssertStored(where, step.GetProperty("limit").GetString()!, step.GetProperty("expect"), store);
+                    AssertStored(where, known[step.GetProperty("limit").GetString()!], step.GetProperty("expect"), store);
                     break;
                 default:
                     throw new InvalidOperationException($"{where}: unknown op.");
@@ -115,12 +119,12 @@ internal static class TimeBudgetVectorRunner
         element.GetProperty("targets").EnumerateArray().Select(t => t.GetString()!).ToList(),
         TimeSpan.FromSeconds(element.GetProperty("allowanceSeconds").GetInt64()));
 
-    private static LimitCounterKey Key(JsonElement step) => new(
-        step.GetProperty("limit").GetString()!,
-        LimitVectorParsing.Date(step.GetProperty("date").GetString()!),
-        LimitCounter.UsageTicks);
+    private static void Damage(JsonElement step, Dictionary<string, TimeBudgetLimit> known, InMemoryLimitLedgerStore store, LimitRowStatus status) =>
+        store.DamageTargetUsage(known[step.GetProperty("limit").GetString()!].Members.Single(),
+            LimitVectorParsing.Date(step.GetProperty("date").GetString()!), status);
 
-    private static void AssertCheck(string where, JsonElement step, TimeBudgetEngine engine, InMemoryLimitLedgerStore store)
+    private static void AssertCheck(string where, JsonElement step, TimeBudgetEngine engine, InMemoryLimitLedgerStore store,
+        Dictionary<string, TimeBudgetLimit> known)
     {
         var limitId = step.GetProperty("limit").GetString()!;
         var expect = step.GetProperty("expect");
@@ -155,19 +159,18 @@ internal static class TimeBudgetVectorRunner
 
         if (expect.TryGetProperty("stored", out var stored))
         {
-            AssertStored(where, limitId, stored, store);
+            AssertStored(where, known[limitId], stored, store);
         }
     }
 
-    private static void AssertStored(string where, string limitId, JsonElement expect, InMemoryLimitLedgerStore store)
+    private static void AssertStored(string where, TimeBudgetLimit limit, JsonElement expect, InMemoryLimitLedgerStore store)
     {
-        var key = new LimitCounterKey(limitId, LimitVectorParsing.Date(expect.GetProperty("date").GetString()!), LimitCounter.UsageTicks);
-        Assert.True(
-            store.RowStatus(key) == LimitVectorParsing.RowStatus(expect.GetProperty("status").GetString()!),
-            $"{where}: stored row status {store.RowStatus(key)}");
+        var row = store.ReadTargetUsage(limit.Members.Single(), LimitVectorParsing.Date(expect.GetProperty("date").GetString()!));
+        Assert.True(row.Status == LimitVectorParsing.RowStatus(expect.GetProperty("status").GetString()!),
+            $"{where}: stored row status {row.Status}");
         if (expect.TryGetProperty("seconds", out var seconds))
         {
-            Assert.True(store.Value(key) == TimeSpan.FromSeconds(seconds.GetInt64()).Ticks, $"{where}: stored value {store.Value(key)}");
+            Assert.Equal(TimeSpan.FromSeconds(seconds.GetInt64()).Ticks, row.Spans.Sum(span => span.EndTicks - span.StartTicks));
         }
     }
 }

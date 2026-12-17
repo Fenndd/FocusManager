@@ -131,7 +131,10 @@ public sealed class TriggerCombiner
             var touched = new SortedSet<string>(StringComparer.Ordinal);
             foreach (var report in reports)
             {
-                if (_profiles.TryGetValue(report.ProfileId, out var profile) && profile.Apply(report))
+                // Q1: limits never contribute to profile sessions, including legacy/incorrect Active reports.
+                if (report.Effect == ActivationEffect.ProfileSession
+                    && report.Kind is not (TriggerKind.TimeLimit or TriggerKind.LaunchLimit)
+                    && _profiles.TryGetValue(report.ProfileId, out var profile) && profile.Apply(report))
                 {
                     touched.Add(report.ProfileId);
                 }

@@ -49,21 +49,7 @@ internal sealed class InMemoryLimitLedgerStore : ILimitLedgerStore
         }
     }
 
-    public Task DeleteLimitAsync(string limitId, CancellationToken cancellationToken = default)
-    {
-        foreach (var key in _counters.Keys.Where(k => k.LimitId == limitId).ToList())
-        {
-            _counters.Remove(key);
-        }
-
-        foreach (var key in _anchors.Keys.Where(k => k.Limit == limitId).ToList())
-        {
-            _anchors.Remove(key);
-        }
-
-        _coverage.Remove(limitId);
-        return Task.CompletedTask;
-    }
+    public Task DeleteLimitAsync(string limitId, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     public IReadOnlyList<TargetUsageSpan> TargetUsage(LimitTarget target) => _targetUsage.GetValueOrDefault(target, []);
 

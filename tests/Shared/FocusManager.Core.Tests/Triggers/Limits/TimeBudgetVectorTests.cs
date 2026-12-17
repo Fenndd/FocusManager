@@ -23,7 +23,7 @@ public sealed class TimeBudgetVectorTests
                 "rollback-restores-prior-date", "wall-clock-forward-does-not-change-usage", "wall-clock-backward-does-not-change-usage",
                 "time-zone-change-moves-device-date", "dst-spring-23-hour-day", "dst-fall-25-hour-day",
                 "suspend-between-intervals-not-counted", "reboot-interval-not-measured", "group-pools-members-once",
-                "unsupported-kind-reported", "edit-allowance-keeps-consumption", "removed-limit-clears-counters",
+                "unsupported-kind-reported", "edit-allowance-keeps-consumption", "removed-limit-preserves-target-history",
                 "corrupt-row-unavailable-and-unchanged", "newer-row-unavailable-and-unchanged", "restart-keeps-counters"
             },
             ids);

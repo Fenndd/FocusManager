@@ -2,7 +2,7 @@
   "version": 1,
   "suite": "trigger-launches",
   "provenance": "T090. Expected outcomes are worked by hand from the rules in docs/spec/triggers.md (Daily time budgets and launch limits, T090) and C8. Device zone Europe/Bratislava, 10 March 2026 is CET (UTC+1), device midnight is 23:00 UTC on the previous day.",
-  "description": "Daily launch limits (TRG-004, C8): deliberate opens count, helper and technical restarts are ignored, repeats within 10 seconds of the first open of a group are coalesced, launch N is counted and launch N+1 is denied and recorded separately, counts are kept per device date (C9) and survive edits (C10), reboots and restarts. A case with \"provisional\": true relies on an open question in docs/spec/triggers.md.",
+  "description": "Daily launch limits (TRG-004, C8): deliberate opens count, helper and technical restarts are ignored, distinct deliberate events are never time-coalesced, launch N is counted and launch N+1 is denied and recorded separately, counts are kept per device date (C9) and survive edits (C10), reboots and restarts.",
   "cases": [
     {
       "id": "counts-up-to-limit-and-denies-next",
@@ -22,22 +22,19 @@
       ]
     },
     {
-      "id": "coalesces-rapid-repeats-within-ten-seconds",
+      "id": "counts-distinct-opens-at-0-5-10-seconds",
       "requirements": ["TRG-004", "C8"],
-      "description": "Repeats 3 s and 9 s after the first open of a group are coalesced; an open 10 s after the first starts a new group and is counted. (provisional: window boundary and non-sliding anchor, see docs/spec/triggers.md, Open questions)",
+      "description": "Distinct deliberate opens at 0, 5 and 10 seconds all count.",
       "zone": "Europe/Bratislava",
-      "provisional": true,
       "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
       "limits": [{ "id": "L1", "profile": "p1", "target": "app-a", "maxLaunchesPerDay": 5 }],
       "steps": [
         { "op": "launch", "limit": "L1", "target": "app-a", "kind": "deliberate", "expect": "counted" },
-        { "op": "advance", "seconds": 3 },
-        { "op": "launch", "limit": "L1", "target": "app-a", "kind": "deliberate", "expect": "coalesced" },
-        { "op": "advance", "seconds": 6 },
-        { "op": "launch", "limit": "L1", "target": "app-a", "kind": "deliberate", "expect": "coalesced" },
-        { "op": "advance", "seconds": 1 },
+        { "op": "advance", "seconds": 5 },
         { "op": "launch", "limit": "L1", "target": "app-a", "kind": "deliberate", "expect": "counted" },
-        { "op": "check", "limit": "L1", "expect": { "state": "open", "launches": 2, "denied": 0 } }
+        { "op": "advance", "seconds": 5 },
+        { "op": "launch", "limit": "L1", "target": "app-a", "kind": "deliberate", "expect": "counted" },
+        { "op": "check", "limit": "L1", "expect": { "state": "open", "launches": 3, "denied": 0 } }
       ]
     },
     {
@@ -58,9 +55,8 @@
     {
       "id": "denied-attempts-recorded-separately",
       "requirements": ["TRG-004", "C8", "G5"],
-      "description": "Denied attempts are counted in their own counter and never change the launch count. A rapid repeat of a denied open is part of the same attempt. (provisional: coalescing of denied attempts, see docs/spec/triggers.md, Open questions)",
+      "description": "Denied attempts are counted in their own counter and never change the launch count. A separate denied open counts even if very close to the previous one.",
       "zone": "Europe/Bratislava",
-      "provisional": true,
       "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
       "limits": [{ "id": "L1", "profile": "p1", "target": "app-a", "maxLaunchesPerDay": 1 }],
       "steps": [
@@ -70,10 +66,10 @@
         { "op": "advance", "seconds": 30 },
         { "op": "launch", "limit": "L1", "target": "app-a", "kind": "deliberate", "expect": "denied" },
         { "op": "advance", "seconds": 2 },
-        { "op": "launch", "limit": "L1", "target": "app-a", "kind": "deliberate", "expect": "coalesced" },
-        { "op": "check", "limit": "L1", "expect": { "state": "reached", "launches": 1, "denied": 2 } },
+        { "op": "launch", "limit": "L1", "target": "app-a", "kind": "deliberate", "expect": "denied" },
+        { "op": "check", "limit": "L1", "expect": { "state": "reached", "launches": 1, "denied": 3 } },
         { "op": "stored", "limit": "L1", "expect": { "date": "2026-03-10", "counter": "launches", "status": "valid", "value": 1 } },
-        { "op": "stored", "limit": "L1", "expect": { "date": "2026-03-10", "counter": "deniedAttempts", "status": "valid", "value": 2 } }
+        { "op": "stored", "limit": "L1", "expect": { "date": "2026-03-10", "counter": "deniedAttempts", "status": "valid", "value": 3 } }
       ]
     },
     {
@@ -97,9 +93,9 @@
       ]
     },
     {
-      "id": "wall-clock-change-does-not-change-coalescing",
+      "id": "wall-clock-changes-do-not-coalesce-opens",
       "requirements": ["TRG-004", "C8", "PROT-010"],
-      "description": "Moving the wall clock back an hour and then forward two hours does not change the 10-second coalescing, which uses the protected monotonic reading.",
+      "description": "Wall clock changes do not coalesce separate opens within the same device date.",
       "zone": "Europe/Bratislava",
       "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
       "limits": [{ "id": "L1", "profile": "p1", "target": "app-a", "maxLaunchesPerDay": 5 }],
@@ -107,17 +103,17 @@
         { "op": "launch", "limit": "L1", "target": "app-a", "kind": "deliberate", "expect": "counted" },
         { "op": "setWallClock", "deltaSeconds": -3600 },
         { "op": "advance", "seconds": 3 },
-        { "op": "launch", "limit": "L1", "target": "app-a", "kind": "deliberate", "expect": "coalesced" },
+        { "op": "launch", "limit": "L1", "target": "app-a", "kind": "deliberate", "expect": "counted" },
         { "op": "setWallClock", "deltaSeconds": 7200 },
         { "op": "advance", "seconds": 2 },
-        { "op": "launch", "limit": "L1", "target": "app-a", "kind": "deliberate", "expect": "coalesced" },
-        { "op": "check", "limit": "L1", "expect": { "state": "open", "launches": 1, "deviceDate": "2026-03-10" } }
+        { "op": "launch", "limit": "L1", "target": "app-a", "kind": "deliberate", "expect": "counted" },
+        { "op": "check", "limit": "L1", "expect": { "state": "open", "launches": 3, "deviceDate": "2026-03-10" } }
       ]
     },
     {
-      "id": "reboot-starts-a-new-group",
+      "id": "reboot-keeps-device-date-launches",
       "requirements": ["TRG-004", "C1", "PROT-010"],
-      "description": "A launch just before a reboot and a launch just after it are on different boots, so the second is not coalesced with the first even though the wall clock is close.",
+      "description": "Rebooting does not reset a device date's recorded launches.",
       "zone": "Europe/Bratislava",
       "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
       "limits": [{ "id": "L1", "profile": "p1", "target": "app-a", "maxLaunchesPerDay": 5 }],
@@ -131,7 +127,7 @@
     {
       "id": "restart-keeps-counts",
       "requirements": ["TRG-004", "C9"],
-      "description": "After a restart the stored count and the stored coalescing anchor are used: the second launch is counted and the limit is reached.",
+      "description": "After a restart the stored count is used: the second deliberate launch counts and reaches the limit.",
       "zone": "Europe/Bratislava",
       "clock": { "bootId": "boot-1", "monotonicSeconds": 3600, "wallClockUtc": "2026-03-10T08:00:00Z" },
       "limits": [{ "id": "L1", "profile": "p1", "target": "app-a", "maxLaunchesPerDay": 2 }],

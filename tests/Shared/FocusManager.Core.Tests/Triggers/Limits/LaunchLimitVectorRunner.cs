@@ -1,5 +1,6 @@
 using System.Text.Json;
 using FocusManager.Core.Tests.Time;
+using FocusManager.Core.Protection.Emergency;
 using FocusManager.Core.Triggers.Abstractions;
 using FocusManager.Core.Triggers.Limits;
 using Xunit;
@@ -69,19 +70,19 @@ internal static class LaunchLimitVectorRunner
                         : l).ToList();
                     break;
                 case "launch":
-                    Launch(where, step, clock, port, engine, limits);
+                    Launch(where, step, clock, zones, port, engine, limits);
                     break;
                 case "corrupt":
-                    store.SetRowStatus(CounterKey(step), LimitRowStatus.Corrupt);
+                    Damage(step, store, limits, LimitRowStatus.Corrupt);
                     break;
                 case "newerVersion":
-                    store.SetRowStatus(CounterKey(step), LimitRowStatus.UnsupportedVersion);
+                    Damage(step, store, limits, LimitRowStatus.UnsupportedVersion);
                     break;
                 case "check":
                     AssertCheck(where, step, engine);
                     break;
                 case "stored":
-                    AssertStored(where, step.GetProperty("limit").GetString()!, step.GetProperty("expect"), store);
+                    AssertStored(where, FindTarget(step, limits), step.GetProperty("expect"), store);
                     break;
                 default:
                     throw new InvalidOperationException($"{where}: unknown op.");
@@ -106,7 +107,6 @@ internal static class LaunchLimitVectorRunner
     private static LaunchOutcome Outcome(string text) => text switch
     {
         "ignored" => LaunchOutcome.Ignored,
-        "coalesced" => LaunchOutcome.Coalesced,
         "counted" => LaunchOutcome.Counted,
         "denied" => LaunchOutcome.Denied,
         "unavailable" => LaunchOutcome.Unavailable,
@@ -117,12 +117,15 @@ internal static class LaunchLimitVectorRunner
         string where,
         JsonElement step,
         FakeProtectedClock clock,
+        ZoneHolder zones,
         QueueLaunchPort port,
         LaunchLimitEngine engine,
         IReadOnlyList<LaunchLimit> limits)
     {
         var target = step.GetProperty("target").GetString()!;
-        var launch = new LaunchEvent(target, Kind(step.GetProperty("kind").GetString()!), clock.Read());
+        var reading = clock.Read();
+        var launch = new LaunchEvent(target, Kind(step.GetProperty("kind").GetString()!), reading, Guid.NewGuid(),
+            new TimeZoneDeviceCalendar(zones.Current).GetLocalDate(reading.WallClockUtc));
         port.Add(launch);
 
         var result = engine.TickAsync(limits).GetAwaiter().GetResult();
@@ -132,10 +135,11 @@ internal static class LaunchLimitVectorRunner
         Assert.True(outcome.Outcome == expected, $"{where}: outcome {outcome.Outcome}, expected {expected}");
     }
 
-    private static LimitCounterKey CounterKey(JsonElement step) => new(
-        step.GetProperty("limit").GetString()!,
-        LimitVectorParsing.Date(step.GetProperty("date").GetString()!),
-        LimitVectorParsing.Counter(step.GetProperty("counter").GetString()!));
+    private static LimitTarget FindTarget(JsonElement step, IReadOnlyList<LaunchLimit> limits) =>
+        LimitTarget.App(limits.Single(limit => limit.LimitId == step.GetProperty("limit").GetString()).TargetId);
+
+    private static void Damage(JsonElement step, InMemoryLimitLedgerStore store, IReadOnlyList<LaunchLimit> limits, LimitRowStatus status) =>
+        store.DamageTargetLaunches(FindTarget(step, limits), LimitVectorParsing.Date(step.GetProperty("date").GetString()!), status);
 
     private static void AssertCheck(string where, JsonElement step, LaunchLimitEngine engine)
     {
@@ -171,18 +175,16 @@ internal static class LaunchLimitVectorRunner
         }
     }
 
-    private static void AssertStored(string where, string limitId, JsonElement expect, InMemoryLimitLedgerStore store)
+    private static void AssertStored(string where, LimitTarget target, JsonElement expect, InMemoryLimitLedgerStore store)
     {
-        var key = new LimitCounterKey(
-            limitId,
-            LimitVectorParsing.Date(expect.GetProperty("date").GetString()!),
-            LimitVectorParsing.Counter(expect.GetProperty("counter").GetString()!));
-        Assert.True(
-            store.RowStatus(key) == LimitVectorParsing.RowStatus(expect.GetProperty("status").GetString()!),
-            $"{where}: stored row status {store.RowStatus(key)}");
+        var row = store.ReadTargetLaunches(target, LimitVectorParsing.Date(expect.GetProperty("date").GetString()!));
+        Assert.True(row.Status == LimitVectorParsing.RowStatus(expect.GetProperty("status").GetString()!),
+            $"{where}: stored row status {row.Status}");
         if (expect.TryGetProperty("value", out var value))
         {
-            Assert.True(store.Value(key) == value.GetInt64(), $"{where}: stored value {store.Value(key)}");
+            var actual = LimitVectorParsing.Counter(expect.GetProperty("counter").GetString()!) == LimitCounter.DeniedAttempts
+                ? row.Counts.DeniedAttempts : row.Counts.Launches;
+            Assert.Equal(value.GetInt64(), actual);
         }
     }
 }
