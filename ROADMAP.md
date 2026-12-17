@@ -279,7 +279,7 @@ Exit criteria:
 | [T067](tasks/T067-implement-windows-blocked-notifications-inbox.md) | Implement Windows blocked-app notification hiding and inbox tab | T117, T021, T018, T050 | planned |
 | [T068](tasks/T068-implement-windows-closed-ui-blocking-notifications.md) | Deliver Windows FocusManager blocking notifications when UI is closed | T014, T049, T058 | planned |
 | [T069](tasks/T069-implement-android-keyword-and-section-filtering.md) | Implement Android keyword and app/website section filtering | T030, T031, T021, T066 | planned |
-| [T070](tasks/T070-implement-android-notifications-and-blocked-inbox.md) | Implement Android blocking notifications and Blocked notifications tab | T030, T031, T021 | planned |
+| [T070](tasks/T070-implement-android-notifications-and-blocked-inbox.md) | Implement Android blocking notifications and Blocked notifications tab | T030, T031, T021 | partial |
 | [T071](tasks/T071-implement-linux-content-and-notification-controls.md) | Implement Linux content filtering and notification controls | T042, T043, T066, T067 | blocked |
 
 ## M9 — Statistics and progress

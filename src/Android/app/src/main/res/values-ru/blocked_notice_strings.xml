@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="blocked_notice_app_title">Приложение заблокировано</string>
+    <string name="blocked_notice_website_title">Сайт заблокирован</string>
+    <string name="blocked_notice_content_title">Контент заблокирован</string>
+    <string name="blocked_notice_section_title">Раздел заблокирован</string>
+    <string name="blocked_notice_app_blocklist">Приложение есть в действующем списке блокировки.</string>
+    <string name="blocked_notice_app_allowlist">Приложения нет в действующем списке разрешённых.</string>
+    <string name="blocked_notice_website_rule">Действующее правило для сайтов запрещает доступ.</string>
+    <string name="blocked_notice_content_keyword">Адрес или поисковый запрос соответствует действующему правилу по ключевым словам.</string>
+    <string name="blocked_notice_content_section">Действующее правило для разделов запрещает доступ.</string>
+</resources>

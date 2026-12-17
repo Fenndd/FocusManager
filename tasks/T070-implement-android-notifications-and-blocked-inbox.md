@@ -2,9 +2,9 @@
 id: T070
 title: Implement Android blocking notifications and Blocked notifications tab
 milestone: M8
-status: planned
+status: partial
 depends_on: ["T030", "T031", "T021"]
-area: ["tasks/T070-implement-android-notifications-and-blocked-inbox.md", "src/Android/**"]
+area: ["tasks/T070-implement-android-notifications-and-blocked-inbox.md", "src/Android/app/src/main/java/com/focusmanager/android/notifications/**", "src/Android/app/src/test/java/com/focusmanager/android/notifications/**", "src/Android/app/src/main/res/values/blocked_notice_strings.xml", "src/Android/app/src/main/res/values-ru/blocked_notice_strings.xml"]
 ---
 
 # T070 — Implement Android blocking notifications and Blocked notifications tab
@@ -23,6 +23,8 @@ Implement Android selective hiding and local offline Room storage of blocked-app
 - [T030](T030-research-android-advanced-capabilities.md), [T031](T031-plan-android-enforcement.md), [T021](T021-define-profile-data-model.md)
 
 ## Scope
+
+Current slices: the synthetic NTF-002 duplicate-suppression gate and the NTF-001 category-and-reason presentation for its admissions (part of AC3). The latter includes only FocusManager-owned confirmed-block inputs, E8 preference interpretation and isolated English/Russian resources. No notification delivery, listener, access to third-party events or payload, persistent settings, Room, statistics coalescing, permissions, manifest, UI, platform clocks or native checks. Does not consume any open T111/T115/T142 runtime verification. An enabled notice setting is not Notification Access consent. Re-expand the area under serialized ownership before runtime integration.
 
 In scope:
 1. `CNT-003` (suppressed third-party app notifications): implement `NotificationListenerService`-based selective hiding/dismissal and local offline Room storage per `T030` evidence, enforcing owner-approved retention, user clearing, and sensitive-content display rules from `docs/spec/content.md`, with zero cloud upload.
@@ -51,8 +53,50 @@ Out of scope:
 ## Open Questions
 
 1. Apply [F1–F4](../docs/spec/decisions.md#of-notifications) and test each retention option, manual deletion, OS redaction and local-only access.
-2. Requires accepted `T030` feasibility/permission evidence before implementation begins.
+2. T030 and [ADR-0014](../docs/architecture/decisions/0014-android-advanced-capabilities.md) were accepted as research/design only ([R2](../docs/spec/decisions.md#r2-android-adrs)). Listener permission handling and actual notification behavior remain unverified.
 
 ## Result
 
-Not started. Created by T035. No implementation or checks have been completed.
+Synthetic NTF-002 increment of AC3 (2026-12-17, delegated executor, Astra 6.3 High).
+`BlockedNoticeDeduplicator` admits only FocusManager-owned candidate inputs with a stable opaque
+target ID and kind, a known enabled notice setting, a known active session, and a sample from the
+same trusted monotonic time domain. The window starts at admission to the presentation/log path,
+not acknowledgement of OS delivery. Another candidate for the same key before 2,000 ms is
+suppressed without sliding its window; a sample at exactly 2,000 ms can admit again. Unavailable
+setting/session observations remain distinct from explicit false, and invalid or regressed samples
+do not modify prior decisions. The transient bound rejects new keys rather than evicting an
+unexpired repeat key. Nothing is persisted or attached to the application runtime. This gate
+does not control enforcement, statistics attempts or unrelated debug events.
+
+- AC3 repeat-gate behavior only: ten synthetic tests verify the time boundary, non-sliding behavior,
+  distinct target/kind identity, unknown/disabled settings and inactive/unavailable session state,
+  absent IDs and invalid/regressed timestamps, overflow safety, bounded capacity, ephemeral
+  state and concurrent duplicate decisions. Actual NTF-001 settings, channel, user-visible notice
+  and connected notice/log suppression are not implemented or verified.
+- From `src/Android`, command `./gradlew.bat testDebugUnitTest build --offline --max-workers=1 --no-daemon --console plain '-Dorg.gradle.jvmargs=-Xmx1050m -XX:MaxMetaspaceSize=640m -Dfile.encoding=UTF-8' '-Pkotlin.compiler.execution.strategy=in-process'`
+  succeeded in 4m34s. Debug and Release each passed 421/421 including all ten new tests, with
+  zero failures, errors or skips; lint: zero errors and six existing warnings. Isolated result only.
+- AC1/AC2/AC4 remain open: the separate CNT-003 feature needs active profile integration, per-purpose
+  disclosure and listener permission, an offline inbox following F1–F4/L5, and checks for tap
+  bypass, redaction, sound and banners. No listener, third-party data, permission, actual delivery,
+  settings UI, stats, database, manifest, emulator or device behavior was changed or tested here.
+  Physical-device evidence remains in T156.
+
+Synthetic NTF-001 presentation increment of AC3 (2026-12-17, delegated executor, Astra 6.3 XHigh).
+`BlockedNoticePresenter` uses confirmed FocusManager-owned block evidence and the existing
+`BlockedNoticeDeduplicator`. The proven rule reason determines the target kind. A successfully
+read absent preference means default enabled (E8); explicit off and an unreadable preference
+remain distinct. Missing confirmed evidence does not enter the gate. Each admitted result contains
+only a category title and reason as static EN/RU resource IDs, never the opaque target ID,
+package name, address, keyword, profile details, third-party payload or navigation action.
+
+- AC3 remains partial: the notice describes the blocked category, not an item-specific display
+  name. A producer, persisted setting and toggle UI, separate delivery channel, actual delivery
+  and connected notice/log suppression remain unimplemented and unverified by this slice.
+- The six new tests cover synthetic typed reasons, setting/session/evidence states, repeat timing
+  and unchanged target-kind identity, rejection paths, and distinct localized category/reason copy.
+  Native delivery and emulator behavior are not inferred from these tests.
+- From `src/Android`, command `./gradlew.bat testDebugUnitTest build --offline --max-workers=1 --no-daemon --console plain '-Dorg.gradle.jvmargs=-Xmx1050m -XX:MaxMetaspaceSize=640m -Dfile.encoding=UTF-8' '-Pkotlin.compiler.execution.strategy=in-process'`
+  succeeded in 4m38s. Debug and Release each passed 459/459 (six new), with no failures,
+  errors or skips. Lint: zero errors and six existing warnings. Tested Android source tree:
+  `e66323e52070f3a07020505bc626709096b7792c`.

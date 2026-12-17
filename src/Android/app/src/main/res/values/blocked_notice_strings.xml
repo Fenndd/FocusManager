@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="blocked_notice_app_title">App blocked</string>
+    <string name="blocked_notice_website_title">Website blocked</string>
+    <string name="blocked_notice_content_title">Content blocked</string>
+    <string name="blocked_notice_section_title">Section blocked</string>
+    <string name="blocked_notice_app_blocklist">This app is on an active blocklist.</string>
+    <string name="blocked_notice_app_allowlist">This app is not on an active allowlist.</string>
+    <string name="blocked_notice_website_rule">An active website rule prevents access.</string>
+    <string name="blocked_notice_content_keyword">The address or search query matched an active keyword rule.</string>
+    <string name="blocked_notice_content_section">An active section rule prevents access.</string>
+</resources>

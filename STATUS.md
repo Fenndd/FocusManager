@@ -4,7 +4,7 @@ Updated: 2026-12-17.
 
 ## Current Focus
 
-**Integrated task count:** 158 total; 77 done and 6 cancelled. The 75 remaining tasks comprise 18 partial, 49 planned, 8 blocked. Provisional use of a partial or review result does not count as closure.
+**Integrated task count:** 158 total; 77 done and 6 cancelled. The 75 remaining tasks comprise 19 partial, 48 planned, 8 blocked. Provisional use of a partial or review result does not count as closure.
 
 The owner resumed prepared implementation on 2026-12-17 and delegated technical decisions, testing and provisional acceptance to subagents. [Section S](docs/spec/decisions.md#s-delegated-implementation-decisions---2026-12-17) records those decisions separately from owner answers [Q](docs/spec/decisions.md#q-owner-answers-to-the-acceptance-queue--2026-12-16) and [R](docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16). Task files and the [roadmap](ROADMAP.md) track integrated results; work in isolated branches does not imply acceptance.
 
@@ -35,6 +35,7 @@ The owner resumed prepared implementation on 2026-12-17 and delegated technical 
 - [T107](tasks/T107-implement-android-local-statistics-store-and-collection.md) is partial. Android statistics replay passed all 21 shared cases; local Room v7 reopen, 91-day retention, synthetic app observations, exact event/receipt deduplication and explicit local clear passed. The current candidate passed 426 tests in both variants. An earlier run of the same candidate observed a SQLite lock in the T103 contention fixture; the subsequent complete run passed it. Live Usage Access, lifecycle wiring and emulator checks remain open.
 - [T115](tasks/T115-implement-android-permission-onboarding-and-battery-guide.md) is partial. Nine synthetic diagnostics tests passed in each variant. Platform grant inspection, onboarding, battery guidance, localization and the API 26/29/36 walkthrough remain unverified.
 - [T114](tasks/T114-implement-android-browser-accessibility-site-filtering.md) is partial: synthetic browser classification and address matching only. No live node access, disclosure, browser blocking or runtime verification on API 26/29/36.
+- [T070](tasks/T070-implement-android-notifications-and-blocked-inbox.md) is partial. The pure NTF-002 notice-candidate gate passed ten focused tests in each of the two full offline variants (421 per variant). It is not connected to delivery or settings; third-party listener/inbox, bypass checks and emulator proof remain open.
 - [T143](tasks/T143-adopt-profile-composition-in-android-website-filtering.md) is partial. Eight synthetic composition tests cover mixed rules, unsupported browsers and no-read conditions. No live browser collection, blocking or emulator coverage.
 - [T142](tasks/T142-adopt-profile-composition-in-android-app-enforcement.md) is partial. The normal-session runtime and recovery use the profile set. API 26 and 36 emulator verification is open; the T111 API 29 gate also remains open.
 - [T141](tasks/T141-implement-android-profile-screens.md) is partial: the profile editor, session command port and startup settings passed 91 tests in each variant including five focused tests. T142 mounts the route. Its API 26/36 rendering and interactions are not verified.
@@ -67,7 +68,7 @@ Serialize subsequent overlapping schema, migration and vector work. Do not start
 1. Preserve T150 profile v4, local session v2 and the canonical schema references in T134. The checked T017 scaffold and T134 contract are in local main, but no live cutover or WinUI removal is accepted before the coordinated T132/T135/T136/T018 batch and its required gates.
 2. Preserve T153's outstanding host check. Reuse the isolated Windows fixture only once the preflight above passes.
 3. Preserve the SQLite v7 through v11 upgrade path and the open T089/T149 checks. Serialize future schema and migration work. After any profile change rerun IPC generation, profile examples, IPC tests and shared checks before independent review.
-4. Verify the separate T144 launch event after [single-writer adoption](docs/spec/decisions.md#s19-android-data-editor-and-enforcement-handoff). Preserve the [T111 limitations](docs/spec/decisions.md#s14-t140-before-t070). Keep the T070 listener and permission checks separate. Do not equate JVM checks with emulator coverage. All heavy builds and live test environments use one shared resource slot.
+4. Verify the separate T144 launch event after [single-writer adoption](docs/spec/decisions.md#s19-android-data-editor-and-enforcement-handoff). Preserve the [T111 limitations](docs/spec/decisions.md#s14-t140-before-t070). Keep the T070 listener and permission checks separate from its tested pure notice gate. Do not equate JVM checks with emulator coverage. All heavy builds and live test environments use one shared resource slot.
 
 All earlier reports below are historical, not the current queue.
 
