@@ -2,26 +2,28 @@
 id: T114
 title: Implement Android browser Accessibility site filtering and SITE-006
 milestone: M3
-status: planned
+status: partial
 depends_on: ["T009", "T044", "T111", "T112"]
-area: ["tasks/T114-implement-android-browser-accessibility-site-filtering.md", "src/Android/app/src/main/java/com/focusmanager/android/sites/accessibility/**", "src/Android/app/src/main/java/com/focusmanager/android/enforcement/**", "src/Android/app/src/main/java/com/focusmanager/android/ui/sites/**", "src/Android/app/src/main/AndroidManifest.xml", "src/Android/app/src/main/res/xml/**", "src/Android/app/src/main/res/values/strings.xml", "src/Android/app/src/main/res/values-ru/strings.xml", "src/Android/app/src/test/java/com/focusmanager/android/sites/accessibility/**"]
+area: ["tasks/T114-implement-android-browser-accessibility-site-filtering.md", "src/Android/app/src/main/java/com/focusmanager/android/sites/accessibility/**", "src/Android/app/src/test/java/com/focusmanager/android/sites/accessibility/**"]
 ---
 
 # T114 — Implement Android browser Accessibility site filtering and SITE-006
 
 ## Goal
 
-Implement browser address-bar `AccessibilityService` website filtering (`AND-005` / `E4`) starting with verified Chrome `url_bar`, complete address-bar node verification for Samsung Internet, Android Opera, and Firefox, and enforce `SITE-006` blocking of unsupported/unverified browsers within Play-compliant disclosure gates.
+Implement browser address-bar `AccessibilityService` website filtering (`AND-005` / `D3` / `D4`) starting with verified Chrome `url_bar`, complete address-bar node verification for Samsung Internet, Android Opera, and Firefox, and enforce `SITE-006` blocking of unsupported/unverified browsers within Play-compliant disclosure gates.
 
 ## Sources
 
 - [Websites](../docs/spec/sites.md) (`SITE-001`, `SITE-002`, `SITE-004`, `SITE-005`, `SITE-006`)
 - [Android platform](../docs/spec/platforms/android.md) (`AND-005`, `AND-006`)
 - [Sessions](../docs/spec/study-mode.md) (`SM-004`, `SM-005`)
-- [Owner decisions](../docs/spec/decisions.md) (`E4`, `E5`, `I4`, `K2` per-feature Accessibility disclosure/consent/Play approval and emulator evidence, physical-device evidence moved to [T156](T156-validate-on-physical-android-devices.md) per [decisions Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository); `L2` offline operation)
-- Proposed [ADR-0010](../docs/architecture/decisions/0010-android-app-blocking-mechanisms.md), proposed [ADR-0012](../docs/architecture/decisions/0012-android-website-filtering.md), [T044](T044-research-android-site-filtering.md), [T111](T111-implement-android-baseline-app-enforcement-and-recovery.md), [T112](T112-implement-android-site-vectors-and-method-selector.md)
+- [Owner decisions](../docs/spec/decisions.md) (`OD D3/D4`, `E5`, `I4`, `K2` per-feature Accessibility disclosure/consent/Play approval and emulator evidence, physical-device evidence moved to [T156](T156-validate-on-physical-android-devices.md) per [decisions Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository); `L2` offline operation)
+- Accepted [ADR-0010](../docs/architecture/decisions/0010-android-app-blocking-mechanisms.md), accepted [ADR-0012](../docs/architecture/decisions/0012-android-website-filtering.md), [T044](T044-research-android-site-filtering.md), [T111](T111-implement-android-baseline-app-enforcement-and-recovery.md), [T112](T112-implement-android-site-vectors-and-method-selector.md)
 
 ## Scope
+
+Current slice: AC1 only, pure browser classification and address-bar evaluation against synthetic inputs. It does not consume T111's open API 26/29/36 launcher, permission, blocking or reboot checks. No service, UI, manifest, permission, real browsing data or runtime wiring changes. Re-expand the area under serialized ownership before runtime integration.
 
 In scope:
 1. Production browser address-bar `AccessibilityService` (`TYPE_WINDOW_STATE_CHANGED` + `TYPE_WINDOW_CONTENT_CHANGED`, `canRetrieveWindowContent="true"`, `isAccessibilityTool` omitted / `false` per `ADR-0012` and `K2`), sharing a single user-facing AccessibilityService component with `T111` so the user enables one FocusManager Accessibility entry.
@@ -50,11 +52,36 @@ Out of scope: keyword/section filtering (`T069`), first-launch onboarding consol
 
 Update 2026-12-16: ADR-0010 and ADR-0012 are accepted by the owner ([decisions R](../docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16)); physical devices are checked in T156 (Q5).
 
-- Owner gate moved here from T112 on 2026-12-16 ([Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository)): revised [ADR-0012](../docs/architecture/decisions/0012-android-website-filtering.md) must be accepted by the owner before T114 moves to `done`.
-1. **Owner gate (`ADR-0012`):** Proposed [ADR-0012](../docs/architecture/decisions/0012-android-website-filtering.md) must be accepted by the owner before `T114` moves to `done` (physical-device evidence moved to [T156](T156-validate-on-physical-android-devices.md)).
-2. **Browser matrix (`SITE-005` / `SITE-006`):** Samsung Internet, Android Opera / Opera GX, and Firefox node IDs and Incognito behavior were unverified on the `T044` stock emulator image and must be verified before removing any of them from `SITE-006` blocking.
-3. **Release gate (`T082`):** Google Play Console Accessibility Permission Declaration approval (with demonstration video) is required before Play Store release.
+1. **Browser matrix (`SITE-005` / `SITE-006`):** Samsung Internet, Android Opera / Opera GX, and Firefox node IDs and Incognito behavior were unverified on the `T044` stock emulator image and must be verified before removing any of them from `SITE-006` blocking.
+2. **Release gate (`T082`):** Google Play Console Accessibility Permission Declaration approval (with demonstration video) is required before Play Store release.
 
 ## Result
 
-Not started. Created by T031 as a planned child; no implementation or checks have been completed.
+AC1-only implementation (2026-12-17, delegated executor, Astra 6.3 High). The internal
+`BrowserSitePolicy` evaluates one active list, not the composed session set (T143).
+It returns only a decision, not a browsing record. An empty list or no confirmed browser
+takes no action. A confirmed non-Chrome browser stays unsupported in either list mode.
+Only an exact Chrome package and address-bar resource match with separate consent requests
+the lazy text input. A missing or unparseable address is unavailable, not a site decision.
+Host extraction isolates the outer web authority before delegating to T112's HostParser
+and SiteRuleMatcher; it does not fetch or resolve anything.
+
+- AC1 verified by eight synthetic tests in `BrowserSitePolicyTest`: outer authority and nested
+  URLs, trailing FQDN dots, scheme/port/path/query, IPv4, compressed/full/mixed IPv6,
+  malformed bracketed literals including wildcard lists, Chrome-only node and consent gates,
+  domain boundaries, SITE-004 no-op and SITE-006 classification in both modes. IP matching
+  retains T112 textual semantics, not equivalence between alternate IP spellings.
+- AC5 verified in this isolated worktree from `src/Android`:
+  `./gradlew.bat testDebugUnitTest build --offline --max-workers=1 --no-daemon --console plain '-Dorg.gradle.jvmargs=-Xmx1050m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8' '-Pkotlin.compiler.execution.strategy=in-process'`
+  succeeded in 3m43s. Debug and Release each passed 94/94 (including all eight new tests),
+  no errors, failures or skips. Lint: zero errors and six existing warnings. No combined-build claim.
+- AC2/AC3/AC4: not implemented or verified in this slice. No platform event or text access,
+  browser discovery, live blocking, UI, consent flow, permissions or app wiring changed.
+  The runtime must independently confirm browser and node/window origin and distinguish a
+  committed navigation from editing or search text before evaluation. Scoped integration, enforced session transitions,
+  D4 handling and EN/RU disclosure require the serialized runtime slice and the API 26/29/36
+  matrix above. No new browser has been verified; T044 is historical evidence only.
+- Physical evidence stays in T156 and Play approval in T082. No full-task acceptance claimed.
+
+Independent review cleared `491097d` including the lexical IPv6 guard. On 2026-12-17 the integration
+agent provisionally accepted the synthetic AC1 and build evidence only, not runtime adoption.
