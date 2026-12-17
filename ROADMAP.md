@@ -124,7 +124,7 @@ Exit criteria:
 | [T018](tasks/T018-migrate-screens-and-remove-winui.md) | Migrate screens to Tauri and remove the WinUI application | T017, T016, T012, T022 | planned |
 | [T146](tasks/T146-stop-winui-folders-page-rewrite-on-open.md) | Stop the WinUI Folders page from rewriting storage when it opens | — | cancelled |
 | [T013](tasks/T013-support-major-browsers-on-windows.md) | Support major Windows browsers and block unsupported browsers | T012 | done |
-| [T122](tasks/T122-assess-windows-browser-restart.md) | Assess automatic Windows browser restart and navigation denial | T013 | ready |
+| [T122](tasks/T122-assess-windows-browser-restart.md) | Assess automatic Windows browser restart and navigation denial | T013 | partial |
 | [T147](tasks/T147-restart-windows-browsers-at-activation-and-release.md) | Restart open Windows browsers at activation and a background Edge at release | T013, T122 | planned |
 | [T011](tasks/T011-research-opera-site-filtering.md) | Find a site-filtering mechanism for Opera | — | done |
 | [T086](tasks/T086-implement-windows-opera-site-policy.md) | Implement Windows Opera and Opera GX site-policy enforcement | T011, T013 | planned |

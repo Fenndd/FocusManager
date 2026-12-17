@@ -17,6 +17,7 @@ The owner resumed prepared implementation on 2026-12-17 and delegated technical 
 ## Obstacles
 
 - [T047](tasks/T047-add-contract-versioning-and-agent-info.md) is partial: the wire schema and types passed 49 targeted contract/mapper tests and both Node checks. The unfiltered Windows suite, including real registry operations, still needs a safe test environment. T017 and T134 may consume the verified contract only with the explicit scope exclusion.
+- [T122](docs/research/windows-browser-restart.md) is partial. Archived harness exports match all six baselines after each of four clears and at the final export. The Windows test VM remained off for insufficient memory. No safe per-family automatic restart, continuous strict denial or loss/recovery proof; T147 must wait.
 - Partial: T089 needs actual IANA resolution on Windows 10 22H2 build 19045, not a Windows 11 substitute. T116 and T117 lack live observations despite acceptance of their ADRs. T149 and T150 may use the tested T089 outputs only when their scopes explicitly exclude that open check.
 
 ## Verification assigned to agents
@@ -25,7 +26,7 @@ Check available test environments first. Reuse the existing Windows test VM with
 
 ## Next Step
 
-Independent workstreams: T017 desktop bootstrap and T122 Windows restart assessment (M2), T134 profile IPC (M5), T151 shared protection (M7) and T111 Android baseline (M3), each assigned to a separate agent. Integrate and verify each against its own criteria. Serialize subsequent overlapping schema, migration and vector work. Do not start T147 on incomplete T122 evidence. [P5](docs/spec/decisions.md#p5-final-clarifications-and-session-boundary) still excludes unrelated planning and commercial work. [Release group I](docs/release/owner-release-questions.md) stays parked; no push is authorized.
+Independent workstreams: T017 desktop bootstrap (M2), T134 profile IPC (M5), T151 shared protection (M7) and T111 Android baseline (M3), each assigned to a separate agent. Integrate and verify each against its own criteria. Serialize subsequent overlapping schema, migration and vector work. Do not start T147 on incomplete T122 evidence. [P5](docs/spec/decisions.md#p5-final-clarifications-and-session-boundary) still excludes unrelated planning and commercial work. [Release group I](docs/release/owner-release-questions.md) stays parked; no push is authorized.
 
 All earlier reports below are historical, not the current queue.
 

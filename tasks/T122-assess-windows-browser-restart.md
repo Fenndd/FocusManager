@@ -2,9 +2,9 @@
 id: T122
 title: Assess automatic Windows browser restart and navigation denial
 milestone: M2
-status: ready
+status: partial
 depends_on: ["T013"]
-area: ["docs/research/windows-browser-restart.md", "docs/spec/sites.md", "docs/spec/content.md", "tasks/**"]
+area: ["docs/research/windows-browser-restart.md", "docs/spec/sites.md", "docs/spec/content.md", "tasks/T122-*"]
 ---
 
 # T122 — Assess automatic Windows browser restart and navigation denial
@@ -39,4 +39,10 @@ If strict denial is technically unavailable, return the affected browser and dem
 
 ## Result
 
-Planned only. No tests run.
+Partial, 2026-12-17. [Assessment and qualification matrix](../docs/research/windows-browser-restart.md).
+
+- AC1: recorded family-specific T013 and GX observations. Rechecked the six synthetic browser policy trees: all six changed on each of five diagnostic applies, and all six matched baseline on each clear and final export. This does not prove a safe automatic restart. The existing VM stayed off because host memory headroom was insufficient.
+- AC2: ordinary unavailable status and strict restart, independent warning, uninterrupted denial, loop prevention and recovery have distinct test oracles. No live loss/recovery proof for any family.
+- AC3: separated observed evidence from remaining T147, T086 and T066/T116 work. No production changes or new owner decisions.
+
+Integration check (2026-12-17): independently recomputed SHA-256 differences in the archived T013 harness exports: 0/6 at session-on, 6/6 in each of five applications, 0/6 at each of four clears and final export; one digest across all five applied backups. This is not a new product or browser run. [S6](../docs/spec/decisions.md#s6-t122-evidence-for-restart-and-navigation-denial) keeps T147 gated. An independent agent checked the T013 and GX claims and remaining gates against their sources with no blocking findings. Delegated Windows, intake and review agents, Astra 6.3 high requested. No task acceptance claimed.
