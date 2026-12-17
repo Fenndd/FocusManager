@@ -2,7 +2,6 @@ package com.focusmanager.android.ui.statistics
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.focusmanager.android.statistics.StatisticsData
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -17,12 +16,9 @@ internal sealed interface StatisticsViewState {
     data class Ready(val panels: StatisticsPanels) : StatisticsViewState
 }
 
-/**
- * The reader signature matches T107's snapshot method. This feature slice uses only an
- * injected fake; no application component constructs a store reader or invokes refresh.
- */
+/** The caller supplies both the reader and per-day query evidence; no application entry calls refresh. */
 internal class StatisticsViewModel(
-    private val readSnapshot: suspend () -> StatisticsData,
+    private val reader: StatisticsReader,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<StatisticsViewState>(StatisticsViewState.Idle)
     val state = mutableState.asStateFlow()
@@ -37,7 +33,7 @@ internal class StatisticsViewModel(
         )
         request = viewModelScope.launch {
             val result = try {
-                StatisticsViewState.Ready(StatisticsPresentation.panels(readSnapshot(), frozenQuery))
+                StatisticsViewState.Ready(StatisticsPresentation.panels(reader.snapshot(), frozenQuery))
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

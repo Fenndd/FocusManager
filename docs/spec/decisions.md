@@ -1189,3 +1189,9 @@ The synthetic presentation and callback tests do not establish actual rendering,
 The T093 agent stores the frozen time/launch ledger separately from statistics, timer checkpoints and protection state. Use the existing contract for target/date and boot attribution, touched-interval normalization, event receipt identity, and transactional reads and writes. Android has no historical limit-pool records; the legacy read ports therefore report missing. Do not import statistics or invent a balance. Absence and unreadable data are different. Do not repair or overwrite corrupt or unknown rows on an ordinary feed.
 
 The additive Room migration retains earlier data. The local fixture verification does not establish Android clock or measurement availability, scheduled activation, process restart behavior on devices, actual limits applied by the app or any OS permission. For a typed SQLite lock during acquisition only, allow a bounded cancellable retry. A callback that was entered is never replayed. The host two-handle and forced callback-failure fixtures passed, but do not establish which acquisition retry paths ran or how native contenders behave. Keep the existing Android runtime, on-device contention behavior and device gates open.
+
+### S46. Keep the Android statistics read boundary separate from collection
+
+The T108 agent consumes the existing T107 local snapshot and independent caller-supplied coverage. Stored rows cannot establish that an interval was fully observed. Do not invent a total for lost, denied, incomplete or unknown coverage. Only confirmed complete coverage may show a measured zero.
+
+This is a read-only adapter exercised with synthetic fixtures. It does not expose a route, establish live coverage, connect a collection or deletion path or validate device rendering.

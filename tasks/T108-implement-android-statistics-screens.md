@@ -22,7 +22,7 @@ Show the Android user, in Jetpack Compose and with no account or internet, usage
 
 ## Scope
 
-This increment consumes T107's independently verified local snapshot shape (`StatisticsStore.snapshot(): StatisticsData`) and calculator on `27773f2`. T107 is partial; no live usage coverage or UsageStats lifecycle, recorder/OS delivery, Android rest-history/live-floor adoption, user-facing clear, emulator or physical-device checks are consumed. A matching injected fake is the only reader constructed in tests; no Android runtime or navigation binding is added.
+This increment consumes T107's independently verified local snapshot shape (`StatisticsStore.snapshot(): StatisticsData`) and calculator on `27773f2`. T107 is partial; no live usage coverage or UsageStats lifecycle, recorder/OS delivery, Android rest-history/live-floor adoption, user-facing clear, emulator or physical-device checks are consumed. An injected fake or the detached adapter over an in-memory T107 fixture supplies reads in tests; no application/runtime or navigation binding is added.
 
 Implement the read-only ViewModel/presentation model and detached Compose panels with dedicated EN/RU resources for the four views. The composable consumes a supplied view state, not a store, Activity, runtime permission or Settings binding. Coverage evidence is explicit in the synthetic input: absent, revoked, denied and incomplete coverage never produce numerical usage values; a fully covered empty interval may show zero. Do not fetch or persist data beside the supplied reader result. Filtered date ranges affect the view only. Keep the existing calculator's protected elapsed-time, recorded-zone and per-period rounding semantics; its rare historical civil-date re-entry caveat carries forward.
 
@@ -65,7 +65,7 @@ History retains the four recorded outcomes, nullable planned and actual duration
 - **AC2:** synthetic denied/revoked/unknown/incomplete states have no numeric usage total; EN/RU labels distinguish Usage Access. The actual permission-to-view path is not verified.
 - **AC3:** isolated EN/RU files cover all 12 semantic labels. Both the new locale test and unchanged T009 localization test ran successfully.
 - **Initial AC4 evidence:** the model increment added no Statistics destination, charts or navigation. AC4 still needs the seeded airplane-mode emulator run; no device or AVD was used. Range defaults, clear action, rest preference controls and permission prompts remain open. Physical-device validation remains T156.
-- **AC5:** source scope is read/presentation only; no network, telemetry, runtime permission, collection, clear or storage calls.
+- **AC5:** the model increment was confined to read/presentation. The detached adapter below uses only the existing T107 snapshot read; no network, telemetry, runtime permission, collection or clear.
 
 Exact Android source tree `f7001a8fdb34f2b0d7cebb5a964523557373a391` passed `.\gradlew.bat testDebugUnitTest build --offline --max-workers=1 --no-daemon --console plain '-Dorg.gradle.jvmargs=-Xmx1050m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8' '-Pkotlin.compiler.execution.strategy=in-process'` in 4m59s, exit 0. Debug and Release each passed 439/439 in 52 suites, including all 13 new tests, zero skips/failures/errors; lint 0 errors and 6 baseline warnings.
 
@@ -91,3 +91,25 @@ on-device accessibility remain unverified.
   formatting in EN/RU. Thirty-four strings and two plural resource keys have
   locale parity; 24 are new. These checks cover model and resources, not mounted
   screen rendering or a device/emulator, so AC4 remains open.
+
+
+**Detached T107 snapshot reader increment (2026-12-17).** The named read-only
+port can adapt the existing single-transaction T107 snapshot without rewriting
+recorded dates, outcomes, zones or duration. Only an authorized caller's explicit
+per-day query evidence can mark usage covered; neither a successful transaction
+nor a stored row, an empty table or a receipt can imply coverage. A failed
+snapshot remains a generic unavailable view, not an empty or repaired history.
+The synthetic in-memory fixtures do not use installed app data, native permissions,
+UsageStats, live collector/lifecycle events, rest-history/live-floor adoption,
+clearing, account/network or an emulator. This is not a host hookup. The existing
+off-main projection and large-retained-history checks are still required before
+runtime adoption.
+
+
+- Isolated build with the same offline one-worker Gradle command completed in
+  4m53s. Debug and Release each passed 507/507 (67 suites, no failures, errors
+  or skips; lint zero errors and six existing warnings). Three new in-memory
+  Room-to-model tests exercise retained recorded dates and offsets, explicit
+  coverage of measured and empty days, and a malformed stored outcome that
+  returns generic unavailability without rewriting data. This is snapshot and
+  model verification only, not a mounted UI, capture, or device run.
