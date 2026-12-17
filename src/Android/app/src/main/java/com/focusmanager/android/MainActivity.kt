@@ -5,59 +5,63 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.focusmanager.android.service.FocusSessionService
-import com.focusmanager.android.ui.FocusSessionScreen
-import com.focusmanager.android.ui.FocusSessionViewModel
-import com.focusmanager.android.ui.SessionServiceController
-import com.focusmanager.android.ui.apps.AppPickerScreen
-import com.focusmanager.android.ui.apps.AppRulesScreen
-import com.focusmanager.android.ui.apps.AppRulesViewModel
+import androidx.lifecycle.lifecycleScope
+import com.focusmanager.android.profiles.data.ActiveProfileSet
+import com.focusmanager.android.service.ProfileSessionCommandAdapter
+import com.focusmanager.android.service.SessionRecoveryReceiver
 import com.focusmanager.android.ui.apps.DefaultExceptionsScreen
 import com.focusmanager.android.ui.apps.DefaultExceptionsViewModel
-import com.focusmanager.android.ui.sites.SiteRulesScreen
-import com.focusmanager.android.ui.sites.SiteRulesViewModel
+import com.focusmanager.android.ui.blocking.AppDetectionPanel
+import com.focusmanager.android.ui.blocking.AppDetectionSummary
+import com.focusmanager.android.ui.profiles.ProfileManagementScreen
+import com.focusmanager.android.ui.profiles.ProfileManagementViewModel
 import com.focusmanager.android.ui.theme.FocusManagerTheme
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.launch
 
-/** Top-level destinations of the single-activity app. */
-private enum class Destination {
-    SESSION,
-    WEBSITE_RULES,
-    APP_RULES,
-    APP_PICKER,
-    DEFAULT_EXCEPTIONS,
-}
+private enum class Destination { HOME, PROFILES, DEFAULT_EXCEPTIONS }
+
+private data class RuntimeSummary(val set: ActiveProfileSet? = null, val unavailable: Boolean = false)
 
 class MainActivity : ComponentActivity() {
+    private val app get() = application as FocusManagerApplication
 
-    private val viewModel: FocusSessionViewModel by viewModels {
-        val app = application as FocusManagerApplication
-        FocusSessionViewModel.Factory(
-            repository = app.sessionStateRepository,
-            serviceController = SessionServiceController { running ->
-                if (running) {
-                    FocusSessionService.start(applicationContext)
-                } else {
-                    FocusSessionService.stop(applicationContext)
-                }
-            },
+    private val profiles by viewModels<ProfileManagementViewModel> {
+        ProfileManagementViewModel.Factory(
+            app.profileRepository,
+            app.installedAppSource,
+            ProfileSessionCommandAdapter(app),
         )
     }
 
-    private val siteRulesViewModel: SiteRulesViewModel by viewModels {
-        SiteRulesViewModel.Factory((application as FocusManagerApplication).siteRuleRepository)
-    }
-
-    private val appRulesViewModel: AppRulesViewModel by viewModels {
-        AppRulesViewModel.Factory((application as FocusManagerApplication).appRuleRepository)
-    }
-
-    private val defaultExceptionsViewModel: DefaultExceptionsViewModel by viewModels {
-        DefaultExceptionsViewModel.Factory((application as FocusManagerApplication).appRuleRepository)
+    private val exceptions by viewModels<DefaultExceptionsViewModel> {
+        DefaultExceptionsViewModel.Factory(app.appRuleRepository)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,78 +69,106 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             FocusManagerTheme {
-                var destination by rememberSaveable { mutableStateOf(Destination.SESSION) }
+                var destination by rememberSaveable { mutableStateOf(Destination.HOME) }
+                val runtime by remember(app) {
+                    app.profileRepository.observeActiveSet().map { RuntimeSummary(it) }.retryWhen { failure, _ ->
+                        if (failure !is RuntimeException || failure is CancellationException) return@retryWhen false
+                        emit(RuntimeSummary(unavailable = true))
+                        delay(2_000)
+                        true
+                    }
+                }.collectAsStateWithLifecycle(initialValue = RuntimeSummary())
                 when (destination) {
-                    Destination.SESSION -> {
-                        val state by viewModel.uiState.collectAsStateWithLifecycle()
-                        FocusSessionScreen(
-                            state = state,
-                            onToggleSession = viewModel::onSessionToggled,
-                            onOpenWebsiteRules = { destination = Destination.WEBSITE_RULES },
-                            onOpenApps = { destination = Destination.APP_RULES },
-                        )
-                    }
-                    Destination.WEBSITE_RULES -> {
-                        val sitesState by siteRulesViewModel.uiState.collectAsStateWithLifecycle()
-                        SiteRulesScreen(
-                            state = sitesState,
-                            onAddPattern = siteRulesViewModel::addPattern,
-                            onRemovePattern = siteRulesViewModel::removePattern,
-                            onModeSelected = siteRulesViewModel::setMode,
-                            onInputChanged = siteRulesViewModel::clearFeedback,
-                            onBack = {
-                                siteRulesViewModel.clearFeedback()
-                                destination = Destination.SESSION
-                            },
-                        )
-                    }
-                    Destination.APP_RULES -> {
-                        val appsState by appRulesViewModel.uiState.collectAsStateWithLifecycle()
-                        AppRulesScreen(
-                            state = appsState,
-                            onOpenPicker = {
-                                appRulesViewModel.clearFeedback()
-                                appRulesViewModel.refreshInstalledApps()
-                                destination = Destination.APP_PICKER
-                            },
-                            onRemovePackage = appRulesViewModel::removePackage,
-                            onModeSelected = appRulesViewModel::setMode,
-                            onOpenDefaultExceptions = {
-                                appRulesViewModel.clearFeedback()
-                                defaultExceptionsViewModel.refresh()
-                                destination = Destination.DEFAULT_EXCEPTIONS
-                            },
-                            onBack = {
-                                appRulesViewModel.clearFeedback()
-                                destination = Destination.SESSION
-                            },
-                        )
-                    }
-                    Destination.APP_PICKER -> {
-                        val appsState by appRulesViewModel.uiState.collectAsStateWithLifecycle()
-                        AppPickerScreen(
-                            state = appsState,
-                            onSelect = appRulesViewModel::addPackage,
-                            onQueryChanged = appRulesViewModel::clearFeedback,
-                            onBack = {
-                                appRulesViewModel.clearFeedback()
-                                destination = Destination.APP_RULES
-                            },
+                    Destination.HOME -> Home(
+                        runtime,
+                        onProfiles = { destination = Destination.PROFILES },
+                        onExceptions = {
+                            exceptions.refresh()
+                            destination = Destination.DEFAULT_EXCEPTIONS
+                        },
+                    )
+                    Destination.PROFILES -> Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                        if (runtime.unavailable || runtime.set?.let { it.sessions.isNotEmpty() || it.hasUnsupportedSessions } == true) {
+                            Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                                RuntimeBanner(runtime)
+                            }
+                        }
+                        ProfileManagementScreen(
+                            viewModel = profiles,
+                            onBack = { destination = Destination.HOME },
+                            modifier = Modifier.weight(1f),
                         )
                     }
                     Destination.DEFAULT_EXCEPTIONS -> {
-                        val exceptionsState by defaultExceptionsViewModel.uiState.collectAsStateWithLifecycle()
+                        val state by exceptions.uiState.collectAsStateWithLifecycle()
                         DefaultExceptionsScreen(
-                            state = exceptionsState,
-                            onSetRemoved = defaultExceptionsViewModel::setRemoved,
-                            onBack = {
-                                defaultExceptionsViewModel.clearFeedback()
-                                destination = Destination.APP_RULES
-                            },
+                            state = state,
+                            onSetRemoved = exceptions::setRemoved,
+                            onBack = { destination = Destination.HOME },
                         )
                     }
                 }
             }
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        lifecycleScope.launch {
+            try {
+                // Recover a saved session if Android did not allow the earlier service start.
+                // This is a read of active sessions, not the T144 automatic-start policy.
+                SessionRecoveryReceiver().recover(app)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: RuntimeException) {
+                // Saved sessions stay visible. AppDetectionSummary reports unavailable protection.
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Home(
+    runtime: RuntimeSummary,
+    onProfiles: () -> Unit,
+    onExceptions: () -> Unit,
+) {
+    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) }) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            OutlinedButton(onClick = onProfiles, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.profiles_title))
+            }
+            OutlinedButton(onClick = onExceptions, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.apps_open_exceptions))
+            }
+            RuntimeBanner(runtime)
+            AppDetectionPanel()
+        }
+    }
+}
+
+@Composable
+private fun RuntimeBanner(runtime: RuntimeSummary) {
+    if (runtime.unavailable) {
+        Text(stringResource(R.string.profile_adoption_state_unavailable))
+        return
+    }
+    val set = runtime.set
+    if (set?.hasUnsupportedSessions == true) {
+        Text(stringResource(R.string.profile_adoption_unsupported_sessions))
+        if (set.sessions.isEmpty()) return
+    }
+    AppDetectionSummary(
+        active = set?.sessions?.isNotEmpty() == true,
+        hasAppRestrictions = set?.rules?.any { it.applications.isNotEmpty() },
+    )
 }

@@ -11,6 +11,7 @@ import com.focusmanager.android.data.FocusManagerDatabase
 import com.focusmanager.android.profiles.composition.ProfileMode
 import com.focusmanager.android.profiles.composition.ProfileProtectionLevel
 import com.focusmanager.android.profiles.data.AndroidStartupSelection
+import com.focusmanager.android.profiles.data.ProfileCloseResult
 import com.focusmanager.android.profiles.data.ProfileRepository
 import com.focusmanager.android.profiles.data.ProfileSessionSource
 import com.focusmanager.android.profiles.data.ProfileSettings
@@ -239,7 +240,12 @@ class ProfileManagementViewModelTest {
 
             override suspend fun end(sessionId: String): ProfileSessionEnd {
                 endCalls += sessionId
-                return if (repository.endSession(sessionId)) ProfileSessionEnd.ENDED else ProfileSessionEnd.NOT_FOUND
+                return when (repository.endNormalSession(sessionId)) {
+                    ProfileCloseResult.ENDED -> ProfileSessionEnd.ENDED
+                    ProfileCloseResult.NOT_FOUND -> ProfileSessionEnd.NOT_FOUND
+                    ProfileCloseResult.PROTECTED -> ProfileSessionEnd.PROTECTED
+                    ProfileCloseResult.UNAVAILABLE -> ProfileSessionEnd.UNAVAILABLE
+                }
             }
         }
         private val store = ViewModelStore()

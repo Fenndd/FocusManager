@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_adoption_state_unavailable">Не удалось прочитать сохранённые сеансы. Блокировку приложений подтвердить нельзя.</string>
+    <string name="profile_adoption_unsupported_sessions">Часть сохранённых сеансов не применяется. Эта версия поддерживает только читаемые сеансы с обычной защитой.</string>
+    <string name="profile_adoption_startup_unavailable">Не удалось прочитать сохранённые настройки автозапуска. Они не были изменены.</string>
+</resources>

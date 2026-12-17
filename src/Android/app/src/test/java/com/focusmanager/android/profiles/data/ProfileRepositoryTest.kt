@@ -113,7 +113,14 @@ class ProfileRepositoryTest {
                 assertTrue(allWrites.all { it == ProfileWrite.RejectedActive })
                 assertEquals(original, store.snapshot().profiles.single { it.id == id })
                 assertEquals(ProfileWrite.Applied(inactive), store.update(inactive, ProfileSettings("Changed")))
-                assertTrue(store.endSession(active.id))
+                if (level == ProfileProtectionLevel.NORMAL) {
+                    assertEquals(ProfileCloseResult.ENDED, store.endNormalSession(active.id))
+                } else {
+                    assertEquals(ProfileCloseResult.PROTECTED, store.endNormalSession(active.id))
+                    assertEquals(listOf(active), store.snapshot().sessions)
+                    // Synthetic fixture teardown substitutes for the future authorized T103 ending.
+                    assertEquals(1, db.profileDao().endSession(active.id))
+                }
                 assertEquals(ProfileWrite.Applied(id), store.delete(id))
             }
         }
@@ -169,8 +176,8 @@ class ProfileRepositoryTest {
                 assertEquals(started.map { it.profileId }.toSet(), combined.lastUsedProfileIds.toSet())
                 assertFalse(evaluator.evaluateApplicationStart("org.game", combined.activeRules).isAllowed)
                 assertFalse(evaluator.evaluateApplicationStart("org.chat", combined.activeRules).isAllowed)
-                assertTrue(store.endSession(started[0].id))
-                assertFalse(store.endSession(started[0].id))
+                assertEquals(ProfileCloseResult.ENDED, store.endNormalSession(started[0].id))
+                assertEquals(ProfileCloseResult.NOT_FOUND, store.endNormalSession(started[0].id))
                 val remaining = store.snapshot()
                 assertEquals(listOf(started[1]), remaining.sessions)
                 assertEquals(listOf(started[1].profileId), remaining.lastUsedProfileIds)
@@ -196,7 +203,7 @@ class ProfileRepositoryTest {
             assertTrue(store.setStartup(prefs))
             assertEquals(listOf(manual), store.snapshot().lastUsedProfileIds)
             assertTrue(store.snapshot().explicitLaunchProfileIds.isEmpty())
-            assertTrue(store.endSession(active.id))
+            assertEquals(ProfileCloseResult.ENDED, store.endNormalSession(active.id))
             assertTrue(store.snapshot().lastUsedProfileIds.isEmpty())
             assertEquals(listOf(auto), store.snapshot().sessions.map { it.profileId })
             assertFalse(store.setStartup(prefs.copy(explicitProfileIds = listOf(spare, spare))))
@@ -261,6 +268,65 @@ class ProfileRepositoryTest {
             val snapshot = first.snapshot()
             assertEquals(listOf(started), snapshot.sessions)
             assertEquals(if (started.source == ProfileSessionSource.MANUAL) listOf(profile) else emptyList<String>(), snapshot.lastUsedProfileIds)
+        }
+    }
+
+    @Test
+    fun visibleStartAcceptsOnlyReadableNormalProfilesAndIsAtomicForMixedSelection() = runTest {
+        FocusManagerDatabase.createInMemory(context).useDatabase { db ->
+            val store = ProfileRepository(db, apps)
+            val normal = store.make("Normal")
+            for (level in ProfileProtectionLevel.entries.filter { it != ProfileProtectionLevel.NORMAL }) {
+                val protected = store.make(level.name, level = level)
+                assertEquals(ProfileSessionStart.InvalidSelection, store.startNormalProfiles(listOf(normal, protected)))
+                assertFalse(store.hasActiveSessions())
+            }
+            val unknown = store.make("Unknown")
+            val sql = db.openHelper.writableDatabase
+            sql.execSQL("UPDATE profiles SET schema_version = 99 WHERE profile_id = ?", arrayOf(unknown))
+            assertEquals(ProfileSessionStart.InvalidSelection, store.startNormalProfiles(listOf(normal, unknown)))
+            assertFalse(store.hasActiveSessions())
+            val started = (store.startNormalProfiles(listOf(normal)) as ProfileSessionStart.Applied).started.single()
+            assertEquals(ProfileSessionStart.AlreadyActive(listOf(started)), store.startNormalProfiles(listOf(normal)))
+            assertEquals(listOf(started), store.activeSet().sessions)
+        }
+    }
+
+    @Test
+    fun knownProtectedActiveRowsRemainQ4NoOpsEvenInAMixedManualStart() = runTest {
+        FocusManagerDatabase.createInMemory(context).useDatabase { db ->
+            val store = ProfileRepository(db, apps)
+            val protected = store.make("Previously saved", level = ProfileProtectionLevel.STRICT)
+            val normal = store.make("Normal")
+            val original = (store.startProfiles(listOf(protected), ProfileSessionSource.AUTO_START) as ProfileSessionStart.Applied)
+                .started.single()
+            assertEquals(ProfileSessionStart.AlreadyActive(listOf(original)), store.startNormalProfiles(listOf(protected)))
+            assertTrue(store.snapshot().lastUsedProfileIds.isEmpty())
+            val mixed = store.startNormalProfiles(listOf(normal, protected)) as ProfileSessionStart.Applied
+            assertEquals(listOf(original), mixed.alreadyActive)
+            assertEquals(listOf(normal), mixed.started.map { it.profileId })
+            assertEquals(setOf(original, mixed.started.single()), store.snapshot().sessions.toSet())
+            assertEquals(listOf(normal), store.snapshot().lastUsedProfileIds)
+        }
+    }
+
+    @Test
+    fun unknownProtectionModeSourceOrSchemaHasNoPermissiveEndFallback() = runTest {
+        FocusManagerDatabase.createInMemory(context).useDatabase { db ->
+            val store = ProfileRepository(db, apps)
+            val profile = store.make("Unknown future protection")
+            val active = store.start(profile).single()
+            val sql = db.openHelper.writableDatabase
+            sql.execSQL("UPDATE profiles SET protection_level = ? WHERE profile_id = ?", arrayOf("future", profile))
+            assertEquals(ProfileCloseResult.UNAVAILABLE, store.endNormalSession(active.id))
+            sql.execSQL("UPDATE profiles SET protection_level = 'normal', mode = 'future' WHERE profile_id = ?", arrayOf(profile))
+            assertEquals(ProfileCloseResult.UNAVAILABLE, store.endNormalSession(active.id))
+            sql.execSQL("UPDATE profiles SET mode = 'allowlist', schema_version = 99 WHERE profile_id = ?", arrayOf(profile))
+            assertEquals(ProfileCloseResult.UNAVAILABLE, store.endNormalSession(active.id))
+            sql.execSQL("UPDATE profiles SET schema_version = 1 WHERE profile_id = ?", arrayOf(profile))
+            sql.execSQL("UPDATE active_profile_sessions SET source = 'future' WHERE session_id = ?", arrayOf(active.id))
+            assertEquals(ProfileCloseResult.UNAVAILABLE, store.endNormalSession(active.id))
+            assertTrue(store.hasActiveSessions())
         }
     }
 

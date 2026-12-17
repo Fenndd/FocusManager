@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.focusmanager.android.FocusManagerApplication
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -17,10 +18,11 @@ class SessionRecoveryReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 recover(app)
-            } catch (_: IllegalStateException) {
-                // A background-start restriction must not clear Room. Retry on the next app launch.
-            } catch (_: SecurityException) {
-                // OEM policy or permissions prevented startup. Preserve the active session.
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: RuntimeException) {
+                // Storage or Android could not confirm a restart. Leave Room unchanged; the
+                // visible activity retries and independently reports protection availability.
             } finally {
                 pending.finish()
             }
@@ -28,7 +30,7 @@ class SessionRecoveryReceiver : BroadcastReceiver() {
     }
 
     internal suspend fun recover(app: FocusManagerApplication) {
-        if (app.sessionStateRepository.getState().isSessionActive) {
+        if (app.profileRepository.activeSet().sessions.isNotEmpty()) {
             FocusSessionService.start(app)
         }
     }

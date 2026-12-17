@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_adoption_state_unavailable">Could not read saved sessions. App blocking cannot be confirmed.</string>
+    <string name="profile_adoption_unsupported_sessions">Some saved sessions are not enforced. Only readable sessions with normal protection are supported in this version.</string>
+    <string name="profile_adoption_startup_unavailable">Saved startup preferences could not be read. They have not been changed.</string>
+</resources>

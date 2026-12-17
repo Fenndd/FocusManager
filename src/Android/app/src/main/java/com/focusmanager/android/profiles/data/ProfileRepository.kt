@@ -58,20 +58,34 @@ data class AndroidStartupSelection(
     val explicitProfileIds: List<String> = emptyList(),
 )
 
+/** The sole enforcement view. Startup preference and legacy baseline state are deliberately absent. */
+data class ActiveProfileSet(
+    val sessions: List<ActiveProfileSession>,
+    val rules: List<ProfileRules>,
+    /** Persisted rows retained for T103 or future readers; not an authorization to enforce. */
+    val hasUnsupportedSessions: Boolean = false,
+)
+
+enum class ProfileCloseResult { ENDED, NOT_FOUND, PROTECTED, UNAVAILABLE }
+
 data class ProfileStorageSnapshot(
     val profiles: List<StoredProfile>,
     val sessions: List<ActiveProfileSession>,
-    val startup: AndroidStartupSelection,
+    /** Null means saved preferences are unreadable, not Off; preserve the stored values. */
+    val startup: AndroidStartupSelection?,
+    val activeProfileIds: Set<String> = sessions.mapTo(linkedSetOf(), ActiveProfileSession::profileId),
 ) {
-    val activeProfileIds: Set<String> get() = sessions.mapTo(linkedSetOf(), ActiveProfileSession::profileId)
-    val activeRules: List<ProfileRules> get() = profiles.filter { it.id in activeProfileIds }.map(StoredProfile::asRules)
+    val activeRules: List<ProfileRules> get() {
+        val readableActiveIds = sessions.mapTo(hashSetOf(), ActiveProfileSession::profileId)
+        return profiles.filter { it.id in readableActiveIds }.map(StoredProfile::asRules)
+    }
     val lastUsedProfileIds: List<String> get() = sessions
         .filter { it.source == ProfileSessionSource.MANUAL }
         .map(ActiveProfileSession::profileId).distinct()
 
     /** Automatic startup may create only separately selected explicit sessions (T144). */
-    val explicitLaunchProfileIds: List<String> get() =
-        if (startup.enabled && startup.mode == StartupProfileMode.EXPLICIT) startup.explicitProfileIds else emptyList()
+    val explicitLaunchProfileIds: List<String> get() = startup
+        ?.takeIf { it.enabled && it.mode == StartupProfileMode.EXPLICIT }?.explicitProfileIds.orEmpty()
 }
 
 sealed interface ProfileWrite {
@@ -103,21 +117,59 @@ class ProfileRepository(
     fun observeSnapshot(): Flow<ProfileStorageSnapshot> =
         dao.observeChanges().map { snapshot() }.distinctUntilChanged()
 
+    fun observeActiveSet(): Flow<ActiveProfileSet> =
+        dao.observeChanges().map { activeSet() }.distinctUntilChanged()
+
+    fun observeHasActiveSessions(): Flow<Boolean> =
+        dao.observeChanges().map { hasActiveSessions() }.distinctUntilChanged()
+
+    suspend fun hasActiveSessions(): Boolean = dao.activeProfileIds().isNotEmpty()
+
+    suspend fun activeSet(): ActiveProfileSet = database.withTransaction {
+        val persisted = dao.sessions()
+        if (persisted.isEmpty()) return@withTransaction ActiveProfileSet(emptyList(), emptyList())
+        val retainedIds = persisted.mapTo(hashSetOf(), ProfileSessionRow::profileId)
+        val normalIds = dao.profiles().filter {
+            it.id in retainedIds && it.hasSupportedSettings() && it.protection() == ProfileProtectionLevel.NORMAL
+        }.mapTo(hashSetOf(), ProfileRow::id)
+        val sessions = persisted.filter { row ->
+            row.profileId in normalIds && ProfileSessionSource.entries.any { it.wire == row.source }
+        }.map { it.model() }
+        val supportedIds = sessions.mapTo(hashSetOf(), ActiveProfileSession::profileId)
+        val rules = if (supportedIds.isEmpty()) emptyList() else readProfiles(supportedIds).map(StoredProfile::asRules)
+        ActiveProfileSet(sessions, rules, hasUnsupportedSessions = sessions.size != persisted.size)
+    }
+
     suspend fun snapshot(): ProfileStorageSnapshot = database.withTransaction {
+        val profiles = readProfiles()
+        val readableIds = profiles.mapTo(hashSetOf(), StoredProfile::id)
+        val persisted = dao.sessions()
+        ProfileStorageSnapshot(
+            profiles = profiles,
+            sessions = persisted.filter { row ->
+                row.profileId in readableIds && ProfileSessionSource.entries.any { it.wire == row.source }
+            }.map { it.model() },
+            startup = readStartupSelection(readableIds),
+            // Unreadable active causes still keep the profile locked against writes and selection.
+            activeProfileIds = persisted.mapTo(linkedSetOf(), ProfileSessionRow::profileId),
+        )
+    }
+
+    private suspend fun readStartupSelection(readableIds: Set<String>): AndroidStartupSelection? {
+        val explicit = dao.explicitIds()
+        if (!readableIds.containsAll(explicit)) return null
+        val row = dao.startup()
+        if (row == null) return if (explicit.isEmpty()) AndroidStartupSelection() else null
+        val mode = StartupProfileMode.entries.firstOrNull { it.wire == row.mode } ?: return null
+        return AndroidStartupSelection(row.enabled, mode, explicit)
+    }
+
+    private suspend fun readProfiles(ids: Set<String>? = null): List<StoredProfile> {
+        val profiles = dao.profiles().filter { (ids == null || it.id in ids) && it.hasSupportedSettings() }
+        if (profiles.isEmpty()) return emptyList()
         val apps = dao.allApps().groupBy(ProfileAppRow::profileId, ProfileAppRow::packageName)
         val sites = dao.allSites().groupBy(ProfileSiteRow::profileId, ProfileSiteRow::pattern)
-        val profiles = dao.profiles().map { it.model(apps[it.id].orEmpty(), sites[it.id].orEmpty()) }
-        val startup = dao.startup()
-        ProfileStorageSnapshot(
-            profiles,
-            dao.sessions().map { it.model() },
-            AndroidStartupSelection(
-                enabled = startup?.enabled ?: false,
-                mode = startup?.let { row -> StartupProfileMode.entries.single { it.wire == row.mode } }
-                    ?: StartupProfileMode.LAST_USED,
-                explicitProfileIds = dao.explicitIds(),
-            ),
-        )
+        return profiles.map { it.model(apps[it.id].orEmpty(), sites[it.id].orEmpty()) }
     }
 
     suspend fun create(settings: ProfileSettings): ProfileWrite {
@@ -125,7 +177,7 @@ class ProfileRepository(
         val id = UUID.randomUUID().toString()
         val time = now()
         dao.create(
-            ProfileRow(id, 1, valid.name, valid.mode.wire(), valid.sortOrder, valid.protectionLevel.wire(), time, time, 1),
+            ProfileRow(id, SUPPORTED_PROFILE_SCHEMA, valid.name, valid.mode.wire(), valid.sortOrder, valid.protectionLevel.wire(), time, time, 1),
         )
         return ProfileWrite.Applied(id)
     }
@@ -201,22 +253,34 @@ class ProfileRepository(
         changed(row)
     }
 
-    /**
-     * All requested IDs must exist. Public manual/explicit launches treat a profile with any active
-     * cause as already active, without creating or changing a reason. Independent trigger and
-     * timer reasons are not started by this operation.
-     */
-    suspend fun startProfiles(
+    /** Visible manual starts may only use readable normal profiles until T103 exists. */
+    suspend fun startNormalProfiles(ids: List<String>): ProfileSessionStart =
+        startProfiles(ids, ProfileSessionSource.MANUAL, normalOnly = true)
+
+    /** Storage-only entry point for synthetic fixtures and future authorized command adapters. */
+    internal suspend fun startProfiles(
         ids: List<String>,
         source: ProfileSessionSource = ProfileSessionSource.MANUAL,
+    ): ProfileSessionStart = startProfiles(ids, source, normalOnly = false)
+
+    private suspend fun startProfiles(
+        ids: List<String>,
+        source: ProfileSessionSource,
+        normalOnly: Boolean,
     ): ProfileSessionStart = database.withTransaction {
         val requested = ids.distinct()
-        if (requested.isEmpty() || requested.any { dao.profile(it) == null }) {
+        // A transaction serializes this observation and insert. A known active row (including
+        // protected) is a Q4 no-op, not authorization to create or reclassify its session.
+        val existing = dao.sessions().distinctBy { it.profileId }.associateBy { it.profileId }
+        if (requested.isEmpty() || requested.any { id ->
+            val row = dao.profile(id)
+            val active = existing[id]
+            row == null || !row.hasSupportedSettings() ||
+                (active != null && ProfileSessionSource.entries.none { it.wire == active.source }) ||
+                (normalOnly && active == null && row.protection() != ProfileProtectionLevel.NORMAL)
+        }) {
             return@withTransaction ProfileSessionStart.InvalidSelection
         }
-        // A transaction serializes this observation and insert. If a later runtime supplies
-        // multiple causes, select the earliest row, with session ID as the stable tie-break.
-        val existing = dao.sessions().distinctBy { it.profileId }.associateBy { it.profileId }
         val started = mutableListOf<ActiveProfileSession>()
         val alreadyActive = mutableListOf<ActiveProfileSession>()
         val time = now()
@@ -234,12 +298,28 @@ class ProfileRepository(
         else ProfileSessionStart.Applied(started, alreadyActive)
     }
 
-    suspend fun endSession(id: String): Boolean = database.withTransaction { dao.endSession(id) != 0 }
+    /**
+     * App commands may only end a verified normal session. Future T103 protection authorization
+     * needs its own guarded operation; there is no raw end operation on this repository.
+     */
+    suspend fun endNormalSession(id: String): ProfileCloseResult = database.withTransaction {
+        val session = dao.sessions().firstOrNull { it.id == id } ?: return@withTransaction ProfileCloseResult.NOT_FOUND
+        if (ProfileSessionSource.entries.none { it.wire == session.source }) {
+            return@withTransaction ProfileCloseResult.UNAVAILABLE
+        }
+        val row = dao.profile(session.profileId) ?: return@withTransaction ProfileCloseResult.UNAVAILABLE
+        if (!row.hasSupportedSettings()) return@withTransaction ProfileCloseResult.UNAVAILABLE
+        if (row.protection() != ProfileProtectionLevel.NORMAL) return@withTransaction ProfileCloseResult.PROTECTED
+        if (dao.endSession(id) == 1) ProfileCloseResult.ENDED else ProfileCloseResult.NOT_FOUND
+    }
 
     /** Persists preferences, never starts a session. LastUsed profile IDs are not persisted. */
     suspend fun setStartup(preferences: AndroidStartupSelection): Boolean = database.withTransaction {
         val ids = preferences.explicitProfileIds.toList()
-        if (ids.distinct().size != ids.size || ids.any { dao.profile(it) == null }) return@withTransaction false
+        val readable = dao.profiles().filter { it.hasSupportedSettings() }.mapTo(hashSetOf(), ProfileRow::id)
+        if (ids.distinct().size != ids.size || !readable.containsAll(ids) || readStartupSelection(readable) == null) {
+            return@withTransaction false
+        }
         dao.setStartup(ProfileStartupRow(enabled = preferences.enabled, mode = preferences.mode.wire))
         dao.clearExplicit()
         if (ids.isNotEmpty()) dao.setExplicit(ids.mapIndexed { index, id -> ExplicitStartupProfileRow(id, index) })
@@ -252,6 +332,7 @@ class ProfileRepository(
         apply: suspend (ProfileRow) -> ProfileWrite,
     ): ProfileWrite = database.withTransaction {
         val row = dao.profile(id) ?: return@withTransaction ProfileWrite.NotFound
+        if (!row.hasSupportedSettings()) return@withTransaction ProfileWrite.Invalid
         if (!ActiveProfileEditGuard.canMutate(id, dao.activeProfileIds(), mutation, row.protection())) {
             return@withTransaction ProfileWrite.RejectedActive
         }
@@ -266,6 +347,7 @@ class ProfileRepository(
     private fun ProfileRow.touch() = copy(updatedAtEpochMs = maxOf(now(), updatedAtEpochMs), revision = revision + 1)
 
     private companion object {
+        const val SUPPORTED_PROFILE_SCHEMA = 1
         fun packageInput(input: String): String? =
             input.trim().takeIf { it.isNotEmpty() && it.none(Char::isWhitespace) }
 
@@ -280,6 +362,11 @@ class ProfileRepository(
 
         fun ProfileMode.wire(): String = name.lowercase()
         fun ProfileProtectionLevel.wire(): String = name.lowercase()
+        fun ProfileRow.hasSupportedSettings(): Boolean =
+            schemaVersion == SUPPORTED_PROFILE_SCHEMA &&
+                ProfileMode.entries.any { it.wire() == mode } &&
+                ProfileProtectionLevel.entries.any { it.wire() == protectionLevel }
+
         fun ProfileRow.protection(): ProfileProtectionLevel = ProfileProtectionLevel.entries.single { it.wire() == protectionLevel }
 
         fun ProfileRow.withSettings(settings: ProfileSettings) = copy(

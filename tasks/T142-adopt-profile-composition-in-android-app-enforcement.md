@@ -2,9 +2,9 @@
 id: T142
 title: Adopt profile composition in Android application enforcement
 milestone: M5
-status: planned
-depends_on: ["T111", "T140"]
-area: ["src/Android/app/src/main/java/com/focusmanager/android/enforcement/**", "src/Android/app/src/main/java/com/focusmanager/android/service/**", "src/Android/app/src/test/java/com/focusmanager/android/enforcement/**", "tasks/T142-adopt-profile-composition-in-android-app-enforcement.md"]
+status: partial
+depends_on: ["T111", "T140", "T141"]
+area: ["src/Android/app/src/main/java/com/focusmanager/android/enforcement/**", "src/Android/app/src/main/java/com/focusmanager/android/service/**", "src/Android/app/src/test/java/com/focusmanager/android/enforcement/**", "tasks/T142-adopt-profile-composition-in-android-app-enforcement.md", "src/Android/app/src/main/java/com/focusmanager/android/FocusManagerApplication.kt", "src/Android/app/src/main/java/com/focusmanager/android/MainActivity.kt", "src/Android/app/src/main/java/com/focusmanager/android/apps/AppRuleRepository.kt", "src/Android/app/src/main/java/com/focusmanager/android/ui/blocking/AppDetectionPanel.kt", "src/Android/app/src/main/java/com/focusmanager/android/profiles/composition/ProfileCompositionEvaluator.kt", "src/Android/app/src/main/java/com/focusmanager/android/profiles/data/ProfileRepository.kt", "src/Android/app/src/test/java/com/focusmanager/android/profiles/data/ProfileRepositoryTest.kt", "src/Android/app/src/test/java/com/focusmanager/android/ui/profiles/ProfileManagementViewModelTest.kt", "src/Android/app/src/main/res/values/profile_adoption_status.xml", "src/Android/app/src/main/res/values-ru/profile_adoption_status.xml", "src/Android/app/src/main/java/com/focusmanager/android/ui/profiles/ProfileEditors.kt", "src/Android/app/src/main/java/com/focusmanager/android/ui/profiles/ProfileManagementScreen.kt"]
 ---
 
 # T142 — Adopt profile composition in Android application enforcement
@@ -22,6 +22,12 @@ Make Android application blocking and recovery use the effective restrictions of
 ## Scope
 
 Created by [T032](T032-plan-profile-runtime-and-editors.md). Shared manifest, Gradle and string edits run sequentially with T110–T115.
+
+T111 is partial: consume its tested source interfaces, consent and non-privileged delivery design, not the unverified real API 26/29/36 app-launch, BAL, Accessibility, foreground, cleanup or reboot results. Synthetic app-start checks do not substitute for the device matrix.
+
+At handoff T140 was partial: only its verified v4 storage and session-set repository were inputs, never a presumed prior live adoption. T142 owns the atomic live cutover after the injectable T141 feature is available. Preserve and do not read/import legacy session and app/site rows in the new enforcement path; Default Exceptions overrides continue to use their existing storage. The existing receiver and action remain; recovery only resumes service for existing active profiles, not T144 auto-start. New visible starts and endings are normal-only until T103; unsupported or protected settings cannot insert or delete a session. A known already-active profile is a read-only Q4 no-op regardless of protection level. Restoring the runtime never applies unsupported or protected sessions before T103 and never deletes their saved rows; supported normal profiles remain independent.
+
+T141's independently reviewed injectable feature port is consumed at `cb0a303`; its unverified on-device rendering/interaction on API 26/36 is not consumed. The joint checks mount it in the only launcher composition. After the author handoff, the single T141 test adapter uses the guarded end contract and its startup editor explicitly hides controls when saved preferences are unreadable. The two saveable selection declarations are read-only List values, with the same serializable ArrayList storage. Other staged UI remains its reviewed historical candidate.
 
 In scope:
 1. Replace T111's single-list decision with the T139 evaluator over T140 active sessions, with T110 Protected System Components and enabled ordinary defaults as inputs.
@@ -48,4 +54,14 @@ None.
 
 ## Result
 
-Not started.
+The staged T141 profile feature is mounted in the only launcher composition. The profile command port, application service and preserved boot receiver use the same Room active set. Legacy singleton sessions and old rule lists are retained without importing, clearing or applying them. The existing device-local Default Exceptions stay guarded by raw session presence inside their write transaction. Recovery starts no sessions and ignores T144 preferences.
+
+New visible starts and ends are normal-only, checked against the authoritative rows in the same write transaction. A known already-active protected slot returns Q4 AlreadyActive without insert or source conversion (an all-existing request does not start the service). Protected or unreadable persisted rows remain stored but are not enforced or restored until their policy is supported. Readable ordinary sessions remain enforceable and their End controls stay reachable even with unknown peer sources, profile fields or startup preference modes. Raw active markers still prevent writes and duplicate starts. Unknown startup preferences remain unreadable rather than being reset.
+
+The service evaluates exact package decisions with T139 intersections/unions and applies enabled ordinary defaults only to allowlists. T111 consent, live role lookup, grant checks and tokened focused-display acknowledgement remain. Changes to the active set invalidate stale requests and reevaluate the currently observed package where the source supports that read; Accessibility without Usage Access still sees new switches only. T143 receives site-restriction status without filtering, starting a browser or collecting page data.
+
+Synthetic tests cover fake foreground UsageStats, recovery of an existing mixed Room set, end-one recomposition, stale legacy and auto-start rows, the Q4 mixed batch, protected/unknown filtering, and a visible normal End despite unreadable peer source/mode/protection/startup. API 26 and API 36 emulator behavior is **not verified**, and the separate T111 API 29 gate remains open. Physical-device testing still belongs to T156. No AVD was created, no owner device or database was modified, and T144 auto-start is unwired.
+
+Verified on Android source tree `050aee71b8ca916623c08692e32cf690db905ffc`: `.\gradlew.bat testDebugUnitTest build --offline --max-workers=1 --no-daemon --console plain '-Dorg.gradle.jvmargs=-Xmx1050m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8' '-Pkotlin.compiler.execution.strategy=in-process'` exited 0 in 3m21s. Debug and Release each ran 102 tests in 26 suites, with zero failures, errors or skips. Lint: 0 errors and 6 baseline warnings. Earlier interrupted and pre-repair results are not used as final evidence.
+
+The integration agent provisionally accepted this independently reviewed increment on 2026-12-17. At `8339a1f` the profile repository became the sole live session authority for these callers. The additional integration check is recorded in [T140](T140-implement-android-profile-storage-and-session-set.md). Pending API 26 and 36 app enforcement, launcher behavior, system exceptions and recovery require the real emulator matrix before acceptance of T142. The JVM and simulated boot evidence cannot establish those outcomes.

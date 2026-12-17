@@ -21,9 +21,9 @@ Let an Android user create, rename, delete and edit profiles, choose the mode, e
 
 ## Scope
 
-Created by [T032](T032-plan-profile-runtime-and-editors.md). T141 consumes the verified storage and session-set interface of partial T140, not the pending legacy-runtime replacement or live OS verification.
+Created by [T032](T032-plan-profile-runtime-and-editors.md). T141 consumes the verified storage and session-set interface of T140, not live OS verification.
 
-T141 provides disconnected feature UI and a typed session-command port. T142 owns the single application/service/recovery cutover, entry point and real command adapter. Keep the existing app route unchanged until then; do not introduce a second session writer. Both lists use one profile-wide mode. Refuse new protected starts and protected ends until T102/T103 support them. The injected production adapter must recheck protection transactionally; a disabled control is not an enforcement boundary.
+T141 provides feature UI and a typed session-command port. T142 owns the single application/service/recovery cutover, entry point and real command adapter. Do not introduce a second session writer. Both lists use one profile-wide mode. Refuse new protected starts and protected ends until T102/T103 support them. The injected production adapter must recheck protection transactionally; a disabled control is not an enforcement boundary.
 
 In scope:
 1. Profile list with an empty state that offers creating the first profile; no seeded profile.
@@ -54,10 +54,10 @@ None.
 
 ## Result
 
-Partial. Implemented the disconnected Compose profile list, editor, manual session choices and
+Partial. Implemented the Compose profile list, editor, manual session choices and
 startup settings with the T140-backed ViewModel in `ui/profiles`. The app picker and website editor
-reuse T110/T112 presentation; the per-profile mode is shared between both rule lists. The legacy site
-editor defaults, app entry point, Room schema, manifest and services are unchanged.
+reuse T110/T112 presentation; the per-profile mode is shared between both rule lists. The feature preserves the legacy site
+editor defaults. T142 supplies the app entry, service and guarded command adapter.
 
 1. Verified by five focused ViewModel tests using synthetic Room data and an injected session command:
    empty state, CRUD, mode and list edits, all-level active read-only behavior, more than one manual
@@ -78,9 +78,9 @@ editor defaults, app entry point, Room schema, manifest and services are unchang
    .\gradlew.bat testDebugUnitTest build --offline --max-workers=1 --no-daemon --console plain '-Dorg.gradle.jvmargs=-Xmx1050m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8' '-Pkotlin.compiler.execution.strategy=in-process'
    ```
 
-5. Not verified: the API 26 and 36 emulator screens or the mounted app entry point. T142 owns the
-   single runtime cutover; then verify the existing-app route and profile interactions on both
-   emulator versions before closing T141. No AVD, test-only host or second session writer was added.
+5. T142 mounted the profile feature through the original activity. Still not verified: rendering and
+   interactions through that route on API 26 and 36. No AVD, test-only host or second session
+   writer was added.
 
 Independent review of `cb0a303` confirmed the disconnected feature, both 91-test reports and locale parity.
 The integration agent provisionally accepted this scope only under S12. No live enforcement is claimed.

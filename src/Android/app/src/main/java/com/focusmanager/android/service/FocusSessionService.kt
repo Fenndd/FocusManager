@@ -21,12 +21,14 @@ import com.focusmanager.android.MainActivity
 import com.focusmanager.android.R
 import com.focusmanager.android.apps.AndroidSystemPackageQueries
 import com.focusmanager.android.apps.SystemComponentResolver
-import com.focusmanager.android.enforcement.AppRuleEvaluator
+import com.focusmanager.android.enforcement.ComposedProfileEnforcement
 import com.focusmanager.android.enforcement.BlockedAttemptRecorder
 import com.focusmanager.android.enforcement.DenialDelivery
 import com.focusmanager.android.enforcement.DenialTicket
 import com.focusmanager.android.enforcement.Detection
 import com.focusmanager.android.enforcement.SessionLifecycleListener
+import com.focusmanager.android.enforcement.shouldReadUsage
+import com.focusmanager.android.profiles.data.ActiveProfileSet
 import com.focusmanager.android.ui.blocking.BlockingActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +40,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -54,15 +58,17 @@ internal val Detection.message: Int
         Detection.UNAVAILABLE -> R.string.detection_unavailable
     }
 
-/** One active Room session, one main-thread coordinator, one sequential UsageStats reader. */
+/** One transactional Room session set, one main-thread coordinator, one UsageStats reader. */
 class FocusSessionService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var monitor: Job? = null
-    private var rules: AppRuleEvaluator? = null
+    private var lastStartId = 0
+    private var rules: ComposedProfileEnforcement? = null
     private val essentialResolver by lazy { SystemComponentResolver(AndroidSystemPackageQueries(this)) }
     private val delivery = DenialDelivery(SystemClock::elapsedRealtime) { UUID.randomUUID().toString() }
     private var revision = 0L
-    private var sessionEpoch: Long? = null
+    private var generation: ActiveProfileSet? = null
+    private var lifecycleStarted = false
     private var source: Detection? = null
     private var roleLookup: Job? = null
     private val app get() = application as FocusManagerApplication
@@ -70,23 +76,43 @@ class FocusSessionService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
-            stopSelf()
-            return START_NOT_STICKY
-        }
+        lastStartId = startId
         ensureNotificationChannel()
         ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(), foregroundServiceType())
         if (monitor?.isActive != true) {
             monitor = scope.launch {
-                app.sessionStateRepository.observeState().collectLatest { session ->
-                    if (!session.isSessionActive) {
-                        stopSelf()
+                app.profileRepository.observeActiveSet().map<ActiveProfileSet, ActiveProfileSet?> { it }
+                    .retryWhen { failure, _ ->
+                        if (failure !is RuntimeException || failure is CancellationException) return@retryWhen false
+                        emit(null) // Cancel the previous generation before any retry/degraded display.
+                        delay(2_000)
+                        true
+                    }.collectLatest { active ->
+                    if (active == null) {
+                        show(Detection.UNAVAILABLE)
                         return@collectLatest
                     }
+                    if (active.sessions.isEmpty()) {
+                        val observedStart = lastStartId
+                        // A newer manual start may be committed while an empty emission is queued.
+                        val stillEmpty = try {
+                            app.profileRepository.activeSet().sessions.isEmpty()
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: RuntimeException) {
+                            show(Detection.UNAVAILABLE)
+                            false
+                        }
+                        if (stillEmpty && observedStart == lastStartId && stopSelfResult(observedStart)) {
+                            endLifecycle()
+                        }
+                        return@collectLatest
+                    }
+                    show(Detection.AWAITING_DISPLAY)
                     try {
                         while (true) {
                             try {
-                                enforce(session.updatedAtEpochMs)
+                                enforce(active)
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (_: RuntimeException) {
@@ -106,26 +132,25 @@ class FocusSessionService : Service() {
         return START_STICKY
     }
 
-    private suspend fun enforce(startedAt: Long) {
-        val repository = app.appRuleRepository
-        val snapshot = withContext(Dispatchers.IO) {
-            AppRuleEvaluator(
-                repository.getRules(),
-                emptyList(), // Essential roles are dynamic; resolve them only before a denial.
-                repository.getDefaultExceptions().defaults,
-            )
+    private suspend fun enforce(activation: ActiveProfileSet) {
+        val defaults = if (activation.rules.any { it.applications.isNotEmpty() }) {
+            app.appRuleRepository.getDefaultExceptions().defaults.filter { it.isEnabled }
+                .mapTo(hashSetOf()) { it.packageName }
+        } else {
+            emptySet()
         }
-        // Recheck Room after the asynchronous package lookups. A stop may have raced startup.
-        val current = app.sessionStateRepository.getState()
-        if (!current.isSessionActive || current.updatedAtEpochMs != startedAt) {
-            kotlinx.coroutines.awaitCancellation()
-        }
+        val snapshot = ComposedProfileEnforcement(activation, defaults)
+        // The active set can change during package lookups even before Room emits its next value.
+        if (app.profileRepository.activeSet() != activation) kotlinx.coroutines.awaitCancellation()
         rules = snapshot
-        sessionEpoch = startedAt
+        generation = activation
         acknowledgeDisplay = ::acknowledge
         dismissDisplay = ::dismiss
-        lifecycleListener?.onEnforcementStarted(startedAt)
-        if (!snapshot.hasRestrictions) {
+        if (!lifecycleStarted) {
+            lifecycleStarted = true
+            lifecycleListener?.onEnforcementStarted(activation.sessions.minOf { it.startedAtEpochMs })
+        }
+        if (!snapshot.restrictsApplications) {
             show(Detection.EMPTY)
             kotlinx.coroutines.awaitCancellation()
         }
@@ -156,7 +181,7 @@ class FocusSessionService : Service() {
                 activeDenial.value = null
                 show(Detection.UNAVAILABLE)
             }
-            if (currentSource == Detection.USAGE || (currentSource == Detection.ACCESSIBILITY && initial)) {
+            if (shouldReadUsage(currentSource, initial)) {
                 // A window callback during this read is a newer observation.
                 val requestedAt = windowRevision
                 val name = withContext(Dispatchers.IO) { reader.read() }
@@ -176,10 +201,11 @@ class FocusSessionService : Service() {
             roleLookup = null
             activeDenial.value = null
         }
-        val reason = name?.let(snapshot::denial) ?: return
+        val candidate = name ?: return
+        val reason = snapshot.denial(candidate) ?: return
         if (roleLookup?.isActive == true || !delivery.canPrepare() || !mayPresent()) return
         val observed = revision
-        val startedAt = sessionEpoch ?: return
+        val expected = generation ?: return
         val detectedVia = detector(true)
         if (!detectedVia.permitsLaunch() || source != detectedVia) return
         roleLookup = scope.launch {
@@ -187,7 +213,7 @@ class FocusSessionService : Service() {
             if (wait > 0) delay(wait)
             if (observed != revision || detector(true) != detectedVia || !mayPresent()) return@launch
             val packageState = withContext(Dispatchers.IO) { essentialResolver.resolveCurrentProtected() }
-            val active = sessionStillActive(startedAt)
+            val active = generationStillActive(expected)
             if (observed != revision || !active || !mayPresent() || detector(true) != detectedVia
             ) return@launch
             if (packageState == null) {
@@ -195,7 +221,7 @@ class FocusSessionService : Service() {
                 show(Detection.UNAVAILABLE)
                 return@launch
             }
-            if (packageState.any { it.packageName == name }) {
+            if (snapshot.denial(candidate, packageState.mapTo(hashSetOf()) { it.packageName }) == null) {
                 // Re-evaluate only on a fresh foreground observation, not every poll.
                 delivery.invalidate()
                 return@launch
@@ -222,9 +248,9 @@ class FocusSessionService : Service() {
         val path = source ?: return
         if (!path.permitsLaunch() || detector(true) != path || !mayPresent()) return
         val observed = revision
-        val startedAt = sessionEpoch ?: return
+        val expected = generation ?: return
         scope.launch {
-            val active = sessionStillActive(startedAt)
+            val active = generationStillActive(expected)
             if (observed != revision || !active ||
                 activeDenial.value?.token != token || detector(true) != path || !mayPresent()
             ) return@launch
@@ -234,15 +260,15 @@ class FocusSessionService : Service() {
         }
     }
 
-    private suspend fun sessionStillActive(startedAt: Long): Boolean {
+    private suspend fun generationStillActive(expected: ActiveProfileSet): Boolean {
         val persisted = try {
-            app.sessionStateRepository.getState()
+            app.profileRepository.activeSet()
         } catch (e: CancellationException) {
             throw e
         } catch (_: RuntimeException) {
             return false
         }
-        return sessionEpoch == startedAt && persisted.isSessionActive && persisted.updatedAtEpochMs == startedAt
+        return generation == expected && persisted == expected
     }
 
     private fun dismiss(token: String) {
@@ -271,11 +297,16 @@ class FocusSessionService : Service() {
         AppDetectionService.onPackage = null
         acknowledgeDisplay = null
         dismissDisplay = null
-        sessionEpoch = null
+        generation = null
         source = null
         resetObservation()
-        if (rules != null) {
-            rules = null
+        rules = null
+        activeDetection.value = null
+    }
+
+    private fun endLifecycle() {
+        if (lifecycleStarted) {
+            lifecycleStarted = false
             lifecycleListener?.onEnforcementStopped()
         }
     }
@@ -283,6 +314,7 @@ class FocusSessionService : Service() {
     override fun onDestroy() {
         scope.cancel()
         clearEnforcement()
+        endLifecycle()
         activeDetection.value = null
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
@@ -336,7 +368,6 @@ class FocusSessionService : Service() {
         const val CHANNEL_ID: String = "focus_session_status"
         const val NOTIFICATION_ID: Int = 1001
         const val ACTION_START: String = "com.focusmanager.android.action.START_SESSION_SERVICE"
-        const val ACTION_STOP: String = "com.focusmanager.android.action.STOP_SESSION_SERVICE"
         private const val POLL_MS = 250L
 
         private val activeDetection = MutableStateFlow<Detection?>(null)
@@ -357,11 +388,6 @@ class FocusSessionService : Service() {
         fun start(context: Context) {
             val intent = Intent(context, FocusSessionService::class.java).setAction(ACTION_START)
             ContextCompat.startForegroundService(context, intent)
-        }
-
-        fun stop(context: Context) {
-            val intent = Intent(context, FocusSessionService::class.java)
-            context.stopService(intent)
         }
     }
 }

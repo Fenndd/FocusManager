@@ -25,26 +25,19 @@ import com.focusmanager.android.service.AppDetectionService
 import com.focusmanager.android.service.FocusSessionService
 import com.focusmanager.android.service.hasUsageAccess
 import com.focusmanager.android.service.message
-import kotlinx.coroutines.flow.map
 
-/** Keep empty-list warnings and degraded protection next to the switch, above navigation. */
+/** Show only the composed app category, never an old baseline app list. */
 @Composable
-internal fun AppDetectionSummary(active: Boolean) {
-    val context = LocalContext.current
-    val app = context.applicationContext as FocusManagerApplication
-    val count by remember(app) {
-        app.appRuleRepository.observeRules().map { it.packages.size }
-    }.collectAsStateWithLifecycle(initialValue = -1)
+internal fun AppDetectionSummary(active: Boolean, hasAppRestrictions: Boolean? = null) {
     val running by FocusSessionService.detection.collectAsStateWithLifecycle()
     Text(stringResource(R.string.detection_title), style = MaterialTheme.typography.titleMedium)
-    if (count >= 0) {
-        val status = when {
-            count == 0 -> R.string.detection_empty
-            active -> running?.message ?: R.string.detection_unavailable
-            else -> R.string.detection_ready
-        }
-        Text(stringResource(status))
+    val status = when {
+        hasAppRestrictions == false -> R.string.detection_empty
+        active -> running?.message ?: R.string.detection_unavailable
+        hasAppRestrictions == true -> R.string.detection_ready
+        else -> null
     }
+    status?.let { Text(stringResource(it)) }
 }
 
 /** Session controls only. Full permission onboarding remains separate (T115). */

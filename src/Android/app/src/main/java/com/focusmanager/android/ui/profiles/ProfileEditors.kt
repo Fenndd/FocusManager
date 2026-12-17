@@ -157,10 +157,16 @@ internal fun ProfileStartupScreen(
 ) {
     val snapshot = checkNotNull(state.snapshot)
     val current = snapshot.startup
+    if (current == null) {
+        ProfilePage(R.string.profiles_startup_title, onBack, modifier) {
+            item { Text(stringResource(R.string.profile_adoption_startup_unavailable)) }
+        }
+        return
+    }
     var enabled by rememberSaveable(current.enabled) { mutableStateOf(current.enabled) }
     var mode by rememberSaveable(current.mode) { mutableStateOf(current.mode) }
     var selectedIds by rememberSaveable(current.explicitProfileIds) {
-        mutableStateOf(ArrayList(current.explicitProfileIds))
+        mutableStateOf<List<String>>(ArrayList(current.explicitProfileIds))
     }
     val existingIds = snapshot.profiles.mapTo(hashSetOf(), StoredProfile::id)
     val preferences = AndroidStartupSelection(enabled, mode, selectedIds.filter { it in existingIds })

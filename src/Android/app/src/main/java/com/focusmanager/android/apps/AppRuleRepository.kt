@@ -2,6 +2,7 @@ package com.focusmanager.android.apps
 
 import androidx.room.withTransaction
 import com.focusmanager.android.data.FocusManagerDatabase
+import com.focusmanager.android.profiles.data.ProfileRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -52,6 +53,7 @@ class AppRuleRepository(
     private val database: FocusManagerDatabase,
     private val installedApps: InstalledAppSource,
     private val resolver: SystemComponentResolver,
+    private val activeProfiles: ProfileRepository? = null,
 ) {
     private val dao: AppRuleDao = database.appRuleDao()
     private val sessionDao = database.sessionStateDao()
@@ -60,7 +62,7 @@ class AppRuleRepository(
         combine(
             dao.observePackages(),
             dao.observeMode().map(AppListMode::fromStorage),
-            sessionDao.observeSessionState().map { it?.isSessionActive == true },
+            observeActive(),
         ) { packages, mode, active ->
             AppRules(mode = mode, packages = packages, isReadOnly = active)
         }
@@ -121,7 +123,7 @@ class AppRuleRepository(
         combine(
             resolved,
             dao.observeDefaultExceptionStates(),
-            sessionDao.observeSessionState().map { it?.isSessionActive == true },
+            observeActive(),
         ) { defaults, states, active ->
             DefaultExceptions(
                 defaults = mergeDefaults(defaults, states),
@@ -152,8 +154,11 @@ class AppRuleRepository(
             isReadOnly = isSessionActive(),
         )
 
-    private suspend fun isSessionActive(): Boolean =
-        sessionDao.getSessionState()?.isSessionActive == true
+    private fun observeActive(): Flow<Boolean> = activeProfiles?.observeHasActiveSessions()
+        ?: sessionDao.observeSessionState().map { it?.isSessionActive == true }
+
+    private suspend fun isSessionActive(): Boolean = activeProfiles?.hasActiveSessions()
+        ?: (sessionDao.getSessionState()?.isSessionActive == true)
 
     companion object {
         fun mergeDefaults(

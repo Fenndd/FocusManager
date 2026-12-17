@@ -120,7 +120,7 @@ private fun ProfilesOverview(
     onStartup: () -> Unit,
 ) {
     val snapshot = checkNotNull(state.snapshot)
-    var selectedIds by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    var selectedIds by rememberSaveable { mutableStateOf<List<String>>(arrayListOf()) }
     var createOpen by rememberSaveable { mutableStateOf(false) }
     var newName by rememberSaveable { mutableStateOf("") }
     val selectedNow = snapshot.profiles

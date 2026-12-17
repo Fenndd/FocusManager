@@ -28,14 +28,18 @@ data class EssentialExceptions(
     }
 }
 
+enum class AppRestrictionKind { BLOCKLIST, OUTSIDE_ALLOWLIST }
+
 /** Result of evaluating one candidate against all active profiles. */
 data class ProfileRuleDecision(
     val isAllowed: Boolean,
     val reason: String,
+    val appRestriction: AppRestrictionKind? = null,
 ) {
     companion object {
         fun allow(reason: String = "Allowed by active profiles.") = ProfileRuleDecision(true, reason)
-        fun deny(reason: String) = ProfileRuleDecision(false, reason)
+        fun deny(reason: String, appRestriction: AppRestrictionKind? = null) =
+            ProfileRuleDecision(false, reason, appRestriction)
     }
 }
 
@@ -65,7 +69,9 @@ class ProfileCompositionEvaluator {
                 profile.applications.isNotEmpty() &&
                 packageName in profile.applications
             ) {
-                return ProfileRuleDecision.deny("Application is blocked by profile '${profile.profileId}'.")
+                return ProfileRuleDecision.deny(
+                    "Application is blocked by profile '${profile.profileId}'.", AppRestrictionKind.BLOCKLIST,
+                )
             }
         }
 
@@ -74,7 +80,9 @@ class ProfileCompositionEvaluator {
                 val permitted = packageName in profile.applications ||
                     packageName in essentials.enabledDefaultExceptions
                 if (!permitted) {
-                    return ProfileRuleDecision.deny("Application is not allowed by profile '${profile.profileId}'.")
+                    return ProfileRuleDecision.deny(
+                        "Application is not allowed by profile '${profile.profileId}'.", AppRestrictionKind.OUTSIDE_ALLOWLIST,
+                    )
                 }
             }
         }
