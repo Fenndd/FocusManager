@@ -73,7 +73,7 @@ public static class EmergencyExitConfigValidator
         return issues;
     }
 
-    public static IReadOnlyList<EmergencyExitConfigIssue> Validate(ProtectionConfig config)
+    public static IReadOnlyList<EmergencyExitConfigIssue> Validate(ProtectionConfig config, EmergencyExitConfig settings)
     {
         ArgumentNullException.ThrowIfNull(config);
         if (config.Level == ProtectionLevel.Strict && config.Strict is null)
@@ -81,6 +81,6 @@ public static class EmergencyExitConfigValidator
             return [EmergencyExitConfigIssue.StrictMissing];
         }
 
-        return config.Strict is { } strict ? Validate(strict.EmergencyExit) : [];
+        return Validate(settings);
     }
 }

@@ -21,6 +21,7 @@ public sealed class SqliteProtectionStateStoreTests
         using var database = new TempDatabase();
         await using (var store = Open(database))
         {
+            await store.SaveEmergencyExitSettingsAsync(DayConfig(10));
             Assert.Equal(EmergencyExitConsumeOutcome.Consumed, (await store.TryConsumeEmergencyExitAsync(Monday, DayConfig(10))).Outcome);
             Assert.Equal(EmergencyExitConsumeOutcome.Consumed, (await store.TryConsumeEmergencyExitAsync(Monday, DayConfig(10))).Outcome);
             Assert.Equal(EmergencyExitConsumeOutcome.Consumed, (await store.TryConsumeEmergencyExitAsync(Monday.AddDays(1), DayConfig(10))).Outcome);
@@ -227,6 +228,7 @@ public sealed class SqliteProtectionStateStoreTests
             await store.SaveStartedWithProtectionAsync("session-1", Config(0));
         }
 
+        database.Execute("UPDATE started_with_protection SET state_version = 1;");
         SetProtectionJson(database, json);
         var before = Dump(database, "started_with_protection");
 
@@ -255,6 +257,7 @@ public sealed class SqliteProtectionStateStoreTests
             await store.SaveStartedWithProtectionAsync("session-1", Config(0));
         }
 
+        database.Execute("UPDATE started_with_protection SET state_version = 1;");
         SetProtectionJson(database, json);
 
         await using var reopened = Open(database);
@@ -262,11 +265,11 @@ public sealed class SqliteProtectionStateStoreTests
     }
 
     [Fact]
-    public async Task SaveStartedWith_RejectsAMissingEmergencyExitWithArgumentException()
+    public async Task SaveStartedWith_RejectsAMissingStrictConfigWithArgumentException()
     {
         using var database = new TempDatabase();
         await using var store = Open(database);
-        var config = new ProtectionConfig(ProtectionLevel.Strict, Strict: new StrictProtectionConfig(null!));
+        var config = new ProtectionConfig(ProtectionLevel.Strict, Strict: null);
 
         await Assert.ThrowsAsync<ArgumentException>(() => store.SaveStartedWithProtectionAsync("session-1", config));
         Assert.Equal(ProtectionRecordStatus.Missing, (await store.LoadStartedWithProtectionAsync("session-1")).Status);
@@ -308,6 +311,7 @@ public sealed class SqliteProtectionStateStoreTests
         using var database = new TempDatabase();
         await using (var store = Open(database))
         {
+            await store.SaveEmergencyExitSettingsAsync(DayConfig(5));
             await store.TryConsumeEmergencyExitAsync(Monday, DayConfig(5));
         }
 
@@ -336,10 +340,11 @@ public sealed class SqliteProtectionStateStoreTests
         {
             await store.SaveStartedWithProtectionAsync("session-1", Config(1));
             await store.SaveExitWaitAsync("session-1", TimeSpan.FromMinutes(5), new VisibleWaitSnapshot(TimeSpan.Zero));
+            await store.SaveEmergencyExitSettingsAsync(DayConfig(5));
             await store.TryConsumeEmergencyExitAsync(Monday, DayConfig(5));
         }
 
-        database.Execute("UPDATE started_with_protection SET state_version = 2, protection_json = 'future format';");
+        database.Execute("UPDATE started_with_protection SET state_version = 3, protection_json = 'future format';");
         database.Execute("UPDATE resumable_exit_waits SET state_version = 2;");
         database.Execute("UPDATE emergency_exit_uses SET state_version = 2;");
         var before = Tables.Select(table => Dump(database, table)).ToList();
@@ -398,6 +403,7 @@ public sealed class SqliteProtectionStateStoreTests
         using var database = new TempDatabase();
         await using var store = Open(database);
         var config = DayConfig(2);
+        await store.SaveEmergencyExitSettingsAsync(config);
 
         var first = await store.TryConsumeEmergencyExitAsync(Monday, config);
         var second = await store.TryConsumeEmergencyExitAsync(Monday, config);
@@ -425,6 +431,7 @@ public sealed class SqliteProtectionStateStoreTests
         using var database = new TempDatabase();
         await using var store = Open(database);
         var config = WeekConfig(2);
+        await store.SaveEmergencyExitSettingsAsync(config);
 
         Assert.Equal(EmergencyExitConsumeOutcome.Consumed, (await store.TryConsumeEmergencyExitAsync(Monday, config)).Outcome);
         Assert.Equal(EmergencyExitConsumeOutcome.Consumed, (await store.TryConsumeEmergencyExitAsync(Monday.AddDays(6), config)).Outcome);
@@ -465,6 +472,7 @@ public sealed class SqliteProtectionStateStoreTests
         await using var first = Open(database);
         await using var second = Open(database);
         var config = DayConfig(allowance);
+        await first.SaveEmergencyExitSettingsAsync(config);
 
         // Each handle has its own connection pool and gate, so only the BEGIN IMMEDIATE transaction serializes them.
         var attempts = Enumerable.Range(0, 30)

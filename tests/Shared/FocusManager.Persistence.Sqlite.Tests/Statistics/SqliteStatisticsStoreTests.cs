@@ -118,7 +118,7 @@ public sealed class SqliteStatisticsStoreTests
 
         // Everything except the version and the tables added after version 3 (T098, T090 and T104) is unchanged.
         string[] addedAfterVersion3 =
-            ["statistics_", "emergency_exit_uses", "started_with_protection", "resumable_exit_waits", "trigger_limit_"];
+            ["statistics_", "legacy_protection_limits", "emergency_exit_settings", "emergency_exit_uses", "started_with_protection", "resumable_exit_waits", "trigger_limit_"];
         var after = database.Snapshot()
             .Where(line => !line.StartsWith("user_version=", StringComparison.Ordinal))
             .Where(line => !addedAfterVersion3.Any(name => line.Contains(name, StringComparison.Ordinal)))

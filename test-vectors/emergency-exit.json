@@ -1,8 +1,7 @@
 {
   "version": 1,
   "suite": "emergency-exit",
-  "provenance": "T097. Owner answers L1, OB B3, OB B6, OC C9; docs/spec/protection.md (PROT-005, PROT-T4, PROT-T5), SM-004 and PROT-012.",
-  "provisionalNote": "Two aspects of these scenarios are provisional T097 interpretations pending owner questions in docs/spec/protection.md (PROT-T4/PROT-T5): (1) post-wait-confirmation: grant scenarios transition Waiting -> Granted automatically at 0:00 without an extra confirm click; (2) multi-profile-limits: differing-profile limits share one OS-user DateOnly ledger and evaluate each request against its own EmergencyExitConfig.",
+  "provenance": "T151 Q2. T097. Owner answers L1, OB B3, OB B6, OC C9; docs/spec/protection.md (PROT-005, PROT-T4, PROT-T5), SM-004 and PROT-012.",
   "description": "Strict-level emergency exit configuration validation, shared allowance accounting (day/week/Monday reset/rollback), visible-wait timelines, cancellation, and session-scoped grants. All wait times are whole seconds.",
   "configValidation": [
     {
@@ -15,17 +14,17 @@
       "protection": {
         "level": "strict",
         "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 5
-          },
           "uninstallProtectionConsent": false,
           "blockSystemSettings": false
         }
       },
-      "expectedIssues": []
+      "expectedIssues": [],
+      "emergencyExit": {
+        "enabled": true,
+        "maxUsesPerPeriod": 1,
+        "period": "day",
+        "delayMinutes": 5
+      }
     },
     {
       "id": "b6-max-bounds-week-valid",
@@ -36,17 +35,17 @@
       "protection": {
         "level": "strict",
         "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 10,
-            "period": "week",
-            "delayMinutes": 60
-          },
           "uninstallProtectionConsent": false,
           "blockSystemSettings": false
         }
       },
-      "expectedIssues": []
+      "expectedIssues": [],
+      "emergencyExit": {
+        "enabled": true,
+        "maxUsesPerPeriod": 10,
+        "period": "week",
+        "delayMinutes": 60
+      }
     },
     {
       "id": "b6-min-bounds-disabled-valid",
@@ -57,17 +56,17 @@
       "protection": {
         "level": "strict",
         "strict": {
-          "emergencyExit": {
-            "enabled": false,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 1
-          },
           "uninstallProtectionConsent": false,
           "blockSystemSettings": false
         }
       },
-      "expectedIssues": []
+      "expectedIssues": [],
+      "emergencyExit": {
+        "enabled": false,
+        "maxUsesPerPeriod": 1,
+        "period": "day",
+        "delayMinutes": 1
+      }
     },
     {
       "id": "max-uses-zero-invalid",
@@ -78,19 +77,19 @@
       "protection": {
         "level": "strict",
         "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 0,
-            "period": "day",
-            "delayMinutes": 5
-          },
           "uninstallProtectionConsent": false,
           "blockSystemSettings": false
         }
       },
       "expectedIssues": [
         "maxUsesOutOfRange"
-      ]
+      ],
+      "emergencyExit": {
+        "enabled": true,
+        "maxUsesPerPeriod": 0,
+        "period": "day",
+        "delayMinutes": 5
+      }
     },
     {
       "id": "max-uses-above-b6-ten-invalid",
@@ -101,19 +100,19 @@
       "protection": {
         "level": "strict",
         "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 11,
-            "period": "day",
-            "delayMinutes": 5
-          },
           "uninstallProtectionConsent": false,
           "blockSystemSettings": false
         }
       },
       "expectedIssues": [
         "maxUsesOutOfRange"
-      ]
+      ],
+      "emergencyExit": {
+        "enabled": true,
+        "maxUsesPerPeriod": 11,
+        "period": "day",
+        "delayMinutes": 5
+      }
     },
     {
       "id": "delay-minutes-zero-invalid",
@@ -124,19 +123,19 @@
       "protection": {
         "level": "strict",
         "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 0
-          },
           "uninstallProtectionConsent": false,
           "blockSystemSettings": false
         }
       },
       "expectedIssues": [
         "delayMinutesOutOfRange"
-      ]
+      ],
+      "emergencyExit": {
+        "enabled": true,
+        "maxUsesPerPeriod": 1,
+        "period": "day",
+        "delayMinutes": 0
+      }
     },
     {
       "id": "delay-minutes-above-b6-sixty-invalid",
@@ -147,19 +146,19 @@
       "protection": {
         "level": "strict",
         "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 61
-          },
           "uninstallProtectionConsent": false,
           "blockSystemSettings": false
         }
       },
       "expectedIssues": [
         "delayMinutesOutOfRange"
-      ]
+      ],
+      "emergencyExit": {
+        "enabled": true,
+        "maxUsesPerPeriod": 1,
+        "period": "day",
+        "delayMinutes": 61
+      }
     },
     {
       "id": "strict-missing-invalid",
@@ -171,7 +170,13 @@
       },
       "expectedIssues": [
         "strictMissing"
-      ]
+      ],
+      "emergencyExit": {
+        "enabled": true,
+        "maxUsesPerPeriod": 1,
+        "period": "day",
+        "delayMinutes": 5
+      }
     }
   ],
   "cases": [
@@ -196,12 +201,6 @@
           "protection": {
             "level": "strict",
             "strict": {
-              "emergencyExit": {
-                "enabled": true,
-                "maxUsesPerPeriod": 1,
-                "period": "day",
-                "delayMinutes": 5
-              },
               "uninstallProtectionConsent": false,
               "blockSystemSettings": false
             }
@@ -211,12 +210,6 @@
           "protection": {
             "level": "strict",
             "strict": {
-              "emergencyExit": {
-                "enabled": true,
-                "maxUsesPerPeriod": 1,
-                "period": "day",
-                "delayMinutes": 5
-              },
               "uninstallProtectionConsent": false,
               "blockSystemSettings": false
             }
@@ -230,6 +223,7 @@
         { "op": "heartbeats", "session": "s1", "state": "visible", "seconds": 299, "intervalSeconds": 1 },
         { "op": "check", "session": "s1", "expectedState": "waiting", "creditedSeconds": 299, "requiredSeconds": 300, "usedInPeriod": 0, "grant": null },
         { "op": "heartbeats", "session": "s1", "state": "visible", "seconds": 1, "intervalSeconds": 1 },
+        { "op": "confirm", "session": "s1" },
         {
           "op": "check",
           "session": "s1",
@@ -246,11 +240,18 @@
           }
         },
         { "op": "heartbeats", "session": "s1", "state": "visible", "seconds": 5, "intervalSeconds": 1 },
+        { "op": "confirm", "session": "s1" },
         { "op": "check", "session": "s1", "expectedState": "granted", "usedInPeriod": 1 },
         { "op": "request", "session": "s2" },
         { "op": "check", "session": "s2", "expectedState": "denied", "expectedDenialReason": "allowanceExhausted", "usedInPeriod": 1, "grant": null },
         { "op": "checkLedger", "expectedUsesByDate": { "2026-12-14": 1 } }
-      ]
+      ],
+      "emergencyExit": {
+        "enabled": true,
+        "maxUsesPerPeriod": 1,
+        "period": "day",
+        "delayMinutes": 5
+      }
     },
     {
       "id": "disabled-emergency-exit-denies-every-request",
@@ -259,7 +260,7 @@
         "L1",
         "B6"
       ],
-      "description": "When emergency exit is disabled in the profile, every request is immediately denied without charging.",
+      "description": "When emergency exit is disabled on the device, every request is immediately denied without charging.",
       "clock": {
         "bootId": "boot-1",
         "monotonicSeconds": 0,
@@ -270,12 +271,6 @@
           "protection": {
             "level": "strict",
             "strict": {
-              "emergencyExit": {
-                "enabled": false,
-                "maxUsesPerPeriod": 1,
-                "period": "day",
-                "delayMinutes": 5
-              },
               "uninstallProtectionConsent": false,
               "blockSystemSettings": false
             }
@@ -286,7 +281,13 @@
         { "op": "request", "session": "s1" },
         { "op": "check", "session": "s1", "expectedState": "denied", "expectedDenialReason": "disabled", "usedInPeriod": 0, "grant": null },
         { "op": "checkLedger", "expectedUsesByDate": {} }
-      ]
+      ],
+      "emergencyExit": {
+        "enabled": false,
+        "maxUsesPerPeriod": 1,
+        "period": "day",
+        "delayMinutes": 5
+      }
     },
     {
       "id": "non-strict-sessions-are-denied",
@@ -302,11 +303,18 @@
         "wallClockUtc": "2026-12-14T10:00:00Z"
       },
       "sessions": {
-        "s-normal": { "protection": { "level": "normal" } },
+        "s-normal": {
+          "protection": {
+            "level": "normal"
+          }
+        },
         "s-friction": {
           "protection": {
             "level": "friction",
-            "friction": { "waitSeconds": 30, "requiredPhrase": null }
+            "friction": {
+              "waitSeconds": 30,
+              "requiredPhrase": null
+            }
           }
         },
         "s-password": {
@@ -328,7 +336,13 @@
         { "op": "request", "session": "s-password" },
         { "op": "check", "session": "s-password", "expectedState": "denied", "expectedDenialReason": "notStrictSession", "grant": null },
         { "op": "checkLedger", "expectedUsesByDate": {} }
-      ]
+      ],
+      "emergencyExit": {
+        "enabled": true,
+        "maxUsesPerPeriod": 1,
+        "period": "day",
+        "delayMinutes": 5
+      }
     },
     {
       "id": "hidden-locked-display-off-stale-burst-and-wall-clock-do-not-bypass-wait",
@@ -350,12 +364,6 @@
           "protection": {
             "level": "strict",
             "strict": {
-              "emergencyExit": {
-                "enabled": true,
-                "maxUsesPerPeriod": 1,
-                "period": "day",
-                "delayMinutes": 2
-              },
               "uninstallProtectionConsent": false,
               "blockSystemSettings": false
             }
@@ -380,8 +388,15 @@
         { "op": "setWallClock", "deltaSeconds": 3600 },
         { "op": "check", "session": "s1", "expectedState": "waiting", "creditedSeconds": 35 },
         { "op": "heartbeats", "session": "s1", "state": "visible", "seconds": 85, "intervalSeconds": 5 },
+        { "op": "confirm", "session": "s1" },
         { "op": "check", "session": "s1", "expectedState": "granted", "creditedSeconds": 120, "usedInPeriod": 1 }
-      ]
+      ],
+      "emergencyExit": {
+        "enabled": true,
+        "maxUsesPerPeriod": 1,
+        "period": "day",
+        "delayMinutes": 2
+      }
     },
     {
       "id": "sleep-shutdown-and-restart-keep-saved-wait-without-crediting-downtime",
@@ -402,12 +417,6 @@
           "protection": {
             "level": "strict",
             "strict": {
-              "emergencyExit": {
-                "enabled": true,
-                "maxUsesPerPeriod": 1,
-                "period": "day",
-                "delayMinutes": 3
-              },
               "uninstallProtectionConsent": false,
               "blockSystemSettings": false
             }
@@ -417,12 +426,6 @@
           "protection": {
             "level": "strict",
             "strict": {
-              "emergencyExit": {
-                "enabled": true,
-                "maxUsesPerPeriod": 2,
-                "period": "day",
-                "delayMinutes": 1
-              },
               "uninstallProtectionConsent": false,
               "blockSystemSettings": false
             }
@@ -440,12 +443,19 @@
         { "op": "advance", "seconds": 30 },
         { "op": "check", "session": "s1", "expectedState": "waiting", "creditedSeconds": 60 },
         { "op": "heartbeats", "session": "s1", "state": "visible", "seconds": 120, "intervalSeconds": 5 },
+        { "op": "confirm", "session": "s1" },
         { "op": "check", "session": "s1", "expectedState": "granted", "creditedSeconds": 180, "usedInPeriod": 1 },
         { "op": "request", "session": "s-corrupt" },
         { "op": "heartbeats", "session": "s-corrupt", "state": "visible", "seconds": 20, "intervalSeconds": 5 },
         { "op": "restart", "session": "s-corrupt", "downSeconds": 10, "savedState": "corrupt" },
         { "op": "check", "session": "s-corrupt", "expectedState": "waiting", "creditedSeconds": 0, "stateLost": true }
-      ]
+      ],
+      "emergencyExit": {
+        "enabled": true,
+        "maxUsesPerPeriod": 2,
+        "period": "day",
+        "delayMinutes": 3
+      }
     },
     {
       "id": "cancel-discards-wait-and-never-charges-allowance",
@@ -465,12 +475,6 @@
           "protection": {
             "level": "strict",
             "strict": {
-              "emergencyExit": {
-                "enabled": true,
-                "maxUsesPerPeriod": 1,
-                "period": "day",
-                "delayMinutes": 2
-              },
               "uninstallProtectionConsent": false,
               "blockSystemSettings": false
             }
@@ -487,8 +491,15 @@
         { "op": "request", "session": "s1" },
         { "op": "check", "session": "s1", "expectedState": "waiting", "creditedSeconds": 0, "usedInPeriod": 0 },
         { "op": "heartbeats", "session": "s1", "state": "visible", "seconds": 120, "intervalSeconds": 5 },
+        { "op": "confirm", "session": "s1" },
         { "op": "check", "session": "s1", "expectedState": "granted", "creditedSeconds": 120, "usedInPeriod": 1 }
-      ]
+      ],
+      "emergencyExit": {
+        "enabled": true,
+        "maxUsesPerPeriod": 1,
+        "period": "day",
+        "delayMinutes": 2
+      }
     },
     {
       "id": "daily-midnight-rollover-and-clock-rollback-c9",
@@ -509,7 +520,6 @@
           "protection": {
             "level": "strict",
             "strict": {
-              "emergencyExit": { "enabled": true, "maxUsesPerPeriod": 1, "period": "day", "delayMinutes": 1 },
               "uninstallProtectionConsent": false,
               "blockSystemSettings": false
             }
@@ -519,7 +529,6 @@
           "protection": {
             "level": "strict",
             "strict": {
-              "emergencyExit": { "enabled": true, "maxUsesPerPeriod": 1, "period": "day", "delayMinutes": 1 },
               "uninstallProtectionConsent": false,
               "blockSystemSettings": false
             }
@@ -529,7 +538,6 @@
           "protection": {
             "level": "strict",
             "strict": {
-              "emergencyExit": { "enabled": true, "maxUsesPerPeriod": 1, "period": "day", "delayMinutes": 1 },
               "uninstallProtectionConsent": false,
               "blockSystemSettings": false
             }
@@ -539,7 +547,6 @@
           "protection": {
             "level": "strict",
             "strict": {
-              "emergencyExit": { "enabled": true, "maxUsesPerPeriod": 1, "period": "day", "delayMinutes": 1 },
               "uninstallProtectionConsent": false,
               "blockSystemSettings": false
             }
@@ -549,23 +556,65 @@
       "steps": [
         { "op": "request", "session": "s1" },
         { "op": "heartbeats", "session": "s1", "state": "visible", "seconds": 60, "intervalSeconds": 5 },
-        { "op": "check", "session": "s1", "expectedState": "granted", "usedInPeriod": 1, "grant": { "sessionId": "s1", "releaseOtherSessionRestrictions": true, "releaseAccountSwitchRestriction": false, "grantedOnDeviceDate": "2026-12-14" } },
+        { "op": "confirm", "session": "s1" },
+        {
+          "op": "check",
+          "session": "s1",
+          "expectedState": "granted",
+          "usedInPeriod": 1,
+          "grant": {
+            "sessionId": "s1",
+            "releaseOtherSessionRestrictions": true,
+            "releaseAccountSwitchRestriction": false,
+            "grantedOnDeviceDate": "2026-12-14"
+          }
+        },
         { "op": "request", "session": "s2" },
         { "op": "check", "session": "s2", "expectedState": "denied", "expectedDenialReason": "allowanceExhausted", "usedInPeriod": 1 },
         { "op": "advance", "seconds": 600 },
         { "op": "request", "session": "s2" },
         { "op": "check", "session": "s2", "expectedState": "waiting", "usedInPeriod": 0 },
         { "op": "heartbeats", "session": "s2", "state": "visible", "seconds": 60, "intervalSeconds": 5 },
-        { "op": "check", "session": "s2", "expectedState": "granted", "usedInPeriod": 1, "grant": { "sessionId": "s2", "releaseOtherSessionRestrictions": true, "releaseAccountSwitchRestriction": false, "grantedOnDeviceDate": "2026-12-15" } },
+        { "op": "confirm", "session": "s2" },
+        {
+          "op": "check",
+          "session": "s2",
+          "expectedState": "granted",
+          "usedInPeriod": 1,
+          "grant": {
+            "sessionId": "s2",
+            "releaseOtherSessionRestrictions": true,
+            "releaseAccountSwitchRestriction": false,
+            "grantedOnDeviceDate": "2026-12-15"
+          }
+        },
         { "op": "setWallClock", "deltaSeconds": -43200 },
         { "op": "request", "session": "s3" },
         { "op": "check", "session": "s3", "expectedState": "denied", "expectedDenialReason": "allowanceExhausted", "usedInPeriod": 1 },
         { "op": "setWallClock", "deltaSeconds": 172800 },
         { "op": "request", "session": "s4" },
         { "op": "heartbeats", "session": "s4", "state": "visible", "seconds": 60, "intervalSeconds": 5 },
-        { "op": "check", "session": "s4", "expectedState": "granted", "usedInPeriod": 1, "grant": { "sessionId": "s4", "releaseOtherSessionRestrictions": true, "releaseAccountSwitchRestriction": false, "grantedOnDeviceDate": "2026-12-16" } },
+        { "op": "confirm", "session": "s4" },
+        {
+          "op": "check",
+          "session": "s4",
+          "expectedState": "granted",
+          "usedInPeriod": 1,
+          "grant": {
+            "sessionId": "s4",
+            "releaseOtherSessionRestrictions": true,
+            "releaseAccountSwitchRestriction": false,
+            "grantedOnDeviceDate": "2026-12-16"
+          }
+        },
         { "op": "checkLedger", "expectedUsesByDate": { "2026-12-14": 1, "2026-12-15": 1, "2026-12-16": 1 } }
-      ]
+      ],
+      "emergencyExit": {
+        "enabled": true,
+        "maxUsesPerPeriod": 1,
+        "period": "day",
+        "delayMinutes": 1
+      }
     },
     {
       "id": "weekly-monday-reset-and-rollback-c9",
@@ -585,7 +634,6 @@
           "protection": {
             "level": "strict",
             "strict": {
-              "emergencyExit": { "enabled": true, "maxUsesPerPeriod": 2, "period": "week", "delayMinutes": 1 },
               "uninstallProtectionConsent": false,
               "blockSystemSettings": false
             }
@@ -595,7 +643,6 @@
           "protection": {
             "level": "strict",
             "strict": {
-              "emergencyExit": { "enabled": true, "maxUsesPerPeriod": 2, "period": "week", "delayMinutes": 1 },
               "uninstallProtectionConsent": false,
               "blockSystemSettings": false
             }
@@ -605,7 +652,6 @@
           "protection": {
             "level": "strict",
             "strict": {
-              "emergencyExit": { "enabled": true, "maxUsesPerPeriod": 2, "period": "week", "delayMinutes": 1 },
               "uninstallProtectionConsent": false,
               "blockSystemSettings": false
             }
@@ -615,7 +661,6 @@
           "protection": {
             "level": "strict",
             "strict": {
-              "emergencyExit": { "enabled": true, "maxUsesPerPeriod": 2, "period": "week", "delayMinutes": 1 },
               "uninstallProtectionConsent": false,
               "blockSystemSettings": false
             }
@@ -625,9 +670,11 @@
       "steps": [
         { "op": "request", "session": "s1" },
         { "op": "heartbeats", "session": "s1", "state": "visible", "seconds": 60, "intervalSeconds": 5 },
+        { "op": "confirm", "session": "s1" },
         { "op": "check", "session": "s1", "expectedState": "granted", "usedInPeriod": 1 },
         { "op": "request", "session": "s2" },
         { "op": "heartbeats", "session": "s2", "state": "visible", "seconds": 60, "intervalSeconds": 5 },
+        { "op": "confirm", "session": "s2" },
         { "op": "check", "session": "s2", "expectedState": "granted", "usedInPeriod": 2 },
         { "op": "request", "session": "s3" },
         { "op": "check", "session": "s3", "expectedState": "denied", "expectedDenialReason": "allowanceExhausted", "usedInPeriod": 2 },
@@ -635,20 +682,37 @@
         { "op": "request", "session": "s3" },
         { "op": "check", "session": "s3", "expectedState": "waiting", "usedInPeriod": 0 },
         { "op": "heartbeats", "session": "s3", "state": "visible", "seconds": 60, "intervalSeconds": 5 },
-        { "op": "check", "session": "s3", "expectedState": "granted", "usedInPeriod": 1, "grant": { "sessionId": "s3", "releaseOtherSessionRestrictions": true, "releaseAccountSwitchRestriction": false, "grantedOnDeviceDate": "2026-12-21" } },
+        { "op": "confirm", "session": "s3" },
+        {
+          "op": "check",
+          "session": "s3",
+          "expectedState": "granted",
+          "usedInPeriod": 1,
+          "grant": {
+            "sessionId": "s3",
+            "releaseOtherSessionRestrictions": true,
+            "releaseAccountSwitchRestriction": false,
+            "grantedOnDeviceDate": "2026-12-21"
+          }
+        },
         { "op": "setWallClock", "deltaSeconds": -259200 },
         { "op": "request", "session": "s4" },
         { "op": "check", "session": "s4", "expectedState": "denied", "expectedDenialReason": "allowanceExhausted", "usedInPeriod": 2 },
         { "op": "setWallClock", "deltaSeconds": 259200 },
         { "op": "request", "session": "s4" },
         { "op": "heartbeats", "session": "s4", "state": "visible", "seconds": 60, "intervalSeconds": 5 },
+        { "op": "confirm", "session": "s4" },
         { "op": "check", "session": "s4", "expectedState": "granted", "usedInPeriod": 2 }
-      ]
+      ],
+      "emergencyExit": {
+        "enabled": true,
+        "maxUsesPerPeriod": 2,
+        "period": "week",
+        "delayMinutes": 1
+      }
     },
     {
       "id": "shared-allowance-across-profiles-and-session-scoped-grant-flags",
-      "provisional": true,
-      "provisionalReason": "Pending owner questions in docs/spec/protection.md (T097, multi-profile-limits and post-wait-confirmation): s3 uses a 2/day limit against the shared ledger alongside 1/day profiles, and completed waits transition to granted automatically.",
       "requirements": [
         "PROT-005",
         "PROT-012",
@@ -656,7 +720,7 @@
         "B6",
         "SM-004"
       ],
-      "description": "Shared ledger across profiles; concurrent waiters consume sequentially on completion, and grants name only the requesting session with account-switch release flag.",
+      "description": "Concurrent waiters share one use, confirmed sequentially. A session on the next day can exit separately.",
       "clock": {
         "bootId": "boot-1",
         "monotonicSeconds": 0,
@@ -668,7 +732,6 @@
             "level": "strict",
             "windowsAccountSwitchRestriction": true,
             "strict": {
-              "emergencyExit": { "enabled": true, "maxUsesPerPeriod": 1, "period": "day", "delayMinutes": 1 },
               "uninstallProtectionConsent": false,
               "blockSystemSettings": false
             }
@@ -679,7 +742,6 @@
             "level": "strict",
             "windowsAccountSwitchRestriction": false,
             "strict": {
-              "emergencyExit": { "enabled": true, "maxUsesPerPeriod": 1, "period": "day", "delayMinutes": 1 },
               "uninstallProtectionConsent": false,
               "blockSystemSettings": false
             }
@@ -690,7 +752,6 @@
             "level": "strict",
             "windowsAccountSwitchRestriction": false,
             "strict": {
-              "emergencyExit": { "enabled": true, "maxUsesPerPeriod": 2, "period": "day", "delayMinutes": 1 },
               "uninstallProtectionConsent": false,
               "blockSystemSettings": false
             }
@@ -701,6 +762,7 @@
         { "op": "request", "session": "s1" },
         { "op": "request", "session": "s2" },
         { "op": "heartbeats", "session": "s1", "state": "visible", "seconds": 60, "intervalSeconds": 5 },
+        { "op": "confirm", "session": "s1" },
         {
           "op": "check",
           "session": "s1",
@@ -714,22 +776,31 @@
           }
         },
         { "op": "heartbeats", "session": "s2", "state": "visible", "seconds": 60, "intervalSeconds": 5 },
+        { "op": "confirm", "session": "s2" },
         { "op": "check", "session": "s2", "expectedState": "denied", "expectedDenialReason": "allowanceExhausted", "usedInPeriod": 1, "grant": null },
+        { "op": "setWallClock", "deltaSeconds": 86400 },
         { "op": "request", "session": "s3" },
         { "op": "heartbeats", "session": "s3", "state": "visible", "seconds": 60, "intervalSeconds": 5 },
+        { "op": "confirm", "session": "s3" },
         {
           "op": "check",
           "session": "s3",
           "expectedState": "granted",
-          "usedInPeriod": 2,
+          "usedInPeriod": 1,
           "grant": {
             "sessionId": "s3",
             "releaseOtherSessionRestrictions": true,
             "releaseAccountSwitchRestriction": false,
-            "grantedOnDeviceDate": "2026-12-14"
+            "grantedOnDeviceDate": "2026-12-15"
           }
         }
-      ]
+      ],
+      "emergencyExit": {
+        "enabled": true,
+        "maxUsesPerPeriod": 1,
+        "period": "day",
+        "delayMinutes": 1
+      }
     },
     {
       "id": "wall-clock-rollback-to-exhausted-date-during-wait-denies-at-completion",
@@ -739,7 +810,7 @@
         "B6",
         "C9"
       ],
-      "description": "Rolling the wall clock back to an already-exhausted date while waiting denies the exit when the wait finishes without charging.",
+      "description": "A rollback to an exhausted date during the wait denies final confirmation without charging.",
       "clock": {
         "bootId": "boot-1",
         "monotonicSeconds": 0,
@@ -753,7 +824,6 @@
           "protection": {
             "level": "strict",
             "strict": {
-              "emergencyExit": { "enabled": true, "maxUsesPerPeriod": 1, "period": "day", "delayMinutes": 1 },
               "uninstallProtectionConsent": false,
               "blockSystemSettings": false
             }
@@ -765,9 +835,16 @@
         { "op": "heartbeats", "session": "s1", "state": "visible", "seconds": 30, "intervalSeconds": 5 },
         { "op": "setWallClock", "deltaSeconds": -86400 },
         { "op": "heartbeats", "session": "s1", "state": "visible", "seconds": 30, "intervalSeconds": 5 },
+        { "op": "confirm", "session": "s1" },
         { "op": "check", "session": "s1", "expectedState": "denied", "expectedDenialReason": "allowanceExhausted", "usedInPeriod": 1, "grant": null },
         { "op": "checkLedger", "expectedUsesByDate": { "2026-12-14": 1 } }
-      ]
+      ],
+      "emergencyExit": {
+        "enabled": true,
+        "maxUsesPerPeriod": 1,
+        "period": "day",
+        "delayMinutes": 1
+      }
     },
     {
       "id": "local-offset-dst-shift-crosses-midnight-without-affecting-wait",
@@ -792,7 +869,6 @@
           "protection": {
             "level": "strict",
             "strict": {
-              "emergencyExit": { "enabled": true, "maxUsesPerPeriod": 1, "period": "day", "delayMinutes": 1 },
               "uninstallProtectionConsent": false,
               "blockSystemSettings": false
             }
@@ -806,8 +882,79 @@
         { "op": "request", "session": "s1" },
         { "op": "check", "session": "s1", "expectedState": "waiting", "usedInPeriod": 0 },
         { "op": "heartbeats", "session": "s1", "state": "visible", "seconds": 60, "intervalSeconds": 5 },
-        { "op": "check", "session": "s1", "expectedState": "granted", "usedInPeriod": 1, "grant": { "sessionId": "s1", "releaseOtherSessionRestrictions": true, "releaseAccountSwitchRestriction": false, "grantedOnDeviceDate": "2026-12-15" } }
-      ]
+        { "op": "confirm", "session": "s1" },
+        {
+          "op": "check",
+          "session": "s1",
+          "expectedState": "granted",
+          "usedInPeriod": 1,
+          "grant": {
+            "sessionId": "s1",
+            "releaseOtherSessionRestrictions": true,
+            "releaseAccountSwitchRestriction": false,
+            "grantedOnDeviceDate": "2026-12-15"
+          }
+        }
+      ],
+      "emergencyExit": {
+        "enabled": true,
+        "maxUsesPerPeriod": 1,
+        "period": "day",
+        "delayMinutes": 1
+      }
+    },
+    {
+      "id": "cancel-at-zero-is-free",
+      "requirements": [
+        "PROT-005",
+        "L1",
+        "B3",
+        "B6",
+        "SM-004"
+      ],
+      "description": "Premature confirmation, completed countdown, cancellation and late confirmation cost nothing.",
+      "clock": {
+        "bootId": "boot-1",
+        "monotonicSeconds": 100,
+        "wallClockUtc": "2026-12-14T10:00:00Z",
+        "localOffsetMinutes": 0
+      },
+      "sessions": {
+        "s1": {
+          "protection": {
+            "level": "strict",
+            "strict": {
+              "uninstallProtectionConsent": false,
+              "blockSystemSettings": false
+            }
+          }
+        },
+        "s2": {
+          "protection": {
+            "level": "strict",
+            "strict": {
+              "uninstallProtectionConsent": false,
+              "blockSystemSettings": false
+            }
+          }
+        }
+      },
+      "steps": [
+        { "op": "request", "session": "s1" },
+        { "op": "confirm", "session": "s1" },
+        { "op": "heartbeats", "session": "s1", "state": "visible", "seconds": 300, "intervalSeconds": 1 },
+        { "op": "check", "session": "s1", "expectedState": "waiting", "creditedSeconds": 300, "usedInPeriod": 0, "grant": null },
+        { "op": "cancel", "session": "s1" },
+        { "op": "confirm", "session": "s1" },
+        { "op": "check", "session": "s1", "expectedState": "cancelled", "usedInPeriod": 0, "grant": null },
+        { "op": "checkLedger", "expectedUsesByDate": {} }
+      ],
+      "emergencyExit": {
+        "enabled": true,
+        "maxUsesPerPeriod": 1,
+        "period": "day",
+        "delayMinutes": 5
+      }
     }
   ]
 }

@@ -15,11 +15,11 @@ public sealed class SqliteProfileStoreTests
     // The shipped schema version; synthetic later steps start after it (T088 added version 2).
     private static readonly int Latest = SqliteProfileStoreMigrations.All.Count;
 
-    // Tables created by schema versions 3 (T130), 4 (T098), 5 (T090) and 6 (T104); they are empty on a legacy or fresh database.
+    // Tables created by schema versions 3 (T130), 4 (T098), 5 (T090) 6 (T104) and 8 (T151); only the allowance settings row has a default.
     private static readonly string[] DeviceLocalStateTables =
     [
         "active_sessions", "default_exception_overrides", "startup_selection",
-        "emergency_exit_uses", "started_with_protection", "resumable_exit_waits",
+        "emergency_exit_settings", "legacy_protection_limits", "emergency_exit_uses", "started_with_protection", "resumable_exit_waits",
         "trigger_limit_anchors", "trigger_limit_counters", "trigger_limit_coverage",
         "statistics_blocked_attempts", "statistics_sessions", "statistics_state", "statistics_usage"
     ];
@@ -57,7 +57,7 @@ public sealed class SqliteProfileStoreTests
         Assert.Equal(0, database.QueryLong("SELECT COUNT(*) FROM profiles;"));
         Assert.Equal(
             [
-                "active_sessions", "default_exception_overrides", "emergency_exit_uses", "profiles", "resumable_exit_waits",
+                "active_sessions", "default_exception_overrides", "emergency_exit_settings", "emergency_exit_uses", "legacy_protection_limits", "profiles", "resumable_exit_waits",
                 "session_timers", "started_with_protection", "startup_selection",
                 "statistics_blocked_attempts", "statistics_sessions", "statistics_state", "statistics_usage",
                 "trigger_limit_anchors", "trigger_limit_counters", "trigger_limit_coverage"
@@ -94,7 +94,9 @@ public sealed class SqliteProfileStoreTests
 
         // The legacy tables, rows and study mode flag are exactly as before; only the empty profiles
         // table, the empty timer and device-local state tables and the version were added.
+        Assert.Equal(1, database.QueryLong("SELECT COUNT(*) FROM emergency_exit_settings;"));
         var legacyAfter = after
+            .Where(line => !line.StartsWith("emergency_exit_settings row:", StringComparison.Ordinal))
             .Where(line => !line.StartsWith("user_version=", StringComparison.Ordinal))
             .Where(line => !line.StartsWith("table profiles:", StringComparison.Ordinal))
             .Where(line => !line.StartsWith("index sqlite_autoindex_profiles_", StringComparison.Ordinal))

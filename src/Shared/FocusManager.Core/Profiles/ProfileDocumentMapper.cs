@@ -5,7 +5,7 @@ using FocusManager.Core.Models;
 namespace FocusManager.Core.Profiles;
 
 /// <summary>
-/// Maps <c>ProfileDocument</c> JSON (T021, <c>schemaVersion</c> 1) to <see cref="StoredProfile"/>.
+/// Maps <c>ProfileDocument</c> JSON (T021, <c>schemaVersion</c> 2) to <see cref="StoredProfile"/>.
 /// </summary>
 /// <remarks>
 /// This is a structural check for storage: the document kind and version, the identity, name, mode
@@ -16,7 +16,7 @@ namespace FocusManager.Core.Profiles;
 public static partial class ProfileDocumentMapper
 {
     /// <summary>The profile document <c>schemaVersion</c> this build reads and writes.</summary>
-    public const int SupportedSchemaVersion = 1;
+    public const int SupportedSchemaVersion = 2;
 
     private const int MaxNameLength = 120;
 
@@ -129,6 +129,24 @@ public static partial class ProfileDocumentMapper
 
     private static void CheckProtection(JsonElement protection)
     {
+        if (protection.TryGetProperty("strict", out var strict) && strict.ValueKind == JsonValueKind.Object
+            && strict.TryGetProperty("emergencyExit", out _))
+        {
+            throw new ProfileDocumentException("The emergency allowance is device-local.");
+        }
+
+        if (protection.TryGetProperty("password", out var password) && password.ValueKind == JsonValueKind.Object
+            && GetInt32(password, "recoveryWaitMinutes") is < 1 or > 30)
+        {
+            throw new ProfileDocumentException("Invalid password recovery wait.");
+        }
+
+        if (protection.TryGetProperty("friction", out var friction) && friction.ValueKind == JsonValueKind.Object
+            && GetInt32(friction, "waitSeconds") is < 0 or > 1800)
+        {
+            throw new ProfileDocumentException("Invalid friction wait.");
+        }
+
         var level = GetString(protection, "level");
         switch (level)
         {

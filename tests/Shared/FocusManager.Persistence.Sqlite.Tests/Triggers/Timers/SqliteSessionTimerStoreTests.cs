@@ -194,7 +194,9 @@ public sealed class SqliteSessionTimerStoreTests
         }
 
         Assert.Equal(LatestVersion, database.UserVersion());
-        Assert.Equal(legacyRows, database.Snapshot().Where(line => line.Contains(" row: ", StringComparison.Ordinal)).ToList());
+        Assert.Equal(1, database.QueryLong("SELECT COUNT(*) FROM emergency_exit_settings;"));
+        Assert.Equal(legacyRows, database.Snapshot().Where(line => line.Contains(" row: ", StringComparison.Ordinal)
+            && !line.StartsWith("emergency_exit_settings row:", StringComparison.Ordinal)).ToList());
         using var profiles = database.CreateProfileStore();
         Assert.Empty(await profiles.ListProfilesAsync());
     }

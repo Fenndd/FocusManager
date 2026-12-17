@@ -67,8 +67,9 @@ public sealed class ExitChallengeVectorTests
                 freshness),
             "recovery" => ExitChallenge.CreateRecovery(
                 clock,
-                spec.GetProperty("requiredPhrase").GetString()!,
-                spec.TryGetProperty("waitSeconds", out var w) ? TimeSpan.FromSeconds(w.GetInt32()) : null,
+                new PasswordProtectionConfig("fixture", "pbkdf2-sha256", "fixture",
+                    spec.TryGetProperty("recoveryWaitMinutes", out var w) ? w.GetInt32() : ProtectionLimits.RecoveryWaitDefaultMinutes),
+                ProtectionVectors.Enum<RecoveryLanguage>(spec, "language"),
                 saved,
                 freshness),
             var other => throw new InvalidDataException($"Unknown challenge kind '{other}'.")

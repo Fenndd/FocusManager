@@ -40,7 +40,9 @@ public enum EmergencyExitConsumeOutcome
     LedgerCorrupt,
 
     /// <summary>The ledger uses a newer row format; nothing was charged.</summary>
-    LedgerUnsupportedVersion
+    LedgerUnsupportedVersion,
+    SettingsCorrupt,
+    SettingsChangedOrDisabled
 }
 
 /// <summary>Result of <see cref="SqliteProtectionStateStore.TryConsumeEmergencyExitAsync"/>.</summary>

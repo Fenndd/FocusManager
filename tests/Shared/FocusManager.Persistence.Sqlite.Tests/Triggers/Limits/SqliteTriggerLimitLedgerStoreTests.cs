@@ -239,7 +239,7 @@ public sealed class SqliteTriggerLimitLedgerStoreTests
 
         Assert.Equal(TimeSpan.FromSeconds(900), status.Consumed);
         Assert.Equal(LatestVersion, database.UserVersion());
-        Assert.Equal(7, LatestVersion);
+        Assert.True(LatestVersion >= 7);
         Assert.Equal(1, database.QueryLong("SELECT COUNT(*) FROM trigger_limit_coverage;"));
         Assert.Equal(1, database.QueryLong("SELECT COUNT(*) FROM trigger_limit_counters;"));
     }

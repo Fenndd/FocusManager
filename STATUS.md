@@ -4,11 +4,13 @@ Updated: 2026-12-17.
 
 ## Current Focus
 
+**Integrated task count:** 158 total; 70 done and 6 cancelled. The 82 remaining tasks comprise 5 partial, 69 planned, 8 blocked. Provisional use of a partial or review result does not count as closure.
+
 The owner resumed prepared implementation on 2026-12-17 and delegated technical decisions, testing and provisional acceptance to subagents. [Section S](docs/spec/decisions.md#s-delegated-implementation-decisions---2026-12-17) records those decisions separately from owner answers [Q](docs/spec/decisions.md#q-owner-answers-to-the-acceptance-queue--2026-12-16) and [R](docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16). Task files and the [roadmap](ROADMAP.md) track integrated results; work in isolated branches does not imply acceptance.
 
 - Local baseline: `9ee71b6`. The previous acceptance pass is [T148](tasks/T148-record-second-delegated-acceptance.md). T003, T007, T013, T154 and T158 are done. The owner accepted ADR-0009 through ADR-0016 subject to Q5 and R, including the R1 condition. T113 and T146 are cancelled.
 - [T006](tasks/T006-add-ci-workflow.md): provisionally accepted on the T154 hosted Windows job at `9597883` (run 49910122684); no later push or hosted check is implied. At the local baseline, 1,470 shared tests passed on Windows and both Node contract checks passed.
-- [T151](tasks/T151-apply-owner-answers-to-protection.md) is in review with provisional acceptance of the shared output. Profile and local-session schemas are v2, with a forward SQLite migration. Host enforcement and UI remain separate.
+- [T151](tasks/T151-apply-owner-answers-to-protection.md) is done under [delegated task acceptance](docs/spec/decisions.md#s12-delegated-task-acceptance-and-reporting) after the post-review shared run (1,478 passed, none skipped) and independent migration checks. Profile and local-session schemas are v2, with a forward SQLite migration. Host enforcement and UI remain separate.
 - T121, T123 and T127 are done. The owner decisions in O and P supersede earlier proposals.
 
 ## Waiting on the User

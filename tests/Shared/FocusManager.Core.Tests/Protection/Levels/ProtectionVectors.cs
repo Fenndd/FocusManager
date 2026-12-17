@@ -72,13 +72,7 @@ internal static class ProtectionVectors
 
         if (json.TryGetProperty("strict", out var s))
         {
-            var e = s.GetProperty("emergencyExit");
             strict = new StrictProtectionConfig(
-                new EmergencyExitConfig(
-                    e.GetProperty("enabled").GetBoolean(),
-                    e.GetProperty("maxUsesPerPeriod").GetInt32(),
-                    Enum<EmergencyExitPeriod>(e, "period"),
-                    e.GetProperty("delayMinutes").GetInt32()),
                 s.GetProperty("uninstallProtectionConsent").GetBoolean(),
                 s.GetProperty("blockSystemSettings").GetBoolean());
         }
@@ -94,5 +88,6 @@ internal static class ProtectionVectors
     public static PasswordProtectionConfig ReadStored(JsonElement json) => new(
         json.GetProperty("codeHash").GetString()!,
         json.GetProperty("hashAlgorithm").GetString()!,
-        json.GetProperty("salt").GetString()!);
+        json.GetProperty("salt").GetString()!,
+        json.TryGetProperty("recoveryWaitMinutes", out var wait) ? wait.GetInt32() : ProtectionLimits.RecoveryWaitDefaultMinutes);
 }

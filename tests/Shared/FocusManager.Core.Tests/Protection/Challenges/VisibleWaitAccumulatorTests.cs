@@ -137,10 +137,11 @@ public sealed class VisibleWaitAccumulatorTests
     {
         var clock = NewClock();
 
-        Assert.Throws<ArgumentException>(() => ExitChallenge.CreateRecovery(clock, "  "));
-        Assert.Throws<ArgumentException>(() => ExitChallenge.CreateRecovery(clock, new string('p', 201)));
-        Assert.Throws<ArgumentOutOfRangeException>(() => ExitChallenge.CreateRecovery(clock, "end", TimeSpan.FromSeconds(59)));
-        var ok = ExitChallenge.CreateRecovery(clock, "end");
+        var password = new PasswordProtectionConfig("fixture", "pbkdf2-sha256", "fixture");
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExitChallenge.CreateRecovery(clock, password, (RecoveryLanguage)99));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExitChallenge.CreateRecovery(
+            clock, password with { RecoveryWaitMinutes = 0 }, RecoveryLanguage.Russian));
+        var ok = ExitChallenge.CreateRecovery(clock, password, RecoveryLanguage.English);
 
         Assert.Equal(ExitChallengeKind.Recovery, ok.Kind);
         Assert.Equal(TimeSpan.FromMinutes(5), ok.GetStatus().Wait.Required);

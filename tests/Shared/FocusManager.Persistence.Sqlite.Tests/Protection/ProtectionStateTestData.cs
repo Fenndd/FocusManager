@@ -22,7 +22,7 @@ internal static class ProtectionStateTestData
     public static EmergencyExitConfig WeekConfig(int maxUses) =>
         new(Enabled: true, MaxUsesPerPeriod: maxUses, Period: EmergencyExitPeriod.Week, DelayMinutes: 5);
 
-    /// <summary>Four valid configurations, one per protection level; index 3 is strict with a weekly allowance.</summary>
+    /// <summary>Four valid configurations, one per protection level; index 3 is strict.</summary>
     public static ProtectionConfig Config(int kind) => kind switch
     {
         0 => new ProtectionConfig(ProtectionLevel.Normal),
@@ -33,7 +33,6 @@ internal static class ProtectionStateTestData
         3 => new ProtectionConfig(
             ProtectionLevel.Strict,
             Strict: new StrictProtectionConfig(
-                new EmergencyExitConfig(Enabled: true, MaxUsesPerPeriod: 2, Period: EmergencyExitPeriod.Week, DelayMinutes: 10),
                 UninstallProtectionConsent: true),
             WindowsAccountSwitchRestriction: true),
         _ => throw new ArgumentOutOfRangeException(nameof(kind))

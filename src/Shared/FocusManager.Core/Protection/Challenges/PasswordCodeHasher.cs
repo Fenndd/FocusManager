@@ -31,7 +31,8 @@ public enum CodePolicyResult
     Empty,
 
     /// <summary>An all-digit code needs 4 to 12 digits (B4.1).</summary>
-    NumericLength
+    NumericLength,
+    TextLength
 }
 
 /// <summary>
@@ -39,7 +40,7 @@ public enum CodePolicyResult
 /// random per-code salt, and a fixed-time comparison. Stateless: wrong entries have no penalty, delay or lockout.
 /// </summary>
 /// <remarks>
-/// The T021 schema is unchanged. <c>hashAlgorithm</c> is <see cref="Algorithm"/>, <c>salt</c> is the standard Base64
+/// <c>hashAlgorithm</c> is <see cref="Algorithm"/>, <c>salt</c> is the standard Base64
 /// of the salt bytes, and <c>codeHash</c> is <c>pbkdf2-sha256$v1$i=&lt;iterations&gt;$&lt;Base64 of the derived key&gt;</c>,
 /// so the parameters needed to verify travel inside the stored string. The code is never written to a result,
 /// diagnostic or exception message.
@@ -60,7 +61,7 @@ public static class PasswordCodeHasher
 
     private const string IterationsPrefix = "i=";
 
-    /// <summary>Checks a new code against B4.1: all-digit codes need 4 to 12 digits; text passwords need to be non-empty.</summary>
+    /// <summary>Checks a new code against B4.1: all-digit codes need 4 to 12 digits; longer digit strings use the text policy.</summary>
     public static CodePolicyResult ValidateNewCode(string code)
     {
         ArgumentNullException.ThrowIfNull(code);
@@ -69,12 +70,15 @@ public static class PasswordCodeHasher
             return CodePolicyResult.Empty;
         }
 
-        if (code.All(char.IsAsciiDigit) && (code.Length < ProtectionLimits.NumericCodeMinDigits || code.Length > ProtectionLimits.NumericCodeMaxDigits))
+        if (code.Length <= ProtectionLimits.NumericCodeMaxDigits && code.All(char.IsAsciiDigit))
         {
-            return CodePolicyResult.NumericLength;
+            return code.Length < ProtectionLimits.NumericCodeMinDigits ? CodePolicyResult.NumericLength : CodePolicyResult.Valid;
         }
 
-        return CodePolicyResult.Valid;
+        var length = code.EnumerateRunes().Take(ProtectionLimits.TextPasswordMaxLength + 1).Count();
+        return length is < ProtectionLimits.TextPasswordMinLength or > ProtectionLimits.TextPasswordMaxLength
+            ? CodePolicyResult.TextLength
+            : CodePolicyResult.Valid;
     }
 
     /// <summary>Stores <paramref name="code"/> with a new random salt.</summary>
@@ -85,6 +89,11 @@ public static class PasswordCodeHasher
     public static PasswordProtectionConfig Create(string code, ReadOnlySpan<byte> salt, int iterations = DefaultIterations)
     {
         ArgumentNullException.ThrowIfNull(code);
+        if (ValidateNewCode(code) != CodePolicyResult.Valid)
+        {
+            throw new ArgumentException("Invalid code length.", nameof(code));
+        }
+
         if (salt.Length == 0)
         {
             throw new ArgumentException("The salt must not be empty.", nameof(salt));

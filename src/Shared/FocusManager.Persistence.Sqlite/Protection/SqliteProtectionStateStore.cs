@@ -24,6 +24,7 @@ public sealed class SqliteProtectionStateStore : IAsyncDisposable, IDisposable
 {
     /// <summary>The row format this build reads and writes.</summary>
     public const int StateVersion = 1;
+    private const int StartedWithVersion = 2;
 
     private const string DeviceDateFormat = "yyyy-MM-dd";
     private const int BusyTimeoutSeconds = 30;
@@ -68,7 +69,53 @@ public sealed class SqliteProtectionStateStore : IAsyncDisposable, IDisposable
         });
     }
 
+    /// <summary>Settings are shared by every profile in this OS user's local database.</summary>
+    public Task<ProtectionRecord<EmergencyExitConfig>> LoadEmergencyExitSettingsAsync(CancellationToken cancellationToken = default) =>
+        RunAsync(write: false, cancellationToken, (connection, transaction) =>
+            ReadSettingsAsync(connection, transaction, cancellationToken));
+
+    public async Task SaveEmergencyExitSettingsAsync(EmergencyExitConfig config, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        if (EmergencyExitConfigValidator.Validate(config).Count != 0)
+        {
+            throw new ArgumentException("Invalid emergency exit setting.", nameof(config));
+        }
+
+        await RunAsync(write: true, cancellationToken, async (connection, transaction) =>
+        {
+            await using var command = CreateCommand(connection, transaction,
+                "INSERT OR REPLACE INTO emergency_exit_settings(id, settings_json) VALUES (1, $settings);");
+            command.Parameters.AddWithValue("$settings", JsonSerializer.Serialize(config));
+            return await command.ExecuteNonQueryAsync(cancellationToken);
+        });
+    }
+
+    private static async Task<ProtectionRecord<EmergencyExitConfig>> ReadSettingsAsync(
+        SqliteConnection connection, SqliteTransaction transaction, CancellationToken cancellationToken)
+    {
+        await using var command = CreateCommand(connection, transaction, "SELECT settings_json FROM emergency_exit_settings WHERE id = 1;");
+        if (await command.ExecuteScalarAsync(cancellationToken) is string json)
+        {
+            try
+            {
+                using var document = JsonDocument.Parse(json);
+                if (TryReadEmergencyExit(document.RootElement, out var settings) && EmergencyExitConfigValidator.Validate(settings).Count == 0)
+                {
+                    return new(ProtectionRecordStatus.Valid, settings);
+                }
+            }
+            catch (JsonException)
+            {
+                // A missing or unreadable setting is state loss, not permission to spend a fresh quota.
+            }
+        }
+
+        return new(ProtectionRecordStatus.Corrupt, null);
+    }
+
     /// <summary>
+    /// Called only on final confirmation; config is the setting presented during the wait, not an override.
     /// Charges one emergency exit to <paramref name="deviceDate"/> if the allowance for its period has a use left (B6, C9).
     /// The check and the charge share one <c>BEGIN IMMEDIATE</c> transaction across all handles on the file. A ledger that is
     /// corrupt or newer than this build is never charged or reset here.
@@ -97,8 +144,19 @@ public sealed class SqliteProtectionStateStore : IAsyncDisposable, IDisposable
                 return new EmergencyExitConsumeResult(EmergencyExitConsumeOutcome.LedgerUnsupportedVersion, null);
             }
 
-            var ledger = EmergencyExitAllowanceLedger.Restore(new EmergencyExitLedgerSnapshot(uses!));
-            if (!ledger.TryConsume(deviceDate, config, out var statusAfter))
+            var current = await ReadSettingsAsync(connection, transaction, cancellationToken);
+            if (current.Value is null)
+            {
+                return new EmergencyExitConsumeResult(EmergencyExitConsumeOutcome.SettingsCorrupt, null);
+            }
+
+            if (current.Value != config || !current.Value.Enabled)
+            {
+                return new EmergencyExitConsumeResult(EmergencyExitConsumeOutcome.SettingsChangedOrDisabled, null);
+            }
+
+            var ledger = EmergencyExitAllowanceLedger.Restore(new EmergencyExitLedgerSnapshot(uses!), current.Value);
+            if (!ledger.TryConsume(deviceDate, out var statusAfter))
             {
                 return new EmergencyExitConsumeResult(EmergencyExitConsumeOutcome.AllowanceExhausted, statusAfter);
             }
@@ -138,7 +196,7 @@ ON CONFLICT(session_id) DO UPDATE SET
     state_version = excluded.state_version,
     protection_json = excluded.protection_json;");
             command.Parameters.AddWithValue("$session_id", sessionId);
-            command.Parameters.AddWithValue("$state_version", StateVersion);
+            command.Parameters.AddWithValue("$state_version", StartedWithVersion);
             command.Parameters.AddWithValue("$protection_json", json);
             await command.ExecuteNonQueryAsync(cancellationToken);
             return true;
@@ -165,12 +223,12 @@ ON CONFLICT(session_id) DO UPDATE SET
                 return new ProtectionRecord<ProtectionConfig>(ProtectionRecordStatus.Corrupt, null);
             }
 
-            if (version > StateVersion)
+            if (version > StartedWithVersion)
             {
                 return new ProtectionRecord<ProtectionConfig>(ProtectionRecordStatus.UnsupportedVersion, null);
             }
 
-            if (version == StateVersion && TryText(reader, 1, out var json) && TryParseProtection(json) is { } config)
+            if (version is 1 or StartedWithVersion && TryText(reader, 1, out var json) && TryParseProtection(json, legacy: version == 1) is { } config)
             {
                 return new ProtectionRecord<ProtectionConfig>(ProtectionRecordStatus.Valid, config);
             }
@@ -443,18 +501,10 @@ ON CONFLICT(session_id) DO UPDATE SET
     }
 
     // Structural checks only. The password hash is not re-derived here; PasswordCodeHasher.Verify reports malformed values.
-    // A missing EmergencyExit is rejected before the Core validators run, so they never receive a null.
     private static bool IsValidProtection(ProtectionConfig config)
     {
-        if (config.Strict is not null && config.Strict.EmergencyExit is null)
-        {
-            return false;
-        }
-
         return Enum.IsDefined(config.Level)
             && ProtectionConfigValidator.Validate(config).Count == 0
-            && EmergencyExitConfigValidator.Validate(config).Count == 0
-            && (config.Strict is null || Enum.IsDefined(config.Strict.EmergencyExit.Period))
             && (config.Password is null || IsStructurallyValidPassword(config.Password));
     }
 
@@ -467,8 +517,8 @@ ON CONFLICT(session_id) DO UPDATE SET
 
     private static readonly string[] ProtectionMembers = ["Level", "Friction", "Password", "Strict", "WindowsAccountSwitchRestriction"];
     private static readonly string[] FrictionMembers = ["WaitSeconds", "RequiredPhrase"];
-    private static readonly string[] PasswordMembers = ["CodeHash", "HashAlgorithm", "Salt"];
-    private static readonly string[] StrictMembers = ["EmergencyExit", "UninstallProtectionConsent", "BlockSystemSettings"];
+    private static readonly string[] PasswordMembers = ["CodeHash", "HashAlgorithm", "Salt", "RecoveryWaitMinutes"];
+    private static readonly string[] StrictMembers = ["UninstallProtectionConsent", "BlockSystemSettings"];
     private static readonly string[] EmergencyExitMembers = ["Enabled", "MaxUsesPerPeriod", "Period", "DelayMinutes"];
 
     private delegate bool TryReadJson<T>(JsonElement element, out T value);
@@ -476,12 +526,12 @@ ON CONFLICT(session_id) DO UPDATE SET
     // Reads a stored started-with protection. The format is exact: every member that the serializer writes must be present
     // with the right JSON type, no other or duplicate member may appear, and only the optional sub-objects may be null.
     // Any deviation is Corrupt. Nothing is defaulted: a default such as Level Normal would weaken restored protection (OB B7).
-    private static ProtectionConfig? TryParseProtection(string json)
+    private static ProtectionConfig? TryParseProtection(string json, bool legacy)
     {
         try
         {
             using var document = JsonDocument.Parse(json);
-            return TryReadProtection(document.RootElement, out var config) && IsValidProtection(config) ? config : null;
+            return TryReadProtection(document.RootElement, legacy, out var config) && IsValidProtection(config) ? config : null;
         }
         catch (JsonException)
         {
@@ -489,14 +539,16 @@ ON CONFLICT(session_id) DO UPDATE SET
         }
     }
 
-    private static bool TryReadProtection(JsonElement element, out ProtectionConfig config)
+    private static bool TryReadProtection(JsonElement element, bool legacy, out ProtectionConfig config)
     {
+        bool ReadPassword(JsonElement value, out PasswordProtectionConfig result) => TryReadPassword(value, legacy, out result);
+        bool ReadStrict(JsonElement value, out StrictProtectionConfig result) => TryReadStrict(value, legacy, out result);
         config = null!;
         if (!TryReadObject(element, ProtectionMembers, out var members)
             || !TryReadInt32(members["Level"], out var level)
             || !TryReadNullable<FrictionConfig>(members["Friction"], TryReadFriction, out var friction)
-            || !TryReadNullable<PasswordProtectionConfig>(members["Password"], TryReadPassword, out var password)
-            || !TryReadNullable<StrictProtectionConfig>(members["Strict"], TryReadStrict, out var strict)
+            || !TryReadNullable<PasswordProtectionConfig>(members["Password"], ReadPassword, out var password)
+            || !TryReadNullable<StrictProtectionConfig>(members["Strict"], ReadStrict, out var strict)
             || !TryReadBoolean(members["WindowsAccountSwitchRestriction"], out var windowsRestriction))
         {
             return false;
@@ -529,10 +581,12 @@ ON CONFLICT(session_id) DO UPDATE SET
         return true;
     }
 
-    private static bool TryReadPassword(JsonElement element, out PasswordProtectionConfig password)
+    private static bool TryReadPassword(JsonElement element, bool legacy, out PasswordProtectionConfig password)
     {
         password = null!;
-        if (!TryReadObject(element, PasswordMembers, out var members)
+        var minutes = ProtectionLimits.RecoveryWaitDefaultMinutes;
+        if (!TryReadObject(element, legacy ? ["CodeHash", "HashAlgorithm", "Salt"] : PasswordMembers, out var members)
+            || (!legacy && !TryReadInt32(members["RecoveryWaitMinutes"], out minutes))
             || !TryReadString(members["CodeHash"], out var codeHash)
             || !TryReadString(members["HashAlgorithm"], out var algorithm)
             || !TryReadString(members["Salt"], out var salt))
@@ -540,22 +594,23 @@ ON CONFLICT(session_id) DO UPDATE SET
             return false;
         }
 
-        password = new PasswordProtectionConfig(codeHash, algorithm, salt);
+        password = new PasswordProtectionConfig(codeHash, algorithm, salt, minutes);
         return true;
     }
 
-    private static bool TryReadStrict(JsonElement element, out StrictProtectionConfig strict)
+    private static bool TryReadStrict(JsonElement element, bool legacy, out StrictProtectionConfig strict)
     {
         strict = null!;
-        if (!TryReadObject(element, StrictMembers, out var members)
-            || !TryReadEmergencyExit(members["EmergencyExit"], out var emergencyExit)
+        if (!TryReadObject(element, legacy ? ["EmergencyExit", .. StrictMembers] : StrictMembers, out var members)
+            || (legacy && (!TryReadEmergencyExit(members["EmergencyExit"], out var old)
+                           || EmergencyExitConfigValidator.Validate(old).Count != 0))
             || !TryReadBoolean(members["UninstallProtectionConsent"], out var uninstallConsent)
             || !TryReadBoolean(members["BlockSystemSettings"], out var blockSystemSettings))
         {
             return false;
         }
 
-        strict = new StrictProtectionConfig(emergencyExit, uninstallConsent, blockSystemSettings);
+        strict = new StrictProtectionConfig(uninstallConsent, blockSystemSettings);
         return true;
     }
 

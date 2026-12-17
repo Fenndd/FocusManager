@@ -27,7 +27,7 @@ internal sealed record VectorProfile(
         using (var json = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
         {
             json.WriteStartObject();
-            json.WriteNumber("schemaVersion", 1);
+            json.WriteNumber("schemaVersion", 2);
             json.WriteString("documentKind", "profile");
             json.WriteString("profileId", Id);
             json.WriteString("name", name);
@@ -134,6 +134,7 @@ internal sealed record VectorProfile(
                 break;
             case "password":
                 json.WriteStartObject("password");
+                json.WriteNumber("recoveryWaitMinutes", 5);
                 json.WriteString("codeHash", "synthetic-hash");
                 json.WriteString("hashAlgorithm", "argon2id");
                 json.WriteString("salt", "synthetic-salt");
@@ -141,12 +142,6 @@ internal sealed record VectorProfile(
                 break;
             case "strict":
                 json.WriteStartObject("strict");
-                json.WriteStartObject("emergencyExit");
-                json.WriteBoolean("enabled", true);
-                json.WriteNumber("maxUsesPerPeriod", 1);
-                json.WriteString("period", "day");
-                json.WriteNumber("delayMinutes", 5);
-                json.WriteEndObject();
                 json.WriteBoolean("uninstallProtectionConsent", false);
                 json.WriteBoolean("blockSystemSettings", false);
                 json.WriteEndObject();

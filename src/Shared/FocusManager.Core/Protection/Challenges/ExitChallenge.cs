@@ -99,40 +99,32 @@ public sealed class ExitChallenge
         return new ExitChallenge(ExitChallengeKind.Friction, wait, phrase);
     }
 
-    /// <summary>
-    /// Creates the recovery challenge: a visible wait of 1 to 30 minutes (default five), then a manually typed
-    /// phrase. Which phrase is open question T096 in <c>protection.md</c>, so the caller supplies it.
-    /// </summary>
+    /// <summary>The phrase is fixed by the display language, never supplied by a profile.</summary>
+    public static string RecoveryPhrase(RecoveryLanguage language) => language switch
+    {
+        RecoveryLanguage.English => "I deliberately disable protection",
+        RecoveryLanguage.Russian => "Я осознанно отключаю защиту",
+        _ => throw new ArgumentOutOfRangeException(nameof(language))
+    };
+
     public static ExitChallenge CreateRecovery(
         IProtectedClock clock,
-        string requiredPhrase,
-        TimeSpan? wait = null,
+        PasswordProtectionConfig password,
+        RecoveryLanguage language,
         VisibleWaitSnapshot? saved = null,
         TimeSpan? freshness = null)
     {
         ArgumentNullException.ThrowIfNull(clock);
-        ArgumentNullException.ThrowIfNull(requiredPhrase);
-        var length = TimeSpan.FromMinutes(ProtectionLimits.RecoveryWaitDefaultMinutes);
-        if (wait is { } requested)
+        ArgumentNullException.ThrowIfNull(password);
+        if (password.RecoveryWaitMinutes is < ProtectionLimits.RecoveryWaitMinMinutes or > ProtectionLimits.RecoveryWaitMaxMinutes)
         {
-            if (requested < TimeSpan.FromMinutes(ProtectionLimits.RecoveryWaitMinMinutes)
-                || requested > TimeSpan.FromMinutes(ProtectionLimits.RecoveryWaitMaxMinutes))
-            {
-                throw new ArgumentOutOfRangeException(nameof(wait), "The recovery wait must be 1 to 30 minutes.");
-            }
-
-            length = requested;
-        }
-
-        if (string.IsNullOrWhiteSpace(requiredPhrase) || ProtectionConfigValidator.PhraseLength(requiredPhrase) > ProtectionLimits.PhraseMaxLength)
-        {
-            throw new ArgumentException("The recovery phrase must be 1 to 200 characters.", nameof(requiredPhrase));
+            throw new ArgumentOutOfRangeException(nameof(password), "The recovery wait must be 1 to 30 minutes.");
         }
 
         return new ExitChallenge(
             ExitChallengeKind.Recovery,
-            VisibleWaitAccumulator.Restore(clock, length, saved, freshness),
-            requiredPhrase.Trim());
+            VisibleWaitAccumulator.Restore(clock, TimeSpan.FromMinutes(password.RecoveryWaitMinutes), saved, freshness),
+            RecoveryPhrase(language));
     }
 
     /// <summary>Reports the waiting screen state now and returns the status.</summary>
@@ -232,4 +224,10 @@ public static class PhraseMatcher
         ArgumentNullException.ThrowIfNull(entered);
         return string.Equals(required.Trim(), entered.Trim(), StringComparison.OrdinalIgnoreCase);
     }
+}
+
+public enum RecoveryLanguage
+{
+    English,
+    Russian
 }

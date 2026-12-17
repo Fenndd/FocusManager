@@ -201,7 +201,8 @@ CREATE TABLE trigger_limit_coverage (
         new(6, "Create the local personal statistics tables", (connection, transaction, cancellationToken) =>
             ExecuteAsync(connection, transaction, CreateStatisticsTablesSql, cancellationToken)),
         new(7, "Create the device-local limit coverage table", (connection, transaction, cancellationToken) =>
-            UpgradeTriggerLimitCoverageAsync(connection, transaction, cancellationToken))
+            UpgradeTriggerLimitCoverageAsync(connection, transaction, cancellationToken)),
+        new(8, "Move the shared emergency allowance out of profiles", UpgradeProtectionAsync)
     ];
 
     /// <summary>
@@ -245,6 +246,80 @@ JOIN (SELECT limit_id, boot_id, MAX(end_wall_utc_ticks) AS latest_end
   ON b.limit_id = c.limit_id AND b.boot_id = c.boot_id;
 DROP TABLE trigger_limit_coverage_v5;",
             cancellationToken);
+    }
+
+    // Q2. Migrate only known v1 profiles. Never copy a profile, password or hash into the allowance archive.
+    // The existing per-device ledger is deliberately untouched (not recomputed from per-profile values).
+    private static async Task UpgradeProtectionAsync(
+        SqliteConnection connection, SqliteTransaction transaction, CancellationToken cancellationToken)
+    {
+        await ExecuteAsync(connection, transaction, """
+            CREATE TABLE IF NOT EXISTS emergency_exit_settings (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                settings_json TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS legacy_protection_limits (
+                profile_id TEXT PRIMARY KEY NOT NULL,
+                enabled INTEGER, max_uses INTEGER, period TEXT, delay_minutes INTEGER, friction_seconds INTEGER
+            );
+            """, cancellationToken);
+
+        if (await TableExistsAsync(connection, transaction, "profiles", cancellationToken))
+        {
+            await ExecuteAsync(connection, transaction, """
+                WITH legacy AS MATERIALIZED (
+                    SELECT profile_id,
+                        CASE WHEN json_type(document_json, '$.protection.strict.emergencyExit') = 'object'
+                             THEN json_extract(document_json, '$.protection.strict.emergencyExit') END AS e,
+                        json_extract(document_json, '$.protection.friction.waitSeconds') AS seconds
+                    FROM profiles
+                    WHERE document_schema_version = 1 AND CASE WHEN json_valid(document_json) THEN
+                        json_extract(document_json, '$.documentKind') = 'profile'
+                        AND json_type(document_json, '$.schemaVersion') = 'integer'
+                        AND json_extract(document_json, '$.schemaVersion') = 1 END
+                )
+                INSERT OR IGNORE INTO legacy_protection_limits
+                SELECT profile_id,
+                    CASE WHEN json_type(e,'$.enabled') IN ('true','false') THEN e ->> '$.enabled' END,
+                    CASE WHEN json_type(e,'$.maxUsesPerPeriod') = 'integer' THEN e ->> '$.maxUsesPerPeriod' END,
+                    CASE WHEN (e ->> '$.period') IN ('day','week') THEN e ->> '$.period' END,
+                    CASE WHEN json_type(e,'$.delayMinutes') = 'integer' THEN e ->> '$.delayMinutes' END,
+                    CASE WHEN typeof(seconds) = 'integer' THEN seconds END
+                FROM legacy WHERE CASE WHEN json_valid(e) THEN json_type(e) = 'object'
+                    ELSE e IS NULL AND typeof(seconds) = 'integer' AND seconds > 1800 END;
+
+                INSERT OR IGNORE INTO emergency_exit_settings
+                SELECT 1, json_object('Enabled', json(CASE enabled WHEN 1 THEN 'true' ELSE 'false' END),
+                    'MaxUsesPerPeriod', min(max_uses, 10), 'Period', CASE period WHEN 'week' THEN 1 ELSE 0 END,
+                    'DelayMinutes', min(delay_minutes, 60))
+                FROM legacy_protection_limits JOIN profiles USING(profile_id)
+                WHERE deleted = 0 AND CASE WHEN json_valid(document_json)
+                    THEN json_extract(document_json, '$.protection.level') = 'strict' ELSE 0 END
+                    AND enabled IN (0,1) AND period IN ('day','week')
+                    AND typeof(max_uses) = 'integer' AND max_uses BETWEEN 1 AND 100
+                    AND typeof(delay_minutes) = 'integer' AND delay_minutes BETWEEN 1 AND 1440
+                ORDER BY enabled DESC, delay_minutes, profile_id LIMIT 1;
+
+                UPDATE profiles SET document_json = json_set(document_json, '$.protection.password.recoveryWaitMinutes', 5)
+                WHERE document_schema_version = 1 AND CASE WHEN json_valid(document_json) THEN
+                    json_extract(document_json, '$.documentKind') = 'profile' AND json_type(document_json, '$.schemaVersion') = 'integer'
+                    AND json_extract(document_json, '$.schemaVersion') = 1
+                    AND json_type(document_json, '$.protection.password') = 'object' END;
+                UPDATE profiles SET document_json = json_set(document_json, '$.protection.friction.waitSeconds', 1800)
+                WHERE document_schema_version = 1 AND profile_id IN
+                    (SELECT profile_id FROM legacy_protection_limits WHERE friction_seconds > 1800);
+                UPDATE profiles SET document_schema_version = 2,
+                    document_json = json_set(json_remove(document_json, '$.protection.strict.emergencyExit'), '$.schemaVersion', 2)
+                WHERE document_schema_version = 1 AND CASE WHEN json_valid(document_json) THEN
+                    json_extract(document_json, '$.documentKind') = 'profile' AND json_type(document_json, '$.schemaVersion') = 'integer'
+                    AND json_extract(document_json, '$.schemaVersion') = 1 END;
+                """, cancellationToken);
+        }
+
+        await ExecuteAsync(connection, transaction, """
+            INSERT OR IGNORE INTO emergency_exit_settings VALUES (1,
+                '{"Enabled":true,"MaxUsesPerPeriod":1,"Period":0,"DelayMinutes":5}');
+            """, cancellationToken);
     }
 
     private static async Task<bool> TableExistsAsync(

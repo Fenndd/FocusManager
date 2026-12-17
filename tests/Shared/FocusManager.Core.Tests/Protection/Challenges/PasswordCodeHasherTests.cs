@@ -8,6 +8,16 @@ namespace FocusManager.Core.Tests.Protection.Challenges;
 /// <summary>T096: properties of the code hasher that are not known-answer vectors.</summary>
 public sealed class PasswordCodeHasherTests
 {
+    [Theory]
+    [InlineData(3)]
+    [InlineData(65)]
+    public void Create_RejectsInvalidLengthWithoutEchoingTheInput(int length)
+    {
+        var code = new string('x', length);
+        var error = Assert.Throws<ArgumentException>(() => PasswordCodeHasher.Create(code));
+        Assert.DoesNotContain(code, error.Message);
+    }
+
     private const string Secret = "Tr0ub4dor&3-Secret-Code";
 
     [Fact]

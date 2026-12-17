@@ -252,7 +252,7 @@ Exit criteria:
 | [T096](tasks/T096-implement-shared-protection-levels-and-exit-challenges.md) | Implement shared protection levels, weakening rules and exit challenges | T021, T088 | done |
 | [T097](tasks/T097-implement-shared-emergency-exit-allowance.md) | Implement the shared strict-level emergency exit allowance and wait | T021, T088, T096 | done |
 | [T098](tasks/T098-implement-shared-sqlite-protection-state-store.md) | Implement the shared SQLite protection state store | T029, T088, T096, T097 | done |
-| [T151](tasks/T151-apply-owner-answers-to-protection.md) | Apply the owner's protection answers to the shared protection domain | T096, T097, T098 | review |
+| [T151](tasks/T151-apply-owner-answers-to-protection.md) | Apply the owner's protection answers to the shared protection domain | T096, T097, T098 | done |
 | [T099](tasks/T099-research-windows-strict-circumvention-paths.md) | Research Windows strict-level uninstall, process and settings protection | T027, T058 | done |
 | [T100](tasks/T100-integrate-protection-runtime-into-windows-agent.md) | Integrate the protection runtime into the Windows agent and IPC contract | T096, T097, T098, T099, T088, T091, T003, T047, T048, T050, T051, T052, T151 | planned |
 | [T101](tasks/T101-implement-desktop-protection-settings-and-exit-screens.md) | Implement desktop protection settings, exit screens and warnings | T100, T017, T018 | planned |

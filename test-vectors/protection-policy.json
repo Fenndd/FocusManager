@@ -1,7 +1,7 @@
 {
   "version": 1,
   "suite": "protection-policy",
-  "provenance": "T096. Owner answers OB B1-B5/B7, OC C2, P1 B4.1 and the L1 friction clarification; docs/spec/protection.md (PROT-T1 to PROT-T3). PBKDF2 known answers were computed with Python hashlib.pbkdf2_hmac, independently of the .NET implementation.",
+  "provenance": "T151 owner answers Q2. T096. Owner answers OB B1-B5/B7, OC C2, P1 B4.1 and the L1 friction clarification; docs/spec/protection.md (PROT-T1 to PROT-T3). PBKDF2 known answers were computed with Python hashlib.pbkdf2_hmac, independently of the .NET implementation.",
   "description": "Protection levels, weakening classification, friction and recovery timelines, and password code verification. All times are whole seconds. See test-vectors/README.md for the format.",
   "cases": [
     {
@@ -765,12 +765,6 @@
       "before": {
         "level": "strict",
         "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 5
-          },
           "uninstallProtectionConsent": false,
           "blockSystemSettings": false
         },
@@ -783,12 +777,6 @@
       "after": {
         "level": "password",
         "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 5
-          },
           "uninstallProtectionConsent": false,
           "blockSystemSettings": false
         },
@@ -863,12 +851,6 @@
       "after": {
         "level": "strict",
         "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 5
-          },
           "uninstallProtectionConsent": false,
           "blockSystemSettings": false
         }
@@ -1118,237 +1100,6 @@
       "note": "Changing the stored code is neither stronger nor weaker."
     },
     {
-      "id": "strict-emergency-exit-enabled",
-      "requirements": [
-        "PROT-006"
-      ],
-      "before": {
-        "level": "strict",
-        "strict": {
-          "emergencyExit": {
-            "enabled": false,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 5
-          },
-          "uninstallProtectionConsent": false,
-          "blockSystemSettings": false
-        }
-      },
-      "after": {
-        "level": "strict",
-        "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 5
-          },
-          "uninstallProtectionConsent": false,
-          "blockSystemSettings": false
-        }
-      },
-      "expected": "weakened"
-    },
-    {
-      "id": "strict-emergency-exit-disabled",
-      "requirements": [
-        "PROT-006"
-      ],
-      "before": {
-        "level": "strict",
-        "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 5
-          },
-          "uninstallProtectionConsent": false,
-          "blockSystemSettings": false
-        }
-      },
-      "after": {
-        "level": "strict",
-        "strict": {
-          "emergencyExit": {
-            "enabled": false,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 5
-          },
-          "uninstallProtectionConsent": false,
-          "blockSystemSettings": false
-        }
-      },
-      "expected": "strengthened"
-    },
-    {
-      "id": "strict-emergency-exit-more-uses",
-      "requirements": [
-        "PROT-006"
-      ],
-      "before": {
-        "level": "strict",
-        "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 5
-          },
-          "uninstallProtectionConsent": false,
-          "blockSystemSettings": false
-        }
-      },
-      "after": {
-        "level": "strict",
-        "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 2,
-            "period": "day",
-            "delayMinutes": 5
-          },
-          "uninstallProtectionConsent": false,
-          "blockSystemSettings": false
-        }
-      },
-      "expected": "weakened"
-    },
-    {
-      "id": "strict-emergency-exit-day-to-week",
-      "requirements": [
-        "PROT-006"
-      ],
-      "before": {
-        "level": "strict",
-        "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 5
-          },
-          "uninstallProtectionConsent": false,
-          "blockSystemSettings": false
-        }
-      },
-      "after": {
-        "level": "strict",
-        "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 1,
-            "period": "week",
-            "delayMinutes": 5
-          },
-          "uninstallProtectionConsent": false,
-          "blockSystemSettings": false
-        }
-      },
-      "expected": "strengthened"
-    },
-    {
-      "id": "strict-emergency-exit-week-uses-vs-day",
-      "requirements": [
-        "PROT-006"
-      ],
-      "before": {
-        "level": "strict",
-        "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 7,
-            "period": "week",
-            "delayMinutes": 5
-          },
-          "uninstallProtectionConsent": false,
-          "blockSystemSettings": false
-        }
-      },
-      "after": {
-        "level": "strict",
-        "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 5
-          },
-          "uninstallProtectionConsent": false,
-          "blockSystemSettings": false
-        }
-      },
-      "expected": "unchanged"
-    },
-    {
-      "id": "strict-emergency-exit-delay-shortened",
-      "requirements": [
-        "PROT-006"
-      ],
-      "before": {
-        "level": "strict",
-        "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 10
-          },
-          "uninstallProtectionConsent": false,
-          "blockSystemSettings": false
-        }
-      },
-      "after": {
-        "level": "strict",
-        "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 5
-          },
-          "uninstallProtectionConsent": false,
-          "blockSystemSettings": false
-        }
-      },
-      "expected": "weakened"
-    },
-    {
-      "id": "strict-emergency-exit-delay-ignored-when-disabled",
-      "requirements": [
-        "PROT-006"
-      ],
-      "before": {
-        "level": "strict",
-        "strict": {
-          "emergencyExit": {
-            "enabled": false,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 10
-          },
-          "uninstallProtectionConsent": false,
-          "blockSystemSettings": false
-        }
-      },
-      "after": {
-        "level": "strict",
-        "strict": {
-          "emergencyExit": {
-            "enabled": false,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 1
-          },
-          "uninstallProtectionConsent": false,
-          "blockSystemSettings": false
-        }
-      },
-      "expected": "unchanged"
-    },
-    {
       "id": "strict-uninstall-consent-removed",
       "requirements": [
         "PROT-006"
@@ -1356,12 +1107,6 @@
       "before": {
         "level": "strict",
         "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 5
-          },
           "uninstallProtectionConsent": true,
           "blockSystemSettings": false
         }
@@ -1369,12 +1114,6 @@
       "after": {
         "level": "strict",
         "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 5
-          },
           "uninstallProtectionConsent": false,
           "blockSystemSettings": false
         }
@@ -1389,12 +1128,6 @@
       "before": {
         "level": "strict",
         "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 5
-          },
           "uninstallProtectionConsent": false,
           "blockSystemSettings": false
         }
@@ -1402,50 +1135,11 @@
       "after": {
         "level": "strict",
         "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 5
-          },
           "uninstallProtectionConsent": false,
           "blockSystemSettings": true
         }
       },
       "expected": "strengthened"
-    },
-    {
-      "id": "strict-delay-longer-uses-more",
-      "requirements": [
-        "PROT-006"
-      ],
-      "before": {
-        "level": "strict",
-        "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 5
-          },
-          "uninstallProtectionConsent": false,
-          "blockSystemSettings": false
-        }
-      },
-      "after": {
-        "level": "strict",
-        "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 2,
-            "period": "day",
-            "delayMinutes": 30
-          },
-          "uninstallProtectionConsent": false,
-          "blockSystemSettings": false
-        }
-      },
-      "expected": "mixed"
     },
     {
       "id": "account-switch-restriction-removed",
@@ -1509,6 +1203,58 @@
         }
       },
       "expected": "mixed"
+    },
+    {
+      "id": "password-recovery-wait-weakened",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "password",
+        "password": {
+          "codeHash": "pbkdf2-sha256$v1$i=1000$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "hashAlgorithm": "pbkdf2-sha256",
+          "salt": "AAECAwQFBgcICQoLDA0ODw==",
+          "recoveryWaitMinutes": 5
+        }
+      },
+      "after": {
+        "level": "password",
+        "password": {
+          "codeHash": "pbkdf2-sha256$v1$i=1000$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "hashAlgorithm": "pbkdf2-sha256",
+          "salt": "AAECAwQFBgcICQoLDA0ODw==",
+          "recoveryWaitMinutes": 1
+        }
+      },
+      "expected": "weakened",
+      "note": "Changing the stored code is neither stronger nor weaker."
+    },
+    {
+      "id": "password-recovery-wait-strengthened",
+      "requirements": [
+        "PROT-006"
+      ],
+      "before": {
+        "level": "password",
+        "password": {
+          "codeHash": "pbkdf2-sha256$v1$i=1000$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "hashAlgorithm": "pbkdf2-sha256",
+          "salt": "AAECAwQFBgcICQoLDA0ODw==",
+          "recoveryWaitMinutes": 5
+        }
+      },
+      "after": {
+        "level": "password",
+        "password": {
+          "codeHash": "pbkdf2-sha256$v1$i=1000$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+          "hashAlgorithm": "pbkdf2-sha256",
+          "salt": "AAECAwQFBgcICQoLDA0ODw==",
+          "recoveryWaitMinutes": 30
+        }
+      },
+      "expected": "strengthened",
+      "note": "Changing the stored code is neither stronger nor weaker."
     }
   ],
   "activeEdits": [
@@ -1697,12 +1443,6 @@
           "salt": "AAECAwQFBgcICQoLDA0ODw=="
         },
         "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 5
-          },
           "uninstallProtectionConsent": false,
           "blockSystemSettings": false
         }
@@ -1726,12 +1466,6 @@
       "before": {
         "level": "strict",
         "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 5
-          },
           "uninstallProtectionConsent": false,
           "blockSystemSettings": false
         }
@@ -1739,12 +1473,6 @@
       "after": {
         "level": "password",
         "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 5
-          },
           "uninstallProtectionConsent": false,
           "blockSystemSettings": false
         },
@@ -1762,7 +1490,7 @@
       "expectedComparison": "weakened"
     },
     {
-      "id": "strict-disable-emergency-exit",
+      "id": "strict-enable-settings-block",
       "requirements": [
         "PROT-006",
         "SM-005",
@@ -1773,12 +1501,6 @@
       "before": {
         "level": "strict",
         "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 5
-          },
           "uninstallProtectionConsent": false,
           "blockSystemSettings": false
         }
@@ -1786,14 +1508,8 @@
       "after": {
         "level": "strict",
         "strict": {
-          "emergencyExit": {
-            "enabled": false,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 5
-          },
           "uninstallProtectionConsent": false,
-          "blockSystemSettings": false
+          "blockSystemSettings": true
         }
       },
       "expectedDecision": {
@@ -1815,25 +1531,13 @@
       "before": {
         "level": "strict",
         "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 1,
-            "period": "day",
-            "delayMinutes": 5
-          },
           "uninstallProtectionConsent": false,
-          "blockSystemSettings": false
+          "blockSystemSettings": true
         }
       },
       "after": {
         "level": "strict",
         "strict": {
-          "emergencyExit": {
-            "enabled": true,
-            "maxUsesPerPeriod": 5,
-            "period": "day",
-            "delayMinutes": 1
-          },
           "uninstallProtectionConsent": false,
           "blockSystemSettings": false
         }
@@ -3134,7 +2838,7 @@
       "description": "Recovery waits five visible minutes by default, then needs the phrase typed without paste (B4.1).",
       "challenge": {
         "kind": "recovery",
-        "requiredPhrase": "I want to end this session"
+        "language": "english"
       },
       "clock": {
         "bootId": "boot-1",
@@ -3155,7 +2859,7 @@
         },
         {
           "op": "phrase",
-          "text": "I want to end this session",
+          "text": "I deliberately disable protection",
           "method": "typed",
           "expect": "waitNotComplete"
         },
@@ -3173,13 +2877,13 @@
         },
         {
           "op": "phrase",
-          "text": "I want to end this session",
+          "text": "I deliberately disable protection",
           "method": "pasted",
           "expect": "pasteNotAllowed"
         },
         {
           "op": "phrase",
-          "text": "i want to end this session",
+          "text": "i deliberately disable protection",
           "method": "typed",
           "expect": "accepted"
         },
@@ -3200,8 +2904,8 @@
       "description": "The recovery wait follows the same visible-time rule and keeps accrued time.",
       "challenge": {
         "kind": "recovery",
-        "requiredPhrase": "end",
-        "waitSeconds": 60
+        "recoveryWaitMinutes": 1,
+        "language": "russian"
       },
       "clock": {
         "bootId": "boot-1",
@@ -3241,7 +2945,7 @@
         },
         {
           "op": "phrase",
-          "text": "end",
+          "text": "я осознанно отключаю защиту",
           "method": "typed",
           "expect": "accepted"
         },
@@ -3260,8 +2964,8 @@
       "description": "One minute is accepted.",
       "challenge": {
         "kind": "recovery",
-        "requiredPhrase": "end",
-        "waitSeconds": 60
+        "recoveryWaitMinutes": 1,
+        "language": "english"
       },
       "clock": {
         "bootId": "boot-1",
@@ -3290,8 +2994,8 @@
       "description": "Thirty minutes is accepted.",
       "challenge": {
         "kind": "recovery",
-        "requiredPhrase": "end",
-        "waitSeconds": 1800
+        "recoveryWaitMinutes": 30,
+        "language": "english"
       },
       "clock": {
         "bootId": "boot-1",
@@ -3314,8 +3018,8 @@
       "description": "Less than one minute is rejected.",
       "challenge": {
         "kind": "recovery",
-        "requiredPhrase": "end",
-        "waitSeconds": 59
+        "recoveryWaitMinutes": 0,
+        "language": "english"
       },
       "clock": {
         "bootId": "boot-1",
@@ -3333,8 +3037,8 @@
       "description": "More than thirty minutes is rejected.",
       "challenge": {
         "kind": "recovery",
-        "requiredPhrase": "end",
-        "waitSeconds": 1801
+        "recoveryWaitMinutes": 31,
+        "language": "english"
       },
       "clock": {
         "bootId": "boot-1",
@@ -3901,8 +3605,7 @@
       ],
       "id": "empty",
       "code": "",
-      "expected": "empty",
-      "note": "Provisional: B4.1 sets no text password length rule, so any non-empty text is accepted (open question T096 in protection.md)."
+      "expected": "empty"
     },
     {
       "requirements": [
@@ -3911,8 +3614,7 @@
       ],
       "id": "text-password",
       "code": "correct horse battery",
-      "expected": "valid",
-      "note": "Provisional: B4.1 sets no text password length rule, so any non-empty text is accepted (open question T096 in protection.md)."
+      "expected": "valid"
     },
     {
       "requirements": [
@@ -3921,8 +3623,61 @@
       ],
       "id": "digits-with-letter-is-text",
       "code": "12ab",
-      "expected": "valid",
-      "note": "Provisional: B4.1 sets no text password length rule, so any non-empty text is accepted (open question T096 in protection.md)."
+      "expected": "valid"
+    },
+    {
+      "id": "thirteen-digits",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "code": "1111111111111",
+      "expected": "valid"
+    },
+    {
+      "id": "three-characters",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "code": "abc",
+      "expected": "textLength"
+    },
+    {
+      "id": "four-characters",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "code": "a🎓bb",
+      "expected": "valid"
+    },
+    {
+      "id": "sixty-four-characters",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "code": "🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓🎓",
+      "expected": "valid"
+    },
+    {
+      "id": "sixty-five-characters",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expected": "textLength"
+    },
+    {
+      "id": "sixty-five-digits",
+      "requirements": [
+        "PROT-003",
+        "B4.1"
+      ],
+      "code": "11111111111111111111111111111111111111111111111111111111111111111",
+      "expected": "textLength"
     }
   ]
 }

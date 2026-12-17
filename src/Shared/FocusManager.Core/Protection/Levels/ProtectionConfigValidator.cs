@@ -17,6 +17,10 @@ public static class ProtectionLimits
 
     public const int RecoveryWaitDefaultMinutes = 5;
 
+    public const int TextPasswordMinLength = 4;
+
+    public const int TextPasswordMaxLength = 64;
+
     public const int NumericCodeMinDigits = 4;
 
     public const int NumericCodeMaxDigits = 12;
@@ -40,7 +44,8 @@ public enum ProtectionConfigIssue
     FrictionWaitOutOfRange,
 
     /// <summary>The phrase is blank or longer than 200 characters (B2).</summary>
-    FrictionPhraseInvalid
+    FrictionPhraseInvalid,
+    RecoveryWaitOutOfRange
 }
 
 public static class ProtectionConfigValidator
@@ -70,6 +75,11 @@ public static class ProtectionConfigValidator
         if (config.Friction is { } friction)
         {
             issues.AddRange(ValidateFriction(friction));
+        }
+
+        if (config.Password is { RecoveryWaitMinutes: < ProtectionLimits.RecoveryWaitMinMinutes or > ProtectionLimits.RecoveryWaitMaxMinutes })
+        {
+            issues.Add(ProtectionConfigIssue.RecoveryWaitOutOfRange);
         }
 
         return issues;

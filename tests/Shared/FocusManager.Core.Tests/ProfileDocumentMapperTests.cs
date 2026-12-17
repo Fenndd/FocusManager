@@ -26,7 +26,7 @@ public sealed class ProfileDocumentMapperTests
         var profile = ProfileDocumentMapper.FromJson(json);
 
         Assert.Equal(profileId, profile.ProfileId);
-        Assert.Equal(1, profile.SchemaVersion);
+        Assert.Equal(ProfileDocumentMapper.SupportedSchemaVersion, profile.SchemaVersion);
         Assert.Equal(name, profile.Name);
         Assert.Equal(mode, profile.Mode);
         Assert.Equal(sortOrder, profile.SortOrder);
@@ -49,7 +49,7 @@ public sealed class ProfileDocumentMapperTests
     }
 
     [Theory]
-    [InlineData("\"schemaVersion\": 1", "\"schemaVersion\": 2")]
+    [InlineData("\"schemaVersion\": 2", "\"schemaVersion\": 99")]
     [InlineData("\"profileId\": \"study\"", "\"profileId\": \"-study\"")]
     [InlineData("\"name\": \"Study\"", "\"name\": \"\"")]
     [InlineData("\"sortOrder\": 0", "\"sortOrder\": -1")]

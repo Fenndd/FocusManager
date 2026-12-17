@@ -78,12 +78,12 @@ public sealed class EmergencyExitStateMachine
             }
 
             if (_protection.Strict is null
-                || EmergencyExitConfigValidator.Validate(_protection.Strict.EmergencyExit).Count > 0)
+                || EmergencyExitConfigValidator.Validate(_ledger.Settings).Count > 0)
             {
                 return TransitionDenied(EmergencyExitDenialReason.InvalidConfiguration);
             }
 
-            var emergencyConfig = _protection.Strict.EmergencyExit;
+            var emergencyConfig = _ledger.Settings;
             if (!emergencyConfig.Enabled)
             {
                 return TransitionDenied(EmergencyExitDenialReason.Disabled);
@@ -96,7 +96,7 @@ public sealed class EmergencyExitStateMachine
             }
 
             var deviceDate = _calendar.GetLocalDate(reading.WallClockUtc);
-            var allowance = _ledger.GetStatus(deviceDate, emergencyConfig);
+            var allowance = _ledger.GetStatus(deviceDate);
             if (allowance.IsExhausted)
             {
                 return TransitionDenied(EmergencyExitDenialReason.AllowanceExhausted, allowance);
@@ -110,7 +110,7 @@ public sealed class EmergencyExitStateMachine
         }
     }
 
-    /// <summary>Records the waiting screen state now and transitions to granted if the wait completed.</summary>
+    /// <summary>Records the waiting screen state now without charging the allowance.</summary>
     public EmergencyExitStatus ReportScreen(WaitScreenState screenState)
     {
         if (!Enum.IsDefined(screenState))
@@ -125,18 +125,22 @@ public sealed class EmergencyExitStateMachine
                 return BuildStatus();
             }
 
-            var progress = _wait.Report(screenState);
-            if (progress.IsComplete)
-            {
-                CompleteWait(progress);
-            }
-
+            _wait.Report(screenState);
             return BuildStatus();
         }
     }
 
-    /// <summary>Evaluates credited visible time (and completes if ready) without issuing a new screen report.</summary>
+    /// <summary>A completed wait remains cancellable until the user confirms.</summary>
     public EmergencyExitStatus Evaluate()
+    {
+        lock (_gate)
+        {
+            return BuildStatus();
+        }
+    }
+
+    /// <summary>Final button only. Recheck availability at grant time, not when the countdown reaches zero.</summary>
+    public EmergencyExitStatus Confirm()
     {
         lock (_gate)
         {
@@ -199,8 +203,7 @@ public sealed class EmergencyExitStateMachine
         }
 
         var deviceDate = _calendar.GetLocalDate(reading.WallClockUtc);
-        var emergencyConfig = _protection.Strict!.EmergencyExit;
-        if (!_ledger.TryConsume(deviceDate, emergencyConfig, out _))
+        if (!_ledger.TryConsume(deviceDate, out _))
         {
             _wait = null;
             _state = EmergencyExitState.Denied;
@@ -261,10 +264,10 @@ public sealed class EmergencyExitStateMachine
     private TimeSpan GetRequiredWait()
     {
         if (_protection.Level == ProtectionLevel.Strict
-            && _protection.Strict is { } strict
-            && EmergencyExitConfigValidator.Validate(strict.EmergencyExit).Count == 0)
+            && _protection.Strict is not null
+            && EmergencyExitConfigValidator.Validate(_ledger.Settings).Count == 0)
         {
-            return TimeSpan.FromMinutes(strict.EmergencyExit.DelayMinutes);
+            return TimeSpan.FromMinutes(_ledger.Settings.DelayMinutes);
         }
 
         return TimeSpan.Zero;
@@ -274,7 +277,7 @@ public sealed class EmergencyExitStateMachine
     {
         if (_protection.Level != ProtectionLevel.Strict
             || _protection.Strict is null
-            || EmergencyExitConfigValidator.Validate(_protection.Strict.EmergencyExit).Count > 0)
+            || EmergencyExitConfigValidator.Validate(_ledger.Settings).Count > 0)
         {
             return null;
         }
@@ -286,6 +289,6 @@ public sealed class EmergencyExitStateMachine
         }
 
         var deviceDate = _calendar.GetLocalDate(reading.WallClockUtc);
-        return _ledger.GetStatus(deviceDate, _protection.Strict.EmergencyExit);
+        return _ledger.GetStatus(deviceDate);
     }
 }

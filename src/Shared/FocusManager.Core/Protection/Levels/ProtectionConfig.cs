@@ -36,7 +36,8 @@ public sealed record FrictionConfig(int WaitSeconds, string? RequiredPhrase = nu
 /// Password parameters (PROT-003). The stored value is a salted hash; see <c>PasswordCodeHasher</c> for the
 /// format. The text form never prints the hash or the salt.
 /// </summary>
-public sealed record PasswordProtectionConfig(string CodeHash, string HashAlgorithm, string Salt)
+public sealed record PasswordProtectionConfig(string CodeHash, string HashAlgorithm, string Salt,
+    int RecoveryWaitMinutes = ProtectionLimits.RecoveryWaitDefaultMinutes)
 {
     private bool PrintMembers(StringBuilder builder)
     {
@@ -47,11 +48,10 @@ public sealed record PasswordProtectionConfig(string CodeHash, string HashAlgori
 
 /// <summary>Strict-level parameters (PROT-004, PROT-005, PROT-007, PROT-008).</summary>
 public sealed record StrictProtectionConfig(
-    EmergencyExitConfig EmergencyExit,
     bool UninstallProtectionConsent = false,
     bool BlockSystemSettings = false);
 
-/// <summary>Emergency exit parameters (PROT-005); the allowance itself is T097.</summary>
+/// <summary>Emergency exit parameters (PROT-005); one setting per OS user and device.</summary>
 public sealed record EmergencyExitConfig(
     bool Enabled = true,
     int MaxUsesPerPeriod = 1,

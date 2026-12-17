@@ -18,6 +18,16 @@ public sealed class EmergencyExitVectorTests
     private static readonly Lazy<JsonElement> RootElement =
         new(() => VectorFile.Load(VectorFile.DefaultPath("emergency-exit.json"), Suite));
 
+    private static EmergencyExitConfig ReadSettings(JsonElement vector)
+    {
+        var settings = vector.GetProperty("emergencyExit");
+        return new EmergencyExitConfig(
+            settings.GetProperty("enabled").GetBoolean(),
+            settings.GetProperty("maxUsesPerPeriod").GetInt32(),
+            ProtectionVectors.Enum<EmergencyExitPeriod>(settings, "period"),
+            settings.GetProperty("delayMinutes").GetInt32());
+    }
+
     public static TheoryData<string> ConfigValidationIds() => Ids("configValidation");
 
     public static TheoryData<string> CaseIds() => Ids("cases");
@@ -33,7 +43,7 @@ public sealed class EmergencyExitVectorTests
             .Select(x => ProtectionVectors.Enum<EmergencyExitConfigIssue>(x.GetString()!))
             .ToList();
 
-        Assert.Equal(expected, EmergencyExitConfigValidator.Validate(config));
+        Assert.Equal(expected, EmergencyExitConfigValidator.Validate(config, ReadSettings(vector)));
     }
 
     [Theory]
@@ -66,7 +76,7 @@ public sealed class EmergencyExitVectorTests
             }
         }
 
-        var ledger = EmergencyExitAllowanceLedger.Restore(new EmergencyExitLedgerSnapshot(initialUses));
+        var ledger = EmergencyExitAllowanceLedger.Restore(new EmergencyExitLedgerSnapshot(initialUses), ReadSettings(vector));
 
         var configs = new Dictionary<string, ProtectionConfig>(StringComparer.Ordinal);
         var machines = new Dictionary<string, EmergencyExitStateMachine>(StringComparer.Ordinal);
@@ -85,6 +95,9 @@ public sealed class EmergencyExitVectorTests
             var where = $"{id} step {stepIndex++} ({op})";
             switch (op)
             {
+                case "confirm":
+                    machines[step.GetProperty("session").GetString()!].Confirm();
+                    break;
                 case "request":
                     machines[step.GetProperty("session").GetString()!].Request();
                     break;
@@ -148,7 +161,7 @@ public sealed class EmergencyExitVectorTests
                         clock.Reboot(TimeSpan.Zero, Seconds(step, "monotonicAfterSeconds"));
                     }
 
-                    ledger = EmergencyExitAllowanceLedger.Restore(savedLedger);
+                    ledger = EmergencyExitAllowanceLedger.Restore(savedLedger, ReadSettings(vector));
                     var restoredWait = step.GetProperty("savedState").GetString() switch
                     {
                         "kept" => savedWait,

@@ -66,18 +66,15 @@ public static class ProtectionConfigComparer
             Number(b.WaitSeconds, a.WaitSeconds, higherIsStronger: true);
             Number(HasPhrase(b) ? 1 : 0, HasPhrase(a) ? 1 : 0, higherIsStronger: true);
         }
+        else if (before.Level == ProtectionLevel.Password)
+        {
+            Number(before.Password?.RecoveryWaitMinutes ?? ProtectionLimits.RecoveryWaitDefaultMinutes,
+                after.Password?.RecoveryWaitMinutes ?? ProtectionLimits.RecoveryWaitDefaultMinutes, higherIsStronger: true);
+        }
         else if (before.Level == ProtectionLevel.Strict)
         {
-            var b = before.Strict ?? new StrictProtectionConfig(new EmergencyExitConfig());
-            var a = after.Strict ?? new StrictProtectionConfig(new EmergencyExitConfig());
-            Number(b.EmergencyExit.Enabled ? 0 : 1, a.EmergencyExit.Enabled ? 0 : 1, higherIsStronger: true);
-            if (b.EmergencyExit.Enabled && a.EmergencyExit.Enabled)
-            {
-                // Allowed exits per week: fewer is stronger; a longer delay is stronger.
-                Number(UsesPerWeek(b.EmergencyExit), UsesPerWeek(a.EmergencyExit), higherIsStronger: false);
-                Number(b.EmergencyExit.DelayMinutes, a.EmergencyExit.DelayMinutes, higherIsStronger: true);
-            }
-
+            var b = before.Strict ?? new StrictProtectionConfig();
+            var a = after.Strict ?? new StrictProtectionConfig();
             Number(b.UninstallProtectionConsent ? 1 : 0, a.UninstallProtectionConsent ? 1 : 0, higherIsStronger: true);
             Number(b.BlockSystemSettings ? 1 : 0, a.BlockSystemSettings ? 1 : 0, higherIsStronger: true);
         }
@@ -94,7 +91,4 @@ public static class ProtectionConfigComparer
     }
 
     private static bool HasPhrase(FrictionConfig config) => !string.IsNullOrWhiteSpace(config.RequiredPhrase);
-
-    private static long UsesPerWeek(EmergencyExitConfig config) =>
-        (long)config.MaxUsesPerPeriod * (config.Period == EmergencyExitPeriod.Day ? 7 : 1);
 }

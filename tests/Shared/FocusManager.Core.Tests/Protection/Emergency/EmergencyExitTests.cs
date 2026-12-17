@@ -10,16 +10,10 @@ namespace FocusManager.Core.Tests.Protection.Emergency;
 /// <summary>T097: unit tests for emergency exit config validation, allowance ledger, calendars, and state machine.</summary>
 public sealed class EmergencyExitTests
 {
-    private static ProtectionConfig StrictConfig(
-        bool enabled = true,
-        int maxUses = 1,
-        EmergencyExitPeriod period = EmergencyExitPeriod.Day,
-        int delayMinutes = 5,
-        bool accountSwitchRestriction = false) =>
+    private static ProtectionConfig StrictConfig(bool accountSwitchRestriction = false) =>
         new(
             ProtectionLevel.Strict,
-            Strict: new StrictProtectionConfig(
-                new EmergencyExitConfig(enabled, maxUses, period, delayMinutes)),
+            Strict: new StrictProtectionConfig(),
             WindowsAccountSwitchRestriction: accountSwitchRestriction);
 
     private static FakeProtectedClock NewClock(string? utcIso = null) =>
@@ -101,41 +95,38 @@ public sealed class EmergencyExitTests
     [Fact]
     public void Ledger_TryConsumeIsAtomicUnderParallelContention()
     {
-        var ledger = new EmergencyExitAllowanceLedger();
-        var config = new EmergencyExitConfig(true, MaxUsesPerPeriod: 3, EmergencyExitPeriod.Day, DelayMinutes: 5);
+        var ledger = new EmergencyExitAllowanceLedger(new EmergencyExitConfig(MaxUsesPerPeriod: 3));
         var date = new DateOnly(2026, 12, 14);
 
         var grantedCount = 0;
         Parallel.For(0, 64, i =>
         {
-            if (ledger.TryConsume(date, config, out _))
+            if (ledger.TryConsume(date, out _))
             {
                 Interlocked.Increment(ref grantedCount);
             }
         });
 
         Assert.Equal(3, grantedCount);
-        Assert.Equal(3, ledger.GetStatus(date, config).UsedInPeriod);
+        Assert.Equal(3, ledger.GetStatus(date).UsedInPeriod);
     }
 
     [Fact]
-    public void Ledger_MixedDayAndWeekProfilesShareSameConsumptionCount()
+    public void Ledger_ChangingPeriodPreservesConsumptionAcrossRestarts()
     {
         var ledger = new EmergencyExitAllowanceLedger();
-        var dailyOne = new EmergencyExitConfig(true, 1, EmergencyExitPeriod.Day, 5);
-        var weeklyTwo = new EmergencyExitConfig(true, 2, EmergencyExitPeriod.Week, 5);
+        var monday = new DateOnly(2026, 12, 14);
+        Assert.True(ledger.TryConsume(monday, out _));
+        Assert.True(ledger.GetStatus(monday).IsExhausted);
 
-        Assert.True(ledger.TryConsume(new DateOnly(2026, 12, 14), dailyOne, out _));
-        Assert.True(ledger.GetStatus(new DateOnly(2026, 12, 14), dailyOne).IsExhausted);
-
-        // On Tuesday, daily profile has 0 used today, while weekly profile sees Monday's 1 use.
-        var tuesday = new DateOnly(2026, 12, 15);
-        Assert.Equal(0, ledger.GetStatus(tuesday, dailyOne).UsedInPeriod);
-        Assert.Equal(1, ledger.GetStatus(tuesday, weeklyTwo).UsedInPeriod);
-
-        Assert.True(ledger.TryConsume(tuesday, weeklyTwo, out var weeklyAfter));
+        var tuesday = monday.AddDays(1);
+        Assert.Equal(0, ledger.GetStatus(tuesday).UsedInPeriod);
+        var weekly = new EmergencyExitConfig(true, 2, EmergencyExitPeriod.Week, 5);
+        var reopened = EmergencyExitAllowanceLedger.Restore(ledger.Snapshot(), weekly);
+        Assert.Equal(1, reopened.GetStatus(tuesday).UsedInPeriod);
+        Assert.True(reopened.TryConsume(tuesday, out var weeklyAfter));
         Assert.True(weeklyAfter.IsExhausted);
-        Assert.True(ledger.GetStatus(tuesday, dailyOne).IsExhausted);
+        Assert.True(EmergencyExitAllowanceLedger.Restore(reopened.Snapshot()).GetStatus(tuesday).IsExhausted);
     }
 
     [Fact]
@@ -159,7 +150,7 @@ public sealed class EmergencyExitTests
         var clock = new WallOnlyClock();
         var ledger = new EmergencyExitAllowanceLedger();
         var machine = new EmergencyExitStateMachine(
-            "s1", StrictConfig(delayMinutes: 1), clock, FixedOffsetDeviceCalendar.Utc, ledger);
+            "s1", StrictConfig(), clock, FixedOffsetDeviceCalendar.Utc, ledger);
 
         Assert.Equal(EmergencyExitState.Waiting, machine.Request().State);
         machine.ReportScreen(WaitScreenState.Visible);
@@ -184,7 +175,7 @@ public sealed class EmergencyExitTests
         Assert.Equal(EmergencyExitDenialReason.InvalidConfiguration, missingStrict.Request().DenialReason);
 
         var outOfRange = new EmergencyExitStateMachine(
-            "s2", StrictConfig(maxUses: 11, delayMinutes: 5), clock, FixedOffsetDeviceCalendar.Utc, ledger);
+            "s2", StrictConfig(), clock, FixedOffsetDeviceCalendar.Utc, new EmergencyExitAllowanceLedger(new EmergencyExitConfig(MaxUsesPerPeriod: 11)));
         Assert.Equal(EmergencyExitDenialReason.InvalidConfiguration, outOfRange.Request().DenialReason);
     }
 
@@ -192,9 +183,9 @@ public sealed class EmergencyExitTests
     public void StateMachine_RequestWhileWaitingIsIdempotent_AndCancelInIdleOrGrantedIsNoOp()
     {
         var clock = NewClock();
-        var ledger = new EmergencyExitAllowanceLedger();
+        var ledger = new EmergencyExitAllowanceLedger(new EmergencyExitConfig(DelayMinutes: 1));
         var machine = new EmergencyExitStateMachine(
-            "s1", StrictConfig(delayMinutes: 1, accountSwitchRestriction: true), clock, FixedOffsetDeviceCalendar.Utc, ledger);
+            "s1", StrictConfig(accountSwitchRestriction: true), clock, FixedOffsetDeviceCalendar.Utc, ledger);
 
         // Idle cancel stays Idle.
         Assert.Equal(EmergencyExitState.Idle, machine.Cancel().State);
@@ -216,7 +207,9 @@ public sealed class EmergencyExitTests
             clock.Advance(TimeSpan.FromSeconds(5));
         }
 
-        var granted = machine.Evaluate();
+        Assert.True(machine.Evaluate().Wait.IsComplete);
+        Assert.Empty(ledger.Snapshot().UsesByDate);
+        var granted = machine.Confirm();
         Assert.Equal(EmergencyExitState.Granted, granted.State);
         Assert.NotNull(granted.Grant);
         Assert.Equal("s1", granted.Grant!.SessionId);
@@ -229,6 +222,21 @@ public sealed class EmergencyExitTests
         Assert.Equal(EmergencyExitState.Granted, machine.ReportScreen(WaitScreenState.Visible).State);
         Assert.Equal(1, ledger.Snapshot().UsesByDate[new DateOnly(2026, 12, 14)]);
         Assert.Equal(TimeSpan.Zero, machine.SaveWaitProgress().Credited);
+    }
+
+    [Fact]
+    public void CompletedWait_RestartRequiresConfirmation_ThenChargesExactlyOnce()
+    {
+        var clock = NewClock();
+        var ledger = new EmergencyExitAllowanceLedger();
+        var machine = new EmergencyExitStateMachine("restart", StrictConfig(), clock, FixedOffsetDeviceCalendar.Utc, ledger);
+        var ready = machine.Request(new VisibleWaitSnapshot(TimeSpan.FromMinutes(5)));
+        Assert.True(ready.Wait.IsComplete);
+        Assert.Equal(EmergencyExitState.Waiting, ready.State);
+        Assert.Empty(ledger.Snapshot().UsesByDate);
+        Assert.Equal(EmergencyExitState.Granted, machine.Confirm().State);
+        Assert.Equal(EmergencyExitState.Granted, machine.Confirm().State);
+        Assert.Equal(1, Assert.Single(ledger.Snapshot().UsesByDate).Value);
     }
 
     [Fact]
@@ -283,7 +291,7 @@ public sealed class EmergencyExitTests
         Assert.True(restored.StateLost);
 
         var weeklyConfig = new EmergencyExitConfig(true, 1, EmergencyExitPeriod.Week, 5);
-        var status = restored.GetStatus(new DateOnly(2026, 12, 15), weeklyConfig);
+        var status = restored.GetStatus(new DateOnly(2026, 12, 15));
         Assert.Equal(0, status.UsedInPeriod);
 
         var overBoundSnapshot = new EmergencyExitLedgerSnapshot(new Dictionary<DateOnly, int>
@@ -298,12 +306,12 @@ public sealed class EmergencyExitTests
             [new DateOnly(2026, 12, 14)] = EmergencyExitAllowanceLedger.MaxRestoredUsesPerDate,
             [new DateOnly(2026, 12, 15)] = EmergencyExitAllowanceLedger.MaxRestoredUsesPerDate
         });
-        var restoredAtBound = EmergencyExitAllowanceLedger.Restore(atBoundSnapshot);
+        var restoredAtBound = EmergencyExitAllowanceLedger.Restore(atBoundSnapshot, weeklyConfig);
         Assert.False(restoredAtBound.StateLost);
-        var weekStatus = restoredAtBound.GetStatus(new DateOnly(2026, 12, 15), weeklyConfig);
+        var weekStatus = restoredAtBound.GetStatus(new DateOnly(2026, 12, 15));
         Assert.Equal(2 * EmergencyExitAllowanceLedger.MaxRestoredUsesPerDate, weekStatus.UsedInPeriod);
         Assert.True(weekStatus.IsExhausted);
-        Assert.False(restoredAtBound.TryConsume(new DateOnly(2026, 12, 15), weeklyConfig, out _));
+        Assert.False(restoredAtBound.TryConsume(new DateOnly(2026, 12, 15), out _));
     }
 
     private sealed class MonotonicOnlyClock : IProtectedClock

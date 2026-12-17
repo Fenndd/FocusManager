@@ -34,11 +34,15 @@ public sealed class EmergencyExitAllowanceLedger
     private readonly object _gate = new();
     private readonly Dictionary<DateOnly, int> _usesByDate = new();
 
-    public EmergencyExitAllowanceLedger()
+    public EmergencyExitConfig Settings { get; }
+
+    public EmergencyExitAllowanceLedger(EmergencyExitConfig? settings = null)
     {
+        Settings = settings ?? EmergencyExitLimits.CreateDefault();
     }
 
-    private EmergencyExitAllowanceLedger(Dictionary<DateOnly, int> usesByDate, bool stateLost)
+    private EmergencyExitAllowanceLedger(Dictionary<DateOnly, int> usesByDate, bool stateLost, EmergencyExitConfig? settings)
+        : this(settings)
     {
         _usesByDate = usesByDate;
         StateLost = stateLost;
@@ -48,21 +52,21 @@ public sealed class EmergencyExitAllowanceLedger
     public bool StateLost { get; }
 
     /// <summary>
-    /// Upper bound on restored per-date use counts; safely above both B6 (10) and the T021 schema ceiling (100)
+    /// Upper bound on restored per-date use counts; safely above both B6 (10) and the legacy T021 schema ceiling (100)
     /// while preventing 7-day weekly sums from approaching <see cref="int.MaxValue"/>.
     /// </summary>
     public const int MaxRestoredUsesPerDate = 10_000;
 
-    public static EmergencyExitAllowanceLedger Restore(EmergencyExitLedgerSnapshot? snapshot)
+    public static EmergencyExitAllowanceLedger Restore(EmergencyExitLedgerSnapshot? snapshot, EmergencyExitConfig? settings = null)
     {
         if (snapshot is null)
         {
-            return new EmergencyExitAllowanceLedger();
+            return new EmergencyExitAllowanceLedger(settings);
         }
 
         if (snapshot.UsesByDate is null)
         {
-            return new EmergencyExitAllowanceLedger(new Dictionary<DateOnly, int>(), stateLost: true);
+            return new EmergencyExitAllowanceLedger(new Dictionary<DateOnly, int>(), stateLost: true, settings);
         }
 
         var copy = new Dictionary<DateOnly, int>();
@@ -70,7 +74,7 @@ public sealed class EmergencyExitAllowanceLedger
         {
             if (count < 0 || count > MaxRestoredUsesPerDate)
             {
-                return new EmergencyExitAllowanceLedger(new Dictionary<DateOnly, int>(), stateLost: true);
+                return new EmergencyExitAllowanceLedger(new Dictionary<DateOnly, int>(), stateLost: true, settings);
             }
 
             if (count > 0)
@@ -79,7 +83,7 @@ public sealed class EmergencyExitAllowanceLedger
             }
         }
 
-        return new EmergencyExitAllowanceLedger(copy, stateLost: false);
+        return new EmergencyExitAllowanceLedger(copy, stateLost: false, settings);
     }
 
     public static DateOnly GetPeriodStart(DateOnly deviceDate, EmergencyExitPeriod period)
@@ -92,14 +96,13 @@ public sealed class EmergencyExitAllowanceLedger
         };
     }
 
-    public EmergencyExitAllowanceStatus GetStatus(DateOnly deviceDate, EmergencyExitConfig config)
+    public EmergencyExitAllowanceStatus GetStatus(DateOnly deviceDate)
     {
-        ArgumentNullException.ThrowIfNull(config);
-        ValidateConfigForAccounting(config);
+        ValidateConfigForAccounting(Settings);
 
         lock (_gate)
         {
-            return BuildStatus(deviceDate, config);
+            return BuildStatus(deviceDate, Settings);
         }
     }
 
@@ -107,22 +110,21 @@ public sealed class EmergencyExitAllowanceLedger
     /// Atomically checks whether an allowance remains for <paramref name="deviceDate"/> and, if so, charges one use.
     /// Called only upon a successful emergency exit (B6).
     /// </summary>
-    public bool TryConsume(DateOnly deviceDate, EmergencyExitConfig config, out EmergencyExitAllowanceStatus statusAfter)
+    public bool TryConsume(DateOnly deviceDate, out EmergencyExitAllowanceStatus statusAfter)
     {
-        ArgumentNullException.ThrowIfNull(config);
-        ValidateConfigForAccounting(config);
+        ValidateConfigForAccounting(Settings);
 
         lock (_gate)
         {
-            var current = BuildStatus(deviceDate, config);
-            if (current.IsExhausted)
+            var current = BuildStatus(deviceDate, Settings);
+            if (!Settings.Enabled || current.IsExhausted)
             {
                 statusAfter = current;
                 return false;
             }
 
             _usesByDate[deviceDate] = _usesByDate.GetValueOrDefault(deviceDate) + 1;
-            statusAfter = BuildStatus(deviceDate, config);
+            statusAfter = BuildStatus(deviceDate, Settings);
             return true;
         }
     }
