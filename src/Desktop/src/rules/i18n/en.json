@@ -1,0 +1,11 @@
+{
+  "title": "Website rules",
+  "empty": "No website rules.",
+  "readOnly": "Website rules are read-only.",
+  "input": "Website address or host pattern",
+  "hint": "Enter a domain such as example.com, or * for all websites.",
+  "add": "Add website",
+  "remove": "Remove",
+  "invalid": "Enter a valid website address or host pattern without spaces.",
+  "duplicate": "This host pattern is already on the list."
+}

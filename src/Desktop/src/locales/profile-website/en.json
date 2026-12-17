@@ -1,0 +1,6 @@
+{
+  "active": "End this profile’s sessions before editing website rules.",
+  "unavailable": "Website rules cannot be edited until this profile’s session state is known.",
+  "deleted": "This profile has been deleted.",
+  "emptyWebsitesUnrestricted": "An empty website list means this profile does not restrict websites."
+}

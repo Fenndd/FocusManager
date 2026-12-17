@@ -1367,3 +1367,23 @@ Each dependent keeps its other prerequisites and task-specific verification. Wor
 against an explicit synthetic boundary until a required implementation exists. If
 subsequent manual QA rejects a prerequisite, recheck the affected dependents and
 record which ones need correction.
+
+### S67. Prepare the detached Desktop website rule editor
+
+The T018 continuation prepared a controlled EN/RU website rule editor without
+mounting a route or changing the running shell. It only edits the caller's draft.
+Normalization uses the outer host, observed legacy normalization and canonical
+profile pattern/label limits. Profile persistence and the agent remain authoritative.
+T018 stays planned, with T016's service/tray gate, full migration and WinUI removal
+unchanged.
+
+The independently reviewed author pin `a8233249c8b0cc312535a557c4f0c2612b129c7f`
+has Desktop tree `31589c47daebd15657d5f69e84fbd05879d89bd4`. Its sealed run passed
+all 47 Node tests with no failures or skips and TypeScript 6.0.3 `--noEmit`
+with exit 0 and no diagnostics. The Node cases include the unchanged shared
+normalization vectors and draft validation regressions. The run used 65 exact
+lock-matched packages from the public npm registry; install scripts did not run.
+The four-file evidence manifest SHA-256 is
+`8e2be5dd9ccc3d7b153d9e2fd75deca3c71364579e67f3f09b07eb669445a5a8`.
+No Vite bundle, UI mount, app launch, IPC/persistence, WinUI change or Windows solution
+verification is implied.

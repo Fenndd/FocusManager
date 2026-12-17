@@ -27,6 +27,8 @@ After T017, migrate `src/Windows/FocusManager.App/Views/`: applications, folders
 
 ## Scope
 
+Prepared source only: the detached website-rule editor in [S67](../docs/spec/decisions.md#s67-prepare-the-detached-desktop-website-rule-editor) consumes the accepted T017 React shell conventions and T022 input vectors, not T017's owner-run native check or T016's live agent/service/tray result. Keep the task planned and do not mount this editor, connect it to persistence or remove WinUI under this preparation.
+
 In scope:
 1. Tauri application/folder/site lists: add through file/folder selection or pattern input, remove, and edit the “include subfolders” flag.
 2. Validate and normalize input by SITE-003 / APP-006; UI tests consume common `test-vectors/` cases (T022) wherever a matching rule exists.
@@ -55,4 +57,4 @@ None
 
 ## Result
 
-Not started. No implementation or checks have been completed for this task.
+Source preparation only (2026-12-17): six detached Desktop source/test files add an EN/RU draft-only website rule editor, matching canonical pattern length, normalization and duplicate checks. The exact candidate passed 47 Node tests using shared site normalization vectors and locked TypeScript 6.0.3 `--noEmit`; [S67](../docs/spec/decisions.md#s67-prepare-the-detached-desktop-website-rule-editor) records the source and evidence. No Vite bundle, mounted rendering, native command, save path, WinUI removal or Windows solution test was run. T016 and the existing full migration gates still apply; T018 remains planned.
