@@ -2,7 +2,7 @@
 id: T141
 title: Implement Android profile management screens
 milestone: M5
-status: partial
+status: done
 depends_on: ["T140"]
 area: ["src/Android/app/src/main/java/com/focusmanager/android/ui/profiles/**", "src/Android/app/src/main/java/com/focusmanager/android/ui/sites/SiteRulesScreen.kt", "src/Android/app/src/main/res/values/profile_strings.xml", "src/Android/app/src/main/res/values-ru/profile_strings.xml", "src/Android/app/src/test/java/com/focusmanager/android/ui/profiles/**", "tasks/T141-implement-android-profile-screens.md"]
 ---
@@ -54,7 +54,7 @@ None.
 
 ## Result
 
-Partial. Implemented the Compose profile list, editor, manual session choices and
+Implemented the Compose profile list, editor, manual session choices and
 startup settings with the T140-backed ViewModel in `ui/profiles`. The app picker and website editor
 reuse T110/T112 presentation; the per-profile mode is shared between both rule lists. The feature preserves the legacy site
 editor defaults. T142 supplies the app entry, service and guarded command adapter.
@@ -65,12 +65,12 @@ editor defaults. T142 supplies the app entry, service and guarded command adapte
    unsupported new protected start or for a protected end.
 2. Verified via UI state and source binding: app and site counts independently show empty categories
    as unrestricted by this profile. Counts update as entries are added or removed in both modes.
-   Actual rendering has not been verified on an emulator.
+   Both emulator runs rendered the empty-category warnings and exercised synthetic website-rule add/remove without opening the test domain. Application-rule mutations remain covered by the ViewModel fixtures; the emulator checks only opened and searched the application picker.
 3. Verified across a file-backed Room reopen: off by default, both modes persist, saving does not
    start or end sessions. Last used is projected from surviving manual sessions only. The original
    notice marked startup unavailable; T144 now describes the opt-in launch and recovery rules.
-   Real boot delivery is not verified.
-4. Verified: 48 new English/Russian resource keys and placeholders match; all 56 resource keys
+   Both emulator runs verified the off default and persistence of explicit and last-used choices after app relaunch, with automatic blocking left off. Real boot delivery is not verified.
+4. Verified: 48 new English/Russian resource keys and placeholders match; all 57 directly referenced resource keys
    referenced by this feature exist in both locales. The following Windows offline run succeeded;
    Android lint and both package builds passed. Debug and release each ran 91 tests (five focused
    T141 tests), with zero failures, errors or skips.
@@ -79,9 +79,24 @@ editor defaults. T142 supplies the app entry, service and guarded command adapte
    .\gradlew.bat testDebugUnitTest build --offline --max-workers=1 --no-daemon --console plain '-Dorg.gradle.jvmargs=-Xmx1050m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8' '-Pkotlin.compiler.execution.strategy=in-process'
    ```
 
-5. T142 mounted the profile feature through the original activity. Still not verified: rendering and
-   interactions through that route on API 26 and 36. No AVD, test-only host or second session
-   writer was added.
+5. Verified the actual T142-mounted profile route on isolated disposable API 26 and API 36 Google APIs
+   x86_64 emulators using the exact reviewed Debug APK (SHA-256
+   `791c6fea674671d225b3626ad7f84f99fe7234f6b586144b16f00426f7ecc1bc`). Both runs recorded all five
+   screens: overview, editor, app picker, website editor, and startup settings, in 15 and 19
+   matched screenshot/UI-hierarchy pairs respectively. Both verified no seeded profile, create,
+   rename, delete, mode and warning states, synthetic site rules, and both startup modes persist
+   with the setting off. API 36 also started two empty normal profiles through the UI, showed an
+   active profile as read-only, ended one while the other remained active, and ended the last.
+   API 26 recorded session selection but did not submit Start or End. No protected workflow,
+   enforcement, device restart, permission grant, actual-app targeting, or native Russian
+   rendering was verified. No personal device, original API 29 fixture or host settings were changed.
+   The new private test profiles were removed after the process, transport and port checks passed.
 
-Independent review of `cb0a303` confirmed the disconnected feature, both 91-test reports and locale parity.
-The integration agent provisionally accepted this scope only under S12. No live enforcement is claimed.
+Independent review of `cb0a303` confirmed the feature model and original checks. The current Android tree
+`59a814f0fc8877bc788f0f4266874684f1222a1c` retains the independently reviewed 521 Debug and 521
+Release test passes, zero failures or skips, and six existing lint warnings with no errors. Both
+locales contain the 48 profile-specific keys with matching numbered placeholders and all 57 directly
+referenced text keys. Under [S12](../docs/spec/decisions.md#s12-delegated-task-acceptance-and-reporting),
+the delegated integration agent accepted T141 on 2026-12-17 after independent exact-artifact review
+of both native runs. [S55](../docs/spec/decisions.md#s55-accept-the-mounted-android-profile-screens)
+records the evidence and limits. T142's real restriction/recovery checks, T111 and T156 remain separate.

@@ -4,7 +4,7 @@ title: Implement Android permission onboarding and battery guidance
 milestone: M3
 status: partial
 depends_on: ["T008", "T009", "T111", "T114"]
-area: ["tasks/T115-implement-android-permission-onboarding-and-battery-guide.md", "src/Android/app/src/main/java/com/focusmanager/android/permissions/**", "src/Android/app/src/test/java/com/focusmanager/android/permissions/**", "src/Android/app/src/main/res/values/permission_status_strings.xml", "src/Android/app/src/main/res/values-ru/permission_status_strings.xml"]
+area: ["tasks/T115-implement-android-permission-onboarding-and-battery-guide.md", "src/Android/app/src/main/java/com/focusmanager/android/permissions/**", "src/Android/app/src/test/java/com/focusmanager/android/permissions/**", "src/Android/app/src/main/res/values/permission_status_strings.xml", "src/Android/app/src/main/res/values-ru/permission_status_strings.xml", "src/Android/BATTERY_GUIDE.md", "src/Android/README.md", "docs/architecture/decisions/0010-android-app-blocking-mechanisms.md"]
 ---
 
 # T115 — Implement Android permission onboarding and battery guidance
@@ -155,3 +155,25 @@ permission revocation delivery, OEM behavior and all device gates remain unverif
   modes, the notification alias and channel distinction, failed probes,
   recapture, and cancellation. The Android facade compiled but was never
   instantiated or called in tests. No runtime or emulator verification is claimed.
+
+**Battery guidance documentation (2026-12-17, delegated Astra 6.3 xhigh).** The
+[Android battery guide](../src/Android/BATTERY_GUIDE.md) and its Android README link
+provide matching EN/RU manual guidance for Samsung, Xiaomi/HyperOS, OPPO/realme,
+Huawei, vivo, and stock Android/Pixel. The entries qualify the documented models or
+software, limit optional changes to FocusManager, and share a fallback for menus
+that do not match. ADR-0010 item 4 now links the guide and separates the generic
+system list from observed standard exemption and OEM background behavior.
+
+- Offline checks cover all six groups in both languages, manufacturer references
+  against the reviewed source matrix (SHA-256
+  `93987cc9564dbd06e8b0865e060954c1666921428eaeaa5e0d29b35163e7cbbc`), new local
+  links/anchors, unchanged acceptance criteria and an unchanged Android app tree.
+  This is documentation only; APIs and links were not exercised on a device.
+- AC4 remains open: mount the guidance and own-app advisory, open the general
+  Settings list only on explicit action, handle no matching screen and return
+  without inventing a change, and verify that a fresh positive exemption reading
+  clears only the standard warning. Native EN/RU emulator checks on API 26/29/36
+  remain here; real OEM intent resolution and instruction accuracy remain in
+  [T156](T156-validate-on-physical-android-devices.md). AC2 and live AC3 remain
+  open. No Settings action, permission change, device work or Gradle run was
+  performed for this documentation increment.

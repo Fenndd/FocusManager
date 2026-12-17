@@ -8,6 +8,8 @@ Single-module Kotlin + Jetpack Compose Android application (`com.focusmanager.an
 >
 > **T112 (in progress):** Adds Kotlin website rule normalization (`SITE-003`) and matching (`SITE-002`, `SITE-004`) verified against the shared `test-vectors/`, Room storage of website patterns and list mode (database version 2 with migration `1 → 2`), and a localized **Website rules** editor reached from the session screen. Rules are read-only while the session is active (`SM-005`, owner decision B1). Websites are **not** blocked yet: browser enforcement belongs to T114. Per owner decision D3 there is no VPN, DNS tunnel or filtering-method selector.
 
+**Battery settings for FocusManager:** [English guide](BATTERY_GUIDE.md#english) · [Руководство на русском](BATTERY_GUIDE.md#русский). The guide is a manual reference, not an in-app setting, a permission prompt, or proof that background operation is active.
+
 ## Prerequisites
 
 - **JDK 17 or JDK 21** (`JAVA_HOME` configured)
