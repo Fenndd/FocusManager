@@ -559,13 +559,19 @@
         "waitSeconds": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 3600,
+          "maximum": 1800,
           "default": 30
         },
         "requiredPhrase": {
           "anyOf": [
-            { "type": "string", "minLength": 1, "maxLength": 200 },
-            { "type": "null" }
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
           ],
           "default": null
         }
@@ -590,14 +596,20 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 256
+        },
+        "recoveryWaitMinutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30,
+          "default": 5
         }
       },
-      "required": ["codeHash", "hashAlgorithm", "salt"]
+      "required": ["codeHash", "hashAlgorithm", "salt", "recoveryWaitMinutes"]
     },
     "EmergencyExitConfig": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Strict-level emergency exit parameters (PROT-005, L1). Defaults: enabled=true, 1 use per day, 5-minute wait. Daily reset/timezone and quota-sharing semantics remain open in PROT-005.",
+      "description": "One emergency allowance per OS user and device. Reset on the local calendar (Monday for weeks); never synced.",
       "properties": {
         "enabled": {
           "type": "boolean",
@@ -606,7 +618,7 @@
         "maxUsesPerPeriod": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 100,
+          "maximum": 10,
           "default": 1
         },
         "period": {
@@ -617,7 +629,7 @@
         "delayMinutes": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 1440,
+          "maximum": 60,
           "default": 5
         }
       },
@@ -628,9 +640,6 @@
       "additionalProperties": false,
       "description": "Strict protection level parameters (PROT-004, PROT-005, PROT-007, PROT-008).",
       "properties": {
-        "emergencyExit": {
-          "$ref": "#/$defs/EmergencyExitConfig"
-        },
         "uninstallProtectionConsent": {
           "type": "boolean",
           "default": false,
@@ -642,7 +651,7 @@
           "description": "Whether targeted system settings screens are blocked where supported (PROT-008, K2)."
         }
       },
-      "required": ["emergencyExit", "uninstallProtectionConsent", "blockSystemSettings"]
+      "required": ["uninstallProtectionConsent", "blockSystemSettings"]
     },
     "ProtectionConfig": {
       "type": "object",
@@ -720,8 +729,13 @@
       "additionalProperties": false,
       "description": "User-created profile document (PRF-001 to PRF-006). No seeded profiles exist (L1). Simultaneous active profiles combine restrictions per PRF-005.",
       "properties": {
-        "schemaVersion": { "$ref": "#/$defs/SchemaVersion" },
-        "documentKind": { "const": "profile" },
+        "schemaVersion": {
+          "type": "integer",
+          "const": 2
+        },
+        "documentKind": {
+          "const": "profile"
+        },
         "profileId": {
           "type": "string",
           "minLength": 1,
@@ -733,19 +747,33 @@
           "minLength": 1,
           "maxLength": 120
         },
-        "mode": { "$ref": "#/$defs/ProfileMode" },
+        "mode": {
+          "$ref": "#/$defs/ProfileMode"
+        },
         "sortOrder": {
           "type": "integer",
           "minimum": 0,
           "default": 0,
           "description": "Display ordering index for user profiles."
         },
-        "createdAtUtc": { "$ref": "#/$defs/UtcTimestamp" },
-        "sharedRules": { "$ref": "#/$defs/SharedProfileRules" },
-        "platformRules": { "$ref": "#/$defs/PlatformProfileRules" },
-        "triggers": { "$ref": "#/$defs/ProfileTriggers" },
-        "protection": { "$ref": "#/$defs/ProtectionConfig" },
-        "sync": { "$ref": "#/$defs/SyncMetadata" }
+        "createdAtUtc": {
+          "$ref": "#/$defs/UtcTimestamp"
+        },
+        "sharedRules": {
+          "$ref": "#/$defs/SharedProfileRules"
+        },
+        "platformRules": {
+          "$ref": "#/$defs/PlatformProfileRules"
+        },
+        "triggers": {
+          "$ref": "#/$defs/ProfileTriggers"
+        },
+        "protection": {
+          "$ref": "#/$defs/ProtectionConfig"
+        },
+        "sync": {
+          "$ref": "#/$defs/SyncMetadata"
+        }
       },
       "required": [
         "schemaVersion",
@@ -1056,18 +1084,32 @@
       "additionalProperties": false,
       "description": "Device-local active session state (PRF-005, L2). Stored strictly on the local device (SQLite/Room) and NEVER synchronized to Firestore; starting or ending a session on one device does not affect any other device (SYNC-004 removed).",
       "properties": {
-        "schemaVersion": { "$ref": "#/$defs/SchemaVersion" },
-        "documentKind": { "const": "deviceLocalSessionState" },
-        "scope": { "const": "device-local" },
+        "schemaVersion": {
+          "type": "integer",
+          "const": 2
+        },
+        "documentKind": {
+          "const": "deviceLocalSessionState"
+        },
+        "scope": {
+          "const": "device-local"
+        },
         "deviceId": {
           "type": "string",
           "minLength": 1,
           "maxLength": 128
         },
-        "platform": { "$ref": "#/$defs/PlatformId" },
+        "platform": {
+          "$ref": "#/$defs/PlatformId"
+        },
         "activeSessions": {
           "type": "array",
-          "items": { "$ref": "#/$defs/ActiveLocalSession" }
+          "items": {
+            "$ref": "#/$defs/ActiveLocalSession"
+          }
+        },
+        "emergencyExit": {
+          "$ref": "#/$defs/EmergencyExitConfig"
         }
       },
       "required": [
@@ -1076,7 +1118,8 @@
         "scope",
         "deviceId",
         "platform",
-        "activeSessions"
+        "activeSessions",
+        "emergencyExit"
       ]
     }
   }

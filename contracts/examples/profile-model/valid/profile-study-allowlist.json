@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "documentKind": "profile",
   "profileId": "study",
   "name": "Study",
@@ -65,12 +65,6 @@
     "friction": null,
     "password": null,
     "strict": {
-      "emergencyExit": {
-        "enabled": true,
-        "maxUsesPerPeriod": 1,
-        "period": "day",
-        "delayMinutes": 5
-      },
       "uninstallProtectionConsent": true,
       "blockSystemSettings": true
     },

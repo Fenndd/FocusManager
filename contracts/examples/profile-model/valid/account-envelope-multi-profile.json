@@ -24,7 +24,7 @@
   },
   "profiles": [
     {
-      "schemaVersion": 1,
+      "schemaVersion": 2,
       "documentKind": "profile",
       "profileId": "study",
       "name": "Study",
@@ -61,6 +61,7 @@
         "password": {
           "codeHash": "base64-example-hash-value",
           "hashAlgorithm": "argon2id",
+          "recoveryWaitMinutes": 5,
           "salt": "base64-example-salt-value"
         },
         "strict": null,
@@ -76,7 +77,7 @@
       }
     },
     {
-      "schemaVersion": 1,
+      "schemaVersion": 2,
       "documentKind": "profile",
       "profileId": "sleep",
       "name": "Sleep",

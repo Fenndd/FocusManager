@@ -57,7 +57,7 @@ The strict level has a **limited** emergency exit: no more than N times per peri
 Parameters are configured in advance (decision F2).
 
 - Emergency exit is **enabled** by default.
-- It can be **disabled entirely** — this is an option when choosing the strict level.
+- It can be **disabled entirely** in advance for all strict profiles on this device.
 
 Platforms: Android — planned · Windows — planned · Linux — planned · iOS — deferred
 Note: emergency exit through a partner is deferred (PROT-011).
@@ -66,7 +66,7 @@ The exit-wait visibility/pause rule in PROT-002 applies to this waiting screen a
 These replace the earlier weekly/10-minute proposal. Emergency exit removes the session’s
 restrictions, including any enabled account-switch restriction (PROT-012); other active sessions
 retain their restrictions under SM-004.
-B6. One shared emergency allowance per OS user per device across profiles. Default one per day after five visible minutes. Configure 1–10 uses per day or week, wait 1–60 minutes or disable in advance. Weekly reset Monday. Charge only on successful exit, never cancellation. End only the selected session. C9 controls the device calendar.
+B6. One shared emergency allowance per OS user per device across profiles. Default one per day after five visible minutes. Configure 1–10 uses per day or week, wait 1–60 minutes or disable in advance. Weekly reset Monday. Charge only on successful final confirmation, never cancellation. End only the selected session. C9 controls the device calendar.
 C9 overrides the earlier anti-reset proposal. Use midnight on the device (phone clock on Android). Reconcile counters by device date, including on clock rollback. Moving from an exhausted Monday to Tuesday and back restores Monday’s consumed allowance. No cross-device live control or requirement for a phone connection.
 B7. Recover from a protected local backup where possible. If data is lost, lift affected restrictions and report loss. Do not invent a session, require a server or silently drop unrelated restrictions.
 
@@ -165,8 +165,8 @@ What a protected action requires, by the level of the session it affects (PROT-0
   every kind of change; the way to change the profile is to end the session first, which needs the early-end check of its level. This
   decision complements the storage guard (`ActiveProfileEditGuard`) and does not replace it.
 - Classification of a configuration change (informational, for warnings and sync review): a change **weakens** protection when it lowers
-  the level or lowers a parameter of the effective level (shorter friction wait, removed required phrase, emergency exit enabled,
-  more or faster emergency exits, uninstall consent or settings blocking or account-switch restriction turned off); it **strengthens**
+  the level or lowers a parameter of the effective level (shorter friction wait, removed required phrase, shorter recovery wait,
+  uninstall consent or settings blocking or account-switch restriction turned off); it **strengthens**
   when it does the opposite; a mix of both is **mixed**. Changing only the phrase text or the stored code is neither. Parameters of a
   level that is not the effective level are ignored. The classification gates nothing for an inactive profile (PRF-003).
 
@@ -186,12 +186,12 @@ What a protected action requires, by the level of the session it affects (PROT-0
   not credited. A missing or damaged saved value restores to zero credit (B7: the wait simply starts again).
 - The phrase is accepted only after the wait is complete (B2), is compared ignoring case and surrounding spaces, and is rejected when
   pasted. A wrong phrase has no penalty and may be retried. Completion needs every configured task.
-- Recovery (PROT-003, B4.1) uses the same wait and phrase rules with a wait of 1 to 30 minutes (default 5) and a required phrase. It
+- Recovery (PROT-003, B4.1) uses the same wait and phrase rules with a wait of 1 to 30 minutes (default 5) and the fixed phrase “Я осознанно отключаю защиту” (RU) or “I deliberately disable protection” (EN). It reads the profile’s `recoveryWaitMinutes` field. It
   cannot be disabled and applies to the password level only.
 
 ### PROT-T3 Code storage and verification
 
-- Accepted codes (B4.1): numeric codes of 4 to 12 digits, and text passwords (their length rule is provisional, see the question below). A code is verified locally and never stored in plain
+- Accepted codes (B4.1): numeric codes of 4 to 12 digits, and text passwords of 4–64 Unicode code points (including digit-only strings of 13–64). A code is verified locally and never stored in plain
   text. Wrong entries have no penalty, delay or lockout; the verifier keeps no attempt state. A correct code exits immediately.
 - Stored form: `hashAlgorithm` is `pbkdf2-sha256`; `salt` is the standard Base64 of a random per-code salt (16 bytes); `codeHash` is
   `pbkdf2-sha256$v1$i=<iterations>$<Base64 of the derived key>` so the schema is unchanged. The key is derived with PBKDF2 using
@@ -226,10 +226,11 @@ enforcement and UI belong to other tasks.
     previously consumed date or week restores that date's or week's recorded consumption (C9).
   - Determining the period requires a wall-clock source (`ProtectedTimeSources.WallClock`) and the device local
     calendar date; if unavailable, emergency-exit requests are denied (`calendarUnavailable`) rather than guessing.
-  - **Provisional (multi-profile differing limits):** because `EmergencyExitConfig` lives on each profile, a request
-    checks the requesting session's profile configuration (`maxUsesPerPeriod`, `period`) against the shared OS-user
-    ledger. Whether a stricter simultaneously active profile or a user-level setting should cap other profiles is open
-    below.
+  - One device-local setting per OS user governs all sessions. It is not synced or stored in the profile.
+    Migration archives only legacy allowance fields and the previous friction wait. The existing ledger is unchanged.
+    Ignore tombstones and inactive strict settings on non-strict profiles when choosing the setting. Prefer an enabled setting,
+    then the shortest wait, then the first profile in identifier order. Preserve all-disabled; default if none.
+    Values above the new maxima are capped for use; original values remain available in the archive.
 
 ### PROT-T5 Emergency exit state machine and grant
 
@@ -253,7 +254,7 @@ enforcement and UI belong to other tasks.
 - Cancellation (`waiting` -> `cancelled`): explicit cancellation (or session end before grant) drops the accrued wait
   and never charges the allowance (B3, B6).
 - Completion (`waiting` -> `granted` or `denied`):
-  - **Provisional:** when the visible wait reaches `delayMinutes` (`IsComplete`), the state machine re-checks the
+  - Reaching `IsComplete` only enables the final button. Cancellation at 0:00 is free. Only `Confirm()` re-checks the
     shared allowance for the current device date/period; if available, it charges `+1` on that device date and
     transitions to `granted`, producing an `EmergencyExitGrant`. If the allowance was exhausted while waiting (for
     example by another session or a clock rollback to an exhausted date), it transitions to `denied`
@@ -276,7 +277,7 @@ restart and offline rules of [SM-002](study-mode.md#sm-002-persisting-state), [O
 [OC C9](decisions.md#oc-triggers) and [P1 B4.1](decisions.md#p1-protection-and-calendar). Nothing here is synchronized,
 exported or referenced by a synchronized type; the profile data model does not describe these tables.
 
-- Records: the emergency-exit allowance ledger keyed by device date (`emergency_exit_uses`), the protection configuration each
+- Records: a singleton per-device/user setting (`emergency_exit_settings`), the emergency-exit allowance ledger keyed by device date (`emergency_exit_uses`), the protection configuration each
   session started with (`started_with_protection`) and the resumable exit wait with its required and credited time
   (`resumable_exit_waits`).
 - Outcomes (never an exception for row content, never a substituted default):
@@ -286,9 +287,9 @@ exported or referenced by a synchronized type; the profile data model does not d
     whole ledger `Corrupt`.
   - `UnsupportedVersion`: the row's format version is newer than this build. The row is left unchanged.
   - A database whose schema version is newer than this build is refused with `ProfileStoreVersionException` before any change.
-- Consumption (B6, C9): one emergency exit is charged in a `BEGIN IMMEDIATE` transaction that reads the ledger, applies the
+- Consumption (B6, C9): one emergency exit is charged in a `BEGIN IMMEDIATE` transaction that reads the ledger and the stored setting, applies the
   allowance for the device date and period and writes the new count. Two store handles on one file cannot charge the same use
-  twice. A `Corrupt` or `UnsupportedVersion` ledger is never charged and never reset by the store.
+  twice. A missing, changed, disabled or corrupt setting cannot charge a wait under its former terms. A `Corrupt` or `UnsupportedVersion` ledger is never charged and never reset by the store.
 - Interrupted writes: every write is one transaction. An uncommitted write leaves the earlier complete state.
 
 Owner answers (T098, 2026-12-16, [Q2](decisions.md#q2-protection)): a corrupt ledger is handled by the host under B7 (lift the affected restrictions and report the loss; T100); an empty ledger after a restart is accepted as no uses; protection against deleting the database belongs to service isolation (ADR-0009, ADR-0013).

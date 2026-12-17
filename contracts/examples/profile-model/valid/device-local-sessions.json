@@ -1,9 +1,10 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "documentKind": "deviceLocalSessionState",
   "scope": "device-local",
   "deviceId": "win-laptop-01",
   "platform": "windows",
+  "emergencyExit": { "enabled": true, "maxUsesPerPeriod": 1, "period": "day", "delayMinutes": 5 },
   "activeSessions": [
     {
       "sessionId": "local-sess-study-01",

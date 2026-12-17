@@ -707,6 +707,20 @@ function crossCheckCompositionVectors() {
   return { count: vectors.cases.length, stats };
 }
 
+// Exercise both bounds directly, so an unrelated invalid property cannot mask a missing constraint.
+for (const [definition, field, min, max] of [
+  ["FrictionConfig", "waitSeconds", 0, 1800],
+  ["PasswordProtectionConfig", "recoveryWaitMinutes", 1, 30],
+  ["EmergencyExitConfig", "maxUsesPerPeriod", 1, 10],
+  ["EmergencyExitConfig", "delayMinutes", 1, 60],
+]) {
+  const rule = defs[definition].properties[field];
+  for (const value of [min - 1, min, max, max + 1]) {
+    const valid = validateValue(value, rule).length === 0;
+    if (valid !== (value >= min && value <= max)) fail(`Incorrect boundary: ${definition}.${field} = ${value}`);
+  }
+}
+
 // Run all checks
 const structureErrors = validateSchemaStructure(schema);
 if (structureErrors.length > 0) {

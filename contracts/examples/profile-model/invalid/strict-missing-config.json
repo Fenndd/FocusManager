@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "documentKind": "profile",
   "profileId": "strict-missing",
   "name": "Strict Missing Config",
