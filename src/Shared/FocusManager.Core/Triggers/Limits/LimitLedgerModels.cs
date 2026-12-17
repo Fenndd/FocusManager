@@ -70,7 +70,7 @@ public sealed record LimitCoverageRead(LimitRowStatus Status, IReadOnlyList<Limi
 /// step, so no other handle on the same database can change the rows in between; a handle that tries waits. Writes are
 /// stored when the step completes and are discarded when it throws.
 /// </summary>
-public interface ILimitLedgerTransaction
+public interface ILimitLedgerTransaction : ITargetLimitLedgerTransaction
 {
     LimitCounterRead ReadCounter(LimitCounterKey key);
 

@@ -209,18 +209,11 @@ public sealed class SqliteTriggerLimitLedgerStoreTests
     [InlineData(6)]
     public async Task DatabaseAtVersion5Or6_UpgradesToLatest_KeepsCounters_AndProcessesAnInterval(int version)
     {
-        // The exact shapes shipped before the coverage table: version 5 (counters and anchors, T090) and version 6
-        // (plus the T104 statistics tables). Dropping the later tables of a fresh database leaves exactly those shapes.
+        // Exact version 5/6 layout, without later tables or newer schema versions.
         using var database = new TempDatabase();
-        await using (var profiles = new SqliteProfileStore(Options(database)))
+        using (var profiles = database.CreateProfileStore(SqliteProfileStoreMigrations.All.Take(version).ToArray()))
         {
             await profiles.InitializeAsync();
-        }
-
-        database.Execute("DROP TABLE trigger_limit_coverage;");
-        if (version == 5)
-        {
-            database.Execute("DROP TABLE statistics_sessions; DROP TABLE statistics_usage; DROP TABLE statistics_blocked_attempts; DROP TABLE statistics_state;");
         }
 
         database.Execute("INSERT INTO trigger_limit_counters VALUES ('L1', '2026-03-10', 'usage_ticks', 1, 6000000000);");
@@ -263,18 +256,13 @@ CREATE TABLE trigger_limit_coverage (
     public async Task DatabaseOfBuild628ddf6_ConvertsTheCoverageInPlace_KeepsRowsInRecencyOrder_AndChargesOnlyTheNewPart(int version)
     {
         using var database = new TempDatabase();
-        await using (var profiles = new SqliteProfileStore(Options(database)))
+        using (var profiles = database.CreateProfileStore(SqliteProfileStoreMigrations.All.Take(version).ToArray()))
         {
             await profiles.InitializeAsync();
         }
 
         // Rebuild the shape of build 628ddf6: the first coverage layout at version 5 or 6.
-        database.Execute("DROP TABLE trigger_limit_coverage;");
         database.Execute(Build628ddf6CoverageTableSql);
-        if (version == 5)
-        {
-            database.Execute("DROP TABLE statistics_sessions; DROP TABLE statistics_usage; DROP TABLE statistics_blocked_attempts; DROP TABLE statistics_state;");
-        }
 
         var baseWall = new DateTimeOffset(2026, 3, 10, 8, 0, 0, TimeSpan.Zero);
         long Mono(int seconds) => (TimeSpan.FromHours(1) + TimeSpan.FromSeconds(seconds)).Ticks;

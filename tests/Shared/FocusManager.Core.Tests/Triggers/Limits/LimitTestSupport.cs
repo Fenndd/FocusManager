@@ -14,6 +14,10 @@ internal sealed class InMemoryLimitLedgerStore : ILimitLedgerStore
     private Dictionary<LimitCounterKey, LimitCounterRead> _counters = new();
     private Dictionary<(string Limit, string Target), LimitAnchorRead> _anchors = new();
     private Dictionary<string, LimitCoverageRead> _coverage = new(StringComparer.Ordinal);
+    private Dictionary<LimitTarget, IReadOnlyList<TargetUsageSpan>> _targetUsage = new();
+    private Dictionary<(LimitTarget Target, DateOnly Date), LimitRowStatus> _usageDamage = new();
+    private Dictionary<(LimitTarget Target, DateOnly Date), TargetLaunchRead> _targetLaunches = new();
+    private Dictionary<Guid, LaunchReceipt> _receipts = new();
 
     public Task<LimitCounterRead> ReadCounterAsync(LimitCounterKey key, CancellationToken cancellationToken = default) =>
         Task.FromResult(_counters.GetValueOrDefault(key, LimitCounterRead.Missing));
@@ -26,6 +30,9 @@ internal sealed class InMemoryLimitLedgerStore : ILimitLedgerStore
         var counters = new Dictionary<LimitCounterKey, LimitCounterRead>(_counters);
         var anchors = new Dictionary<(string Limit, string Target), LimitAnchorRead>(_anchors);
         var coverage = new Dictionary<string, LimitCoverageRead>(_coverage, StringComparer.Ordinal);
+        var targetUsage = new Dictionary<LimitTarget, IReadOnlyList<TargetUsageSpan>>(_targetUsage);
+        var targetLaunches = new Dictionary<(LimitTarget, DateOnly), TargetLaunchRead>(_targetLaunches);
+        var receipts = new Dictionary<Guid, LaunchReceipt>(_receipts);
         try
         {
             return Task.FromResult(work(new Step(this)));
@@ -35,6 +42,9 @@ internal sealed class InMemoryLimitLedgerStore : ILimitLedgerStore
             _counters = counters;
             _anchors = anchors;
             _coverage = coverage;
+            _targetUsage = targetUsage;
+            _targetLaunches = targetLaunches;
+            _receipts = receipts;
             throw;
         }
     }
@@ -54,6 +64,23 @@ internal sealed class InMemoryLimitLedgerStore : ILimitLedgerStore
         _coverage.Remove(limitId);
         return Task.CompletedTask;
     }
+
+    public IReadOnlyList<TargetUsageSpan> TargetUsage(LimitTarget target) => _targetUsage.GetValueOrDefault(target, []);
+
+    public TargetUsageRead ReadTargetUsage(LimitTarget target, DateOnly date) => new Step(this).ReadTargetUsage(target, date);
+
+    public TargetLaunchRead ReadTargetLaunches(LimitTarget target, DateOnly date) =>
+        _targetLaunches.GetValueOrDefault((target, date), TargetLaunchRead.Missing);
+
+    public void DamageTargetUsage(LimitTarget target, DateOnly date, LimitRowStatus status) =>
+        _usageDamage[(target, date)] = status;
+
+    public void RepairTargetUsage(LimitTarget target, DateOnly date) => _usageDamage.Remove((target, date));
+
+    public void DamageTargetLaunches(LimitTarget target, DateOnly date, LimitRowStatus status) =>
+        _targetLaunches[(target, date)] = new TargetLaunchRead(status, TargetLaunchCounts.Empty);
+
+    public void RepairTargetLaunches(LimitTarget target, DateOnly date) => _targetLaunches.Remove((target, date));
 
     /// <summary>Sets a counter as a valid value (the test's own write, as a restore would).</summary>
     public void SetCounter(LimitCounterKey key, long value) => _counters[key] = new LimitCounterRead(LimitRowStatus.Valid, value);
@@ -101,6 +128,41 @@ internal sealed class InMemoryLimitLedgerStore : ILimitLedgerStore
             RequireWritable(ReadAnchor(anchor.LimitId, anchor.TargetId).Status);
             store._anchors[(anchor.LimitId, anchor.TargetId)] = new LimitAnchorRead(LimitRowStatus.Valid, anchor);
         }
+
+        public TargetUsageRead ReadTargetUsage(LimitTarget target, DateOnly date)
+        {
+            if (store._usageDamage.TryGetValue((target, date), out var damage))
+            {
+                return new TargetUsageRead(damage, []);
+            }
+
+            var spans = store.TargetUsage(target).Where(x => x.DeviceDate == date).ToArray();
+            return spans.Length == 0 ? TargetUsageRead.Missing : new TargetUsageRead(LimitRowStatus.Valid, spans);
+        }
+
+        public TargetUsageRead ReadTouches(LimitTarget target, string bootId, long startTicks, long endTicks)
+        {
+            var spans = store.TargetUsage(target)
+                .Where(x => x.BootId == bootId && x.EndTicks >= startTicks && x.StartTicks <= endTicks).ToArray();
+            var invalid = store._usageDamage.Where(x => x.Key.Target == target).Select(x => x.Value).FirstOrDefault();
+            return invalid != default ? new(invalid, [])
+                : spans.Length == 0 ? TargetUsageRead.Missing : new TargetUsageRead(LimitRowStatus.Valid, spans);
+        }
+
+        public void UpdateTargetUsage(LimitTarget target, IReadOnlyList<TargetUsageSpan> before, IReadOnlyList<TargetUsageSpan> after) =>
+            store._targetUsage[target] = store.TargetUsage(target).Except(before).Concat(after).ToArray();
+
+        public TargetLaunchRead ReadTargetLaunches(LimitTarget target, DateOnly date) => store.ReadTargetLaunches(target, date);
+
+        public void WriteTargetLaunches(LimitTarget target, DateOnly date, TargetLaunchCounts counts) =>
+            store._targetLaunches[(target, date)] = new(LimitRowStatus.Valid, counts);
+
+        public LaunchReceiptRead ReadLaunchReceipt(Guid eventId) => store._receipts.TryGetValue(eventId, out var receipt)
+            ? new LaunchReceiptRead(LimitRowStatus.Valid, receipt) : LaunchReceiptRead.Missing;
+
+        public void WriteLaunchReceipt(LaunchReceipt receipt) => store._receipts.Add(receipt.EventId, receipt);
+
+        public LegacyLaunchRead ReadLegacyLaunches(LimitTarget target, DateOnly date) => LegacyLaunchRead.Missing;
 
         public void WriteCoverage(string limitId, IReadOnlyList<LimitCoverageSegment> segments)
         {

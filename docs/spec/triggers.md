@@ -47,7 +47,7 @@ C10. Keep consumption across edits. A change from 30 to 60 minutes after using 3
 A maximum daily launch count is set for an application; after it is reached, the application is blocked until the end of the day.
 
 Platforms: Android — planned · Windows — planned · Linux — planned · iOS — n/a (no system mechanism)
-C8. Count deliberate main-window opens or Android foreground entries. Coalesce rapid repeats over 10 seconds (superseded by [Q1](decisions.md#q1-limits-and-triggers): every deliberate open counts). Ignore helpers and technical restarts. Allow launch N, block N+1 and record denied attempts separately.
+C8. Count deliberate main-window opens or Android foreground entries. Count every separate deliberate open ([Q1](decisions.md#q1-limits-and-triggers)); only redelivery of the same captured attempt ID is deduplicated. Ignore helpers and technical restarts. Allow launch N, block N+1 and record denied attempts separately.
 
 ### TRG-005 Location or network
 A session is active while the device is in a specified location (geofence) or connected to a specified Wi-Fi network
@@ -59,7 +59,7 @@ C12. Use current device location without spoof detection. Default radius 200 m, 
 Local identifiers and coordinates are excluded from automatic account transfer. Align the future storage and sync contract before use.
 
 ### TRG-006 Combining methods
-A profile can have several ways to start; the profile is active if any of them triggers.
+A profile can have several session-starting reasons; it is active while any of them applies. Under Q1 a daily usage or launch limit blocks only its own targets and does not compose as a session reason.
 
 Platforms: Android — planned · Windows — planned · Linux — planned · iOS — deferred
 C6. One profile, concurrent activation reasons. Continue while any remains. Show remaining reasons. Losing Wi-Fi leaves an unexpired timer active and timer expiry leaves connected Wi-Fi active. A manual end covers the current occurrences. B5 still bounds strict sessions.
@@ -105,59 +105,35 @@ The T089 questions were answered on 2026-12-16 ([Q1](decisions.md#q1-limits-and-
 
 ## Daily time budgets and launch limits (T090)
 
-This section records how the shared engines and `test-vectors/trigger-budgets.json` and `test-vectors/trigger-launches.json` apply C7, C8, C9, C10 and B1 to TRG-003 and TRG-004. The original planning questions map as follows: TRG-Q3 to C9, TRG-Q8 to C7 and C8, TRG-Q9 to C7 (target kinds), TRG-Q10 to C8, and TRG-Q11 to C10 and B1. Items under "Open questions (T090)" are provisional.
-
-### Daily period (C9)
-
-- Every daily counter is kept per device calendar date (the device midnight rule of C9). The date comes from the device calendar at the moment of the usage or launch, not from elapsed time.
-- Usage that crosses device midnight is split at the device midnight instant, which is found from the UTC readings, so each part is charged to the date on which it happened. A 23-hour or 25-hour local day has the same rule: the allowance is not scaled by the length of the day.
-- Counters are never cleared by a clock change. Moving the clock back to an earlier date makes that date's recorded consumption active again. This restores Monday's consumed allowance after Tuesday (C9).
-- Elapsed usage comes from the suspend-inclusive monotonic reading of the protected clock (PROT-010). Wall-clock changes, including daylight-saving shifts, never change measured durations.
-
-### Time budgets (TRG-003; C7, C9, C10)
-
-- Usage arrives as foreground intervals from a usage-event port. Each interval has a target identifier, a kind (`app`, `website` or `group`), and a start and end reading from the protected clock.
-- An interval is measured only when its start and end share one boot identifier and the monotonic reading does not decrease. Other intervals count nothing and are reported as unmeasurable. Foreground time that spans a reboot therefore counts only up to the moment the platform closes the interval (provisional, see questions).
-- The platform reports an interval that ends when the device sleeps, shuts down or locks. The engine does not infer sleep from the time between intervals; time between two intervals is never counted.
-- Overlapping intervals of one target count once (their union). A group limit has member targets and counts the union of its members' intervals, so time in which any member is in use counts once (provisional, see questions).
-- Overlap counts once whenever the overlapping intervals are delivered: in one tick, in different ticks, in either order, and across a process restart. The engine stores the spans it has already charged for each limit (per boot, because monotonic readings of different boots are not comparable) and charges a new interval only for the part outside them. A span of another boot with the same monotonic values is not overlap. The stored spans are bounded without the wall clock, so editing the clock can neither drop nor keep them (C9): a span of the current boot is dropped when it ended more than two days of monotonic time ago, and only the four most recently extended boots keep their spans. Usage delivered after its span was dropped is charged in full, which can only count more, never less; this is the limit of the rule, and it needs two days of uptime or more than four reboots between the overlapping deliveries.
-- An interval drained from the port is kept for its limit until a tick has stored it. A storage failure, an exception or an unreadable row never discards it, and the next tick applies it exactly once.
-- Consumption reaches the allowance: consumed equal to or greater than the allowance is exhausted, and the target is blocked immediately, including when it is already open (C7).
-- Kinds that the running platform cannot measure are reported as `unsupported` and accumulate nothing. Which kinds a platform supports is given to the engine by the platform, so shared code does not decide platform support.
-- Changing an allowance or the members of a limit keeps the consumed time (C10). A limit keeps its consumption while its identifier is unchanged.
-- Limits do not change while a session of their profile is active (B1). The engine only reads the profile's limits when it is evaluated.
-
-### Launch limits (TRG-004; C8, C9, C10)
-
-- Only deliberate main-window opens count. Helper processes and technical restarts are ignored and never count or deny.
-- Repeated opens of the same target are coalesced when they occur less than 10 seconds after the first open of their group (monotonic time, same boot). A coalesced repeat counts nothing and is not recorded as a denied attempt. A new group starts at the first open that is 10 seconds or more after the anchor (provisional, see questions).
-- Launch N is allowed and counted; launch N+1 and later are denied. Denied attempts are recorded in their own counter for the date and never change the launch count (C8).
-- The limit is reached when the launch count for the date equals the limit. While it is reached, the exhaustion report is active, so further launch attempts are blocked until the device date changes (TRG-004).
-- Changing the limit keeps the counted launches (C10).
-
-### Persistence and synchronization
-
-- Daily counters are stored per limit identifier and device date, and the last deliberate open per limit and target is stored as the coalescing anchor. This state is device-local and is never synchronized (L2, PROT-010). No synchronized document type references it.
-- A stored row that is corrupt or was written by a newer format makes its limit unavailable for that date. Such a row is left unchanged and never reset, as for timers (TRG-001). Unavailable is neither exhausted nor clear.
-- One engine step per limit is one atomic read-decide-write transaction on the store: counters, anchor and charged spans are read, the decision is made and every row is written under one write lock, all together or not at all. If any row the step needs is unreadable, or storage fails, no row of that step changes.
-- Two handles on the same database (two store instances or processes) therefore cannot lose each other's usage or both pass the last allowed launch: the second handle waits for the first step and reads its result. Launch events drained from the port are kept for their limit until a tick has stored them, and are decided in the order they were reported.
-- The charged spans are stored in a third device-local table (schema version 7; counters and anchors are version 5) next to the counters and anchors, are deleted with the limit and are left unchanged when a row is corrupt or newer (the limit is then unavailable).
-
-### Activation contract (T089)
-
-- Each limit implements `IActivationSource` with kind `TimeLimit` (time budget) or `LaunchLimit` (launch limit). The report is `Active` while the limit is exhausted or reached, `Inactive` when it is not, and `Unavailable` when its stored state cannot be read.
-- The contract has no reason code for limit exhaustion, so the report reason is `Unspecified`. The engine's own status carries the detail (see questions).
+These rules apply C7–C10 and the owner's [Q1 answers](decisions.md#q1-limits-and-triggers). Profiles retain their own policies; a budget/launch rule does not activate a profile. Actual measurement, foreground control and enforcing a targeted block are platform work (T091, T093, T094).
 
 ### Owner answers (T090)
 
-The T090 questions were answered on 2026-12-16 ([Q1](decisions.md#q1-limits-and-triggers)); the code changes are owned by [T149](../../tasks/T149-apply-owner-answers-to-limit-engines.md) and supersede the conflicting statements above until it is done:
+The owner-approved Q1 behavior below supersedes the former rule-owned counters and coalescing in T090. [T149](../../tasks/T149-apply-owner-answers-to-limit-engines.md) changes the shared engine and storage, not the platform adapters.
 
-- Group limits keep the union of member usage.
-- Exhaustion blocks only the target, or every member of a group limit; it starts no profile session.
-- The activation contract gains reason codes for an exhausted time limit and a reached launch limit.
-- Adapters end intervals at sleep, shutdown and lock; time before an unreported shutdown does not count.
-- Every deliberate open is a launch and every denied attempt is counted; there is no 10-second coalescing (supersedes that part of C8).
-- Daily usage counters are kept per target and device date independently of limits; adding, changing or removing a limit never resets them.
+### Foreground time and device dates
+
+- A usage observation carries a canonical typed app or website identity, start and end clock readings, and the zone captured for that observation. Measure only a positive monotonic interval in one identified boot with wall readings for date attribution. Adapters close intervals at sleep, lock or ordered shutdown, and use a new capture context after a zone change. Unclosed time across an unexpected shutdown is not counted. Do not infer use, including sleep, from a gap between intervals.
+- Charge the date on which use was recorded, splitting at device midnight. DST does not scale the allowance. A backwards-wall interval follows the end-date fallback in the device calendar rule, but measured duration still comes from the protected monotonic clock. Moving the clock or time zone does not rewrite saved dates; returning to an earlier date restores that date's history (C9).
+- Store dated half-open monotonic spans keyed by target and boot regardless of configured limits, compacting overlap and touching spans. Replayed overlapping time does not count again. Separate boots are disjoint, even if monotonic numbers match. The date assigned to a charged span does not change on replay.
+- A single-target rule reads that target's history. A group rule unions the dated spans of all current members per boot and sums the resulting durations; overlap costs once, not once per app. A new member's previously observed usage is eligible without fabricating a group history. Removing or editing a rule changes the policy, not the history.
+- A limit is exhausted at its allowance or above. Exhaustion blocks only the individual target or exactly the group's configured members. Independent applicable blocks are additive in scope: an individual exhausted rule cannot block another member when the group remains below its allowance. Unsupported target kinds remain unsupported, not measured by guesswork.
+
+### Deliberate opens
+
+- Attribute a deliberate attempt to its captured device date. Every separate open has a unique opaque event ID, even at the same clock reading as another attempt. Re-delivery of that same ID is the same decision, not a new event; no time-based coalescing. Helpers and technical restarts are ignored.
+- Store admitted launches and denied attempts separately, once per application and date. An admitted open counts even without a configured limit; N is allowed and N+1 is separately denied. A known target-only block can also record a denial without charging an admitted launch. Multiple launch limits on one app use the strictest, not multiple charges. Adding, relaxing or removing a limit neither erases nor reassigns previous counts.
+
+### Persistence and compatibility
+
+- Target geometry, launch counts and opaque receipt IDs are device-local. Compact exact spans but keep the historical geometry needed to restore a previously recorded device date. Do not apply the old two-day/four-boot pruning rule to live target history. No raw window, tab or process stream is retained or synchronized.
+- Each ledger step runs under a single SQLite write transaction; receipt and counters change together. Failed writes are retried without losing retained observations. Unreadable/newer history cannot be overwritten by routine accounting and is neither exhausted nor a fresh allowance.
+- Migration v10 leaves the old v7 limit-owned counters, anchors and coverage intact. A unique attributable legacy app launch series can carry forward without summing overlapping opaque series. Old time coverage lacks member provenance, so a group union must never be copied into every individual target. If archived evidence is nonzero but cannot be attributed exactly, the affected limit is unavailable unless new exact usage by itself proves exhaustion, rather than relabelling the legacy pool or silently resetting the allowance. Missing historical events that were never recorded or were previously coalesced cannot be recreated.
+
+### Activation boundary
+
+- Limits publish a target-only effect and exact target set with the reason codes TimeLimitExhausted or LaunchLimitReached. The session combiner ignores limit sources as profile reasons even if an old caller labels one Active. Limit exhaustion applies none of the profile's other rules and never starts or holds a profile session. Closing the already-open target or denying the actual launch remains adapter work.
+
 
 ## Planning ownership (T033)
 

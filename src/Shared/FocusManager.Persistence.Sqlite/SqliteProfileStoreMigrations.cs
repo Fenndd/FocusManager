@@ -188,6 +188,39 @@ CREATE TABLE trigger_limit_coverage (
     PRIMARY KEY (limit_id, position)
 );";
 
+    // T149 keeps v7 rule-owned tables intact. New target-based history never copies a group union
+    // into the histories of its members. Dated geometry is compacted, not pruned by boot or wall time.
+    private const string CreateTargetLimitTablesSql = """
+        CREATE TABLE trigger_target_usage (
+            kind TEXT NOT NULL CHECK(kind IN ('app', 'website')),
+            target_id TEXT NOT NULL,
+            device_date TEXT NOT NULL,
+            boot_id TEXT NOT NULL,
+            start_ticks INTEGER NOT NULL,
+            end_ticks INTEGER NOT NULL,
+            state_version INTEGER NOT NULL,
+            PRIMARY KEY (kind, target_id, device_date, boot_id, start_ticks),
+            CHECK (start_ticks >= 0 AND end_ticks > start_ticks)
+        );
+        CREATE INDEX ix_trigger_target_usage_overlap ON trigger_target_usage(kind, target_id, boot_id, start_ticks, end_ticks);
+        CREATE TABLE trigger_target_launch_counts (
+            target_id TEXT NOT NULL,
+            device_date TEXT NOT NULL,
+            state_version INTEGER NOT NULL,
+            launches INTEGER NOT NULL CHECK(launches >= 0),
+            denied INTEGER NOT NULL CHECK(denied >= 0),
+            PRIMARY KEY (target_id, device_date)
+        );
+        CREATE TABLE trigger_launch_receipts (
+            event_id TEXT PRIMARY KEY NOT NULL,
+            target_id TEXT NOT NULL,
+            device_date TEXT NOT NULL,
+            state_version INTEGER NOT NULL,
+            outcome TEXT NOT NULL CHECK(outcome IN ('counted', 'denied'))
+        );
+        CREATE INDEX ix_trigger_limit_anchors_target ON trigger_limit_anchors(target_id, limit_id);
+        """;
+
     public static IReadOnlyList<SqliteProfileStoreMigration> All { get; } =
     [
         new(1, "Create the profiles table", (connection, transaction, cancellationToken) =>
@@ -205,7 +238,9 @@ CREATE TABLE trigger_limit_coverage (
         new(7, "Create the device-local limit coverage table", (connection, transaction, cancellationToken) =>
             UpgradeTriggerLimitCoverageAsync(connection, transaction, cancellationToken)),
         new(8, "Move the shared emergency allowance out of profiles", UpgradeProtectionAsync),
-        new(9, "Pin statistics calendars and introduce profile rest weekdays", UpgradeStatisticsAsync)
+        new(9, "Pin statistics calendars and introduce profile rest weekdays", UpgradeStatisticsAsync),
+        new(10, "Keep device-local daily usage and attempts by target", (connection, transaction, cancellationToken) =>
+            ExecuteAsync(connection, transaction, CreateTargetLimitTablesSql, cancellationToken))
     ];
 
     /// <summary>

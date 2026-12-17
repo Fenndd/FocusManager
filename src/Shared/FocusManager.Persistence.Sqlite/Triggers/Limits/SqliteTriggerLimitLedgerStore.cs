@@ -18,7 +18,7 @@ namespace FocusManager.Persistence.Sqlite.Triggers.Limits;
 /// <see cref="ExecuteAsync{T}"/> runs the whole read-decide-write step in one <c>BEGIN IMMEDIATE</c> transaction, so a second
 /// handle (another store instance or process) on the same file waits for the first step to finish and then reads its result.
 /// </remarks>
-public sealed class SqliteTriggerLimitLedgerStore : ILimitLedgerStore, IAsyncDisposable, IDisposable
+public sealed partial class SqliteTriggerLimitLedgerStore : ILimitLedgerStore, IAsyncDisposable, IDisposable
 {
     /// <summary>The row format this build reads and writes.</summary>
     public const int RowVersion = 1;
@@ -444,6 +444,33 @@ VALUES ($limit_id, $position, $state_version, $boot_id, $start_monotonic, $start
                 insert.ExecuteNonQuery();
             }
         }
+
+        public TargetUsageRead ReadTargetUsage(LimitTarget target, DateOnly date) =>
+            ReadUsageRows(connection, transaction, target, date, null, 0, 0);
+
+        public TargetUsageRead ReadTouches(LimitTarget target, string bootId, long startTicks, long endTicks) =>
+            ReadUsageRows(connection, transaction, target, null, bootId, startTicks, endTicks);
+
+        public void UpdateTargetUsage(LimitTarget target, IReadOnlyList<TargetUsageSpan> before, IReadOnlyList<TargetUsageSpan> after) =>
+            WriteUsageRows(connection, transaction, target, before, after);
+
+        public TargetLaunchRead ReadTargetLaunches(LimitTarget target, DateOnly date) =>
+            ReadLaunchCounts(connection, transaction, target, date);
+
+        public void WriteTargetLaunches(LimitTarget target, DateOnly date, TargetLaunchCounts counts)
+        {
+            RequireWritable(ReadTargetLaunches(target, date).Status);
+            WriteLaunchCounts(connection, transaction, target, date, counts);
+        }
+
+        public LaunchReceiptRead ReadLaunchReceipt(Guid eventId) =>
+            ReadReceipt(connection, transaction, eventId);
+
+        public void WriteLaunchReceipt(LaunchReceipt receipt) =>
+            WriteReceipt(connection, transaction, receipt);
+
+        public LegacyLaunchRead ReadLegacyLaunches(LimitTarget target, DateOnly date) =>
+            ReadAttributedLegacyLaunches(connection, transaction, target, date);
 
         private static void RequireWritable(LimitRowStatus status)
         {

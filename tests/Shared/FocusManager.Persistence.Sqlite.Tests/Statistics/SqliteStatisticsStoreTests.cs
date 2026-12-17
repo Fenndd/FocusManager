@@ -122,6 +122,13 @@ public sealed class SqliteStatisticsStoreTests
         var after = database.Snapshot()
             .Where(line => !line.StartsWith("user_version=", StringComparison.Ordinal))
             .Where(line => !addedAfterVersion3.Any(name => line.Contains(name, StringComparison.Ordinal)))
+            .Where(line => !line.StartsWith("table trigger_target_usage:", StringComparison.Ordinal)
+                && !line.StartsWith("table trigger_target_launch_counts:", StringComparison.Ordinal)
+                && !line.StartsWith("table trigger_launch_receipts:", StringComparison.Ordinal)
+                && !line.StartsWith("index ix_trigger_target_usage_overlap:", StringComparison.Ordinal)
+                && !line.StartsWith("index sqlite_autoindex_trigger_target_usage_1:", StringComparison.Ordinal)
+                && !line.StartsWith("index sqlite_autoindex_trigger_target_launch_counts_1:", StringComparison.Ordinal)
+                && !line.StartsWith("index sqlite_autoindex_trigger_launch_receipts_1:", StringComparison.Ordinal))
             .ToList();
         Assert.Equal(before.Where(line => !line.StartsWith("user_version=", StringComparison.Ordinal)), after);
 
