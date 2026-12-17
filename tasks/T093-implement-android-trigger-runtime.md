@@ -4,7 +4,7 @@ title: Implement the Android trigger runtime and shared-vector tests
 milestone: M6
 status: partial
 depends_on: ["T088", "T089", "T090", "T009", "T030", "T031", "T149", "T150"]
-area: ["src/Android/app/src/main/java/com/focusmanager/android/triggers/core/**", "src/Android/app/src/test/java/com/focusmanager/android/triggers/**", "tasks/T093-*"]
+area: ["src/Android/app/src/main/java/com/focusmanager/android/triggers/core/schedule/**", "src/Android/app/src/main/java/com/focusmanager/android/triggers/core/network/**", "src/Android/app/src/main/java/com/focusmanager/android/triggers/core/combination/**", "src/Android/app/src/test/java/com/focusmanager/android/triggers/schedule/**", "src/Android/app/src/test/java/com/focusmanager/android/triggers/network/**", "src/Android/app/src/test/java/com/focusmanager/android/triggers/combination/**", "tasks/T093-*"]
 ---
 
 # T093 — Implement the Android trigger runtime and shared-vector tests
@@ -29,6 +29,12 @@ does not consume their pending native/platform validation. The rest of the origi
 acceptance criteria remain open. Any follow-up restores or assigns its own path area before
 writing. T102 may consume only the verified clock and vector loader; visible protection waits
 must not inherit the session timer's trusted-reboot credit rule.
+
+Second slice on the accepted T150 vectors: pure weekly schedule evaluation and protected
+in-process occurrence state, Wi-Fi matching, and activation combination with an injected session port.
+T089's minimum-build native check and T149's host counters are not used. The verified timer/clock and
+vector loader interfaces are frozen for T102. Budgets/launch counts, Room, alarms, adapters, and all
+emulator/runtime verification remain open. This does not remove any original acceptance criterion.
 
 In scope:
 1. Gradle configuration that lets JUnit unit tests read the shared `test-vectors/trigger-*.json` files without copying them; Kotlin loaders for the T088–T090 suites.
@@ -84,7 +90,7 @@ contracts. No Room store was added in this slice.
    variants also ran nine focused engine tests and five loader tests. The timer vector file's
    SHA-256 was `a92e7c09e6d53500207dd0fa295b748f35e26f2ad17aff0d8392f087a8918634`;
    it is unchanged from the C# vector input covered by the accepted T150 shared run on this base.
-   Schedule, network/combination, budget and launch-count Kotlin ports and their suites remain open.
+   Other vector families were not part of this first run; see the second slice below.
 2. **Not verified on Android.** Fake samples cover suspend, wall shifts, reboot and clock trust at
    the domain boundary. Android elapsed clock, boot discrimination, deep sleep, 30-minute
    sessions and real process death/recovery on API 26, 29 and 36 are not measured.
@@ -103,3 +109,51 @@ after testing. `git diff --check` passed. Independent review/acceptance applies 
 only; full T093 cannot be closed with any of the above checks pending.
 
 The integration agent provisionally accepted this reviewed input boundary on 2026-12-17 under [S24](../docs/spec/decisions.md#s24-t093-timer-and-vector-boundary), not the full task. The tested [T102](T102-implement-android-protection-domain-logic.md) input consists of the clock interface and the loader only. Author revision `2cb9ddc` had no unresolved review finding for this increment.
+
+
+### Second slice: schedule, network and activation combination
+
+**Partial.** Ported the final T150 schedule, Wi-Fi and combination rules as Kotlin domain
+code. The evaluator gets the device zone from an injected provider; no profile zone or
+system zone is read implicitly. Weekly windows unite overlaps/touches in instant order.
+A skipped boundary resolves at the actual zone transition and an ambiguous boundary
+at its first instant; the default gap-shifting behavior is not used. An in-process
+run uses protected elapsed time rather than later wall/zone changes. A fractional
+positive tail rounds up at the millisecond boundary. Real process/boot continuity,
+alarm delivery, and persisted occurrence suppression still need the Android runtime.
+
+Wi-Fi distinguishes confirmed non-Wi-Fi/known non-match from unreadable observations,
+keeps the original finite grace, repeats the terminal state if delivery is missed,
+and uses a distinct occurrence for a genuine reconnection. The combiner only lets
+unknown network evidence retain a preexisting non-normal session reason with matching
+lineage; it cannot start one, give an old reason a new deadline, or revive a failed
+start. Mixed reasons and reports from individual profiles stay independent. The session
+port in this slice is synthetic; a real adapter must not report success before a
+committed, authorized transition, and must enforce the strict-start and exit gates.
+Budget and launch kinds still cannot start or hold profile sessions.
+
+Verified from exact staged tree `e8cd82ff7c3dc48227a2647526fa46425fe6d141` on
+integrated base `f9ca092` with the same bounded offline Gradle command above. The
+complete build and Android lint succeeded in 3m48s. Debug and Release each passed
+128 tests, with no failures, errors or skips; 14 new tests for this slice and 15
+from the first slice passed in each variant. Lint reported zero errors and eight
+warnings. Only this task record changed after verification.
+
+- T150 `trigger-schedule.json`: all 32 cases, 162 steps.
+- T150 `trigger-network.json`: all 16 cases, 106 steps.
+- T150 `trigger-combination.json`: all 26 cases, 105 steps; every case is replayed
+  as written, reversed, rotated and with six deterministic shuffles, as in the C#
+  test modes. The Kotlin RNG need not make the same permutations as .NET. Totals
+  for this slice: 74 unique scenarios/373 distinct scripted steps; with repetitions,
+  282 scenario executions/1,213 step executions per Android variant.
+- Eleven focused tests additionally cover half-hour DST gaps, missing wall evidence,
+  boot/zone changes, submillisecond rounding, finite grace at all three non-normal
+  levels, missed delivery and explicit epoch mismatch, a distinct remaining reason,
+  failed activation/removal and retry, target-only/duplicate reports and concurrent
+  admission.
+
+No Kotlin budget or launch-count engine, Android Wi-Fi/zone/clock adapter, Room,
+alarms, services, permission, application binding, emulator, physical device or
+Windows native validation was added or asserted. Remaining acceptance criteria and
+vector families stay open. The accepted clock and loader from the first slice were
+not modified.
