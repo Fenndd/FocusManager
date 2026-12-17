@@ -300,7 +300,7 @@ Exit criteria:
 | [T105](tasks/T105-collect-windows-usage-session-and-blocked-attempt-statistics.md) | Collect Windows application usage, session and blocked-attempt statistics | T104, T003, T048, T049, T050, T152 | planned |
 | [T106](tasks/T106-implement-desktop-statistics-ipc-and-screens.md) | Implement desktop statistics IPC and Tauri screens | T104, T105, T017, T018, T047 | planned |
 | [T107](tasks/T107-implement-android-local-statistics-store-and-collection.md) | Implement Android local statistics store and collection | T104, T009, T031, T111, T115, T152, T103 | partial |
-| [T108](tasks/T108-implement-android-statistics-screens.md) | Implement Android statistics and progress screens | T107, T009 | planned |
+| [T108](tasks/T108-implement-android-statistics-screens.md) | Implement Android statistics and progress screens | T107, T009 | partial |
 | [T124](tasks/T124-plan-achievement-catalog.md) | Plan achievement rules and progress views | T036 | planned |
 | [T126](tasks/T126-plan-site-usage-measurement.md) | Assess active website time measurement | T036 | planned |
 

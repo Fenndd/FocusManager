@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="statistics_usage_access_denied">Usage Access is not granted.</string>
+    <string name="statistics_usage_access_revoked">Usage Access was revoked.</string>
+    <string name="statistics_usage_access_unknown">Usage Access could not be verified.</string>
+    <string name="statistics_usage_incomplete">App usage was not fully measured for this period.</string>
+    <string name="statistics_session_completed">Completed</string>
+    <string name="statistics_session_ended_early">Ended early</string>
+    <string name="statistics_session_emergency_exit">Emergency exit</string>
+    <string name="statistics_session_interrupted">Interrupted</string>
+    <string name="statistics_session_open_ended">No planned duration</string>
+    <string name="statistics_session_profile_unavailable">Profile name unavailable</string>
+    <string name="statistics_read_unavailable">Statistics could not be read.</string>
+    <string name="statistics_empty">No records for this period.</string>
+
+    <string name="statistics_title">Statistics</string>
+    <string name="statistics_not_loaded">Statistics have not been loaded yet.</string>
+    <string name="statistics_loading">Loading statistics…</string>
+    <string name="statistics_usage_title">App usage</string>
+    <string name="statistics_period_current">Current period</string>
+    <string name="statistics_period_previous">Previous period</string>
+    <string name="statistics_date_range">%1$s to %2$s</string>
+    <string name="statistics_usage_total">Total app time: %1$s</string>
+    <string name="statistics_usage_total_unavailable">Total app time is unavailable for this period.</string>
+    <string name="statistics_app_duration">%1$s: %2$s</string>
+    <string name="statistics_sessions_title">Session history</string>
+    <string name="statistics_session_planned">Planned: %1$s</string>
+    <string name="statistics_session_actual">Actual: %1$s</string>
+    <string name="statistics_attempts_title">Blocked attempts</string>
+    <string name="statistics_progress_title">Progress</string>
+    <string name="statistics_total_focused">Total focused time: %1$s</string>
+    <string name="statistics_current_streak">Current streak: %1$s</string>
+    <string name="statistics_best_streak">Best streak: %1$s</string>
+    <string name="statistics_progress_empty">No recorded focus sessions yet.</string>
+    <string name="statistics_duration_hms">%1$d h %2$d min %3$d s</string>
+    <string name="statistics_duration_ms">%1$d min %2$d s</string>
+    <string name="statistics_duration_s">%1$d s</string>
+    <plurals name="statistics_attempt_count">
+        <item quantity="one">%1$d attempt</item>
+        <item quantity="other">%1$d attempts</item>
+    </plurals>
+    <plurals name="statistics_streak_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+</resources>

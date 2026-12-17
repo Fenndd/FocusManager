@@ -2,7 +2,7 @@
 id: T108
 title: Implement Android statistics and progress screens
 milestone: M9
-status: planned
+status: partial
 depends_on: ["T107", "T009"]
 area: ["tasks/T108-implement-android-statistics-screens.md", "src/Android/app/src/main/java/com/focusmanager/android/ui/statistics/**", "src/Android/app/src/main/res/values/statistics_strings.xml", "src/Android/app/src/main/res/values-ru/statistics_strings.xml", "src/Android/app/src/test/java/com/focusmanager/android/ui/statistics/**"]
 ---
@@ -21,6 +21,11 @@ Show the Android user, in Jetpack Compose and with no account or internet, usage
 - [T107](T107-implement-android-local-statistics-store-and-collection.md) store and aggregation; [T009](T009-bootstrap-android-projects.md) skeleton and localization test
 
 ## Scope
+
+This increment consumes T107's independently verified local snapshot shape (`StatisticsStore.snapshot(): StatisticsData`) and calculator on `27773f2`. T107 is partial; no live usage coverage or UsageStats lifecycle, recorder/OS delivery, Android rest-history/live-floor adoption, user-facing clear, emulator or physical-device checks are consumed. A matching injected fake is the only reader constructed in tests; no Android runtime or navigation binding is added.
+
+Implement the read-only ViewModel/presentation model and detached Compose panels with dedicated EN/RU resources for the four views. The composable consumes a supplied view state, not a store, Activity, runtime permission or Settings binding. Coverage evidence is explicit in the synthetic input: absent, revoked, denied and incomplete coverage never produce numerical usage values; a fully covered empty interval may show zero. Do not fetch or persist data beside the supplied reader result. Filtered date ranges affect the view only. Keep the existing calculator's protected elapsed-time, recorded-zone and per-period rounding semantics; its rare historical civil-date re-entry caveat carries forward.
+
 
 In scope: a Statistics destination in the Compose UI with a usage view (day and week charts and comparison against the previous period), a session history list (profile, planned and actual duration, completed or ended early), a blocked-attempt view, a progress view (total focused time, current and longest streak), empty and permission-unavailable states, the platform limits answered in `S3`/`S6`, the clear-statistics action if `S8` allows it, and English and Russian strings in new resource files.
 
@@ -52,4 +57,37 @@ T123 update under P2. Include rest-day controls and best streak at first deliver
 
 ## Result
 
-Not started. Created by T036. No implementation or checks have been completed.
+The initial read-only model increment projects supplied local snapshots into four read-only view states: day/week usage with independent current and previous periods, selected-date session history, app blocked attempts, and total/current/best progress. In tests an injected fake matches T107's snapshot method. No app entry constructs the ViewModel or a reader, and this work neither writes nor observes a live store. A known covered empty interval has zero usage; denied, revoked, unknown or incomplete coverage has no numerical total. A missing day cannot pass for a complete weekly comparison. Stored totals do not establish coverage. Website and other unsupported measured categories are not shown or inferred.
+
+History retains the four recorded outcomes, nullable planned and actual durations, and permits the provided 91-day-old fixture to be selected without rewriting the read snapshot or moving progress evaluation. An unknown profile name is not replaced with the raw internal ID. Rounding, recorded-zone boundaries, overlap and streak credit remain with the T107 calculator. Its rare historical civil-date re-entry caveat is unchanged. Before mounting this slice for real, measure large retained histories and run the projection off the UI thread without changing precision or cancellation; this slice exercises neither live data nor rendering performance.
+
+- **AC1:** fake-reader ViewModel tests cover the four panes using named shared statistics vectors and synthetic coverage/precision/race states, including known-empty rather than error. A failed read yields a generic unavailable state without exposing failure data.
+- **AC2:** synthetic denied/revoked/unknown/incomplete states have no numeric usage total; EN/RU labels distinguish Usage Access. The actual permission-to-view path is not verified.
+- **AC3:** isolated EN/RU files cover all 12 semantic labels. Both the new locale test and unchanged T009 localization test ran successfully.
+- **Initial AC4 evidence:** the model increment added no Statistics destination, charts or navigation. AC4 still needs the seeded airplane-mode emulator run; no device or AVD was used. Range defaults, clear action, rest preference controls and permission prompts remain open. Physical-device validation remains T156.
+- **AC5:** source scope is read/presentation only; no network, telemetry, runtime permission, collection, clear or storage calls.
+
+Exact Android source tree `f7001a8fdb34f2b0d7cebb5a964523557373a391` passed `.\gradlew.bat testDebugUnitTest build --offline --max-workers=1 --no-daemon --console plain '-Dorg.gradle.jvmargs=-Xmx1050m -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8' '-Pkotlin.compiler.execution.strategy=in-process'` in 4m59s, exit 0. Debug and Release each passed 439/439 in 52 suites, including all 13 new tests, zero skips/failures/errors; lint 0 errors and 6 baseline warnings.
+
+
+**Detached Compose increment (2026-12-17).** The four read-only panels render the
+existing supplied view state. Usage shows independent current and previous totals
+and daily bars on the same duration scale. Missing days show the evidence-specific
+text and no numerical total, bar or app rows; an observed zero remains visible.
+The screen does not recalculate periods or compare partial totals. History shows
+the recorded completion date, display-name fallback, planned/actual duration and
+distinct outcomes. Attempts show the supplied target and count; progress shows
+the union duration and current/best streak. EN/RU copy, dates and quantity formats
+use the presentation locale. The host still owns the date filter, state refresh
+and navigation. No rest-day editor, clearing action, permission/OEM flow, live
+reader, recorder, network or telemetry is added. Airplane-mode rendering and
+on-device accessibility remain unverified.
+
+
+- Isolated build from `src/Android` with the offline one-worker Gradle command
+  above completed in 4m48s. Debug and Release each passed 479/479 tests (62 suites,
+  no failures, errors or skips); lint had zero errors and six existing warnings.
+  Six new tests cover synthetic chart data and durations plus resource/quantity
+  formatting in EN/RU. Thirty-four strings and two plural resource keys have
+  locale parity; 24 are new. These checks cover model and resources, not mounted
+  screen rendering or a device/emulator, so AC4 remains open.

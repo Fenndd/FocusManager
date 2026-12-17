@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="statistics_usage_access_denied">Доступ к статистике использования не предоставлен.</string>
+    <string name="statistics_usage_access_revoked">Доступ к статистике использования отозван.</string>
+    <string name="statistics_usage_access_unknown">Не удалось проверить доступ к статистике использования.</string>
+    <string name="statistics_usage_incomplete">Использование приложений за этот период измерено не полностью.</string>
+    <string name="statistics_session_completed">Завершён</string>
+    <string name="statistics_session_ended_early">Завершён досрочно</string>
+    <string name="statistics_session_emergency_exit">Экстренный выход</string>
+    <string name="statistics_session_interrupted">Прерван</string>
+    <string name="statistics_session_open_ended">Без запланированной длительности</string>
+    <string name="statistics_session_profile_unavailable">Название профиля недоступно</string>
+    <string name="statistics_read_unavailable">Не удалось прочитать статистику.</string>
+    <string name="statistics_empty">За этот период записей нет.</string>
+
+    <string name="statistics_title">Статистика</string>
+    <string name="statistics_not_loaded">Статистика ещё не загружена.</string>
+    <string name="statistics_loading">Загрузка статистики…</string>
+    <string name="statistics_usage_title">Использование приложений</string>
+    <string name="statistics_period_current">Текущий период</string>
+    <string name="statistics_period_previous">Предыдущий период</string>
+    <string name="statistics_date_range">С %1$s по %2$s</string>
+    <string name="statistics_usage_total">Всего в приложениях: %1$s</string>
+    <string name="statistics_usage_total_unavailable">Общее время использования приложений за этот период неизвестно.</string>
+    <string name="statistics_app_duration">%1$s: %2$s</string>
+    <string name="statistics_sessions_title">История сеансов</string>
+    <string name="statistics_session_planned">По плану: %1$s</string>
+    <string name="statistics_session_actual">Фактически: %1$s</string>
+    <string name="statistics_attempts_title">Заблокированные попытки</string>
+    <string name="statistics_progress_title">Прогресс</string>
+    <string name="statistics_total_focused">Всего времени в фокусе: %1$s</string>
+    <string name="statistics_current_streak">Текущая серия: %1$s</string>
+    <string name="statistics_best_streak">Лучшая серия: %1$s</string>
+    <string name="statistics_progress_empty">Сеансов фокусировки пока нет.</string>
+    <string name="statistics_duration_hms">%1$d ч %2$d мин %3$d с</string>
+    <string name="statistics_duration_ms">%1$d мин %2$d с</string>
+    <string name="statistics_duration_s">%1$d с</string>
+    <plurals name="statistics_attempt_count">
+        <item quantity="one">%1$d попытка</item>
+        <item quantity="few">%1$d попытки</item>
+        <item quantity="many">%1$d попыток</item>
+        <item quantity="other">%1$d попытки</item>
+    </plurals>
+    <plurals name="statistics_streak_days">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дня</item>
+        <item quantity="many">%1$d дней</item>
+        <item quantity="other">%1$d дня</item>
+    </plurals>
+</resources>
