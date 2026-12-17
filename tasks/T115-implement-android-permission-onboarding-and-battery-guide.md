@@ -24,7 +24,7 @@ Implement the Android first-launch permission onboarding flow, live missing-perm
 
 ## Scope
 
-Current slice: AC1 synthetic mapping and the detached bilingual permission-status presentation portion of AC3. Reuses T111's verified pure detection policy, not its open API 26/29/36 permission/launcher/enforcement/reboot checks. Consumes no T114 live functionality, address-bar text or website enforcement; website capability stays unavailable. No runtime permission reader, mounted UI, prompts, manifest, Settings API, device or application wiring. Re-expand the area under serialized ownership before runtime integration.
+Current slice: AC1 synthetic mapping and an unmounted own-app permission snapshot adapter, plus detached bilingual AC3 status presentation. The adapter can read only this app and supplies no Accessibility or website evidence. Reuses T111's verified pure detection policy, not its open API 26/29/36 permission/launcher/enforcement/reboot checks. Consumes no T114 live functionality, address-bar text or website enforcement; website capability stays unavailable. No mounted reader or UI, prompts, manifest changes, Settings launches, device or application wiring. Re-expand the area under serialized ownership before runtime integration.
 
 In scope:
 1. Centralized `AndroidPermissionChecker` inspecting live grant/availability state for: Usage Access (`AppOpsManager.OPSTR_GET_USAGE_STATS`), Display Over Other Apps (`Settings.canDrawOverlays()`, flagged required on API 29+ when Accessibility is not active per `ADR-0010`), Notifications (`POST_NOTIFICATIONS` on API 33+), optional `AccessibilityService` (including Android 17+ `AdvancedProtectionManager` detection when available), and Battery Optimization exemption (`PowerManager.isIgnoringBatteryOptimizations()`).
@@ -93,7 +93,7 @@ the optional Accessibility path. An unknown fact is not shown as a denial, and w
 filtering stays unavailable regardless of consent for app detection. The drawer
 advisory distinguishes an API 33+ permission observation from app and category
 settings; neither it nor the separate battery advisory determines app enforcement.
-The screen, live updates and all emulator/OEM checks remain unverified.
+This model increment did not provide a screen, live updates or emulator/OEM evidence.
 
 
 - AC3 isolated verification: from `src/Android`, the existing offline one-worker
@@ -104,3 +104,54 @@ The screen, live updates and all emulator/OEM checks remain unverified.
   separate drawer and battery advisories, unsupported website filtering and all 35
   routed EN/RU resource pairs (the locale test uses a synthetic API 34 context).
   No live or combined verification is claimed.
+
+
+**Detached Compose increment (2026-12-17).** The read-only status screen consumes a
+caller-supplied diagnostic snapshot and displays the existing EN/RU heading/detail
+pairs in a scrollable list. It keeps missing, uncertain, unnecessary and unavailable
+states separate through the existing presentation mapping; the screen title and
+introduction explicitly limit what those observations show. There are no consent or
+other callbacks, effects, live readers, navigation mounts, Settings links or actions.
+This does not implement first-launch guidance, revocation delivery, Android intents,
+battery/OEM guides, app or website enforcement, or device/physical verification.
+
+
+- Isolated offline one-worker Gradle build from `src/Android` (same command as
+  above with the 512 MiB metaspace limit) completed in 4m47s. Debug and Release each
+  passed 490/490 tests (63 suites; no failure, error or skip) including one new
+  Robolectric resource check for the English and Russian screen copy. All 37
+  routed resource keys have locale parity. Lint: zero errors and six existing
+  warnings. These checks cover source compilation and resources, not mounted
+  rendering or permission events.
+
+
+**Unmounted own-app snapshot increment (2026-12-17).** The adapter exposes only
+this app's Usage Access app-op, overlay permission from API 29, notification
+permission from API 33 or the earlier independent app-wide notification setting,
+the importance of the existing focus-session channel, and battery exemption.
+It neither records app-op usage nor reads usage data, Accessibility/consent,
+notification contents, app lists or settings outside these approved own-app facts.
+Absence, errored/unsupported app-op modes and failed observations stay unknown.
+An ignored app-op indicates lack of an observed grant, not who set it or why.
+On API 29+ the raw app-op mode preserves the
+foreground-only distinction ([Android AppOps reference](https://developer.android.com/reference/android/app/AppOpsManager)).
+Android 13's app-wide notification check uses the same notification grant
+([AOSP service](https://android.googlesource.com/platform/frameworks/base/+/android-13.0.0_r83/services/core/java/com/android/server/notification/NotificationManagerService.java#7091)).
+The separate pre-33 app setting is not applicable from API 33, is not read or
+displayed twice, and does not make the drawer advisory unknown on its own. A
+missing channel or grant observation remains unknown, and known restrictions
+remain advisories, not app-enforcement decisions. No channel creation or changes
+to permissions, service, foreground policy, app entry, or Settings are made.
+Only injected fixture facts are used in tests; the Android facade, native T111
+permission/launcher/enforcement/reboot path, T114 live browser path, onboarding,
+permission revocation delivery, OEM behavior and all device gates remain unverified.
+
+
+- Isolated offline one-worker Gradle build from `src/Android` (same command
+  and memory bounds as above) completed in 4m56s. Debug and Release each passed
+  521/521 tests (69 suites, no failures, errors or skips); lint reported zero
+  errors and six existing warnings. Six new JVM tests use only injected fake
+  facts to verify API gating across 26/28/29/32/33/36, known and inconclusive
+  modes, the notification alias and channel distinction, failed probes,
+  recapture, and cancellation. The Android facade compiled but was never
+  instantiated or called in tests. No runtime or emulator verification is claimed.

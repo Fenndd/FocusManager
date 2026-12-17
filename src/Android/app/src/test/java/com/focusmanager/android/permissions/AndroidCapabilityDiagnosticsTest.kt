@@ -141,7 +141,9 @@ class AndroidCapabilityDiagnosticsTest {
             assertEquals(NO_KNOWN_RESTRICTION, map(allowed).sessionNotificationDrawer)
             val denied = visible.copy(notificationPermission = false)
             assertEquals(if (api < 33) NO_KNOWN_RESTRICTION else RESTRICTED, map(denied).sessionNotificationDrawer)
-            assertEquals(RESTRICTED, map(allowed.copy(notificationsEnabled = false)).sessionNotificationDrawer)
+            val appOff = map(allowed.copy(notificationsEnabled = false))
+            assertEquals(if (api < 33) RESTRICTED else NO_KNOWN_RESTRICTION, appOff.sessionNotificationDrawer)
+            assertEquals(if (api < 33) RESTRICTED else null, appOff.notifications.appSetting)
             assertEquals(RESTRICTED, map(allowed.copy(sessionNotificationChannelEnabled = false)).sessionNotificationDrawer)
             assertEquals(Advisory.UNKNOWN, map(allowed.copy(sessionNotificationChannelEnabled = null)).sessionNotificationDrawer)
         }

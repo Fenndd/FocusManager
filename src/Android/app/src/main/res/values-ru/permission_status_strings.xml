@@ -35,4 +35,7 @@
     <string name="permission_status_battery_unknown">Неизвестно, ограничивает ли оптимизация батареи работу FocusManager.</string>
     <string name="permission_status_granted">Разрешение предоставлено.</string>
     <string name="permission_status_unknown">Статус не удалось проверить.</string>
+
+    <string name="permission_status_screen_title">Разрешения и состояние защиты</string>
+    <string name="permission_status_screen_scope">Здесь показаны доступные сведения о разрешениях. Они не подтверждают, что блокировка приложений действует.</string>
 </resources>

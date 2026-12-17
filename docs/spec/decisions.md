@@ -1171,3 +1171,15 @@ These checks establish presentation and resource mapping with synthetic inputs, 
 Only proven absence of a user choice permits the E8 default. The T070 agent checked the existing private preference pattern against [AOSP SharedPreferencesImpl](https://android.googlesource.com/platform/frameworks/base/+/main/core/java/android/app/SharedPreferencesImpl.java) (blob `a87187b8`, load and commit paths). Some XML or I/O errors can yield an empty map, and memory is updated before disk success is known. A failed read or write must not be reported as a successful opt-in.
 
 Use a separate, versioned local choice in private no-backup storage with one owner, isolated from other settings or consent. Force the two-byte record, atomically replace it from the same directory and verify it before reporting success. Do not replace an unknown format with an older one. An uncertain save suppresses reads in that owner until a verified retry. Malformed input, a missing record with an orphaned pending write and unreadable storage are not a known default. Tests use synthetic directories; they do not prove survival of abrupt power loss. A live settings control, production wiring, delivery, third-party access and device behavior remain open.
+
+### S43. Render the verified Android diagnostics without requesting access
+
+The T115 agent accepts a supplied diagnostic snapshot and displays the existing localized rows for app and website capabilities and separate notification and battery advisories. Do not query or change Android permissions, settings or consent from the panel. Keep website filtering unavailable until the verified native path exists.
+
+The synthetic resource checks and static inspection establish only detached presentation. Actual rendering, onboarding, live updates, battery guidance and the API 26/29/36 walkthrough remain separate.
+
+### S44. Keep the Android own-notice control separate from delivery
+
+The T070 agent renders the supplied E8 preference and accepts explicit opt-in or opt-out intent only. An unknown value or failed persistence must not display a confirmed new choice. The detached control has no settings store or platform notification caller and grants no Notification Access consent.
+
+The synthetic presentation and callback tests do not establish actual rendering, settings adoption or delivery. Keep item identities, producer/channel, third-party listener and inbox, and device checks open.

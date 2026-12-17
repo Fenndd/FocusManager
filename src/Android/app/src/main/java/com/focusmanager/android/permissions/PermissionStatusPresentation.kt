@@ -59,11 +59,13 @@ internal object PermissionStatusPresentation {
             diagnostics.notifications.permission,
             R.string.permission_status_notification_permission_missing,
         )?.let { add(it) }
-        add(notificationSetting(
-            R.string.permission_status_notification_app_setting,
-            diagnostics.notifications.appSetting,
-            R.string.permission_status_notification_app_setting_off,
-        ))
+        diagnostics.notifications.appSetting?.let { appSetting ->
+            add(notificationSetting(
+                R.string.permission_status_notification_app_setting,
+                appSetting,
+                R.string.permission_status_notification_app_setting_off,
+            ))
+        }
         add(notificationSetting(
             R.string.permission_status_notification_channel,
             diagnostics.notifications.channel,

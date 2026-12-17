@@ -29,7 +29,8 @@ internal data class PermissionObservations(
 /** Known reasons behind the drawer advisory. They never alter app detection or grant permission. */
 internal data class NotificationDrawerDiagnostics(
     val permission: Prerequisite,
-    val appSetting: Advisory,
+    /** No independent app-wide setting on API 33+, where it is represented by the permission. */
+    val appSetting: Advisory?,
     val channel: Advisory,
 ) {
     val advisory: Advisory
@@ -118,7 +119,7 @@ internal object AndroidCapabilityDiagnostics {
             notifications = NotificationDrawerDiagnostics(
                 permission = if (observations.api < 33) Prerequisite.NOT_NEEDED else
                     observations.notificationPermission.asPrerequisite(),
-                appSetting = observations.notificationsEnabled.asAdvisory(),
+                appSetting = if (observations.api < 33) observations.notificationsEnabled.asAdvisory() else null,
                 channel = observations.sessionNotificationChannelEnabled.asAdvisory(),
             ),
             batteryOptimization = observations.batteryOptimizationExempt.asAdvisory(),

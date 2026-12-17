@@ -91,17 +91,20 @@ class PermissionStatusPresentationTest {
             val allOff = status(initial.copy(
                 notificationPermission = false, notificationsEnabled = false, sessionNotificationChannelEnabled = false,
             ))
-            assertEquals(R.string.permission_status_notification_app_setting_off, allOff[R.string.permission_status_notification_app_setting])
             assertEquals(R.string.permission_status_notification_channel_off, allOff[R.string.permission_status_notification_channel])
             assertEquals(R.string.permission_status_drawer_restricted, allOff[R.string.permission_status_drawer])
-            assertEquals(R.string.permission_status_drawer_restricted, unknownWithAppOff[R.string.permission_status_drawer])
             if (api < 33) {
+                assertEquals(R.string.permission_status_notification_app_setting_off, allOff[R.string.permission_status_notification_app_setting])
+                assertEquals(R.string.permission_status_drawer_restricted, unknownWithAppOff[R.string.permission_status_drawer])
                 assertFalse(denial.containsKey(R.string.permission_status_notification_permission))
                 assertEquals(R.string.permission_status_drawer_no_known_restriction, denial[R.string.permission_status_drawer])
             } else {
+                assertFalse(allOff.containsKey(R.string.permission_status_notification_app_setting))
                 assertEquals(R.string.permission_status_notification_permission_missing, denial[R.string.permission_status_notification_permission])
                 assertEquals(R.string.permission_status_drawer_restricted, denial[R.string.permission_status_drawer])
                 assertEquals(R.string.permission_status_granted, appOff[R.string.permission_status_notification_permission])
+                assertEquals(R.string.permission_status_drawer_no_known_restriction, appOff[R.string.permission_status_drawer])
+                assertEquals(R.string.permission_status_drawer_unknown, unknownWithAppOff[R.string.permission_status_drawer])
                 assertEquals(R.string.permission_status_unknown, unknownWithAppOff[R.string.permission_status_notification_permission])
             }
         }
@@ -111,8 +114,8 @@ class PermissionStatusPresentationTest {
     fun notificationAndBatteryAdvisoriesDoNotChangeCandidateOrStrictlyDenyUnknownFacts() {
         val base = permissionFacts(36)
         val initial = status(base)
-        val unknown = status(base.copy(batteryOptimizationExempt = null, notificationsEnabled = null))
-        val restricted = status(base.copy(batteryOptimizationExempt = false, notificationsEnabled = false))
+        val unknown = status(base.copy(batteryOptimizationExempt = null, sessionNotificationChannelEnabled = null))
+        val restricted = status(base.copy(batteryOptimizationExempt = false, notificationPermission = false))
         assertEquals(R.string.permission_status_drawer_unknown, unknown[R.string.permission_status_drawer])
         assertEquals(R.string.permission_status_battery_unknown, unknown[R.string.permission_status_battery])
         assertEquals(R.string.permission_status_battery_restricted, restricted[R.string.permission_status_battery])

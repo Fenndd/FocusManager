@@ -26,6 +26,7 @@ class PermissionStatusResourcesTest {
         val baseline = permissionFacts(36)
         val snapshots = listOf(
             baseline,
+            permissionFacts(29).copy(notificationsEnabled = false),
             PermissionObservations(36),
             baseline.copy(usageAccess = false),
             baseline.copy(overlayAllowed = false),
@@ -81,6 +82,19 @@ class PermissionStatusResourcesTest {
         check(R.string.permission_status_website_unavailable,
             listOf("website filtering is unavailable", "does not enable website filtering"),
             listOf("фильтрация сайтов недоступна", "не включает фильтрацию сайтов"))
+    }
+
+    @Test
+    fun detachedScreenHeaderIsLocalizedAndDoesNotConfirmBlocking() {
+        val en = locale("en")
+        val ru = locale("ru")
+        assertEquals("Permissions & Protection Status", en.getString(R.string.permission_status_screen_title))
+        assertEquals("Разрешения и состояние защиты", ru.getString(R.string.permission_status_screen_title))
+        val english = en.getString(R.string.permission_status_screen_scope)
+        val russian = ru.getString(R.string.permission_status_screen_scope)
+        assertTrue(english.contains("does not confirm that app blocking is active"))
+        assertTrue(russian.contains("не подтверждают, что блокировка приложений действует"))
+        assertNotEquals(english, russian)
     }
 
     private fun locale(language: String): Context {

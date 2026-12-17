@@ -35,4 +35,7 @@
     <string name="permission_status_battery_unknown">It is not known whether battery optimization restricts FocusManager.</string>
     <string name="permission_status_granted">Granted.</string>
     <string name="permission_status_unknown">Status could not be verified.</string>
+
+    <string name="permission_status_screen_title">Permissions &amp; Protection Status</string>
+    <string name="permission_status_screen_scope">This screen shows available permission information. It does not confirm that app blocking is active.</string>
 </resources>
