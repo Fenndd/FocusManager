@@ -4,7 +4,7 @@ title: Implement the Android trigger runtime and shared-vector tests
 milestone: M6
 status: partial
 depends_on: ["T088", "T089", "T090", "T009", "T030", "T031", "T149", "T150"]
-area: ["src/Android/app/src/main/java/com/focusmanager/android/triggers/core/limits/**", "src/Android/app/src/test/java/com/focusmanager/android/triggers/limits/**", "tasks/T093-*"]
+area: ["src/Android/app/src/main/java/com/focusmanager/android/triggers/data/**", "src/Android/app/src/test/java/com/focusmanager/android/triggers/data/**", "src/Android/app/src/main/java/com/focusmanager/android/data/FocusManagerDatabase.kt", "src/Android/app/src/test/java/com/focusmanager/android/profiles/data/ProfileStorageMigrationTest.kt", "src/Android/app/schemas/com.focusmanager.android.data.FocusManagerDatabase/8.json", "tasks/T093-*"]
 ---
 
 # T093 — Implement the Android trigger runtime and shared-vector tests
@@ -41,6 +41,13 @@ device-date attribution, injected local-ledger contracts, target-only status, an
 budget/launch vector suites. T149's deferred native captures and Android T094's measurement
 adapters are not consumed. First- and second-slice clock, loader and core APIs are frozen;
 no Room, OS adapter, Gradle, permission or live application changes are included.
+
+Fourth slice on the verified v7 database layout in 09d2fef: add only local timed-session
+checkpoints through an additive Room migration. The existing timer engine, clock and
+vectors stay unchanged. No statistics or protection data is consumed, no direct dependency
+on T107 is added, and the deferred T089/T149 native checks are not used. Verify migration
+from the exported v7 schema and reconstruction with synthetic clock readings. This does not
+connect a runtime consumer, choose a clock/boot source, or add schedule, alarm or service behavior.
 
 In scope:
 1. Gradle configuration that lets JUnit unit tests read the shared `test-vectors/trigger-*.json` files without copying them; Kotlin loaders for the T088–T090 suites.
@@ -220,3 +227,43 @@ C# Core TRX from `721137e`. All 133 base trigger case IDs matched across the six
 unchanged vector files (unique prefixes for truncated report names); neither
 Shared source nor its tests changed between the runs. This compares both ports
 against the same expectations, not live Android timings or platform behavior.
+
+### Fourth slice: device-local Room timer checkpoints
+
+**Partial.** Added the `session_timers` table and Room migration 7→8, with no backfill
+from existing sessions. The exported v8 schema has all 21 unchanged prior entities
+and one additional local table. The store persists timer ID/generation, phase,
+duration/consumed time, expiry acknowledgement and optional checkpoint readings,
+keeping the exact wall instant and its supplied trust flag. It does not choose a clock
+or establish trust. There is no session, service, permission, manifest or sync wiring.
+
+SQL projection checks SQLite types before Room reads them. Unknown newer versions and
+malformed records remain distinguishable from a missing row. They are unavailable
+to the existing timer engine, not silently reset or credited. Saving refuses unreadable
+records and a different generation under the same ID; only an explicit owner-engine
+delete removes a record. This storage contract does not establish process ownership
+or give a recovered record authority to activate or end a live session.
+
+- Verified on exact tested tree `2fc7518592a35ba59bb2a5f6dfbe9d5f054f2ced` (base
+  `09d2fef7d8054904b47e274dcca51993e202048a`, Android tree
+  `46aaea703ec129340234b0041fe3739f2a31b0d8`) with the bounded offline Gradle command
+  above. Build and lint passed in 4m03s. Debug and Release each passed 459 tests
+  (no failures, errors or skips); lint reported zero errors and six warnings.
+  Only this task Result changed after testing.
+- Six new tests in each variant cover the real Room file close/reopen with synthetic
+  clocks, exact field round-trip, same-boot credit, no credit for unverified reboot
+  or missing boot evidence, trusted cross-boot recovery, durable expiry retry and
+  acknowledgement, stale generations, malformed/future rows, and migration from the
+  exported v7 schema with all 21 product table definitions and fixture rows unchanged.
+  The migration uses the normal production builder. The existing shared vector suites
+  are unchanged and still execute separately; they are not all replayed through Room.
+- The initial Debug run had one failed host fixture out of 459. Windows Robolectric's
+  legacy SQLite shadow returned `SQLITE_CANTOPEN` during `PRAGMA journal_mode=WAL`.
+  File-reopen fixtures now use test-only Room `TRUNCATE` and a shorter fixture name;
+  no assertions, production journal settings or migration checks were changed.
+  Neither default-WAL reopen behavior on an Android device nor process recovery on
+  a device is verified. Full log and initial failed XML: `.agent-local/t093-timer-store/`.
+
+The first three slices and prior checks are unchanged. Schedule/counter Room
+persistence, Android time/boot adapters and runtime wiring, real process death,
+alarms/Doze and API 26/29/36 checks remain open. No emulator or physical device was used.

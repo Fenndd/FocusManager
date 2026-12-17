@@ -33,6 +33,9 @@ import com.focusmanager.android.statistics.StatisticsDao
 import com.focusmanager.android.statistics.StatisticsSessionRow
 import com.focusmanager.android.statistics.StatisticsStorageMigration
 import com.focusmanager.android.statistics.StatisticsUsageReceiptRow
+import com.focusmanager.android.triggers.data.SessionTimerDao
+import com.focusmanager.android.triggers.data.SessionTimerRow
+import com.focusmanager.android.triggers.data.SessionTimerStorageMigration
 
 @Database(
     entities = [
@@ -57,8 +60,9 @@ import com.focusmanager.android.statistics.StatisticsUsageReceiptRow
         StatisticsAppUsageRow::class,
         StatisticsAppAttemptRow::class,
         StatisticsUsageReceiptRow::class,
+        SessionTimerRow::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 abstract class FocusManagerDatabase : RoomDatabase() {
@@ -73,6 +77,8 @@ abstract class FocusManagerDatabase : RoomDatabase() {
     internal abstract fun protectionDao(): ProtectionDao
 
     internal abstract fun statisticsDao(): StatisticsDao
+
+    internal abstract fun sessionTimerDao(): SessionTimerDao
 
     companion object {
         const val DATABASE_NAME = "focus_manager.db"
@@ -122,7 +128,7 @@ abstract class FocusManagerDatabase : RoomDatabase() {
 
         val MIGRATIONS: Array<Migration> = arrayOf(
             MIGRATION_1_2, MIGRATION_2_3, ProfileStorageMigration, ProfileBootClaimMigration, ProtectionStorageMigration,
-            StatisticsStorageMigration,
+            StatisticsStorageMigration, SessionTimerStorageMigration,
         )
 
         fun create(context: Context, name: String = DATABASE_NAME): FocusManagerDatabase =

@@ -1141,3 +1141,21 @@ These are scoped view-model and resource checks, not a mounted screen or adopted
 The Android disclosure agent maps the accepted consumer Android boundary to typed warning states and matched English/Russian text. PROT-007 uninstall prevention and PROT-008 device Settings control are unsupported, and FocusManager does not prevent disabling the app. Strict in-app exit behavior and device-clock resilience remain unverified in the current Android runtime, not certified by the local policy/storage tests. Both the initial setup and a later material change present the same limits; an older acknowledgement, a selected profile or a synthetic fixture cannot upgrade the evidence.
 
 The warning describes platform limitations without giving instructions to bypass blocking, requesting access, opening system screens or affecting enforcement. Android Advanced Protection may limit Accessibility-based features; no claims are made about managed profiles or untested device behavior. These typed warnings and resources are not mounted. Do not enable protected sessions on the strength of this display-only result.
+
+### S38. Show Android permission facts without claiming enforcement
+
+The T115 agent derives status rows from the same injected diagnostic snapshot as the app detector. A missing grant, an unknown observation and a grant needed only on a fallback path are different states. Accessibility for app switches cannot establish initial foreground coverage or grant website access. The notification drawer summary keeps the API 33+ permission, app setting and channel separate. Battery restrictions are an independent advisory.
+
+This accepts the detached English/Russian labels only. No live reader, UI, prompt or Settings action is connected. Keep website capability unavailable and onboarding, OEM guidance and the API 26/29/36 checks open.
+
+### S39. Limit Android notice text to the category and reason
+
+The T070 agent uses confirmed FocusManager-owned block evidence only. A typed reason fixes the category used by the repeat-notice gate. Under E8, a successfully read but absent preference uses the enabled default. An explicit opt-out disables notices; a failed read is unavailable. Neither an unconfirmed event nor a suppressed candidate produces display copy.
+
+The admitted candidate contains only English/Russian category and reason resource identifiers. Do not copy opaque IDs, package names, addresses, keywords, profile details or navigation actions into text. This does not authorize Notification Access, delivery, a persisted preference, the blocked inbox or any third-party event processing.
+
+### S40. Keep Android timer checkpoints local and versioned
+
+The T093 agent stores the existing one-owner timer model in Room v8 without creating a live session. Add one empty timer table when upgrading v7 and retain the prior 21 entities and their rows. Preserve missing monotonic, boot and wall-clock readings and explicit trust rather than inventing elapsed time. Check SQLite storage types before conversion. A save cannot replace a corrupt or unsupported record or a different generation.
+
+The migration test uses the normal database builder. The separate host close/reopen fixture uses a real file and a test-only TRUNCATE journal after a Robolectric WAL setup failure. This does not establish default-WAL recovery, real clock or reboot behavior. Budget and launch ledgers, live scheduling, alarms, Doze and device checks remain separate. Do not start a timer or session on this evidence.
