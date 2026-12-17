@@ -115,7 +115,7 @@ Exit criteria:
 | [T003](tasks/T003-extract-study-mode-orchestration-to-shared.md) | Extract session orchestration from the Windows agent into Shared | T001 | done |
 | [T017](tasks/T017-bootstrap-tauri-desktop-ui.md) | Bootstrap the Tauri 2 and React desktop UI | T005, T047 | planned |
 | [T016](tasks/T016-run-agent-as-windows-service.md) | Run the Windows agent as a service without its own UI | T027, T003, T017, T047–T052 | planned |
-| [T047](tasks/T047-add-contract-versioning-and-agent-info.md) | Add protocol versioning, GetAgentInfo and error codes to the UI-agent contract | T005, T027 | planned |
+| [T047](tasks/T047-add-contract-versioning-and-agent-info.md) | Add protocol versioning, GetAgentInfo and error codes to the UI-agent contract | T005, T027 | partial |
 | [T048](tasks/T048-make-windows-enforcement-session-aware.md) | Make Windows enforcement session-aware with a policy ledger | T003, T013, T027, T157 | planned |
 | [T049](tasks/T049-add-windows-session-helper.md) | Add the Windows session helper for Explorer interaction | T048, T027 | planned |
 | [T050](tasks/T050-move-windows-storage-to-service-owned-partitions.md) | Move Windows storage to service-owned per-user partitions | T002, T048, T027 | planned |

@@ -34,6 +34,7 @@ public sealed class IpcContractSchemaTests
 
         var requests = new[]
         {
+            new AgentRequestEnvelope(AgentCommandType.GetAgentInfo, ProtocolVersion: 1),
             new AgentRequestEnvelope(AgentCommandType.GetStudyModeStatus),
             new AgentRequestEnvelope(AgentCommandType.SetStudyMode, SetStudyMode: new SetStudyModeRequest(true)),
             new AgentRequestEnvelope(AgentCommandType.SetStudyMode, SetStudyMode: new SetStudyModeRequest(false)),
@@ -144,18 +145,133 @@ public sealed class IpcContractSchemaTests
     }
 
     [Theory]
+    [InlineData("""{"command":0,"unexpected":true}""")]
+    [InlineData("""{"success":true,"extraField":123}""")]
+    [InlineData("""{"command":1,"setStudyMode":{"enabled":false,"futureOption":true}}""")]
+    [InlineData("""{"success":true,"studyModeStatus":{"isEnabled":false,"future":{}}}""")]
+    public void AdditiveFields_AreIgnoredInEitherDirection(string json)
+    {
+        AssertValidAgainstSchema(json);
+        var obj = JsonNode.Parse(json)!.AsObject();
+        var known = obj.ContainsKey("command")
+            ? JsonSerializer.Serialize(JsonSerializer.Deserialize<AgentRequestEnvelope>(json, IpcProtocol.JsonOptions), IpcProtocol.JsonOptions)
+            : JsonSerializer.Serialize(JsonSerializer.Deserialize<AgentResponseEnvelope>(json, IpcProtocol.JsonOptions), IpcProtocol.JsonOptions);
+        AssertValidAgainstSchema(known);
+        Assert.DoesNotContain("future", known);
+        Assert.DoesNotContain("unexpected", known);
+        Assert.DoesNotContain("extraField", known);
+    }
+
+    [Fact]
+    public void LegacyEnvelopes_OmitNewFieldsAndKeepExplicitNulls()
+    {
+        const string winUi = """{"command":0,"setStudyMode":null,"saveWhitelist":null}""";
+        const string agent = """{"success":true,"error":null,"studyModeStatus":{"isEnabled":false},"whitelist":null}""";
+        AssertValidAgainstSchema(winUi);
+        AssertValidAgainstSchema(agent);
+        var request = new AgentRequestEnvelope(AgentCommandType.GetStudyModeStatus);
+        var response = AgentResponseEnvelope.Ok(new StudyModeStatusResponse(false));
+        Assert.Equal(winUi, JsonSerializer.Serialize(request, IpcProtocol.JsonOptions));
+        Assert.Equal(agent, JsonSerializer.Serialize(response, IpcProtocol.JsonOptions));
+        Assert.True(IpcProtocol.IsSupportedVersion(request.ProtocolVersion));
+        Assert.True(IpcProtocol.IsSupportedVersion(response.ProtocolVersion));
+    }
+
+    [Fact]
+    public void ProtocolVersion_ChecksEnvelopeAndAdvertisedRange()
+    {
+        var request = new AgentRequestEnvelope(AgentCommandType.GetAgentInfo, ProtocolVersion: 1, RequestId: "probe");
+        var json = JsonSerializer.Serialize(request, IpcProtocol.JsonOptions);
+        AssertValidAgainstSchema(json);
+        Assert.Equal(4, JsonNode.Parse(json)!["command"]!.GetValue<int>());
+        Assert.True(IpcProtocol.IsSupportedVersion(request.ProtocolVersion));
+
+        var response = new AgentResponseEnvelope(true, ProtocolVersion: 1, RequestId: "probe",
+            Kind: AgentMessageKind.Response, AgentInfo: new GetAgentInfoResponse("0.5.0", 1, 2, "windows", ["studyMode"]));
+        json = JsonSerializer.Serialize(response, IpcProtocol.JsonOptions);
+        AssertValidAgainstSchema(json);
+        var reply = JsonSerializer.Deserialize<AgentResponseEnvelope>(json, IpcProtocol.JsonOptions)!;
+        Assert.Equal(request.RequestId, reply.RequestId);
+        Assert.Equal("response", JsonNode.Parse(json)!["kind"]!.GetValue<string>());
+        Assert.True(IpcProtocol.IsCompatible(reply.AgentInfo!));
+        Assert.False(IpcProtocol.IsCompatible(reply.AgentInfo! with { MinProtocolVersion = 2 }));
+        Assert.False(IpcProtocol.IsCompatible(reply.AgentInfo! with { MaxProtocolVersion = 0 }));
+
+        const string future = """{"command":4,"protocolVersion":2}""";
+        Assert.False(IpcProtocol.IsSupportedVersion(
+            JsonSerializer.Deserialize<AgentRequestEnvelope>(future, IpcProtocol.JsonOptions)!.ProtocolVersion));
+        Assert.False(IpcProtocol.IsSupportedVersion(
+            JsonSerializer.Deserialize<AgentResponseEnvelope>("""{"success":true,"protocolVersion":2}""", IpcProtocol.JsonOptions)!.ProtocolVersion));
+    }
+
+    [Theory]
+    [InlineData(AgentErrorCode.InvalidRequest, "InvalidRequest")]
+    [InlineData(AgentErrorCode.UnknownCommand, "UnknownCommand")]
+    [InlineData(AgentErrorCode.UnsupportedProtocolVersion, "UnsupportedProtocolVersion")]
+    [InlineData(AgentErrorCode.Unauthorized, "Unauthorized")]
+    [InlineData(AgentErrorCode.Unavailable, "Unavailable")]
+    [InlineData(AgentErrorCode.Internal, "Internal")]
+    public void ErrorResponse_UsesStableTextCode(AgentErrorCode code, string expected)
+    {
+        var failure = new AgentResponseEnvelope(false, Error: "Request failed.", ErrorCode: code);
+        var json = JsonSerializer.Serialize(failure, IpcProtocol.JsonOptions);
+        AssertValidAgainstSchema(json);
+        Assert.Equal(expected, JsonNode.Parse(json)!["errorCode"]!.GetValue<string>());
+        Assert.Equal(failure, JsonSerializer.Deserialize<AgentResponseEnvelope>(json, IpcProtocol.JsonOptions));
+    }
+
+    [Theory]
+    [InlineData(EnforcementState.Active, "active")]
+    [InlineData(EnforcementState.Inactive, "inactive")]
+    [InlineData(EnforcementState.Unavailable, "unavailable")]
+    [InlineData(EnforcementState.HelperUnavailable, "helperUnavailable")]
+    public void EnforcementStatus_PreservesCategoryAndCallerState(EnforcementState state, string wire)
+    {
+        var status = new StudyModeStatusResponse(true, false, state, EnforcementState.HelperUnavailable, EnforcementState.Unavailable);
+        var frame = new AgentResponseEnvelope(true, StudyModeStatus: status, Kind: AgentMessageKind.Event);
+        var json = JsonSerializer.Serialize(frame, IpcProtocol.JsonOptions);
+        AssertValidAgainstSchema(json);
+        var obj = JsonNode.Parse(json)!;
+        Assert.Equal(wire, obj["studyModeStatus"]!["applications"]!.GetValue<string>());
+        Assert.Equal("event", obj["kind"]!.GetValue<string>());
+        Assert.Equal(frame, JsonSerializer.Deserialize<AgentResponseEnvelope>(json, IpcProtocol.JsonOptions));
+    }
+
+    [Fact]
+    public void TextCodes_DoNotAcceptIntegerOrdinals()
+    {
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<AgentResponseEnvelope>(
+            """{"success":false,"errorCode":3}""", IpcProtocol.JsonOptions));
+    }
+
+    [Theory]
+    [InlineData("""{"command":99,"success":true}""")]
+    [InlineData("""{"command":0,"success":"invalid"}""")]
+    [InlineData("""{"command":0,"success":true}""")]
+    [InlineData("""{"success":false,"agentInfo":{"agentVersion":"1","minProtocolVersion":1,"maxProtocolVersion":1,"platform":"windows","capabilities":[]}}""")]
+    [InlineData("""{"success":true,"agentInfo":{"agentVersion":"1","minProtocolVersion":1,"maxProtocolVersion":1,"platform":"windows","capabilities":["a","a"]}}""")]
+    [InlineData("""{"command":4,"protocolVersion":2}""")]
+    [InlineData("""{"success":true,"protocolVersion":2}""")]
+    [InlineData("""{"command":4,"protocolVersion":null}""")]
+    [InlineData("""{"command":4,"requestId":""}""")]
+    [InlineData("""{"success":true,"kind":"request"}""")]
+    [InlineData("""{"success":true,"errorCode":"Unauthorized"}""")]
+    [InlineData("""{"success":false,"errorCode":"UnknownError"}""")]
+    [InlineData("""{"success":false,"errorCode":3}""")]
+    [InlineData("""{"success":true,"agentInfo":{"agentVersion":"0.5"}}""")]
+    [InlineData("""{"success":true,"studyModeStatus":{"isEnabled":false,"sessionEnforced":true}}""")]
+    [InlineData("""{"success":true,"studyModeStatus":{"isEnabled":true,"folders":"active"}}""")]
+    [InlineData("""{"success":true,"studyModeStatus":{"isEnabled":false,"sessionEnforced":true,"applications":"enabled","folders":"inactive","sites":"active"}}""")]
     [InlineData("""{}""")]
     [InlineData("""{"command":"GetStudyModeStatus"}""")]
     [InlineData("""{"command":99}""")]
     [InlineData("""{"Command":0}""")]
-    [InlineData("""{"command":0,"unexpected":true}""")]
     [InlineData("""{"command":1}""")]
     [InlineData("""{"command":1,"setStudyMode":null}""")]
     [InlineData("""{"command":1,"setStudyMode":{}}""")]
     [InlineData("""{"command":3}""")]
     [InlineData("""{"command":3,"saveWhitelist":null}""")]
     [InlineData("""{"success":"true"}""")]
-    [InlineData("""{"success":true,"extraField":123}""")]
     [InlineData("""{"success":true,"whitelist":{"config":{"allowedApps":[]}}}""")]
     public void InvalidPayloads_AreRejectedBySchema(string invalidJson)
     {

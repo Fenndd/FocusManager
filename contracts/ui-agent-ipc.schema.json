@@ -10,18 +10,47 @@
   "$defs": {
     "AgentCommandType": {
       "type": "integer",
-      "enum": [0, 1, 2, 3],
+      "enum": [0, 1, 2, 3, 4],
       "x-enumNames": [
         "GetStudyModeStatus",
         "SetStudyMode",
         "GetWhitelist",
-        "SaveWhitelist"
+        "SaveWhitelist",
+        "GetAgentInfo"
       ],
-      "description": "IPC command identifier serialized as a JSON integer (0=GetStudyModeStatus, 1=SetStudyMode, 2=GetWhitelist, 3=SaveWhitelist)."
+      "description": "IPC command identifier serialized as a JSON integer (0=GetStudyModeStatus, 1=SetStudyMode, 2=GetWhitelist, 3=SaveWhitelist, 4=GetAgentInfo)."
+    },
+    "AgentErrorCode": {
+      "type": "string",
+      "enum": ["InvalidRequest", "UnknownCommand", "UnsupportedProtocolVersion", "Unauthorized", "Unavailable", "Internal"]
+    },
+    "AgentMessageKind": {
+      "type": "string",
+      "enum": ["response", "event"]
+    },
+    "EnforcementState": {
+      "type": "string",
+      "enum": ["active", "inactive", "unavailable", "helperUnavailable"]
+    },
+    "GetAgentInfoResponse": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "agentVersion": { "type": "string", "minLength": 1 },
+        "minProtocolVersion": { "type": "integer", "minimum": 1 },
+        "maxProtocolVersion": { "type": "integer", "minimum": 1 },
+        "platform": { "type": "string", "minLength": 1 },
+        "capabilities": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        }
+      },
+      "required": ["agentVersion", "minProtocolVersion", "maxProtocolVersion", "platform", "capabilities"]
     },
     "SetStudyModeRequest": {
       "type": "object",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "enabled": {
           "type": "boolean"
@@ -31,17 +60,25 @@
     },
     "StudyModeStatusResponse": {
       "type": "object",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
-        "isEnabled": {
-          "type": "boolean"
-        }
+        "isEnabled": { "type": "boolean" },
+        "sessionEnforced": { "type": "boolean" },
+        "applications": { "$ref": "#/$defs/EnforcementState" },
+        "folders": { "$ref": "#/$defs/EnforcementState" },
+        "sites": { "$ref": "#/$defs/EnforcementState" }
       },
-      "required": ["isEnabled"]
+      "required": ["isEnabled"],
+      "dependentRequired": {
+        "sessionEnforced": ["applications", "folders", "sites"],
+        "applications": ["sessionEnforced"],
+        "folders": ["sessionEnforced"],
+        "sites": ["sessionEnforced"]
+      }
     },
     "AllowedAppDto": {
       "type": "object",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "displayName": {
           "type": "string"
@@ -54,7 +91,7 @@
     },
     "AllowedFolderDto": {
       "type": "object",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "displayName": {
           "type": "string"
@@ -71,7 +108,7 @@
     },
     "AllowedSiteDto": {
       "type": "object",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "displayName": {
           "type": "string"
@@ -84,7 +121,7 @@
     },
     "WhitelistConfigDto": {
       "type": "object",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "allowedApps": {
           "type": "array",
@@ -109,7 +146,7 @@
     },
     "SaveWhitelistRequest": {
       "type": "object",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "config": {
           "$ref": "#/$defs/WhitelistConfigDto"
@@ -119,7 +156,7 @@
     },
     "GetWhitelistResponse": {
       "type": "object",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "properties": {
         "config": {
           "$ref": "#/$defs/WhitelistConfigDto"
@@ -129,7 +166,8 @@
     },
     "AgentRequestEnvelope": {
       "type": "object",
-      "additionalProperties": false,
+      "not": { "required": ["success"] },
+      "additionalProperties": true,
       "properties": {
         "command": {
           "$ref": "#/$defs/AgentCommandType"
@@ -147,7 +185,9 @@
             { "type": "null" }
           ],
           "default": null
-        }
+        },
+        "protocolVersion": { "type": "integer", "const": 1, "description": "Absent means major version 1." },
+        "requestId": { "type": "string", "minLength": 1 }
       },
       "required": ["command"],
       "allOf": [
@@ -183,7 +223,8 @@
     },
     "AgentResponseEnvelope": {
       "type": "object",
-      "additionalProperties": false,
+      "not": { "required": ["command"] },
+      "additionalProperties": true,
       "properties": {
         "success": {
           "type": "boolean"
@@ -205,9 +246,18 @@
             { "type": "null" }
           ],
           "default": null
-        }
+        },
+        "protocolVersion": { "type": "integer", "const": 1, "description": "Absent means major version 1." },
+        "requestId": { "type": "string", "minLength": 1 },
+        "kind": { "$ref": "#/$defs/AgentMessageKind" },
+        "errorCode": { "$ref": "#/$defs/AgentErrorCode" },
+        "agentInfo": { "$ref": "#/$defs/GetAgentInfoResponse" }
       },
-      "required": ["success"]
+      "required": ["success"],
+      "dependentSchemas": {
+        "errorCode": { "properties": { "success": { "const": false } } },
+        "agentInfo": { "properties": { "success": { "const": true } } }
+      }
     }
   }
 }

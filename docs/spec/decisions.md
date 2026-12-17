@@ -905,3 +905,13 @@ Accept the [assessment](../../tasks/T157-assess-closing-tray-and-task-manager-ex
 ### S3. Test environments (owner instruction)
 
 On 2026-12-17 the owner explicitly required checking what exists first: use the existing Windows test VM and Android emulator, not new duplicates. Inspect the available fixtures and preserve their source state; use only isolated synthetic data. If a necessary fixture cannot be located or safely reused, record the missing evidence rather than modifying a personal profile or silently substituting another environment. This does not lift J1 or authorize physical-device checks before T156.
+
+### S4. Parallel ownership and evidence boundaries
+
+Use disjoint task areas, not concurrent edits to broad `contracts/**` or `tasks/**` globs. T047 owns IPC schema, generator, IPC types, contract README and IPC tests. T151 owns the profile schema, profile examples and validator, not IPC. T122 owns the browser-restart note and relevant site/content sections; T111 owns Android files. Workers edit only their own task records. The intake agent checked the scoped task declarations, direct and indirect dependencies, and changed paths for conflicts. Serialize overlapping profile migrations, vectors and schema updates, then recheck the combined outputs. A branch passing in isolation is not combined verification.
+
+### S5. T047 wire contract
+
+- Owner basis: ADR-0009 D9 and K1 Q9/Q16(a) require compatible envelopes and truthful enforcement status. T157 does not gate this contract. The [T047 results](../../tasks/T047-add-contract-versioning-and-agent-info.md#result) verify the wire output, not a running server.
+- Agent choices: keep existing commands 0-3 and append `GetAgentInfo` as 4 rather than renumbering. Absent version means v1, not JSON null. Omit new optional fields when absent; preserve legacy nulls. Use explicit string codes, ignore unknown additions and reserve mutually exclusive command/success fields. Return caller enforcement and all category states together or omit the group, so an old peer cannot look inactive. Discovery exposes only version, inclusive protocol bounds, platform and unique capabilities.
+- Keep one UTF-8 request and reply per connection instead of multiplexing. Bound each JSON payload at 1 MiB, concurrency at eight connections and agent reads and writes at one second each, within the existing three-second client budget. T051 must enforce and test these limits. T014 owns event delivery.

@@ -7,9 +7,24 @@ export const AgentCommandType = {
   SetStudyMode: 1,
   GetWhitelist: 2,
   SaveWhitelist: 3,
+  GetAgentInfo: 4,
 } as const;
 
 export type AgentCommandType = (typeof AgentCommandType)[keyof typeof AgentCommandType];
+
+export type AgentErrorCode = "InvalidRequest" | "UnknownCommand" | "UnsupportedProtocolVersion" | "Unauthorized" | "Unavailable" | "Internal";
+
+export type AgentMessageKind = "response" | "event";
+
+export type EnforcementState = "active" | "inactive" | "unavailable" | "helperUnavailable";
+
+export interface GetAgentInfoResponse {
+  agentVersion: string;
+  minProtocolVersion: number;
+  maxProtocolVersion: number;
+  platform: string;
+  capabilities: string[];
+}
 
 export interface SetStudyModeRequest {
   enabled: boolean;
@@ -17,6 +32,10 @@ export interface SetStudyModeRequest {
 
 export interface StudyModeStatusResponse {
   isEnabled: boolean;
+  sessionEnforced?: boolean;
+  applications?: EnforcementState;
+  folders?: EnforcementState;
+  sites?: EnforcementState;
 }
 
 export interface AllowedAppDto {
@@ -53,6 +72,8 @@ export interface AgentRequestEnvelope {
   command: AgentCommandType;
   setStudyMode?: SetStudyModeRequest | null;
   saveWhitelist?: SaveWhitelistRequest | null;
+  protocolVersion?: number;
+  requestId?: string;
 }
 
 export interface AgentResponseEnvelope {
@@ -60,6 +81,11 @@ export interface AgentResponseEnvelope {
   error?: string | null;
   studyModeStatus?: StudyModeStatusResponse | null;
   whitelist?: GetWhitelistResponse | null;
+  protocolVersion?: number;
+  requestId?: string;
+  kind?: AgentMessageKind;
+  errorCode?: AgentErrorCode;
+  agentInfo?: GetAgentInfoResponse;
 }
 
 export type AgentIpcMessage = AgentRequestEnvelope | AgentResponseEnvelope;
