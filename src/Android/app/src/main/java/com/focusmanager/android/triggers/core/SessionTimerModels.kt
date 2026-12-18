@@ -50,6 +50,12 @@ interface SessionTimerStore {
     suspend fun delete(timerId: String): Boolean
 }
 
+/** Expected commit race: an already-loaded timer's authoritative binding disappeared or changed. */
+internal class TimerCheckpointDetached : IllegalStateException("Profile timer no longer has the same owner")
+
+/** The consumer refused this still-unreported expiry, for example when another cause joined. */
+internal class TimerExpiryDeferred : IllegalStateException("Profile session cannot consume this expiry yet")
+
 /** The listener must be idempotent per generation. The timer engine does not end sessions itself. */
 fun interface TimerExpiryListener {
     suspend fun onExpired(identity: TimerIdentity)

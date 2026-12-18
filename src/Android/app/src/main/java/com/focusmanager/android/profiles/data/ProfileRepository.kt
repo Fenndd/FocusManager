@@ -9,6 +9,15 @@ import com.focusmanager.android.profiles.composition.ProfileMutation
 import com.focusmanager.android.profiles.composition.ProfileProtectionLevel
 import com.focusmanager.android.profiles.composition.ProfileRules
 import com.focusmanager.android.sites.SiteInputNormalizer
+import com.focusmanager.android.triggers.core.ProtectedClock
+import com.focusmanager.android.triggers.core.SessionTimerEngine
+import com.focusmanager.android.triggers.core.TimerIdentity
+import com.focusmanager.android.triggers.core.TimerPhase
+import com.focusmanager.android.triggers.core.TimerRecord
+import com.focusmanager.android.triggers.core.TimerState
+import com.focusmanager.android.triggers.data.ManualProfileTimerBinding
+import com.focusmanager.android.triggers.data.decode
+import com.focusmanager.android.triggers.data.encode
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -104,6 +113,14 @@ sealed interface ProfileSessionStart {
     ) : ProfileSessionStart
     data class AlreadyActive(val sessions: List<ActiveProfileSession>) : ProfileSessionStart
     data object InvalidSelection : ProfileSessionStart
+}
+
+internal sealed interface TimedManualStart {
+    data class Applied(val session: ActiveProfileSession, val timer: TimerIdentity) : TimedManualStart
+    data object AlreadyActive : TimedManualStart
+    data object InvalidDuration : TimedManualStart
+    data object InvalidSelection : TimedManualStart
+    data object ClockUnavailable : TimedManualStart
 }
 
 /** Data-only repository. The active set is authoritative here; it does not touch the T111 singleton. */
@@ -257,6 +274,46 @@ class ProfileRepository(
     suspend fun startNormalProfiles(ids: List<String>): ProfileSessionStart =
         startProfiles(ids, ProfileSessionSource.MANUAL, normalOnly = true)
 
+    /**
+     * Storage entry point for an explicit, timed manual Normal start. No service is launched.
+     * Reserve both rows together. Acquiring the engine gate inside this Room transaction
+     * would invert the order of the engine's regular Room store writes.
+     */
+    internal suspend fun startNormalTimedProfile(
+        profileId: String,
+        durationMillis: Long,
+        clock: ProtectedClock,
+    ): TimedManualStart {
+        if (durationMillis !in SessionTimerEngine.MINIMUM_MILLIS..SessionTimerEngine.MAXIMUM_MILLIS) {
+            return TimedManualStart.InvalidDuration
+        }
+        return database.withTransaction {
+            val profile = dao.profile(profileId)
+            if (profile == null || !profile.hasSupportedSettings() ||
+                profile.protection() != ProfileProtectionLevel.NORMAL
+            ) return@withTransaction TimedManualStart.InvalidSelection
+            if (profileId in dao.activeProfileIds()) return@withTransaction TimedManualStart.AlreadyActive
+
+            val reading = clock.read()
+            // Refuse to create an unserviceable session through this storage-only port. Once
+            // started, the engine retains remaining duration when continuity cannot be proven.
+            if (reading.monotonicMillis == null || reading.monotonicMillis < 0 || reading.bootId == null) {
+                return@withTransaction TimedManualStart.ClockUnavailable
+            }
+            val session = ProfileSessionRow(
+                UUID.randomUUID().toString(), profileId, ProfileSessionSource.MANUAL.wire, now(),
+            )
+            val timer = TimerIdentity(checkNotNull(ManualProfileTimerBinding.timerId(session.id)), UUID.randomUUID())
+            check(dao.startSession(session) != -1L) { "Session identity already exists" }
+            // INSERT, never upsert: any existing checkpoint aborts the entire start.
+            val checkpoint = TimerState(
+                timer, ProfileProtectionLevel.NORMAL, TimerPhase.RUNNING, durationMillis, 0, reading,
+            )
+            check(database.sessionTimerDao().insert(checkpoint.encode()) != -1L) { "Profile timer was not inserted" }
+            TimedManualStart.Applied(session.model(), timer)
+        }
+    }
+
     /** Storage-only entry point for synthetic fixtures and future authorized command adapters. */
     internal suspend fun startProfiles(
         ids: List<String>,
@@ -303,14 +360,57 @@ class ProfileRepository(
      * needs its own guarded operation; there is no raw end operation on this repository.
      */
     suspend fun endNormalSession(id: String): ProfileCloseResult = database.withTransaction {
-        val session = dao.sessions().firstOrNull { it.id == id } ?: return@withTransaction ProfileCloseResult.NOT_FOUND
+        val session = dao.session(id) ?: return@withTransaction ProfileCloseResult.NOT_FOUND
         if (ProfileSessionSource.entries.none { it.wire == session.source }) {
             return@withTransaction ProfileCloseResult.UNAVAILABLE
         }
         val row = dao.profile(session.profileId) ?: return@withTransaction ProfileCloseResult.UNAVAILABLE
         if (!row.hasSupportedSettings()) return@withTransaction ProfileCloseResult.UNAVAILABLE
         if (row.protection() != ProfileProtectionLevel.NORMAL) return@withTransaction ProfileCloseResult.PROTECTED
-        if (dao.endSession(id) == 1) ProfileCloseResult.ENDED else ProfileCloseResult.NOT_FOUND
+        val ownedTimer = if (session.source == ProfileSessionSource.MANUAL.wire) {
+            ManualProfileTimerBinding.timerId(id)?.let { readableNormalTimer(it) }
+        } else null
+        endWithCheckpoint(session, ownedTimer)
+    }
+
+    /**
+     * Commit a delivered timeout only for the same manual session and its exact, durable,
+     * unreported expiry. Future composed sources must retain other reasons before ending.
+     */
+    internal suspend fun expireNormalTimedProfile(timer: TimerIdentity): ProfileCloseResult = database.withTransaction {
+        val id = ManualProfileTimerBinding.sessionId(timer.timerId)
+            ?: return@withTransaction ProfileCloseResult.NOT_FOUND
+        val session = dao.session(id)?.takeIf { it.source == ProfileSessionSource.MANUAL.wire }
+            ?: return@withTransaction ProfileCloseResult.NOT_FOUND
+        val profile = dao.profile(session.profileId) ?: return@withTransaction ProfileCloseResult.UNAVAILABLE
+        if (!profile.hasSupportedSettings()) return@withTransaction ProfileCloseResult.UNAVAILABLE
+        if (profile.protection() != ProfileProtectionLevel.NORMAL) return@withTransaction ProfileCloseResult.PROTECTED
+        if (!dao.isStandaloneNormalManual(id)) return@withTransaction ProfileCloseResult.UNAVAILABLE
+        val checkpoint = database.sessionTimerDao().load(timer.timerId)?.decode()
+            ?: return@withTransaction ProfileCloseResult.NOT_FOUND
+        val state = (checkpoint as? TimerRecord.Valid)?.state?.takeIf(ManualProfileTimerBinding::isNormalCheckpoint)
+            ?: return@withTransaction ProfileCloseResult.UNAVAILABLE
+        if (state.identity != timer) return@withTransaction ProfileCloseResult.NOT_FOUND
+        if (state.phase != TimerPhase.EXPIRED || state.expiryReported) return@withTransaction ProfileCloseResult.UNAVAILABLE
+        endWithCheckpoint(session, state)
+    }
+
+    private suspend fun readableNormalTimer(timerId: String): TimerState? =
+        (database.sessionTimerDao().load(timerId)?.decode() as? TimerRecord.Valid)
+            ?.state?.takeIf(ManualProfileTimerBinding::isNormalCheckpoint)
+
+    /** Both deletes belong to the caller's Room transaction. Unreadable state is left as-is. */
+    private suspend fun endWithCheckpoint(session: ProfileSessionRow, checkpoint: TimerState?): ProfileCloseResult {
+        if (dao.endSession(session.id) != 1) {
+            check(checkpoint == null) { "Profile session was not deleted; keep expiry unacknowledged" }
+            return ProfileCloseResult.NOT_FOUND
+        }
+        if (checkpoint != null) {
+            check(database.sessionTimerDao().deleteGeneration(
+                checkpoint.identity.timerId, checkpoint.identity.generation.toString(),
+            ) == 1) { "Profile timer changed before its session ended" }
+        }
+        return ProfileCloseResult.ENDED
     }
 
     /**

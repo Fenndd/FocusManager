@@ -24,7 +24,7 @@ class SessionTimerEngine(
             if (store.load(timerId) != null) return@withLock TimerResult.ALREADY_EXISTS
             if (durationMillis !in MINIMUM_MILLIS..MAXIMUM_MILLIS) return@withLock TimerResult.INVALID_DURATION
 
-            save(
+            val started = save(
                 TimerState(
                     TimerIdentity(timerId, newGeneration()),
                     protection,
@@ -34,7 +34,7 @@ class SessionTimerEngine(
                     checkpoint = clock.read(),
                 ),
             )
-            TimerResult.STARTED
+            if (started) TimerResult.STARTED else TimerResult.UNAVAILABLE
         }
     }
 
@@ -58,11 +58,13 @@ class SessionTimerEngine(
         val pending = mutableListOf<TimerIdentity>()
         try {
             gate.withLock {
+                val eligible = store.loadAll().filterIsInstance<TimerRecord.Valid>()
+                ownCheckpoints.keys.retainAll(eligible.mapTo(hashSetOf()) { it.state.identity })
+                if (eligible.isEmpty()) return@withLock
                 val now = clock.read()
-                for (record in store.loadAll()) {
-                    if (record !is TimerRecord.Valid) continue
+                for (record in eligible) {
                     val state = reconcile(record.state, now)
-                    save(state)
+                    if (!save(state)) continue
                     if (state.phase == TimerPhase.EXPIRED && !state.expiryReported && reporting.add(state.identity)) {
                         pending += state.identity
                     }
@@ -72,7 +74,13 @@ class SessionTimerEngine(
             for (identity in pending) {
                 // A preceding callback may already have removed this timer.
                 if (!gate.withLock { unreportedExpiry(identity) != null }) continue
-                listener.onExpired(identity)
+                try {
+                    listener.onExpired(identity)
+                } catch (_: TimerExpiryDeferred) {
+                    // An explicit refusal isn't delivery. Leave it unacknowledged without
+                    // starving other expired timers in the same scan.
+                    continue
+                }
                 gate.withLock {
                     // Do not resurrect a removed timer or mark its replacement as reported.
                     unreportedExpiry(identity)?.let { save(it.copy(expiryReported = true)) }
@@ -140,12 +148,10 @@ class SessionTimerEngine(
 
             val current = reconcile(record.state, clock.read())
             if (current.phase == TimerPhase.EXPIRED) {
-                save(current)
-                return@withLock TimerResult.EXPIRED
+                return@withLock if (save(current)) TimerResult.EXPIRED else TimerResult.NOT_FOUND
             }
             val (result, changed) = action(current)
-            save(changed)
-            result
+            if (save(changed)) result else TimerResult.NOT_FOUND
         }
     }
 
@@ -160,13 +166,19 @@ class SessionTimerEngine(
             it.identity == identity && it.phase == TimerPhase.EXPIRED && !it.expiryReported
         }
 
-    private suspend fun save(state: TimerState) {
-        store.save(state)
+    private suspend fun save(state: TimerState): Boolean {
+        try {
+            store.save(state)
+        } catch (_: TimerCheckpointDetached) {
+            ownCheckpoints.remove(state.identity)
+            return false
+        }
         if (state.checkpoint.monotonicMillis == null) {
             ownCheckpoints.remove(state.identity)
         } else {
             ownCheckpoints[state.identity] = state.checkpoint
         }
+        return true
     }
 
     private fun reconcile(state: TimerState, now: ProtectedTimeReading): TimerState {

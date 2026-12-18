@@ -1743,3 +1743,9 @@ Window focus delivery inside the installed native client, its control states
 and a real agent were not verified. S64 remains a historical build; the
 owner will verify this behavior on a fresh fixture as part of the existing
 [T017 QA checklist](../reviews/owner-manual-qa.md). T017's prior status is unchanged.
+
+### S83. Android time evidence stays separate from protected timer actions
+
+Use the Android clock adapter from `6c857308c8495a0d0834af7e56d13c3de6d0da04` for device elapsed time (including sleep), boot count, and optional **untrusted** wall time. Failed reads do not manufacture a boot or a duration; coroutine cancellation still propagates. The existing startup claim now uses only the boot-count accessor. It does not sample the other clocks or start or expire any timer.
+
+Independent review approved the four source/test files. Four direct JVM tests passed with synthetic readings (evidence manifest `fc68c5a72ab49be230a70fb04b03405068b11ba1c94aef9f3468acbf96a0f610`). The updated startup Robolectric test, full Android build and device checks were not run for this change. T093 stays partial: mounting timer/checkpoint transitions and actual expiry in the session runtime remains implementation work, not owner QA. The [owner checklist](../reviews/owner-manual-qa.md) retains the subsequent live checks.

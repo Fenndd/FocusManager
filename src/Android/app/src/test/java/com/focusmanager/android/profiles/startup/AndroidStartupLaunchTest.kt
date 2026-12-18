@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
+import com.focusmanager.android.triggers.data.AndroidProtectedClock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
@@ -18,14 +19,15 @@ class AndroidStartupLaunchTest {
     @Test
     fun settingsPortDistinguishesRealZeroFromAbsentMalformedNegativeAndOverflow() {
         val resolver = ApplicationProvider.getApplicationContext<Context>().contentResolver
+        val clock = AndroidProtectedClock(resolver)
         // Robolectric's Global shadow stores typed values, unlike the platform's string store.
         listOf(null, "bogus", "2147483648").forEach { invalid ->
             Settings.Global.putString(resolver, Settings.Global.BOOT_COUNT, invalid)
-            assertNull(readAndroidBootCount(resolver))
+            assertNull(clock.readBootCount())
         }
         listOf(-1, 0, 7).forEach { value ->
             Settings.Global.putInt(resolver, Settings.Global.BOOT_COUNT, value)
-            assertEquals(value.takeIf { it >= 0 }, readAndroidBootCount(resolver))
+            assertEquals(value.takeIf { it >= 0 }, clock.readBootCount())
         }
     }
 

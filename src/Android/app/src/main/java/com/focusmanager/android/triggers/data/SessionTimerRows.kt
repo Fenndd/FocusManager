@@ -3,6 +3,7 @@ package com.focusmanager.android.triggers.data
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
+import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Upsert
@@ -73,8 +74,14 @@ internal interface SessionTimerDao {
     @Query(READ_TIMER_ROWS + "WHERE timer_id = :timerId")
     suspend fun load(timerId: String): StoredSessionTimer?
 
+    @Insert
+    suspend fun insert(row: SessionTimerRow): Long
+
     @Upsert
     suspend fun save(row: SessionTimerRow)
+
+    @Query("DELETE FROM session_timers WHERE timer_id = :timerId AND generation = :generation")
+    suspend fun deleteGeneration(timerId: String, generation: String): Int
 
     @Query("DELETE FROM session_timers WHERE timer_id = :timerId")
     suspend fun delete(timerId: String): Int

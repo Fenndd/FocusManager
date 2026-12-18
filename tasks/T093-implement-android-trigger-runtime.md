@@ -4,7 +4,7 @@ title: Implement the Android trigger runtime and shared-vector tests
 milestone: M6
 status: partial
 depends_on: ["T088", "T089", "T090", "T009", "T030", "T031", "T149", "T150"]
-area: ["src/Android/app/src/main/java/com/focusmanager/android/triggers/data/**", "src/Android/app/src/test/java/com/focusmanager/android/triggers/data/**", "src/Android/app/src/main/java/com/focusmanager/android/data/FocusManagerDatabase.kt", "src/Android/app/src/test/java/com/focusmanager/android/profiles/data/ProfileStorageMigrationTest.kt", "src/Android/app/schemas/com.focusmanager.android.data.FocusManagerDatabase/9.json", "tasks/T093-*"]
+area: ["src/Android/app/src/main/java/com/focusmanager/android/triggers/data/**", "src/Android/app/src/test/java/com/focusmanager/android/triggers/data/**", "src/Android/app/src/main/java/com/focusmanager/android/data/FocusManagerDatabase.kt", "src/Android/app/src/test/java/com/focusmanager/android/profiles/data/ProfileStorageMigrationTest.kt", "src/Android/app/schemas/com.focusmanager.android.data.FocusManagerDatabase/9.json", "src/Android/app/src/main/java/com/focusmanager/android/profiles/data/ProfileDao.kt", "src/Android/app/src/main/java/com/focusmanager/android/profiles/data/ProfileRepository.kt", "src/Android/app/src/test/java/com/focusmanager/android/profiles/data/TimedManualProfileTest.kt", "src/Android/app/src/main/java/com/focusmanager/android/triggers/core/SessionTimerEngine.kt", "src/Android/app/src/main/java/com/focusmanager/android/triggers/core/SessionTimerModels.kt", "src/Android/app/src/test/java/com/focusmanager/android/triggers/TimerOwnershipRaceTest.kt", "tasks/T093-*"]
 ---
 
 # T093 — Implement the Android trigger runtime and shared-vector tests
@@ -58,6 +58,10 @@ Android database has a legacy limit pool; the legacy read ports report Missing o
 this platform, with no reinterpretation of statistics or profile data. The frozen
 ledger and engine ports, vectors, runtime and timer tables stay unchanged. This
 slice does not consume any deferred Android capture or native T089/T149 checks.
+
+S86 adds a bounded repository/DAO binding for an explicit timed Normal manual session and its checkpoint without mounting a command or changing schema. T140 profile storage is reused, not replaced.
+
+S89 adds an unmounted reconciliation port restricted to bound timers for sole Normal manual owners. It handles expected detachment/expiry refusal in the timer engine; no general composed-reason, UI, alarm or service adoption is authorized by this slice.
 
 In scope:
 1. Gradle configuration that lets JUnit unit tests read the shared `test-vectors/trigger-*.json` files without copying them; Kotlin loaders for the T088–T090 suites.
@@ -336,3 +340,15 @@ already-counted time. Eight Room ledger cases and seven Kotlin budget-safety
 cases passed in [S73](../docs/spec/decisions.md#s73-check-android-detection-grants-and-retained-budget-replay).
 No limit-ledger schema change, actual measurement, native enforcement,
 default-WAL behavior or device/reboot verification is implied.
+
+### Android clock inputs (S83)
+
+`AndroidProtectedClock` supplies elapsed realtime, a boot identity when known and an explicitly untrusted wall reading. Startup consumes only its existing numeric boot claim. Four direct synthetic JVM cases passed; the changed startup Robolectric test, full Android build and device checks did not run for this slice. No session timer, expiry, alarm or checkpoint transition is mounted by this change. Keep T093 partial; see [S83](../docs/spec/decisions.md#s83-android-time-evidence-stays-separate-from-protected-timer-actions).
+
+### Timed manual session binding in storage (S86)
+
+A timed Normal manual session and its generation-keyed checkpoint now have an atomic repository entry point and checked early-End/expiry storage operations. Existing public session IDs, the manual source, and schema are unchanged. Direct Kotlin/JUnit passed three pure binder cases. The five added Room/Robolectric cases, Android compile and native checks did not run. The new start and expiry entry points have no production caller; the scheduler, safe coordination with concurrent timer writes and retention of independently active reasons still need implementation. T093 remains partial; see [S86](../docs/spec/decisions.md#s86-bind-android-timed-manual-starts-in-storage-before-mounting-expiry).
+
+### Bound-only timer reconciliation (S89)
+
+The unmounted port reconciles persisted timers for a current sole Normal manual owner and defers when any other raw cause exists. Ownership is checked again on persist/expiry, a detached timer cannot produce stale success, and refused expiry remains unacknowledged. Four direct pure Kotlin/JUnit tests passed. The added Room/Robolectric case and Android build/runtime were not run; the pure test path did not compile the Room DAO. Timed commands, actual expiry delivery, alarms, device recovery and general composed reasons still remain. T093 stays partial; see [S89](../docs/spec/decisions.md#s89-restrict-android-timer-reconciliation-to-its-sole-manual-owner).

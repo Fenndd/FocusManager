@@ -1,9 +1,8 @@
 package com.focusmanager.android.profiles.startup
 
-import android.content.ContentResolver
-import android.provider.Settings
 import com.focusmanager.android.FocusManagerApplication
 import com.focusmanager.android.service.FocusSessionService
+import com.focusmanager.android.triggers.data.AndroidProtectedClock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -26,17 +25,10 @@ internal class AndroidStartupLaunch(
     }
 }
 
-/** No default: an actual zero is trusted; absent, malformed or unreadable values are not. */
-internal fun readAndroidBootCount(resolver: ContentResolver): Int? =
-    try {
-        Settings.Global.getInt(resolver, Settings.Global.BOOT_COUNT).takeIf { it >= 0 }
-    } catch (_: Settings.SettingNotFoundException) {
-        null
-    }
-
 internal suspend fun handleStartupLaunch(app: FocusManagerApplication) {
+    val clock = AndroidProtectedClock(app.contentResolver)
     AndroidStartupLaunch(
-        bootCount = { withContext(Dispatchers.IO) { readAndroidBootCount(app.contentResolver) } },
+        bootCount = { withContext(Dispatchers.IO) { clock.readBootCount() } },
         applyBootStartup = { app.profileRepository.applyBootStartup(it) },
         recover = { recoverActiveSessions(app) },
     ).handle()

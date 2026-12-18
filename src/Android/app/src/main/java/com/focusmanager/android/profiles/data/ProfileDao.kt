@@ -8,6 +8,20 @@ import androidx.room.Update
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
+// The unmounted timer runtime must defer when any other raw cause exists. Future composition
+// must compare actual reason identities rather than broadening this sole-owner predicate.
+private const val STANDALONE_NORMAL_MANUAL = """
+        SELECT s.session_id FROM active_profile_sessions AS s
+        INNER JOIN profiles AS p ON p.profile_id = s.profile_id
+        WHERE s.source = 'manual'
+          AND p.schema_version = 1 AND p.protection_level = 'normal'
+          AND p.mode IN ('allowlist', 'blocklist')
+          AND NOT EXISTS (
+              SELECT 1 FROM active_profile_sessions AS other
+              WHERE other.profile_id = s.profile_id AND other.session_id != s.session_id
+          )
+    """
+
 @Dao
 internal interface ProfileDao {
     @Query("SELECT * FROM profiles ORDER BY sort_order, profile_id")
@@ -57,6 +71,15 @@ internal interface ProfileDao {
 
     @Query("SELECT * FROM active_profile_sessions ORDER BY started_at_epoch_ms, session_id")
     suspend fun sessions(): List<ProfileSessionRow>
+
+    @Query("SELECT * FROM active_profile_sessions WHERE session_id = :sessionId")
+    suspend fun session(sessionId: String): ProfileSessionRow?
+
+    @Query(STANDALONE_NORMAL_MANUAL + " ORDER BY s.session_id")
+    suspend fun standaloneNormalManualIds(): List<String>
+
+    @Query("SELECT EXISTS (" + STANDALONE_NORMAL_MANUAL + " AND s.session_id = :sessionId)")
+    suspend fun isStandaloneNormalManual(sessionId: String): Boolean
 
     @Query("SELECT DISTINCT profile_id FROM active_profile_sessions")
     suspend fun activeProfileIds(): List<String>
