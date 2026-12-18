@@ -1,5 +1,6 @@
 package com.focusmanager.android.triggers.data.schedule.activation
 
+import com.focusmanager.android.triggers.core.ElapsedWakeState
 import com.focusmanager.android.triggers.core.ProtectedTimeReading
 import com.focusmanager.android.triggers.core.WallClockReading
 import java.time.Instant
@@ -19,11 +20,35 @@ class ScheduleExpiryPlanTest {
     @Test
     fun picksFirstAbsoluteElapsedExpiryAndDoesNotConvertFutureOrOldBootToExpired() {
         val clocks = mapOf(key("later") to clock(12), key("earlier") to clock(10), key("old") to clock(1, "old"))
-        assertEquals(ScheduleExpiryPlan(emptySet(), 11_000L, true), planScheduleExpiry(clocks, false, at(2_000)))
-        assertEquals(ScheduleExpiryPlan(setOf(key("earlier")), 13_000L, true),
+        assertEquals(ScheduleExpiryPlan(emptySet(), ScheduleExpiryWakeOffer(11_000L, setOf(key("earlier"))), true), planScheduleExpiry(clocks, false, at(2_000)))
+        assertEquals(ScheduleExpiryPlan(setOf(key("earlier")), ScheduleExpiryWakeOffer(13_000L, setOf(key("later"))), true),
             planScheduleExpiry(clocks, false, at(11_000)))
         assertEquals(ScheduleExpiryPlan(setOf(key("earlier"), key("later")), null, true),
             planScheduleExpiry(clocks, false, at(100_000)))
+    }
+
+    @Test
+    fun onlyARealSubmissionForTheSameOwnerAndDeadlineCanDisplayBestEffort() {
+        val owner = key("earliest")
+        val tied = key("tied")
+        val later = key("later")
+        val plan = planScheduleExpiry(mapOf(later to clock(20), owner to clock(10), tied to clock(10)), false, at(2_000))
+        val submitted = plan.submittedWake(ElapsedWakeState.SUBMITTED_BEST_EFFORT)
+        assertEquals(ScheduleExpiryWakeOffer(11_000L, setOf(owner, tied)), submitted)
+        for (absent in listOf(null, ElapsedWakeState.UNKNOWN, ElapsedWakeState.UNAVAILABLE, ElapsedWakeState.NO_ELIGIBLE_DEADLINE)) {
+            assertNull(plan.submittedWake(absent))
+            assertEquals(ScheduleExpiryWakeStatus.NOT_CONFIRMED,
+                scheduleExpiryWakeStatus(owner, true, 11_000L, plan.submittedWake(absent)))
+        }
+        assertEquals(ScheduleExpiryWakeStatus.BEST_EFFORT, scheduleExpiryWakeStatus(owner, true, 11_000L, submitted))
+        assertEquals(ScheduleExpiryWakeStatus.BEST_EFFORT, scheduleExpiryWakeStatus(tied, true, 11_000L, submitted))
+        assertEquals(ScheduleExpiryWakeStatus.NOT_CONFIRMED, scheduleExpiryWakeStatus(later, true, 21_000L, submitted))
+        assertEquals(ScheduleExpiryWakeStatus.NOT_CONFIRMED,
+            scheduleExpiryWakeStatus(owner.copy(sessionId = "replacement"), true, 11_000L, submitted))
+        assertEquals(ScheduleExpiryWakeStatus.NOT_CONFIRMED,
+            scheduleExpiryWakeStatus(owner.copy(occurrenceStartUtc = start.plusSeconds(60)), true, 11_000L, submitted))
+        assertEquals(ScheduleExpiryWakeStatus.NOT_CONFIRMED, scheduleExpiryWakeStatus(owner, true, 11_001L, submitted))
+        assertNull(scheduleExpiryWakeStatus(owner, false, 11_000L, submitted))
     }
 
     @Test

@@ -82,7 +82,7 @@ class MainActivity : ComponentActivity() {
             FocusManagerTheme {
                 var destination by rememberSaveable { mutableStateOf(Destination.HOME) }
                 val runtime by remember(app) {
-                    app.schedules.observe().map {
+                    app.schedules.observeForProfileStatus().map {
                         RuntimeSummary(it.activeSet, schedules = it.owned, scheduleStorageUnavailable = it.hasUnverifiedScheduleStorage)
                     }.retryWhen { failure, _ ->
                         if (failure !is RuntimeException || failure is CancellationException) return@retryWhen false

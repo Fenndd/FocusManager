@@ -10,6 +10,8 @@ import com.focusmanager.android.profiles.data.ProfileSessionStart
 import com.focusmanager.android.profiles.data.ProfileSettings
 import com.focusmanager.android.profiles.data.ProfileWrite
 import com.focusmanager.android.profiles.data.useDatabase
+import com.focusmanager.android.triggers.core.CoalescedElapsedWake
+import com.focusmanager.android.triggers.core.ElapsedWakePort
 import com.focusmanager.android.triggers.core.ProtectedTimeReading
 import com.focusmanager.android.triggers.core.WallClockReading
 import com.focusmanager.android.triggers.core.schedule.ScheduleWindow
@@ -140,6 +142,39 @@ class VisibleScheduleRuntimeTest {
             assertTrue(repo.ownedScheduleKeys().isEmpty())
             runtime.refreshFromVisibleEntry(1) { true }
             assertTrue(runtime.current().owned.isEmpty())
+        }
+    }
+
+    @Test
+    fun profileStatusReflectsThisSchedulesWakeSubmissionWithoutChangingEnforcement() = runTest {
+        FocusManagerDatabase.createInMemory(context).useDatabase { db ->
+            val repo = ProfileRepository(db, FakeInstalledApps())
+            val id = (repo.create(ProfileSettings("Schedule")) as ProfileWrite.Applied).profileId
+            repo.replaceNormalSchedule(id, 1, listOf(window))
+            var allowSubmission = true
+            val port = object : ElapsedWakePort {
+                override fun submitBestEffort(elapsedDeadlineMillis: Long) {
+                    check(allowSubmission)
+                    assertEquals(3_545_000L, elapsedDeadlineMillis)
+                }
+                override fun cancel() = Unit
+            }
+            val runtime = VisibleScheduleRuntime(repo, { time("boot", 5_000) }, { ZoneOffset.UTC },
+                expiryWake = CoalescedElapsedWake(port), readCurrentBoot = { 1 })
+            runtime.refreshFromVisibleEntry(1) { true }
+            val pending = runtime.observeForProfileStatus().first().owned.single()
+            assertEquals(ScheduleExpiryWakeStatus.NOT_CONFIRMED, pending.expiryWakeStatus)
+            runtime.beginExpiryWake().await()
+            val submitted = runtime.observeForProfileStatus().first().owned.single()
+            assertEquals(pending.key, submitted.key)
+            assertEquals(ScheduleExpiryWakeStatus.BEST_EFFORT, submitted.expiryWakeStatus)
+
+            allowSubmission = false // A wake attempt fails, even though the same Room owner still holds.
+            runtime.beginExpiryWake().await()
+            val degraded = runtime.observeForProfileStatus().first()
+            assertEquals(pending.key, degraded.owned.single().key)
+            assertEquals(ScheduleExpiryWakeStatus.NOT_CONFIRMED, degraded.owned.single().expiryWakeStatus)
+            assertTrue(degraded.activeSet.hasEnforcementOwners)
         }
     }
 

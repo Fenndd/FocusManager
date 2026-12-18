@@ -51,5 +51,7 @@
     <string name="profiles_session_schedule">Scheduled session</string>
     <string name="profiles_schedule_verified">Schedule time verified. See blocking status above.</string>
     <string name="profiles_schedule_degraded">Schedule time could not be verified. This session is not enforcing rules, but you can end it.</string>
+    <string name="profiles_schedule_expiry_wake_best_effort">Android was asked to check when this window ends. This check can be delayed in the background.</string>
+    <string name="profiles_schedule_expiry_wake_not_confirmed">No background check request is confirmed for this window. It may close late.</string>
     <string name="profiles_schedule_storage_unavailable">Some saved schedule records could not be verified. They are not enforcing rules. No records were removed.</string>
 </resources>

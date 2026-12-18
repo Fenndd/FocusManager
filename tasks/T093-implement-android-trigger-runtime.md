@@ -402,3 +402,7 @@ Visible admission can attach a finite scheduled reason to an exact existing elig
 ### Private finite schedule expiry wake (S117)
 
 An inexact elapsed wake rechecks already-owned same-boot schedule-only leases; it does not start sessions or restore enforcement. The foreground service's final empty check waits for durable closure and can retry a later authoritative empty observation. Eleven JVM helper cases passed and the production Kotlin source compiled offline. Room and native alarm/device checks remain deferred. See [S117](../docs/spec/decisions.md#s117-reconcile-existing-finite-android-schedule-expiry-on-a-private-wake).
+
+### Status for an existing finite schedule expiry (S120)
+
+The existing T141 card distinguishes a matching best-effort background expiry request from an unconfirmed request, without promising timely delivery or introducing the T095 trigger editor. Twelve direct JVM cases passed and the exact Android production Kotlin source compiled offline; native rendering, Room and alarm delivery remain deferred. See [S120](../docs/spec/decisions.md#s120-show-uncertainty-of-the-android-background-expiry-request-on-its-existing-card).

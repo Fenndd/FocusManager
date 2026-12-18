@@ -52,6 +52,7 @@ import com.focusmanager.android.triggers.data.schedule.activation.OwnedScheduleC
 import com.focusmanager.android.triggers.data.schedule.activation.ScheduleMountSnapshot
 import com.focusmanager.android.triggers.data.schedule.activation.ScheduleExpiryPlan
 import com.focusmanager.android.triggers.data.schedule.activation.planScheduleExpiry
+import com.focusmanager.android.triggers.data.schedule.activation.elapsedDeadlineOrNull
 import java.time.Instant
 import java.time.DateTimeException
 import java.util.UUID
@@ -735,7 +736,8 @@ class ProfileRepository(
                     return@mapNotNull null
                 }
             }
-            OwnedScheduleCard(key, owner.profileName, progress is ScheduleLeaseProgress.Holding)
+            OwnedScheduleCard(key, owner.profileName, progress is ScheduleLeaseProgress.Holding,
+                (progress as? ScheduleLeaseProgress.Holding)?.elapsedDeadlineOrNull())
         }
         val scheduleIds = verified.mapTo(hashSetOf(), ScheduleEnforcementOwner::profileId)
         val rules = if (scheduleIds.isEmpty()) ordinary.rules else

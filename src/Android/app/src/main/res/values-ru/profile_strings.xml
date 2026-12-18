@@ -51,5 +51,7 @@
     <string name="profiles_session_schedule">Сессия по расписанию</string>
     <string name="profiles_schedule_verified">Время расписания подтверждено. Статус блокировки показан выше.</string>
     <string name="profiles_schedule_degraded">Время расписания не удалось подтвердить. Эта сессия не блокирует приложения и сайты, но её можно завершить.</string>
+    <string name="profiles_schedule_expiry_wake_best_effort">Приложение запросило у Android проверку окончания этого окна. В фоновом режиме проверка может задержаться.</string>
+    <string name="profiles_schedule_expiry_wake_not_confirmed">Запрос на фоновую проверку окончания этого окна не подтверждён. Окно может закрыться с задержкой.</string>
     <string name="profiles_schedule_storage_unavailable">Не удалось проверить некоторые сохранённые записи расписаний. Они не применяют ограничения, данные не удалены.</string>
 </resources>

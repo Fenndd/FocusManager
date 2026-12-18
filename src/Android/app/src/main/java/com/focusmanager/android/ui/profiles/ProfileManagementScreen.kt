@@ -46,6 +46,7 @@ import com.focusmanager.android.profiles.data.ProfileSessionSource
 import com.focusmanager.android.profiles.data.StoredProfile
 import com.focusmanager.android.triggers.data.schedule.activation.OwnedScheduleCard
 import com.focusmanager.android.triggers.data.schedule.activation.ScheduleOnlySessionKey
+import com.focusmanager.android.triggers.data.schedule.activation.ScheduleExpiryWakeStatus
 import com.focusmanager.android.ui.apps.AppEntry
 import com.focusmanager.android.ui.apps.AppPickerScreen
 import com.focusmanager.android.ui.apps.AppRuleFeedback
@@ -68,6 +69,12 @@ private fun LazyListScope.scheduleCards(
                 Text(stringResource(R.string.profiles_session_schedule))
                 Text(stringResource(if (schedule.verifiedInProcess) R.string.profiles_schedule_verified
                     else R.string.profiles_schedule_degraded))
+                val wakeMessage = when (schedule.expiryWakeStatus) {
+                    ScheduleExpiryWakeStatus.BEST_EFFORT -> R.string.profiles_schedule_expiry_wake_best_effort
+                    ScheduleExpiryWakeStatus.NOT_CONFIRMED -> R.string.profiles_schedule_expiry_wake_not_confirmed
+                    null -> null
+                }
+                wakeMessage?.let { Text(stringResource(it)) }
                 TextButton(enabled = canEnd, onClick = { endSchedule(schedule.key) }) {
                     Text(stringResource(R.string.profiles_end))
                 }

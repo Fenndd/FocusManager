@@ -39,6 +39,7 @@ internal class VisibleScheduleRuntime(
 ) {
     private val recoveryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val wakeChecks = Mutex()
+    private val submittedExpiryWake = MutableStateFlow<ScheduleExpiryWakeOffer?>(null)
     private val visibleRefreshes = Channel<Int>(Channel.CONFLATED)
     private val visibleWakeWorker by lazy {
         recoveryScope.launch {
@@ -48,7 +49,7 @@ internal class VisibleScheduleRuntime(
                 // by a collector that may already be gone. A mismatched/unknown boot cannot act.
                 val fresh = readCurrentBoot()
                 wakeChecks.withLock {
-                    if (fresh == boot) refreshExpiryWake(boot) else expiryWake?.unavailable()
+                    if (fresh == boot) refreshExpiryWake(boot) else expiryWakeUnavailable()
                 }
             }
         }
@@ -265,7 +266,8 @@ internal class VisibleScheduleRuntime(
         val boot = readCurrentBoot()?.takeIf { it >= 0 }
         wakeChecks.withLock {
             expiryWake?.delivered()
-            if (boot == null) expiryWake?.unavailable() else refreshExpiryWake(boot)
+            submittedExpiryWake.value = null
+            if (boot == null) expiryWakeUnavailable() else refreshExpiryWake(boot)
         }
         Unit
     }
@@ -275,12 +277,18 @@ internal class VisibleScheduleRuntime(
         try {
             val plan = repository.maintainScheduleOnlyExpiries { readProcessClock(boot) }
             if (plan.expired.isNotEmpty()) entry.withLock { grants.value -= plan.expired }
-            expiryWake?.update(plan.elapsedDeadline, plan.incomplete)
+            expiryWake?.update(plan.wake?.elapsedDeadline, plan.incomplete)
+            submittedExpiryWake.value = plan.submittedWake(expiryWake?.state?.value)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: RuntimeException) {
-            expiryWake?.unavailable()
+            expiryWakeUnavailable()
         }
+    }
+
+    private fun expiryWakeUnavailable() {
+        expiryWake?.unavailable()
+        submittedExpiryWake.value = null
     }
 
     suspend fun current(): ScheduleMountSnapshot = mountSnapshot(settleGrantedExpiry = false)
@@ -312,6 +320,15 @@ internal class VisibleScheduleRuntime(
 
     fun observe(): Flow<ScheduleMountSnapshot> = observeReconciled().distinctUntilChanged()
 
+    fun observeForProfileStatus(): Flow<ScheduleMountSnapshot> =
+        combine(observe(), submittedExpiryWake) { snapshot, wake ->
+            snapshot.copy(owned = snapshot.owned.map { card ->
+                card.copy(expiryWakeStatus = scheduleExpiryWakeStatus(
+                    card.key, card.verifiedInProcess, card.elapsedExpiryDeadline, wake,
+                ))
+            })
+        }.distinctUntilChanged()
+
     fun observeForForeground(): Flow<ActiveProfileSet?> = observeReconciled()
         .map(ScheduleMountSnapshot::activeSetForForegroundOrNull)
         // If a race vetoed the last stop, a new authoritative empty read must be able to
@@ -338,6 +355,8 @@ internal data class OwnedScheduleCard(
     val key: ScheduleOnlySessionKey,
     val name: String,
     val verifiedInProcess: Boolean,
+    val elapsedExpiryDeadline: Long? = null,
+    val expiryWakeStatus: ScheduleExpiryWakeStatus? = null,
 )
 
 internal data class ScheduleMountSnapshot(
