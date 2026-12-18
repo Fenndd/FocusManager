@@ -33,6 +33,55 @@ public sealed class ScheduleSourceTests
         Assert.Equal("sched", ((IActivationSource)source).SourceId);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MissingWallClock_CannotOpenAWindowFromAnUnavailableField(bool useStaleWall)
+    {
+        var start = ClockAt("2026-12-14T08:00:00Z").Read();
+        var clock = new ReadingClock(start with
+        {
+            Sources = start.Sources & ~ProtectedTimeSources.WallClock,
+            WallClockUtc = useStaleWall ? start.WallClockUtc : default
+        });
+        var source = new ScheduleActivationSource("s", "p1", [Weekdays], clock, new MutableTimeZoneProvider(Bratislava));
+
+        var report = source.Evaluate();
+
+        Assert.Equal(ActivationState.Unavailable, report.State);
+        Assert.Null(report.OccurrenceId);
+        Assert.Null(source.CurrentRun);
+    }
+
+    [Fact]
+    public void MissingWallClock_DoesNotInterruptProtectedRunOrRestartExpiredOccurrence()
+    {
+        var start = ClockAt("2026-12-14T08:00:00Z").Read();
+        var clock = new ReadingClock(start);
+        var source = new ScheduleActivationSource("s", "p1", [Weekdays], clock, new MutableTimeZoneProvider(Bratislava));
+        var active = source.Evaluate();
+
+        clock.Reading = start with
+        {
+            Sources = start.Sources & ~ProtectedTimeSources.WallClock,
+            Monotonic = start.Monotonic + TimeSpan.FromHours(1),
+            WallClockUtc = default
+        };
+        var withoutWall = source.Evaluate();
+        Assert.Equal(ActivationState.Active, withoutWall.State);
+        Assert.Equal(active.OccurrenceId, withoutWall.OccurrenceId);
+        Assert.Equal(TimeSpan.FromHours(3), withoutWall.ProtectedRemaining);
+
+        clock.Reading = clock.Reading with { Monotonic = start.Monotonic + TimeSpan.FromHours(4) };
+        Assert.Equal(ActivationState.Unavailable, source.Evaluate().State);
+        Assert.Null(source.CurrentRun);
+
+        clock.Reading = clock.Reading with { Sources = start.Sources, WallClockUtc = start.WallClockUtc };
+        Assert.Equal(ActivationReasonCode.ScheduleAlreadyRan, source.Evaluate().Reason);
+        clock.Reading = clock.Reading with { WallClockUtc = start.WallClockUtc.AddDays(1) };
+        Assert.Equal(ActivationState.Active, source.Evaluate().State);
+    }
+
     [Fact]
     public void ClockWithoutMonotonicSource_KeepsTheRemainingDurationAndReportsUnverified()
     {
@@ -157,6 +206,13 @@ public sealed class ScheduleSourceTests
         var reading = new ProtectedTimeReading(ProtectedTimeSources.Monotonic, null, TimeSpan.Zero, DateTimeOffset.UnixEpoch);
 
         Assert.Throws<ArgumentOutOfRangeException>(() => new ProtectedCountdown(TimeSpan.FromSeconds(-1), reading));
+    }
+
+    private sealed class ReadingClock(ProtectedTimeReading reading) : IProtectedClock
+    {
+        public ProtectedTimeReading Reading { get; set; } = reading;
+
+        public ProtectedTimeReading Read() => Reading;
     }
 
     private sealed class NoMonotonicClock : IProtectedClock

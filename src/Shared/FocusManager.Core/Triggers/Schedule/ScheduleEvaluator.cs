@@ -8,15 +8,15 @@ namespace FocusManager.Core.Triggers.Schedule;
 /// a zone change gives the answer for the new situation.
 /// </summary>
 /// <remarks>
-/// Occurrences are built for the local dates from 14 days before to 21 days after the instant. A united
-/// occurrence that stays open for 8 days or more can only come from windows that cover the whole week, so it
-/// is reported as continuous (never closing) with the fixed key <see cref="ScheduleOccurrence.ContinuousKey"/>.
+/// Occurrences are built over a bounded range of local dates around the instant. A continuous schedule
+/// covers the whole recurring local week, reported with the fixed key <see cref="ScheduleOccurrence.ContinuousKey"/>.
+/// A DST gap can remove a weekly break for one occurrence without making the schedule continuous.
 /// </remarks>
 public static class ScheduleEvaluator
 {
     private const int DaysBefore = 14;
     private const int DaysAfter = 21;
-    private static readonly TimeSpan ContinuousThreshold = TimeSpan.FromDays(8);
+    private const long TicksPerWeek = 7 * TimeSpan.TicksPerDay;
 
     public static ScheduleSnapshot Evaluate(IReadOnlyList<ScheduleWindow> windows, DateTimeOffset instantUtc, TimeZoneInfo zone)
     {
@@ -60,7 +60,7 @@ public static class ScheduleEvaluator
         {
             if (chain.Start <= instantUtc && instantUtc < chain.End)
             {
-                current = ToOccurrence(chain);
+                current = ToOccurrence(chain, CoversWeek(usable));
             }
             else if (chain.Start > instantUtc)
             {
@@ -113,10 +113,54 @@ public static class ScheduleEvaluator
         return chains;
     }
 
-    private static ScheduleOccurrence ToOccurrence(Chain chain)
+    private static bool CoversWeek(IReadOnlyList<ScheduleWindow> windows)
+    {
+        var spans = new List<(long Start, long End)>();
+        foreach (var window in windows)
+        {
+            var startInDay = window.AllDay ? 0L : window.Start.Ticks;
+            var endInDay = window.AllDay ? TimeSpan.TicksPerDay : window.End.Ticks;
+            foreach (var day in window.Days)
+            {
+                if ((uint)day >= 7)
+                {
+                    continue; // An unsupported weekday cannot match a calendar date.
+                }
+
+                // Both the calendar and the repeating mask keep an overnight window on its start day.
+                var dayStart = ((int)day + 6) % 7 * TimeSpan.TicksPerDay;
+                var start = dayStart + startInDay;
+                var end = dayStart + endInDay + (endInDay <= startInDay ? TimeSpan.TicksPerDay : 0L);
+                spans.Add((start, Math.Min(end, TicksPerWeek)));
+                if (end > TicksPerWeek)
+                {
+                    spans.Add((0L, end - TicksPerWeek));
+                }
+            }
+        }
+
+        long coveredUntil = 0;
+        foreach (var span in spans.OrderBy(s => s.Start))
+        {
+            if (span.Start > coveredUntil)
+            {
+                return false;
+            }
+
+            coveredUntil = Math.Max(coveredUntil, span.End);
+            if (coveredUntil == TicksPerWeek)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static ScheduleOccurrence ToOccurrence(Chain chain, bool continuous)
     {
         var ids = chain.WindowIds.Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToList();
-        return chain.End - chain.Start >= ContinuousThreshold
+        return continuous
             ? new ScheduleOccurrence(ScheduleOccurrence.ContinuousKey, chain.Start, null, ids)
             : new ScheduleOccurrence(KeyFor(chain.Start), chain.Start, chain.End, ids);
     }

@@ -2,7 +2,7 @@
 id: T089
 title: Implement shared schedules, network matching and trigger combination
 milestone: M6
-status: partial
+status: done
 depends_on: ["T088", "T021", "T028"]
 area: ["src/Shared/FocusManager.Core/Triggers/Abstractions/**", "src/Shared/FocusManager.Core/Triggers/Schedule/**", "src/Shared/FocusManager.Core/Triggers/Network/**", "src/Shared/FocusManager.Core/Triggers/Combination/**", "tests/Shared/FocusManager.Core.Tests/Triggers/Schedule/**", "tests/Shared/FocusManager.Core.Tests/Triggers/Network/**", "tests/Shared/FocusManager.Core.Tests/Triggers/Combination/**", "test-vectors/trigger-schedule.json", "test-vectors/trigger-network.json", "test-vectors/trigger-combination.json", "test-vectors/README.md", "docs/spec/triggers.md", "tasks/T089-*"]
 ---
@@ -65,7 +65,7 @@ The answers are recorded in [triggers.md](../docs/spec/triggers.md#schedule-netw
 
 ## Result
 
-Status `partial`: the implementation, vectors and unit tests are complete and pass. One required check could not be closed (open item below).
+The Shared implementation, vectors and unit tests are complete. One required minimum-build check remains open for owner verification (below).
 
 ### What was done
 
@@ -101,7 +101,7 @@ Status `partial`: the implementation, vectors and unit tests are complete and pa
 
 ### Open item
 
-- Required check "IANA identifiers resolve through `TimeZoneInfo` on the minimum supported Windows build": the owner set the minimum to Windows 10 22H2 (build 19045) and Windows 11 on 2026-12-16 ([Q1](../docs/spec/decisions.md#q1-limits-and-triggers)); the check needs an isolated Windows 10 22H2 VM (agent-operated), which does not exist yet. To close it, define the minimum build and run `LocalTimeConverterTests.IanaIdentifiersFromTheProfileFormatResolve` there; if an identifier does not resolve, add the mapping to Windows identifiers in the Windows adapter (T091). Device zones come from the platform adapter, so the shared code needs the identifiers only in tests and any future per-schedule zone.
+- Required check "IANA identifiers resolve through `TimeZoneInfo` on the minimum supported Windows build": the owner set the minimum to Windows 10 22H2 (build 19045) and Windows 11 on 2026-12-16 ([Q1](../docs/spec/decisions.md#q1-limits-and-triggers)); the owner will check on an isolated Windows 10 22H2 (19045) system after implementation. Run `LocalTimeConverterTests.IanaIdentifiersFromTheProfileFormatResolve` there; if an identifier does not resolve, add the mapping to Windows identifiers in the Windows adapter (T091). Device zones come from the platform adapter, so the shared code needs the identifiers only in tests and any future per-schedule zone.
 
 ### Notes for dependent tasks
 
@@ -109,6 +109,21 @@ Status `partial`: the implementation, vectors and unit tests are complete and pa
 - `SessionStartRequest.ProtectedRemaining` is the duration the host should count with the protected clock for the session (null when a reason has no end it controls). Manual timers continue to use the T088 engine and report their reason to the combiner; their expiry becomes an inactive report.
 - Android must reproduce the local-time rule exactly (see `test-vectors/README.md`): `java.time` defaults differ for skipped times.
 - There is no mapper from the stored `ScheduleTrigger` or `NetworkOrLocationTrigger` documents to the evaluator's models, because the C# profile model does not carry triggers yet and the schema questions above are open.
-- Delegation: executor (L3 worker) under Syndicate run fm1214-dev, parent L2-1215; requested route claude / claude-sonnet-5-5 / high, observed model claude-sonnet-5-5 (effort not verified). Acceptance: not given; awaiting the user.
+- Delegation: executor (L3 worker) under Syndicate run fm1214-dev, parent L2-1215; requested route claude / claude-sonnet-5-5 / high, observed model claude-sonnet-5-5 (effort not verified). This was the original worker's handoff; current acceptance is recorded below.
 
-Owner answers of 2026-12-16 ([Q1](../docs/spec/decisions.md#q1-limits-and-triggers)) settle the five T089 questions; the code changes they require are owned by [T150](T150-apply-owner-answers-to-schedules-and-combination.md). T089 stays `partial` only for the minimum-build check.
+Owner answers of 2026-12-16 ([Q1](../docs/spec/decisions.md#q1-limits-and-triggers)) settle the five T089 questions; the code changes they require are owned by [T150](T150-apply-owner-answers-to-schedules-and-combination.md). The minimum-build check remains unverified and is now owner QA.
+
+**Unavailable wall source (2026-12-18).** New occurrences are not evaluated
+from stale or default wall fields lacking the protected clock's WallClock
+source bit. In-process runs continue on monotonic time; a finished occurrence
+does not restart while wall evidence is absent. Three baseline regressions
+failed and 45 scoped Shared Core schedule cases passed on the correction
+([S75](../docs/spec/decisions.md#s75-require-an-observed-wall-clock-before-opening-a-schedule-occurrence)).
+No native clock, runner or minimum-build IANA check was exercised. The
+open Windows 10 build 19045 gate stays separate.
+
+**Provisional implementation acceptance (2026-12-18).** The Shared schedule, Wi-Fi matching and combination algorithms and vectors are accepted. Independent reviews of the domain and later missing-wall guard (S75) found no remaining in-scope implementation issue. The development-host IANA check is not verification on Windows 10 19045. Under [S81](../docs/spec/decisions.md#s81-accept-reviewed-implementations-and-defer-complex-verification), the owner delegated acceptance after independent review and took the outstanding complex check(s) for final QA. Marked `done` for implementation scheduling, not platform sign-off. See the [owner QA checklist](../docs/reviews/owner-manual-qa.md); no new platform run or pass is claimed.
+
+### Shared DST continuity correction (S110)
+
+Recurring local-week coverage, rather than one merged UTC interval length, identifies genuinely continuous schedules. The finite countdown and completed-occurrence behavior remain intact through a skipped weekly break. Two focused controls failed before the correction; 59 Core tests passed afterward. No native Windows scheduling, minimum OS or Android runtime evidence is implied. See [S110](../docs/spec/decisions.md#s110-keep-shared-schedules-finite-when-a-dst-gap-skips-a-weekly-break).

@@ -95,6 +95,12 @@ public sealed class ScheduleActivationSource : IActivationSource
                 return Active(_run);
             }
 
+            // Opening an occurrence needs a wall observation. An existing run above uses monotonic time only.
+            if (!reading.Sources.HasFlag(ProtectedTimeSources.WallClock))
+            {
+                return Report(ActivationState.Unavailable, ActivationReasonCode.Unspecified);
+            }
+
             var snapshot = ScheduleEvaluator.Evaluate(_windows, reading.WallClockUtc, _zones.Current);
             if (snapshot.Current is not { } occurrence)
             {
