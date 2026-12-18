@@ -1433,3 +1433,33 @@ fixtures without a browser. Locked TypeScript 6.0.3 `--noEmit` and
 SHA-256 is `c16c8f11830d4224a5fc104b7e8395187bfd04fa29bad7315773295753349f25`.
 No Vite bundle, native UI, runtime agent or save was verified; T136 remains
 planned and T018's cutover gates are unchanged.
+
+### S70. Check the own-notice adapter and retained statistics projection
+
+T070 now has a platform implementation for its own blocking-notice port, but
+no event producer calls it. Its low-importance channel is distinct from the
+session service channel; only predefined category/reason text reaches the
+local-only, secret notification. The port respects an existing denial and an
+unknown result; it does not request permissions, read other notifications or
+treat submission as display.
+
+T108 now narrows date-window projections before calculating individual panels.
+Global progress and recorded-time rounding remain with the canonical calculator.
+A synthetic host-JVM benchmark used the previous implementation from the same
+base as its baseline; old/new outputs matched every measured pair on a 400-day
+fixture (2,000 sessions, 12,000 usage rows, 12,800 attempts). The median week
+projection changed from about 59–61 ms to 2.2–2.3 ms. This is not an Android
+runtime benchmark. Direct parity and benchmark evidence manifest SHA-256:
+`63ad8b1d34256439fa63e858f67e81bbadbe78545e7a775f8d721c2bf8fcd664`.
+
+On base `8112e35`, the corrected staged tree
+`9c453f258a53056d0df5a21996721c7b34f3da42` (Android
+`a4d31905017622445b2437fdd10f91d4461db203`) passed all 35 selected offline
+Debug tests across six fresh XML reports: 19 own-notice and 16 statistics
+cases, with no failures, errors or skips. The Gradle process exited 0 in
+103.89 seconds. An earlier run had stopped at compilation of two test fixtures
+without running tests; the two-line correction changed no production code.
+The 13-file evidence manifest SHA-256 is
+`eeec07aa8abf4e9afd40f70d24f43d212c9f6e85ff2f261250ba6b1517d62c6a`.
+No full suite, Release, lint, device UI, notification delivery or native
+statistics performance claim follows. Both tasks remain partial.

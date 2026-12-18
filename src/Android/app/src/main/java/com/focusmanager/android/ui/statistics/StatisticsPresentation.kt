@@ -8,6 +8,7 @@ import com.focusmanager.android.statistics.SessionOutcome
 import com.focusmanager.android.statistics.StatisticsCalculator
 import com.focusmanager.android.statistics.StatisticsData
 import com.focusmanager.android.statistics.UsageCategory
+import com.focusmanager.android.statistics.UsageRecord
 import com.focusmanager.android.statistics.UsageTotal
 import com.focusmanager.android.statistics.UsageUnavailableReason
 import java.time.LocalDate
@@ -73,25 +74,61 @@ internal data class StatisticsPanels(
 /** Maps verified T107 types without reading settings, a device clock, a DB or OS permission state. */
 internal object StatisticsPresentation {
     private val calculator = StatisticsCalculator
+    private val emptyData = StatisticsData()
 
-    fun panels(input: StatisticsData, query: StatisticsQuery): StatisticsPanels {
-        // Android's proven storage covers application usage/attempts only. Represent other
-        // categories as unsupported, not as measured zero or inferred browsing/other history.
-        val appData = input.copy(
-            usage = input.usage.filter { it.category == UsageCategory.APP },
-            attempts = input.attempts.filter { it.category == AttemptCategory.APP },
-        )
+    fun panels(
+        input: StatisticsData,
+        query: StatisticsQuery,
+        checkActive: () -> Unit = {},
+    ): StatisticsPanels {
+        checkActive()
+        // Use the canonical boundaries without computing full-history summaries for fields
+        // this screen never consumes.
         val comparison = when (query.span) {
-            StatisticsSpan.DAY -> calculator.dayComparison(appData, query.selectedDate, query.zone)
-            StatisticsSpan.WEEK -> calculator.weekComparison(appData, query.selectedDate, query.zone)
+            StatisticsSpan.DAY -> calculator.dayComparison(emptyData, query.selectedDate, query.zone)
+            StatisticsSpan.WEEK -> calculator.weekComparison(emptyData, query.selectedDate, query.zone)
         }
-        val summaries = dates(comparison.current).map { day -> calculator.day(appData, day, query.zone) }.toList()
+        val visibleDates = comparison.previous.startDate..comparison.current.endDate
+        val historyDates = comparison.current.startDate..comparison.current.endDate
+
+        // Android stores application evidence only. A row is not proof of coverage. Keep the
+        // bounded raw rows (in input order) for separate per-day and whole-period rounding.
+        val visibleUsage = mutableListOf<UsageRecord>()
+        val usageByDate = mutableMapOf<LocalDate, MutableList<UsageRecord>>()
+        input.usage.forEachRetained(checkActive) { row ->
+            if (row.category == UsageCategory.APP && row.date in visibleDates &&
+                query.usageCoverage[row.date] == StatisticsCoverage.Complete
+            ) {
+                visibleUsage += row
+                usageByDate.getOrPut(row.date) { mutableListOf() }.add(row)
+            }
+        }
+        val sessionsByDate = input.sessions.indexByDate(historyDates, checkActive) { calculator.completionDate(it, query.zone) }
+        val seenAttempts = hashSetOf<String>()
+        val attemptsByDate = input.attempts.indexByDate(historyDates, checkActive) { attempt ->
+            // The first APP observation wins across all retained dates, even if it is out of
+            // this window. Dedupe before bucketing; an unsupported category cannot claim an ID.
+            if (attempt.category != AttemptCategory.APP || !seenAttempts.add(attempt.eventId)) {
+                null
+            } else {
+                attempt.attemptedAtUtc.atZone(attempt.zone?.resolve(attempt.attemptedAtUtc) ?: query.zone).toLocalDate()
+            }
+        }
+        val history = dates(comparison.current).map { day ->
+            checkActive()
+            calculator.day(
+                StatisticsData(sessions = sessionsByDate[day].orEmpty(), attempts = attemptsByDate[day].orEmpty()),
+                day,
+                query.zone,
+            )
+        }.toList()
+
         return StatisticsPanels(
             usage = UsageView(
-                current = usagePeriod(appData, query, comparison.current),
-                previous = usagePeriod(appData, query, comparison.previous),
+                current = usagePeriod(visibleUsage, usageByDate, query, comparison.current, checkActive),
+                previous = usagePeriod(visibleUsage, usageByDate, query, comparison.previous, checkActive),
             ),
-            sessions = summaries.flatMap { day ->
+            sessions = history.flatMap { day ->
                 day.sessions.map { session ->
                     SessionHistoryRow(
                         completionDate = day.date,
@@ -102,22 +139,32 @@ internal object StatisticsPresentation {
                     )
                 }
             },
-            attempts = summaries.flatMap { day ->
+            attempts = history.flatMap { day ->
                 day.blockedAttempts.map { AttemptHistoryRow(day.date, it) }
             },
-            progress = if (appData.sessions.isEmpty()) null else {
-                calculator.progress(appData, query.progressAsOf, query.zone)
+            progress = if (input.sessions.isEmpty()) null else {
+                checkActive()
+                // Keep the canonical whole-history calculator and its atomic result unchanged.
+                calculator.progress(input, query.progressAsOf, query.zone)
             },
-        )
+        ).also { checkActive() }
     }
 
-    private fun usagePeriod(data: StatisticsData, query: StatisticsQuery, period: PeriodSummary): UsagePeriodView {
+    private fun usagePeriod(
+        visibleUsage: List<UsageRecord>,
+        usageByDate: Map<LocalDate, List<UsageRecord>>,
+        query: StatisticsQuery,
+        period: PeriodSummary,
+        checkActive: () -> Unit,
+    ): UsagePeriodView {
         val missing = linkedSetOf<UsageUnavailableReason>()
         val days = dates(period).map { date ->
+            checkActive()
             when (val evidence = query.usageCoverage[date]) {
                 StatisticsCoverage.Complete -> {
-                    val rows = calculator.day(data, date, query.zone).usage
-                    val total = calculator.period(data, date, date, query.zone).usageSeconds
+                    val dayData = StatisticsData(usage = usageByDate[date].orEmpty())
+                    val rows = calculator.day(dayData, date, query.zone).usage
+                    val total = calculator.period(dayData, date, date, query.zone).usageSeconds
                     UsageBucket(date, UsageValue.Measured(total), rows)
                 }
                 else -> {
@@ -130,9 +177,40 @@ internal object StatisticsPresentation {
         }.toList()
         // The calculator rounds after aggregating raw precision for the period. Never add
         // rounded chart values, or subtract a partial or unavailable prior period.
-        val total = if (missing.isEmpty()) UsageValue.Measured(period.usageSeconds)
-            else UsageValue.Unavailable(missing.toSet())
+        checkActive()
+        val total = if (missing.isEmpty()) {
+            UsageValue.Measured(
+                calculator.period(StatisticsData(usage = visibleUsage), period.startDate, period.endDate, query.zone)
+                    .usageSeconds,
+            )
+        } else {
+            UsageValue.Unavailable(missing.toSet())
+        }
         return UsagePeriodView(period.startDate, period.endDate, days, total)
+    }
+
+    private inline fun <T> List<T>.indexByDate(
+        dates: ClosedRange<LocalDate>,
+        checkActive: () -> Unit,
+        dateOf: (T) -> LocalDate?,
+    ): Map<LocalDate, List<T>> = buildMap<LocalDate, MutableList<T>> {
+        this@indexByDate.forEachRetained(checkActive) { row ->
+            val date = dateOf(row)
+            if (date != null && date in dates) getOrPut(date) { mutableListOf() }.add(row)
+        }
+    }
+
+    // A canceled view stops scanning retained input, without a suspend or dispatch per record.
+    private inline fun <T> List<T>.forEachRetained(checkActive: () -> Unit, visit: (T) -> Unit) {
+        checkActive()
+        var sinceCheck = 0
+        for (row in this) {
+            if (++sinceCheck == 256) {
+                checkActive()
+                sinceCheck = 0
+            }
+            visit(row)
+        }
     }
 
     // Only the one-day and Monday-Sunday windows returned by T107 are projected.

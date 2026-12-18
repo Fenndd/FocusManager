@@ -115,3 +115,25 @@ runtime adoption.
   model verification only, not a mounted UI, capture, or device run.
 
 **Detached range and projection increment (2026-12-17).** The supplied ready snapshot can expose Day/Week, previous/next and an explicit civil date, including historical dates. Controls emit only a view intent against the range actually rendered; they do not change query coverage, runtime settings or stored data. The view model sends only the pure projection to an injectable worker by default. Delayed reads use the original coverage/profile-name maps, and a superseded projection cannot publish. This does not benchmark large retained histories or imply interruption of already-running CPU work. No Statistics route or real chart interaction was mounted. The exact focused offline Debug check passed 29 statistics tests as part of the 58-test batch recorded in [S61](../docs/spec/decisions.md#s61-verify-the-detached-android-range-and-site-guards).
+
+**Retained-history projection (2026-12-18).** The detached presentation now
+indexes the sessions, usage and app attempts needed by the displayed periods
+instead of requesting a full-history calculation for every day. Explicit
+coverage, recorded-zone fallback, globally first app attempt before date
+filtering, raw period rounding and the canonical full-history progress
+calculation are preserved. Two direct JVM parity tests passed. A warmed
+synthetic host-JVM comparison on 400 days of input returned equal projections
+and reduced median week projection time from 58.71/60.62 ms to 2.19/2.34 ms
+for the older/recent week respectively. This is not Android device timing.
+Sixteen focused statistics Debug cases passed in [S70](../docs/spec/decisions.md#s70-check-the-own-notice-adapter-and-retained-statistics-projection).
+The screen is not mounted; actual history collection and native rendering
+remain unverified.
+
+**Superseded history scan cancellation (2026-12-18).** The existing
+off-main reader's ViewModel can stop an obsolete projection at bounded row
+and stage checkpoints; the published Ready state still belongs to the newest
+request. The complete canonical progress calculator is not made interruptible.
+The [S79](../docs/spec/decisions.md#s79-stop-superseded-android-statistics-history-scans)
+checks verify exact projection parity, cancellation after scanning starts
+and the 18 focused Android Debug cases. No statistics route, device or live
+collection was verified.

@@ -41,7 +41,7 @@ internal class StatisticsViewModel(
             val result = try {
                 val snapshot = reader.snapshot()
                 val panels = withContext(projectionDispatcher) {
-                    StatisticsPresentation.panels(snapshot, frozenQuery)
+                    StatisticsPresentation.panels(snapshot, frozenQuery) { ensureActive() }
                 }
                 StatisticsViewState.Ready(panels)
             } catch (e: CancellationException) {

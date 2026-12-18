@@ -352,6 +352,43 @@ class StatisticsViewModelTest {
         assertEquals(next, model.ready().usage.current.startDate)
     }
 
+    @Test
+    fun aRunningSupersededProjectionStopsScanningWithoutPublishingAnError() = withMain {
+        val projection = QueuedProjection()
+        val next = monday.plusDays(1)
+        var visited = 0
+        var first = true
+        lateinit var model: StatisticsViewModel
+        val staleRows = object : AbstractList<UsageRecord>() {
+            override val size = 4_096
+            override fun get(index: Int): UsageRecord {
+                visited++
+                if (visited == 123) model.refresh(dayQuery(next))
+                return UsageRecord(monday, UsageCategory.APP, "org.fixture", Duration.ofSeconds(1))
+            }
+        }
+        model = StatisticsViewModel(
+            reader = {
+                if (first) {
+                    first = false
+                    StatisticsData(usage = staleRows)
+                } else {
+                    StatisticsData()
+                }
+            },
+            projectionDispatcher = projection,
+        )
+        model.refresh(dayQuery(monday))
+        runCurrent()
+        projection.work.removeFirst().run()
+        runCurrent()
+        assertTrue("The canceled worker walked $visited rows", visited in 123..(123 + 256))
+        assertEquals(StatisticsViewState.Loading, model.state.value)
+        projection.work.removeFirst().run()
+        runCurrent()
+        assertEquals(next, model.ready().usage.current.startDate)
+    }
+
     private class QueuedProjection : CoroutineDispatcher() {
         val work = ArrayDeque<Runnable>()
 
