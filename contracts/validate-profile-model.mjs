@@ -136,23 +136,40 @@ function deepEqual(a, b) {
   return false;
 }
 
+function isGregorianDay(year, month, day) {
+  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const monthLengths = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return month >= 1 && month <= 12 && day >= 1 && day <= monthLengths[month - 1];
+}
+
 function isValidFormat(value, format) {
   if (typeof value !== "string") return true;
   if (format === "date-time") {
-    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/.test(value)) {
-      return false;
-    }
-    return !Number.isNaN(Date.parse(value));
+    const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(Z|[+-](\d{2}):(\d{2}))$/.exec(value);
+    if (!match) return false;
+    const [, year, month, day, hour, minute, second, zone, offsetHour, offsetMinute] = match;
+    // Do not normalize impossible dates or 24:00. Preserve the existing
+    // supported timestamp forms, which do not include leap seconds.
+    return isGregorianDay(+year, +month, +day)
+      && +hour <= 23 && +minute <= 59 && +second <= 59
+      && (zone === "Z" || (+offsetHour <= 23 && +offsetMinute <= 59));
   }
   if (format === "date") {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-      return false;
-    }
-    const [y, m, d] = value.split("-").map(Number);
-    const dt = new Date(Date.UTC(y, m - 1, d));
-    return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!match) return false;
+    const [, year, month, day] = match;
+    // Calendar dates use years 0001–9999, without Date.UTC's 1900 adjustment
+    // for the low two-digit years.
+    return +year >= 1 && isGregorianDay(+year, +month, +day);
   }
   return true;
+}
+
+// Match the ProfileDocument.name schema limit and Android storage without recoding the name.
+function profileNameCodePoints(value) {
+  let length = 0;
+  for (const _ of value) length++;
+  return length;
 }
 
 function validateValue(value, subschema, path = "$") {
@@ -186,11 +203,12 @@ function validateValue(value, subschema, path = "$") {
   }
 
   if (typeof value === "string") {
-    if ("minLength" in subschema && value.length < subschema.minLength) {
-      errors.push(`${path}: string length ${value.length} < minLength ${subschema.minLength}`);
+    const length = subschema === defs.ProfileDocument.properties.name ? profileNameCodePoints(value) : value.length;
+    if ("minLength" in subschema && length < subschema.minLength) {
+      errors.push(`${path}: string length ${length} < minLength ${subschema.minLength}`);
     }
-    if ("maxLength" in subschema && value.length > subschema.maxLength) {
-      errors.push(`${path}: string length ${value.length} > maxLength ${subschema.maxLength}`);
+    if ("maxLength" in subschema && length > subschema.maxLength) {
+      errors.push(`${path}: string length ${length} > maxLength ${subschema.maxLength}`);
     }
     if ("pattern" in subschema && !new RegExp(subschema.pattern).test(value)) {
       errors.push(`${path}: string '${value}' does not match pattern ${subschema.pattern}`);
@@ -720,6 +738,54 @@ for (const [definition, field, min, max] of [
     if (valid !== (value >= min && value <= max)) fail(`Incorrect boundary: ${definition}.${field} = ${value}`);
   }
 }
+
+// Check the date/time definitions directly so another invalid field cannot
+// hide an acceptance or rejection of the calendar value itself.
+for (const [definition, cases] of [
+  ["UtcTimestamp", [
+    ["2000-02-29T23:59:59.123456789-03:30", true],
+    ["0000-01-01T00:00:00Z", true], ["2026-01-01T00:00:00+23:59", true],
+    ["2026-02-30T08:00:00Z", false], ["2100-02-29T08:00:00+05:45", false],
+    ["2026-04-31T08:00:00Z", false], ["2026-12-01T24:00:00Z", false],
+    ["2016-12-31T23:59:60Z", false], ["2026-01-01T00:00:00+24:00", false],
+    ["2026-01-01T00:00:00+05:60", false], ["2026-01-01T00:00:00.1234567890Z", false],
+  ]],
+  ["IsoDate", [
+    ["0001-01-01", true], ["0099-12-31", true], ["9999-12-31", true], ["2000-02-29", true],
+    ["0000-01-01", false], ["1900-02-29", false], ["2026-04-31", false],
+  ]],
+]) {
+  for (const [value, valid] of cases) {
+    if ((validateValue(value, defs[definition]).length === 0) !== valid) {
+      fail(`Incorrect calendar validation: ${definition} '${value}'`);
+    }
+  }
+}
+
+function checkProfileNameLengths() {
+  const path = resolve(repoRoot, "test-vectors", "profile-name-length.json");
+  const suite = JSON.parse(readFileSync(path, "utf8"));
+  if (suite.version !== 1 || suite.suite !== "profile-name-length" || !Array.isArray(suite.cases) || !suite.cases.length) {
+    fail("Invalid profile-name-length vector suite.");
+  }
+  const fixture = JSON.parse(readFileSync(join(validExamplesDir, "profile-study-allowlist.json"), "utf8"));
+  const seen = new Set();
+  const mismatches = [];
+  for (const { id, unit, copies, valid } of suite.cases) {
+    if (typeof id !== "string" || !id || seen.has(id) || typeof unit !== "string"
+        || !Number.isSafeInteger(copies) || copies < 0 || typeof valid !== "boolean") {
+      fail("Malformed or duplicate profile name length case.");
+    }
+    seen.add(id);
+    const doc = { ...fixture, name: unit.repeat(copies) };
+    const accepted = validateValue(doc, schema).length === 0;
+    if (accepted !== valid) mismatches.push(id);
+  }
+  if (mismatches.length) fail(`Incorrect profile name length cases: ${mismatches.join(", ")}.`);
+  console.log(`PASS: Profile name length (${suite.cases.length} shared cases).`);
+}
+
+checkProfileNameLengths();
 
 const restWeekdays = defs.ProfileDocument.properties.restWeekdays;
 for (const [value, valid] of [

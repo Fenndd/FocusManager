@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "suite": "profile-name-length",
+  "cases": [
+    { "id": "empty", "unit": "", "copies": 1, "valid": false },
+    { "id": "supplementary-at-legacy-limit", "unit": "\uD83D\uDCA1", "copies": 60, "valid": true },
+    { "id": "supplementary-beyond-legacy-limit", "unit": "\uD83D\uDCA1", "copies": 61, "valid": true },
+    { "id": "supplementary-at-contract-limit", "unit": "\uD83D\uDCA1", "copies": 120, "valid": true },
+    { "id": "supplementary-over-contract-limit", "unit": "\uD83D\uDCA1", "copies": 121, "valid": false },
+    { "id": "combining-at-contract-limit", "unit": "e\u0301", "copies": 60, "valid": true },
+    { "id": "combining-over-contract-limit", "unit": "e\u0301", "copies": 61, "valid": false },
+    { "id": "precomposed-accent", "unit": "\u00E9", "copies": 61, "valid": true },
+    { "id": "bmp-at-contract-limit", "unit": "a", "copies": 120, "valid": true },
+    { "id": "bmp-over-contract-limit", "unit": "a", "copies": 121, "valid": false }
+  ]
+}

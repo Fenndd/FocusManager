@@ -13,6 +13,7 @@
     <Compile Include="..\FocusManager.Core.Tests\Triggers\Timers\TimerVectorRunner.cs" Link="Shared\TimerVectorRunner.cs" />
     <Compile Include="..\FocusManager.Core.Tests\Triggers\Limits\LimitTestSupport.cs" Link="Shared\LimitTestSupport.cs" />
     <None Include="..\..\..\test-vectors\trigger-timers.json" Link="test-vectors\trigger-timers.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\..\test-vectors\profile-name-length.json" Link="test-vectors\profile-name-length.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

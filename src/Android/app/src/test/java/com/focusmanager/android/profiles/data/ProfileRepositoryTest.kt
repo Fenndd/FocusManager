@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.focusmanager.android.apps.InstalledAppSource
 import com.focusmanager.android.data.FocusManagerDatabase
+import com.focusmanager.android.profiles.SharedProfileVectorLoader
 import com.focusmanager.android.profiles.composition.ProfileCompositionEvaluator
 import com.focusmanager.android.profiles.composition.ProfileMode
 import com.focusmanager.android.profiles.composition.ProfileProtectionLevel
@@ -64,6 +65,35 @@ class ProfileRepositoryTest {
             assertEquals(ProfileWrite.NotFound, store.removeApp(first, "org.editor"))
             assertEquals(ProfileWrite.Applied(first), store.delete(first))
             assertEquals(ProfileWrite.NotFound, store.delete(first))
+        }
+    }
+
+    @Test
+    fun profileNamesFollowTheSharedCodePointLengthVectors() = runTest {
+        val cases = SharedProfileVectorLoader.load("profile-name-length.json", "profile-name-length")
+        FocusManagerDatabase.createInMemory(context).useDatabase { db ->
+            val store = ProfileRepository(db, apps)
+            val editable = store.make("Original")
+            for (index in 0 until cases.length()) {
+                val vector = cases.getJSONObject(index)
+                val id = vector.getString("id")
+                val name = vector.getString("unit").repeat(vector.getInt("copies"))
+                val settings = ProfileSettings(name)
+                val before = store.snapshot()
+                val created = store.create(settings)
+                val updated = store.update(editable, settings)
+                val after = store.snapshot()
+                if (vector.getBoolean("valid")) {
+                    assertTrue("$id create: $created", created is ProfileWrite.Applied)
+                    assertEquals("$id update", ProfileWrite.Applied(editable), updated)
+                    assertEquals("$id created name", name, after.profiles.single { it.id == (created as ProfileWrite.Applied).profileId }.settings.name)
+                    assertEquals("$id updated name", name, after.profiles.single { it.id == editable }.settings.name)
+                } else {
+                    assertEquals("$id create", ProfileWrite.Invalid, created)
+                    assertEquals("$id update", ProfileWrite.Invalid, updated)
+                    assertEquals("$id preserves existing names", before, after)
+                }
+            }
         }
     }
 

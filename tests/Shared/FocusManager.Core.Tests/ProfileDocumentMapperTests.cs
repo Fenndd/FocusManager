@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using FocusManager.Core.Models;
 using FocusManager.Core.Profiles;
 using FocusManager.Core.Triggers.Schedule;
@@ -66,6 +68,43 @@ public sealed class ProfileDocumentMapperTests
         Assert.Contains(original, json);
 
         Assert.Throws<ProfileDocumentException>(() => ProfileDocumentMapper.FromJson(json.Replace(original, replacement)));
+    }
+
+    public static IEnumerable<object[]> ProfileNameCases()
+    {
+        using var suite = JsonDocument.Parse(File.ReadAllText(
+            Path.Combine(AppContext.BaseDirectory, "test-vectors", "profile-name-length.json")));
+        var root = suite.RootElement;
+        Assert.Equal(1, root.GetProperty("version").GetInt32());
+        Assert.Equal("profile-name-length", root.GetProperty("suite").GetString());
+        var cases = root.GetProperty("cases");
+        Assert.True(cases.GetArrayLength() > 0);
+        return cases.EnumerateArray().Select(vector => new object[]
+        {
+            vector.GetProperty("id").GetString()!,
+            string.Concat(Enumerable.Repeat(vector.GetProperty("unit").GetString()!, vector.GetProperty("copies").GetInt32())),
+            vector.GetProperty("valid").GetBoolean()
+        }).ToArray();
+    }
+
+    [Theory]
+    [MemberData(nameof(ProfileNameCases))]
+    public void ProfileName_UsesTheContractLengthWithoutChangingTheText(string id, string name, bool valid)
+    {
+        var document = JsonNode.Parse(ReadExample("valid/profile-study-allowlist.json"))!.AsObject();
+        document["name"] = name;
+        var json = document.ToJsonString();
+        if (valid)
+        {
+            var profile = ProfileDocumentMapper.FromJson(json);
+            Assert.True(string.Equals(name, profile.Name, StringComparison.Ordinal), $"Stored name changed for '{id}'.");
+            Assert.Same(json, profile.DocumentJson);
+        }
+        else
+        {
+            var error = Assert.Throws<ProfileDocumentException>(() => ProfileDocumentMapper.FromJson(json));
+            Assert.Contains("name must have", error.Message);
+        }
     }
 
     [Fact]

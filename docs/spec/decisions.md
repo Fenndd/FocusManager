@@ -1593,3 +1593,95 @@ The fixture uses a fake port and app-private scratch preferences; native
 grant/channel behavior, actual notification delivery, visibility transitions
 on devices, website/content producers and third-party inbox are unverified.
 T070 remains partial.
+
+### S77. Validate calendar spellings without normalizing impossible dates
+
+The built-in Node profile validator now checks Gregorian month lengths and
+time/offset component ranges directly. It rejects impossible day values and
+24:00 instead of letting the JavaScript parser normalize them; date-only
+fields preserve years 0001–0099 instead of applying the constructor's
+1900 offset. Existing supported timestamp shapes and precision remain,
+including no leap seconds. No schema fields, generated types, cloud
+behavior or platform clock interpretation changed.
+
+In exact `b5cf7c42f38c66d1f0327ef167fc46eca7120822` the stock profile
+validator and IPC drift check exited 0; 18 direct date/time boundaries and
+five before/after single-field example mutations were checked. The mutations
+include expected acceptance of an unchanged valid leap day and restoration
+of the valid early-year date. Evidence manifest SHA-256:
+`66af14c4c2ca425b241cb0680658a30cc2116fc92c34050cfb2ad39f7a5a6ed1`.
+This is a local validator correction under the already accepted T021,
+not native runtime or account/sync verification.
+
+### S78. Withhold desktop session controls until mode is confirmed
+
+The window waits for a valid local bootstrap response before presenting
+session or enforcement state or enabling Start/End. A missing, invalid or rejected
+reply cannot be treated as production mode or hide the distinction from a
+synthetic fixture. Explicit Refresh retries an unconfirmed read after it
+settles, shares an in-flight read, and stops retrying after explicit
+confirmation. Disposed windows ignore late results. This is a presentation
+guard: existing Rust IPC, Tauri capabilities, tray and native authority
+remain unchanged.
+
+The old presentation fixture reproduced one assertion failure with two
+controls passing (evidence seal
+`adf07141fd4349844060d62905a18625fd1939ccfc9261de19a20e58611170f5`).
+The exact final `31c93aa332b78d1e25c0a822235a8a56608ebd9d` (Desktop
+`5357690ac01ff7b7a4f940f3b51249e1e73bd431`) passed all 77 Node tests, locked
+TypeScript 6.0.3 `--noEmit` and IPC drift check. Final evidence manifest:
+`19d577387131bdbba56d5181b5b542676d9e67e3cb697cb6fa32a0208176525b`.
+No Vite bundle, Rust/Tauri rebuild, running window, tray or native IPC was
+verified. S64 remains a historical baseline, and T017 keeps S66 acceptance.
+
+### S79. Stop superseded Android statistics history scans
+
+The existing ViewModel now passes its worker cancellation check to the
+read-only projection. Retained usage, session and attempt scans check at
+most every 256 rows and at stage boundaries, so an obsolete selection can
+stop scanning without publishing a false read error or replacing the newer
+selection. Keep the existing coverage, recorded-zone, cutoff, first-app
+deduplication and duration-rounding rules. The canonical complete progress
+calculation remains atomic; no guarantee of interruption during it or a
+new device performance claim is made.
+
+A direct host JVM fixture reproduced one old-source assertion failure,
+retained two passing parity cases and passed all three on `731e9325`.
+Its manifest SHA-256 is
+`eeec3aceb35e0837e0edcfcffb48e02df3f7ba7bbf0888e7806d2554734683d9`.
+The full scoped ViewModel/projection check used a separate exact offline
+Gradle Debug run on `86e6bdb669e3e031f080c878326b17d9162a0aa2` (base
+`aab260e`, Android `f9bd9dc6497c88814adf7547ed275c2d00de8270`).
+It passed all 18 tests (15 ViewModel, 3 projection) in two fresh XMLs,
+no failures, errors or skips, exit 0 in 101.35 seconds.
+Evidence manifest SHA-256:
+`942e9437efabb93ef867301b60c9eb1847939d181b30424f4ec00c4aacf5794a`.
+
+The route remains detached. No actual background scheduling, permission,
+collection, rendering on a device, live statistics or full build/Release
+verification is implied. T108 remains partial.
+
+### S80. Count the profile-name limit in Unicode code points
+
+Only `ProfileDocument.name` uses the schema's 1–120 Unicode code-point count
+in the local Node validator and the shared C# mapper. A supplementary scalar
+counted as two UTF-16 code units before; a combining sequence still contributes
+one code point per scalar, not one grapheme. Keep the exact original spelling
+without normalization or a text rewrite. No schema, DTO, wire format, unrelated
+length checks or Android production source changed.
+
+Ten shared vectors from exact `66a8f73a1a50bbfd781a5516387074a5d1d36f52`
+exercise empty, ASCII, supplementary and combining names. The old Node and
+Core validators wrongly rejected 61 and 120 supplementary code points. The
+corrected Node checker accepted the specified matrix, IPC drift check exited 0,
+all 57 focused Core mapper tests passed and the one selected synthetic SQLite
+reopen test passed. The host evidence manifest SHA-256 is
+`daa23e029550c706cc1ae3b1dd5cd54ef0dec22509e4b8e71ed38d41da71b61e`.
+
+One separately guarded offline Android Debug run of the existing repository's
+new exact method checked those same ten inputs in a single passed in-memory
+Room test. It used staged `21422b739ee16cdc203b7af70202b480bfbef4bb` (base
+`7ddb389`, Android `055f54726ddc9f42c303512c66a54d2ced6e2fc0`) and exited
+0 in 87.07 seconds; evidence manifest
+`0a347f25d6e1a6abb38c0cc883caf8a3e6779c48c8d37f13b6fc2ee95837f86d`. No native device action, full solution, mounted
+profile form, sync or migration was verified. Prior T021 acceptance stays unchanged.

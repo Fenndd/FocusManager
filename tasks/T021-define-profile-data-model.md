@@ -77,3 +77,21 @@ Completed schema, examples, validator, and architecture documentation on 2026-12
 - Local SQLite/Room migration tests: **not applicable here** (owned by `T029`). Linux-host validation: **not verified** (on `J1` hold).
 
 Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.
+
+**Calendar validation correction (2026-12-18).** The local validator no
+longer normalizes impossible dates or 24:00 into accepted timestamps, and
+its Gregorian date-only check accepts the valid low-year range. The existing
+schema and generated IPC contract did not change.
+[S77](../docs/spec/decisions.md#s77-validate-calendar-spellings-without-normalizing-impossible-dates)
+records the successful stock commands, 18 boundary checks and five
+before/after examples. T021's prior acceptance is unchanged.
+
+**Profile name code-point parity (2026-12-18).** The local validator and
+shared mapper count Unicode code points rather than UTF-16 code units only
+for `ProfileDocument.name`, preserving the exact stored name. Ten shared
+cases run through Node, the Core mapper and the in-memory Android Room
+fixture. The synthetic SQLite reopen covers two selected boundary values.
+There is no schema, generated IPC or Android production
+change. [S80](../docs/spec/decisions.md#s80-count-the-profile-name-limit-in-unicode-code-points)
+records the baseline failures and selected passing suites. This adds no
+native form, sync or full solution claim.

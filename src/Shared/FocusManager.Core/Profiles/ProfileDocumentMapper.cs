@@ -66,7 +66,7 @@ public static partial class ProfileDocumentMapper
             }
 
             var name = GetString(root, "name");
-            if (name.Length is 0 or > MaxNameLength)
+            if (!ProfileNameFitsContractLength(name))
             {
                 throw new ProfileDocumentException($"name must have 1 to {MaxNameLength} characters.");
             }
@@ -136,6 +136,26 @@ public static partial class ProfileDocumentMapper
                 DocumentJson = documentJson
             };
         }
+    }
+
+    private static bool ProfileNameFitsContractLength(string name)
+    {
+        if (name.Length <= MaxNameLength)
+        {
+            return name.Length > 0;
+        }
+
+        // JSON Schema counts code points, not UTF-16 code units or grapheme clusters.
+        var codePoints = 0;
+        foreach (var _ in name.EnumerateRunes())
+        {
+            if (++codePoints > MaxNameLength)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static void CheckProtection(JsonElement protection)

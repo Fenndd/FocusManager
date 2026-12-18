@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FocusManager.Core.Models;
 using Microsoft.Data.Sqlite;
 using Xunit;
@@ -107,6 +108,37 @@ public sealed class SqliteProfileStoreTests
             .ToList();
         Assert.Equal(legacyBefore.Skip(1), legacyAfter);
         Assert.Equal("user_version=0", legacyBefore[0]);
+    }
+
+    [Fact]
+    public async Task ProfileNamesFromTheSharedVector_RoundTripWithoutNormalization()
+    {
+        using var suite = JsonDocument.Parse(File.ReadAllText(
+            Path.Combine(AppContext.BaseDirectory, "test-vectors", "profile-name-length.json")));
+        var root = suite.RootElement;
+        Assert.Equal(1, root.GetProperty("version").GetInt32());
+        Assert.Equal("profile-name-length", root.GetProperty("suite").GetString());
+        var names = root.GetProperty("cases").EnumerateArray()
+            .Where(item => item.GetProperty("id").GetString() is "supplementary-at-contract-limit" or "combining-at-contract-limit")
+            .Select(item => ProfileFixtures.Create(item.GetProperty("id").GetString()!,
+                string.Concat(Enumerable.Repeat(item.GetProperty("unit").GetString()!, item.GetProperty("copies").GetInt32()))))
+            .ToArray();
+        Assert.Equal(2, names.Length);
+
+        using var database = new TempDatabase();
+        using (var store = database.CreateProfileStore())
+        {
+            foreach (var profile in names)
+            {
+                await store.SaveProfileAsync(profile);
+            }
+        }
+
+        using var reopened = database.CreateProfileStore();
+        foreach (var expected in names)
+        {
+            Assert.Equal(expected, await reopened.GetProfileAsync(expected.ProfileId));
+        }
     }
 
     [Fact]
