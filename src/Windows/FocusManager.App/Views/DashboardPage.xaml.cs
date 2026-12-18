@@ -11,8 +11,13 @@ public sealed partial class DashboardPage : Page
 
     private bool _isBusy;
     private bool _isUiUpdate;
-    private bool _isAgentAvailable;
+    private bool _hasModeReport;
+    private bool _hasWhitelist;
     private bool _lastKnownStudyMode;
+
+    // A missing list must not trap a user in a reported active mode. Conversely,
+    // do not enable a new Start with unknown configuration after a failed refresh.
+    private bool CanChangeMode => _hasModeReport && (_lastKnownStudyMode || _hasWhitelist);
 
     public DashboardPage()
     {
@@ -38,10 +43,9 @@ public sealed partial class DashboardPage : Page
 
         var requestedState = StudyModeSwitch.IsOn;
 
-        if (!_isAgentAvailable)
+        if (!CanChangeMode)
         {
             SetStudyModeSwitchSilently(_lastKnownStudyMode);
-            StatusText.Text = "Agent status: unavailable (click Refresh).";
             return;
         }
 
@@ -60,15 +64,40 @@ public sealed partial class DashboardPage : Page
         }
         catch (Exception ex)
         {
-            _isAgentAvailable = false;
-            SetStudyModeSwitchSilently(_lastKnownStudyMode);
-            StatusText.Text = $"Agent status: unavailable ({ex.Message})";
-            ModeStatusText.Text = "Current mode: unknown";
+            await ReconcileAfterModeChangeErrorAsync(ex);
         }
         finally
         {
             _isBusy = false;
             ApplyControlAvailability();
+        }
+    }
+
+    private async Task ReconcileAfterModeChangeErrorAsync(Exception commandError)
+    {
+        // The agent may have changed mode before returning an error. Read only:
+        // retrying the command or restoring the old mode would make an unverified claim.
+        var notice = $"The mode change reported an error ({commandError.Message}).";
+        StatusText.Text = $"Agent status: checking. {notice}";
+        ModeStatusText.Text = "Current mode: unknown";
+
+        try
+        {
+            var reportedMode = await _agentClient.GetStudyModeStatusAsync();
+            _hasModeReport = true;
+            _lastKnownStudyMode = reportedMode;
+            SetStudyModeSwitchSilently(reportedMode);
+            StatusText.Text = $"Agent status: connected. {notice}";
+            ModeStatusText.Text = reportedMode
+                ? "Reported mode: enabled (restrictions not verified)."
+                : "Reported mode: disabled (cleanup not verified).";
+        }
+        catch (Exception statusError)
+        {
+            _hasModeReport = false;
+            SetStudyModeSwitchSilently(_lastKnownStudyMode);
+            StatusText.Text = $"Agent status: unavailable ({statusError.Message}). {notice}";
+            ModeStatusText.Text = "Current mode: unknown (switch shows the last confirmed state).";
         }
     }
 
@@ -83,39 +112,55 @@ public sealed partial class DashboardPage : Page
         StatusText.Text = "Agent status: refreshing...";
         ApplyControlAvailability();
 
+        _hasModeReport = false;
+        _hasWhitelist = false;
         try
         {
-            var studyModeEnabled = await _agentClient.GetStudyModeStatusAsync();
+            _lastKnownStudyMode = await _agentClient.GetStudyModeStatusAsync();
+            _hasModeReport = true;
+            SetStudyModeSwitchSilently(_lastKnownStudyMode);
+
             var whitelist = await _agentClient.GetWhitelistAsync();
-
-            _isAgentAvailable = true;
-            _lastKnownStudyMode = studyModeEnabled;
-
-            SetStudyModeSwitchSilently(studyModeEnabled);
+            UpdateWhitelistCounters(whitelist);
+            _hasWhitelist = true;
 
             StatusText.Text = "Agent status: connected";
-            ModeStatusText.Text = studyModeEnabled
+            ModeStatusText.Text = _lastKnownStudyMode
                 ? "Current mode: enabled"
                 : "Current mode: disabled";
-
-            UpdateWhitelistCounters(whitelist);
         }
         catch (Exception ex)
         {
-            _isAgentAvailable = false;
-            StatusText.Text = $"Agent status: unavailable ({ex.Message})";
-            ModeStatusText.Text = "Current mode: unknown";
-            ReadinessText.Text = "Whitelist status: unavailable while agent is disconnected.";
-
-            AppsButton.Content = "Applications (?)";
-            FoldersButton.Content = "Folders (?)";
-            SitesButton.Content = "Sites (?)";
+            if (_hasModeReport)
+            {
+                // A failed list read does not invalidate the earlier mode report
+                // or establish what restrictions are actually enforced.
+                StatusText.Text = "Agent answered the mode request; whitelist unavailable.";
+                ModeStatusText.Text = _lastKnownStudyMode
+                    ? "Last reported mode: enabled (restrictions not verified)."
+                    : "Last reported mode: disabled (cleanup not verified).";
+                ShowUnknownWhitelist($"Whitelist status: unavailable ({ex.Message}). Refresh before starting a session.");
+            }
+            else
+            {
+                StatusText.Text = $"Agent status: unavailable ({ex.Message}). Click Refresh to retry.";
+                ModeStatusText.Text = "Current mode: unknown";
+                ShowUnknownWhitelist("Whitelist status: not checked because mode is unknown.");
+            }
         }
         finally
         {
             _isBusy = false;
             ApplyControlAvailability();
         }
+    }
+
+    private void ShowUnknownWhitelist(string message)
+    {
+        ReadinessText.Text = message;
+        AppsButton.Content = "Applications (?)";
+        FoldersButton.Content = "Folders (?)";
+        SitesButton.Content = "Sites (?)";
     }
 
     private void UpdateWhitelistCounters(WhitelistConfig config)
@@ -153,7 +198,7 @@ public sealed partial class DashboardPage : Page
     private void ApplyControlAvailability()
     {
         RefreshButton.IsEnabled = !_isBusy;
-        StudyModeSwitch.IsEnabled = !_isBusy && _isAgentAvailable;
+        StudyModeSwitch.IsEnabled = !_isBusy && CanChangeMode;
     }
 
     private void OpenApps_Click(object sender, RoutedEventArgs e)

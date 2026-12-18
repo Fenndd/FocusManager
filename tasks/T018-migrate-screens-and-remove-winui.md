@@ -79,3 +79,15 @@ The existing WinUI application editor applies one confirmed edit to the freshly 
 ### Detached Desktop website pattern length (S108)
 
 The detached Desktop normalizer and contract validator count code points in the stored host pattern; existing DNS grammar and field-specific policy are unchanged. Thirty-two Node tests and the scoped CLI checks passed, with the old mismatch reproduced. No mounted window or native migration check ran. See [S108](../docs/spec/decisions.md#s108-count-stored-website-pattern-length-in-desktop-and-the-contract-validator).
+
+### Legacy Dashboard reporting after an uncertain command (S109)
+
+A failed mode command triggers a read-only reconcile, without Start or End replay. The shown mode is a reported state and does not attest side effects. An unchanged old switch is labeled last confirmed if reading fails. Five stubbed checks passed; no actual WinUI or agent IPC ran. See [S109](../docs/spec/decisions.md#s109-recheck-the-legacy-windows-dashboard-mode-after-a-command-error).
+
+### Legacy Dashboard partial reads (S112)
+
+A reported active mode remains available for explicit End when the whitelist read fails; unknown counts do not permit Start. Eleven stubbed C# checks passed. Native WinUI/IPC remains unrun; this is not the Tauri migration. See [S112](../docs/spec/decisions.md#s112-allow-an-explicit-legacy-windows-end-after-a-whitelist-read-failure).
+
+### Explicit application path input (S119)
+
+The legacy App list no longer resolves a typed relative executable using the process working directory. Fully qualified selections still follow the existing picker, case-normalized identity and duplicate behavior. Three Windows path controls and seven scoped mock-handler cases passed. No native UI or IPC validation. See [S119](../docs/spec/decisions.md#s119-require-a-fully-qualified-typed-application-path-in-legacy-windows).

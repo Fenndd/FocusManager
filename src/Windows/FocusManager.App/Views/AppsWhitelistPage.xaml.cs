@@ -100,7 +100,7 @@ public sealed partial class AppsWhitelistPage : Page
                 return;
             }
 
-            AppPathInput.Text = NormalizeExecutablePath(file.Path);
+            AppPathInput.Text = NormalizeExecutablePath(CleanExecutablePath(file.Path));
 
             if (string.IsNullOrWhiteSpace(AppDisplayNameInput.Text))
             {
@@ -128,14 +128,22 @@ public sealed partial class AppsWhitelistPage : Page
         }
 
         var draft = GetDraft();
-        var executablePath = NormalizeExecutablePath(draft.Path);
+        var path = CleanExecutablePath(draft.Path);
 
-        if (string.IsNullOrWhiteSpace(executablePath))
+        if (string.IsNullOrWhiteSpace(path))
         {
             StatusText.Text = "Status: executable path is required.";
             return;
         }
 
+        // Do not infer the selected file from the launch directory or current drive.
+        if (!Path.IsPathFullyQualified(path))
+        {
+            StatusText.Text = "Status: enter a full executable path or use Browse.";
+            return;
+        }
+
+        var executablePath = NormalizeExecutablePath(path);
         if (!executablePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
         {
             StatusText.Text = "Status: executable path must point to .exe file.";
@@ -260,6 +268,8 @@ public sealed partial class AppsWhitelistPage : Page
         ReloadAppsButton.IsEnabled = !_isBusy;
     }
 
+    private static string CleanExecutablePath(string path) => path.Trim().Trim('"');
+
     private static string NormalizeExecutablePath(string path)
     {
         if (string.IsNullOrWhiteSpace(path))
@@ -267,17 +277,14 @@ public sealed partial class AppsWhitelistPage : Page
             return string.Empty;
         }
 
-        var cleaned = path.Trim().Trim('"');
-
         try
         {
-            cleaned = Path.GetFullPath(cleaned);
+            return Path.GetFullPath(path);
         }
         catch
         {
             // Keep raw value if normalization fails.
+            return path;
         }
-
-        return cleaned;
     }
 }

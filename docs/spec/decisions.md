@@ -1907,3 +1907,15 @@ Independent source review matched the seven files from `a3414c33075a5fc3f3f82ba9
 Match the existing 255-code-point ceiling in the detached Desktop normalizer and CLI validation for `WebsiteRule.hostPattern`. Count wildcard and root dot in the stored value, not any discarded URL path, and count a supplementary character once. Do not change other schema fields, DNS label rules or claim complete grammar parity between platforms.
 
 Independent source review matched three files from `397dde5e1cb47d530e3cd89fa01ffa9956fc9f65`. The focused regression reproduced both prior Desktop and contract mismatches before the fix. All 32 Node tests passed (suite SHA-256 `4c3f3ad37cd587b4762e9d509cd31c266007b74625a08ad321c98ba955324cc6`); the CLI checked eight valid examples, nine negative checks and 18 composition cases (log SHA-256 `2d0d26ce733d86a02559e7ef8332b57ff460411e83d7048a35e7157304f8e0fb`). No window, native IPC, Tauri migration or legacy cutover was tested. T018 stays planned. See the [owner checklist](../reviews/owner-manual-qa.md).
+
+### S109. Recheck the legacy Windows Dashboard mode after a command error
+
+If Start or End reports an error, hold the busy gate and read the agent's mode once without retrying the command. Keep the original error. A successful read reports the agent's mode, not proof of enforcement or cleanup. If the read also fails, show unknown and identify the switch as last confirmed, not the current mode.
+
+Independent source review matched the single WinUI file from `7259c811ef0f49b1f0620249cdeac174e1307aa4`. A stubbed harness reproduced the stale OFF display before the fix and passed five corrected cases (manifest SHA-256 `2bccfeba4ba71d66191a27085dac5485a8095a4b0948591cfacdc5172904c4a4`, corrected output SHA-256 `a69fb6583e03b3150a938aaf2e37e17cd4f7263402477d22f2706f180fe495ab`). No real WinUI, IPC, restrictions or cleanup were verified. T018 stays planned. See the [owner checklist](../reviews/owner-manual-qa.md).
+
+### S110. Keep Shared schedules finite when a DST gap skips a weekly break
+
+Determine continuity from recurring local-week coverage, including overnight rollover. A spring-forward gap can join two weekly intervals without removing their next real closure. Preserve the existing conversion of UTC endpoints and merge rules; the Shared stored-profile activation path keeps its finite protected countdown and does not reopen a completed occurrence. Do not extend Android's existing finite runtime cap or infer Windows native behavior.
+
+Independent source review matched the two files from `88fae94c00c6c2197afa0017d8bbda5fb4667891`. Two of three targeted cases reproduced the defect before the fix (TRX SHA-256 `f02bb0077899e5cc906cca9dd21dde9fe8caca4c519b8251b44e0f9f92a43fa0`); all 59 focused Core cases passed afterward (TRX SHA-256 `8fb7a92084f473e438fbb8ea0aa63287082a809867117d3a09cb3ce454eafa9d`), including the stored-profile reader/activation path and existing vectors. No full Windows suite, native scheduling or minimum-Windows IANA fixture ran. T089 retains its provisional acceptance and existing [owner QA](../reviews/owner-manual-qa.md).
