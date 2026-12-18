@@ -42,8 +42,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -112,7 +110,7 @@ class FocusSessionService : Service() {
         }
         if (monitor?.isActive != true) {
             monitor = scope.launch {
-                app.schedules.observe().map { it.activeSet }.distinctUntilChanged().map<ActiveProfileSet, ActiveProfileSet?> { it }
+                app.schedules.observeForForeground()
                     .retryWhen { failure, _ ->
                         if (failure !is RuntimeException || failure is CancellationException) return@retryWhen false
                         emit(null) // Cancel the previous generation before any retry/degraded display.
@@ -125,9 +123,10 @@ class FocusSessionService : Service() {
                     }
                     if (!active.hasEnforcementOwners) {
                         val observedStart = lastStartId
-                        // A newer manual start may be committed while an empty emission is queued.
+                        // A newer start may be committed while an empty emission is queued.
+                        // A newly expired schedule must settle before this final empty decision.
                         val stillEmpty = try {
-                            !app.schedules.currentActiveSet().hasEnforcementOwners
+                            app.schedules.mayStopAfterScheduleSettlement()
                         } catch (e: CancellationException) {
                             throw e
                         } catch (_: RuntimeException) {

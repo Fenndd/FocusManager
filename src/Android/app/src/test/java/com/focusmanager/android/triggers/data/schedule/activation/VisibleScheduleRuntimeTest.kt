@@ -17,6 +17,7 @@ import java.time.DayOfWeek.MONDAY
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneOffset
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
@@ -74,6 +75,75 @@ class VisibleScheduleRuntimeTest {
     }
 
     @Test
+    fun coldExpiryWakeCannotAdmitOrGrantAndClosesOnlyExactScheduleOnSameBoot() = runTest {
+        FocusManagerDatabase.createInMemory(context).useDatabase { db ->
+            val repo = ProfileRepository(db, FakeInstalledApps())
+            val id = (repo.create(ProfileSettings("Timed by calendar")) as ProfileWrite.Applied).profileId
+            val manual = (repo.create(ProfileSettings("Ordinary")) as ProfileWrite.Applied).profileId
+            repo.replaceNormalSchedule(id, 1, listOf(window))
+            val ordinary = (repo.startNormalProfiles(listOf(manual)) as ProfileSessionStart.Applied).started.single()
+            // The test clock maps a verified boot number exactly as the production adapter does.
+            var boot: Int? = 1
+            var elapsed = 5_000L
+            fun process() = VisibleScheduleRuntime(repo, { time("boot:$it", elapsed) }, { ZoneOffset.UTC },
+                readCurrentBoot = { boot })
+            val cold = process()
+            cold.beginExpiryWake().await()
+            assertTrue(cold.current().owned.isEmpty()) // Open calendar is not an existing session.
+            val visible = process()
+            visible.refreshFromVisibleEntry(1) { true }
+            val key = visible.current().owned.single().key
+
+            cold.beginExpiryWake().await()
+            assertFalse(cold.current().owned.single().verifiedInProcess)
+            boot = 2
+            elapsed = 3_545_000
+            cold.beginExpiryWake().await()
+            assertEquals(key, cold.current().owned.single().key)
+            boot = null
+            cold.beginExpiryWake().await()
+            assertEquals(key, cold.current().owned.single().key)
+            boot = 1
+            cold.beginExpiryWake().await()
+            cold.beginExpiryWake().await()
+            assertTrue(cold.current().owned.isEmpty())
+            assertEquals(listOf(ordinary), repo.activeSet().sessions)
+            visible.refreshFromVisibleEntry(1) { true }
+            assertTrue(visible.current().owned.isEmpty()) // Completed terminal prevents replay.
+        }
+    }
+
+    @Test
+    fun finalStopRecheckDoesNotTrustAnEarlierEmptyEmissionOrAnUnconfirmedGrant() = runTest {
+        FocusManagerDatabase.createInMemory(context).useDatabase { db ->
+            val repo = ProfileRepository(db, FakeInstalledApps())
+            val id = (repo.create(ProfileSettings("Short window")) as ProfileWrite.Applied).profileId
+            repo.replaceNormalSchedule(id, 1, listOf(window))
+            var reading = time("boot", 5_000)
+            val runtime = VisibleScheduleRuntime(repo, { reading }, { ZoneOffset.UTC }, readCurrentBoot = { 1 })
+            assertFalse(runtime.observe().first().activeSet.hasEnforcementOwners) // Queued before the new admission.
+            runtime.refreshFromVisibleEntry(1) { true }
+            val key = runtime.current().owned.single().key
+            assertFalse(runtime.mayStopAfterScheduleSettlement())
+
+            reading = reading.copy(monotonicMillis = null)
+            assertFalse(runtime.currentActiveSet().hasEnforcementOwners) // Read-only, no stale enforcement.
+            assertNull(runtime.observeForForeground().first())
+            assertTrue(runCatching { runtime.mayStopAfterScheduleSettlement() }.exceptionOrNull() is IllegalStateException)
+            assertEquals(listOf(key), repo.ownedScheduleKeys())
+
+            reading = time("boot", 3_545_000) // New lease expired before the final reread.
+            assertFalse(runtime.currentActiveSet().hasEnforcementOwners)
+            assertEquals(listOf(key), repo.ownedScheduleKeys()) // The notice/read API must remain read-only.
+            assertTrue(runtime.mayStopAfterScheduleSettlement())
+            assertFalse(checkNotNull(runtime.observeForForeground().first()).hasEnforcementOwners)
+            assertTrue(repo.ownedScheduleKeys().isEmpty())
+            runtime.refreshFromVisibleEntry(1) { true }
+            assertTrue(runtime.current().owned.isEmpty())
+        }
+    }
+
+    @Test
     fun scheduleOnlyProjectionStopsAtVerifiedDeadlineAndNeverAdmitsDisabledDefinitions() = runTest {
         FocusManagerDatabase.createInMemory(context).useDatabase { db ->
             val repo = ProfileRepository(db, FakeInstalledApps())
@@ -94,6 +164,11 @@ class VisibleScheduleRuntimeTest {
             val expired = runtime.current()
             assertFalse(expired.activeSet.hasEnforcementOwners)
             assertEquals(setOf(item.key), expired.expired)
+            // first() immediately cancels the last collector; closure must precede that publication.
+            assertTrue(runtime.observe().first().owned.isEmpty())
+            assertTrue(repo.ownedScheduleKeys().isEmpty())
+            runtime.refreshFromVisibleEntry(1) { true }
+            assertTrue(runtime.current().owned.isEmpty())
         }
     }
 }

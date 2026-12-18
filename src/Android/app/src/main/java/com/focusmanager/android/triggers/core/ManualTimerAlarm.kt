@@ -15,42 +15,48 @@ internal fun TimerState.alarmCandidate(): ManualTimerAlarmCandidate? {
     return ManualTimerAlarmCandidate(this, now + remainingMillis)
 }
 
-internal interface ManualTimerAlarmPort {
+internal interface ElapsedWakePort {
     fun submitBestEffort(elapsedDeadlineMillis: Long)
     fun cancel()
 }
 
-internal enum class ManualTimerAlarmState {
+internal enum class ElapsedWakeState {
     UNKNOWN, NO_ELIGIBLE_DEADLINE, SUBMITTED_BEST_EFFORT, UNAVAILABLE,
 }
 
 /** Called only under the runtime's reconciliation lock. A submission does not prove delivery. */
-internal class ManualTimerAlarm(private val port: ManualTimerAlarmPort) {
+internal class CoalescedElapsedWake(private val port: ElapsedWakePort) {
     private var submittedAt: Long? = null
-    private val current = MutableStateFlow(ManualTimerAlarmState.UNKNOWN)
+    private val current = MutableStateFlow(ElapsedWakeState.UNKNOWN)
     val state = current.asStateFlow()
 
     fun unavailable() {
         // Keep any previously requested wake on a read fault. The receiver re-checks authority.
-        current.value = ManualTimerAlarmState.UNAVAILABLE
+        current.value = ElapsedWakeState.UNAVAILABLE
     }
 
     fun delivered() {
         submittedAt = null
-        current.value = ManualTimerAlarmState.UNKNOWN
+        current.value = ElapsedWakeState.UNKNOWN
     }
 
-    fun update(deadline: Long?) {
+    fun update(deadline: Long?, incomplete: Boolean = false) {
+        // Do not cancel or postpone an already requested earlier check because part of the
+        // persisted evidence is temporarily unreadable. A delivery always resets the receipt.
+        if (incomplete && (deadline == null || submittedAt?.let { it < deadline } == true)) {
+            unavailable()
+            return
+        }
         if (deadline == submittedAt &&
-            (current.value == ManualTimerAlarmState.NO_ELIGIBLE_DEADLINE ||
-                current.value == ManualTimerAlarmState.SUBMITTED_BEST_EFFORT)
+            (current.value == ElapsedWakeState.NO_ELIGIBLE_DEADLINE ||
+                current.value == ElapsedWakeState.SUBMITTED_BEST_EFFORT)
         ) return
 
         try {
             if (deadline == null) port.cancel() else port.submitBestEffort(deadline)
             submittedAt = deadline
-            current.value = if (deadline == null) ManualTimerAlarmState.NO_ELIGIBLE_DEADLINE
-                else ManualTimerAlarmState.SUBMITTED_BEST_EFFORT
+            current.value = if (deadline == null) ElapsedWakeState.NO_ELIGIBLE_DEADLINE
+                else ElapsedWakeState.SUBMITTED_BEST_EFFORT
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: RuntimeException) {

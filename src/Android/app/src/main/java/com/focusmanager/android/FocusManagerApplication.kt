@@ -10,7 +10,10 @@ import com.focusmanager.android.apps.SystemComponentResolver
 import com.focusmanager.android.notifications.OwnBlockedNoticeRuntime
 import com.focusmanager.android.profiles.composition.ProfileCompositionEvaluator
 import com.focusmanager.android.profiles.data.ProfileRepository
+import com.focusmanager.android.triggers.core.CoalescedElapsedWake
 import com.focusmanager.android.triggers.core.TimerWorkerMailbox
+import com.focusmanager.android.triggers.data.AndroidElapsedWake
+import com.focusmanager.android.triggers.data.ElapsedWakeSource
 import com.focusmanager.android.triggers.data.ManualProfileTimerRuntime
 import com.focusmanager.android.triggers.data.AndroidProtectedClock
 import com.focusmanager.android.triggers.data.schedule.activation.VisibleScheduleRuntime
@@ -22,7 +25,12 @@ class FocusManagerApplication : Application() {
     internal val timerWorker = TimerWorkerMailbox() // independent of lazy Room initialization
     internal val manualProfileTimers by lazy { ManualProfileTimerRuntime.forApplication(this) }
     internal val schedules by lazy {
-        VisibleScheduleRuntime(profileRepository, AndroidProtectedClock(contentResolver)::readInVerifiedProcessBoot)
+        val clock = AndroidProtectedClock(contentResolver)
+        VisibleScheduleRuntime(
+            profileRepository, clock::readInVerifiedProcessBoot,
+            expiryWake = CoalescedElapsedWake(AndroidElapsedWake(this, ElapsedWakeSource.SCHEDULE_EXPIRY)),
+            readCurrentBoot = clock::readBootCount,
+        )
     }
 
     val database: FocusManagerDatabase by lazy {

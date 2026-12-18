@@ -1,9 +1,9 @@
 package com.focusmanager.android.triggers
 
 import com.focusmanager.android.profiles.composition.ProfileProtectionLevel
-import com.focusmanager.android.triggers.core.ManualTimerAlarm
-import com.focusmanager.android.triggers.core.ManualTimerAlarmPort
-import com.focusmanager.android.triggers.core.ManualTimerAlarmState
+import com.focusmanager.android.triggers.core.CoalescedElapsedWake
+import com.focusmanager.android.triggers.core.ElapsedWakePort
+import com.focusmanager.android.triggers.core.ElapsedWakeState
 import com.focusmanager.android.triggers.core.ProtectedClock
 import com.focusmanager.android.triggers.core.ProtectedTimeReading
 import com.focusmanager.android.triggers.core.SessionTimerEngine
@@ -16,33 +16,33 @@ class ManualTimerAlarmTest {
     @Test
     fun coalescesUnchangedSubmissionsThenRechecksAfterDeliveryOrCancelsWhenEmpty() {
         val port = RecordingAlarm()
-        val alarm = ManualTimerAlarm(port)
+        val alarm = CoalescedElapsedWake(port)
         alarm.update(60_000)
         alarm.update(60_000)
-        assertEquals(ManualTimerAlarmState.SUBMITTED_BEST_EFFORT, alarm.state.value)
+        assertEquals(ElapsedWakeState.SUBMITTED_BEST_EFFORT, alarm.state.value)
         alarm.delivered()
         alarm.update(120_000)
         alarm.update(null)
         alarm.update(null)
         assertEquals(listOf(60_000L, 120_000L, null), port.calls)
-        assertEquals(ManualTimerAlarmState.NO_ELIGIBLE_DEADLINE, alarm.state.value)
+        assertEquals(ElapsedWakeState.NO_ELIGIBLE_DEADLINE, alarm.state.value)
     }
 
     @Test
     fun faultsAreNotSubmissionSuccessNorEvidenceThatNoTimerExists() {
         val port = RecordingAlarm()
-        val alarm = ManualTimerAlarm(port)
+        val alarm = CoalescedElapsedWake(port)
         alarm.update(60_000)
         alarm.unavailable()
         assertEquals(listOf(60_000L), port.calls)
-        assertEquals(ManualTimerAlarmState.UNAVAILABLE, alarm.state.value)
+        assertEquals(ElapsedWakeState.UNAVAILABLE, alarm.state.value)
         port.fail = true
         alarm.update(120_000)
-        assertEquals(ManualTimerAlarmState.UNAVAILABLE, alarm.state.value)
+        assertEquals(ElapsedWakeState.UNAVAILABLE, alarm.state.value)
         port.fail = false
         alarm.update(120_000)
         assertEquals(listOf(60_000L, 120_000L), port.calls)
-        assertEquals(ManualTimerAlarmState.SUBMITTED_BEST_EFFORT, alarm.state.value)
+        assertEquals(ElapsedWakeState.SUBMITTED_BEST_EFFORT, alarm.state.value)
     }
 
     @Test
@@ -92,7 +92,23 @@ class ManualTimerAlarmTest {
         assertFalse(result.alarmEvidenceUnavailable)
     }
 
-    private class RecordingAlarm : ManualTimerAlarmPort {
+    @Test
+    fun incompleteScheduleEvidenceNeverPostponesEarlierReceiptButCanBringItForward() {
+        val port = RecordingAlarm()
+        val alarm = CoalescedElapsedWake(port)
+        alarm.update(20_000)
+        alarm.update(30_000, incomplete = true)
+        alarm.update(null, incomplete = true)
+        assertEquals(listOf(20_000L), port.calls)
+        alarm.update(10_000, incomplete = true)
+        assertEquals(listOf(20_000L, 10_000L), port.calls)
+        alarm.delivered()
+        alarm.update(30_000, incomplete = true)
+        alarm.update(null)
+        assertEquals(listOf(20_000L, 10_000L, 30_000L, null), port.calls)
+    }
+
+    private class RecordingAlarm : ElapsedWakePort {
         val calls = mutableListOf<Long?>()
         var fail = false
 

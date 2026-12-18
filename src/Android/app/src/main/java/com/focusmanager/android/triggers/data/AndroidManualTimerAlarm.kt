@@ -6,7 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.focusmanager.android.FocusManagerApplication
-import com.focusmanager.android.triggers.core.ManualTimerAlarmPort
+import com.focusmanager.android.triggers.core.ElapsedWakePort
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -15,8 +15,15 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 private const val ACTION_MANUAL_TIMER_WAKE = "com.focusmanager.android.action.MANUAL_TIMER_WAKE"
 
-/** One private, one-shot, best-effort alarm. The intent carries no owner or authority to expire. */
-internal class AndroidManualTimerAlarm(private val context: Context) : ManualTimerAlarmPort {
+internal enum class ElapsedWakeSource(val action: String) {
+    MANUAL_TIMER(ACTION_MANUAL_TIMER_WAKE), SCHEDULE_EXPIRY("com.focusmanager.android.action.SCHEDULE_EXPIRY_WAKE"),
+}
+
+/** A distinct private token per source, never per profile. No session identity or authority in an intent. */
+internal class AndroidElapsedWake(
+    private val context: Context,
+    private val source: ElapsedWakeSource = ElapsedWakeSource.MANUAL_TIMER,
+) : ElapsedWakePort {
     override fun submitBestEffort(elapsedDeadlineMillis: Long) {
         val manager = checkNotNull(context.getSystemService(AlarmManager::class.java))
         val operation = checkNotNull(pendingIntent(0))
@@ -32,7 +39,7 @@ internal class AndroidManualTimerAlarm(private val context: Context) : ManualTim
 
     private fun pendingIntent(flags: Int): PendingIntent? = PendingIntent.getBroadcast(
         context, 0,
-        Intent(context, ManualTimerWakeReceiver::class.java).setAction(ACTION_MANUAL_TIMER_WAKE),
+        Intent(context, ManualTimerWakeReceiver::class.java).setAction(source.action),
         flags or PendingIntent.FLAG_IMMUTABLE,
     )
 }
@@ -40,12 +47,15 @@ internal class AndroidManualTimerAlarm(private val context: Context) : ManualTim
 /** A wake only permits a fresh, bounded Room/clock check; never start an activity or service. */
 class ManualTimerWakeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != ACTION_MANUAL_TIMER_WAKE) return
+        val source = ElapsedWakeSource.entries.firstOrNull { it.action == intent.action } ?: return
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val app = context.applicationContext as FocusManagerApplication
-                val recovery = app.manualProfileTimers.beginAlarmRecovery()
+                val recovery = when (source) {
+                    ElapsedWakeSource.MANUAL_TIMER -> app.manualProfileTimers.beginAlarmRecovery()
+                    ElapsedWakeSource.SCHEDULE_EXPIRY -> app.schedules.beginExpiryWake()
+                }
                 try {
                     // Bound only the receiver's wait, not a possibly blocked platform provider.
                     withTimeoutOrNull(4_000) { recovery.await() }

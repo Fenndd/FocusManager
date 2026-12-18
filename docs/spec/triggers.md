@@ -28,7 +28,8 @@ This is how the shared timer engine and `test-vectors/trigger-timers.json` apply
 A session starts and ends automatically according to a schedule: days of the week and time intervals
 (for example, weekdays 9:00–13:00).
 
-Platforms: Android — planned · Windows — planned · Linux — planned · iOS — deferred
+Platforms: Android — partial · Windows — planned · Linux — planned · iOS — deferred
+Android: finite schedule windows are reconciled on resumed entry; a private inexact wake can recheck an existing schedule-only lease for expiry. Background start and native alarm delivery are not verified. See [T093](../../tasks/T093-implement-android-trigger-runtime.md).
 C3. Schedules use the device clock and time zone. No fixed profile time-zone selector. Do not impose extra clock defenses on calendar selection. C1 applies to elapsed timers.
 C4. On missed start, run only the remaining open window. Skip an expired window. C5. After authorized manual end suppress the current occurrence until the next window, genuine reconnection or re-entry.
 [C3.1](decisions.md#p1-protection-and-calendar). Monday 22:00–06:00 runs into Tuesday. Offer an explicit all-day option for equal endpoints. Merge overlaps. After a clock jump start only within an open interval. A repeated hour does not start a duplicate session.

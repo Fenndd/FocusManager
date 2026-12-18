@@ -4,7 +4,7 @@ import com.focusmanager.android.FocusManagerApplication
 import com.focusmanager.android.data.FocusManagerDatabase
 import com.focusmanager.android.profiles.data.ProfileCloseResult
 import com.focusmanager.android.profiles.data.ProfileRepository
-import com.focusmanager.android.triggers.core.ManualTimerAlarm
+import com.focusmanager.android.triggers.core.CoalescedElapsedWake
 import com.focusmanager.android.triggers.core.ProtectedClock
 import com.focusmanager.android.triggers.core.SessionTimerEngine
 import com.focusmanager.android.triggers.core.TimerExpiryDeferred
@@ -34,7 +34,7 @@ internal class ManualProfileTimerRuntime(
     private val database: FocusManagerDatabase,
     repository: ProfileRepository,
     clock: ProtectedClock,
-    private val alarm: ManualTimerAlarm? = null,
+    private val alarm: CoalescedElapsedWake? = null,
 ) {
     private val foregroundOwner = Mutex()
     private val reconciliation = Mutex()
@@ -128,7 +128,7 @@ internal class ManualProfileTimerRuntime(
         fun forApplication(app: FocusManagerApplication) =
             ManualProfileTimerRuntime(
                 app.database, app.profileRepository, AndroidProtectedClock(app.contentResolver),
-                ManualTimerAlarm(AndroidManualTimerAlarm(app)),
+                CoalescedElapsedWake(AndroidElapsedWake(app)),
             )
     }
 }

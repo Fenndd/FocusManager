@@ -2,20 +2,26 @@ package com.focusmanager.android.triggers.data.schedule.activation
 
 import com.focusmanager.android.profiles.data.ActiveProfileSet
 import com.focusmanager.android.profiles.data.ProfileRepository
+import com.focusmanager.android.triggers.core.CoalescedElapsedWake
 import com.focusmanager.android.triggers.core.ProtectedTimeReading
 import java.time.ZoneId
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -28,7 +34,31 @@ internal class VisibleScheduleRuntime(
     private val readProcessClock: (Int) -> ProtectedTimeReading,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
     private val newSessionId: () -> String = { UUID.randomUUID().toString() },
+    private val expiryWake: CoalescedElapsedWake? = null,
+    private val readCurrentBoot: () -> Int? = { null },
 ) {
+    private val recoveryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val wakeChecks = Mutex()
+    private val visibleRefreshes = Channel<Int>(Channel.CONFLATED)
+    private val visibleWakeWorker by lazy {
+        recoveryScope.launch {
+            for (boot in visibleRefreshes) {
+                if (entry.withLock { establishedBoot != boot }) continue
+                // Recheck the device boot outside both locks for a maintenance request queued
+                // by a collector that may already be gone. A mismatched/unknown boot cannot act.
+                val fresh = readCurrentBoot()
+                wakeChecks.withLock {
+                    if (fresh == boot) refreshExpiryWake(boot) else expiryWake?.unavailable()
+                }
+            }
+        }
+    }
+
+    private fun requestExpiryRefresh(boot: Int) {
+        visibleWakeWorker // Starts only after an authorized entry, never from application construction.
+        visibleRefreshes.trySend(boot)
+    }
+
     private val visibleEntries = Mutex()
     private val entry = Mutex()
     private val participantWatcher = Mutex()
@@ -62,6 +92,7 @@ internal class VisibleScheduleRuntime(
                 entry.withLock {
                     if (stillVisible()) {
                         val result = repository.reconcileNormalScheduleOnly(key) { tick(verifiedBoot) }
+                        if (result == ScheduleOnlySessionResult.Closed) grants.value -= key
                         if (stillVisible() && result is ScheduleOnlySessionResult.Holding) grants.value += key
                     }
                 }
@@ -129,7 +160,13 @@ internal class VisibleScheduleRuntime(
                     if (prior != null) throw fault else null // Do not delay the original entry on observing a hint.
                 }
                 val newlyOpen = if (semanticInvalidation) observed?.newlyOpenedSince(previouslyOpen).orEmpty() else emptySet()
-                refreshFromVisibleEntry(verifiedBoot, due?.plus(newlyOpen), stillVisible)
+                try {
+                    refreshFromVisibleEntry(verifiedBoot, due?.plus(newlyOpen), stillVisible)
+                } finally {
+                    // A pause can race the Room commit. An application-owned, conflated refresh
+                    // looks only for rows that actually committed, never a new calendar opening.
+                    requestExpiryRefresh(verifiedBoot)
+                }
                 semanticInvalidation = false
                 if (observed != null) previouslyOpen = observed.open
                 // A checked opening is consumed even if an ordinary session prevented admission.
@@ -214,53 +251,85 @@ internal class VisibleScheduleRuntime(
     suspend fun end(key: ScheduleOnlySessionKey): ScheduleOnlySessionResult = withContext(Dispatchers.IO) {
         entry.withLock {
             repository.endNormalScheduleOnly(key).also { result ->
-                if (result == ScheduleOnlySessionResult.Closed) grants.value -= key
+                if (result == ScheduleOnlySessionResult.Closed) {
+                    grants.value -= key
+                    establishedBoot?.let(::requestExpiryRefresh)
+                }
             }
         }
     }
 
-    suspend fun current(): ScheduleMountSnapshot = withContext(Dispatchers.IO) {
-        // Read under the same gate as admission, End and expiry. An observation during a grant
-        // change must not masquerade as an authoritative empty set and stop the existing FGS.
-        entry.withLock {
-            val granted = grants.value
-            val clock = establishedBoot?.takeIf { granted.isNotEmpty() }?.let { boot -> { readProcessClock(boot) } }
-            repository.scheduleMountSnapshot(granted, clock)
+    /** A cold process may maintain deadlines, never establish visibility or restore an enforcement grant. */
+    fun beginExpiryWake() = recoveryScope.async {
+        // BOOT_COUNT may call a blocking provider. Never read it while holding the runtime/Room lock.
+        val boot = readCurrentBoot()?.takeIf { it >= 0 }
+        wakeChecks.withLock {
+            expiryWake?.delivered()
+            if (boot == null) expiryWake?.unavailable() else refreshExpiryWake(boot)
+        }
+        Unit
+    }
+
+    /** Never call a platform alarm with the foreground projection gate held. */
+    private suspend fun refreshExpiryWake(boot: Int) {
+        try {
+            val plan = repository.maintainScheduleOnlyExpiries { readProcessClock(boot) }
+            if (plan.expired.isNotEmpty()) entry.withLock { grants.value -= plan.expired }
+            expiryWake?.update(plan.elapsedDeadline, plan.incomplete)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: RuntimeException) {
+            expiryWake?.unavailable()
         }
     }
+
+    suspend fun current(): ScheduleMountSnapshot = mountSnapshot(settleGrantedExpiry = false)
 
     suspend fun currentActiveSet(): ActiveProfileSet = current().activeSet
 
+    /** Recheck a queued empty observation before the last FGS stops; never trust it as current. */
+    suspend fun mayStopAfterScheduleSettlement(): Boolean {
+        val settled = mountSnapshot(settleGrantedExpiry = true)
+        if (settled.activeSet.hasEnforcementOwners) return false
+        check(!settled.hasUnsettledGrantedOwner) { "A granted schedule could not be verified or settled" }
+        return true
+    }
+
+    private suspend fun mountSnapshot(settleGrantedExpiry: Boolean): ScheduleMountSnapshot = withContext(Dispatchers.IO) {
+        // Serialize with admission and End; clear grants only after the Room terminal is committed.
+        entry.withLock {
+            val boot = establishedBoot
+            val granted = grants.value
+            val clock = boot?.takeIf { granted.isNotEmpty() }?.let { b -> { readProcessClock(b) } }
+            val snapshot = repository.scheduleMountSnapshot(granted, clock, settleGrantedExpiry)
+            if (!settleGrantedExpiry || snapshot.expired.isEmpty()) snapshot else {
+                grants.value -= snapshot.expired
+                boot?.let(::requestExpiryRefresh)
+                snapshot.copy(expired = emptySet())
+            }
+        }
+    }
+
+    fun observe(): Flow<ScheduleMountSnapshot> = observeReconciled().distinctUntilChanged()
+
+    fun observeForForeground(): Flow<ActiveProfileSet?> = observeReconciled()
+        .map(ScheduleMountSnapshot::activeSetForForegroundOrNull)
+        // If a race vetoed the last stop, a new authoritative empty read must be able to
+        // retry it even when an intermediate grant/invalidation was conflated by Room.
+        .distinctUntilChanged { earlier, later -> earlier == later && later?.hasEnforcementOwners != false }
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun observe(): Flow<ScheduleMountSnapshot> =
+    private fun observeReconciled(): Flow<ScheduleMountSnapshot> =
         combine(repository.observeScheduleMountChanges(), grants) { _, _ -> Unit }
             .transformLatest {
                 while (true) {
-                    val snapshot = current()
+                    val snapshot = mountSnapshot(settleGrantedExpiry = true)
                     emit(snapshot)
-                    // Deadline is in-process only. Never request an alarm, a wake, or new sessions here.
-                    if (snapshot.expired.isNotEmpty()) {
-                        withContext(Dispatchers.IO) {
-                            entry.withLock {
-                                for (key in snapshot.expired) {
-                                    if (key !in grants.value) continue
-                                    try {
-                                        establishedBoot?.let { boot -> repository.reconcileNormalScheduleOnly(key) { tick(boot) } }
-                                    } catch (cancelled: CancellationException) {
-                                        throw cancelled
-                                    } finally {
-                                        grants.value -= key
-                                    }
-                                }
-                            }
-                        }
-                    } else {
-                        val wait = snapshot.remainingMillis ?: awaitCancellation()
-                        delay(wait.coerceAtLeast(1L))
-                    }
+                    // Unavailable/unstable clock evidence does not justify a polling loop.
+                    val wait = snapshot.remainingMillis ?: awaitCancellation()
+                    delay(wait.coerceAtLeast(1L))
                 }
             }
-            .distinctUntilChanged()
 
     private fun tick(boot: Int) = ScheduleLeaseTick(readProcessClock(boot), zone())
 }
@@ -277,4 +346,9 @@ internal data class ScheduleMountSnapshot(
     val hasUnverifiedScheduleStorage: Boolean = false,
     val remainingMillis: Long? = null,
     val expired: Set<ScheduleOnlySessionKey> = emptySet(),
-)
+    val hasUnsettledGrantedOwner: Boolean = false,
+) {
+    // Preserve unavailable -> confirmed empty across the service's distinctUntilChanged().
+    fun activeSetForForegroundOrNull(): ActiveProfileSet? =
+        activeSet.takeUnless { hasUnsettledGrantedOwner && !it.hasEnforcementOwners }
+}

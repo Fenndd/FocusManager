@@ -398,3 +398,7 @@ Recurring wall-week coverage distinguishes a genuinely continuous schedule from 
 ### Mounted participation on an existing ordinary session (S111)
 
 Visible admission can attach a finite scheduled reason to an exact existing eligible ordinary Normal UUID, and resumed or existing-foreground work can maintain that same lease. This does not start enforcement independently or end the ordinary session on expiry. Early End still suppresses only the confirmed occurrence. Ten pure Kotlin/JUnit checks passed; the added Room test and native integration did not run. See [S111](../docs/spec/decisions.md#s111-maintain-a-finite-schedule-reason-on-an-ordinary-android-session).
+
+### Private finite schedule expiry wake (S117)
+
+An inexact elapsed wake rechecks already-owned same-boot schedule-only leases; it does not start sessions or restore enforcement. The foreground service's final empty check waits for durable closure and can retry a later authoritative empty observation. Eleven JVM helper cases passed and the production Kotlin source compiled offline. Room and native alarm/device checks remain deferred. See [S117](../docs/spec/decisions.md#s117-reconcile-existing-finite-android-schedule-expiry-on-a-private-wake).

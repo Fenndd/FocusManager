@@ -50,6 +50,8 @@ import com.focusmanager.android.triggers.data.schedule.activation.VisibleCalenda
 import com.focusmanager.android.triggers.data.schedule.activation.VisibleScheduleOpportunity
 import com.focusmanager.android.triggers.data.schedule.activation.OwnedScheduleCard
 import com.focusmanager.android.triggers.data.schedule.activation.ScheduleMountSnapshot
+import com.focusmanager.android.triggers.data.schedule.activation.ScheduleExpiryPlan
+import com.focusmanager.android.triggers.data.schedule.activation.planScheduleExpiry
 import java.time.Instant
 import java.time.DateTimeException
 import java.util.UUID
@@ -706,21 +708,32 @@ class ProfileRepository(
     internal suspend fun scheduleMountSnapshot(
         granted: Set<ScheduleOnlySessionKey>,
         readClock: (() -> ProtectedTimeReading)?,
+        settleGrantedExpiry: Boolean = false,
     ): ScheduleMountSnapshot = database.withTransaction {
         val ordinary = activeSet()
         val owners = readMountedOwners()
         val time = readClock?.invoke()
         val verified = mutableListOf<ScheduleEnforcementOwner>()
         val expired = linkedSetOf<ScheduleOnlySessionKey>()
+        val unconfirmed = granted.toMutableSet()
         var remaining: Long? = null
-        val cards = owners.map { owner ->
+        val hasUnverified = dao.countScheduleOnlyRows(SCHEDULE_ONLY_SESSION_SOURCE) != owners.size
+        val cards = owners.mapNotNull { owner ->
             val key = owner.key
             val progress = time?.takeIf { key in granted }?.let(owner.claim.clock::project)
             if (progress is ScheduleLeaseProgress.Holding) {
+                unconfirmed -= key
                 verified += ScheduleEnforcementOwner(key.profileId, key.sessionId)
                 remaining = minOf(remaining ?: progress.remainingMillis, progress.remainingMillis)
             } else if (progress == ScheduleLeaseProgress.Expired) {
                 expired += key
+                if (settleGrantedExpiry) {
+                    // Same proof, sample and Room transaction as this publication. No collector
+                    // downstream can stop the last FGS before this exact terminal is durable.
+                    closeExactScheduleOnly(owner.claim.row, key, SCHEDULE_TERMINAL_COMPLETED)
+                    unconfirmed -= key
+                    return@mapNotNull null
+                }
             }
             OwnedScheduleCard(key, owner.profileName, progress is ScheduleLeaseProgress.Holding)
         }
@@ -734,11 +747,30 @@ class ProfileRepository(
                 verifiedSchedules = verified,
             ),
             cards,
-            hasUnverifiedScheduleStorage = dao.countScheduleOnlyRows(SCHEDULE_ONLY_SESSION_SOURCE) != owners.size,
+            hasUnverifiedScheduleStorage = hasUnverified,
             remainingMillis = remaining,
             expired = expired,
+            // A missing UUID was already removed. A retained but unreadable grant does not
+            // authorize enforcement and also is not successful, exact native-stop evidence.
+            hasUnsettledGrantedOwner = settleGrantedExpiry && unconfirmed.any { dao.hasRawSessionId(it.sessionId) },
         )
     }
+
+    /**
+     * A private wake can finish exact, existing Normal schedule-only rows; it cannot start or
+     * rebind, publish an enforcement owner, or touch an ordinary session's participation. Evidence,
+     * terminal writes and the next absolute deadline are computed from the same Room transaction.
+     */
+    internal suspend fun maintainScheduleOnlyExpiries(readClock: () -> ProtectedTimeReading): ScheduleExpiryPlan =
+        database.withTransaction {
+            val owners = readMountedOwners().associateBy(MountedOwner::key)
+            val incomplete = dao.countScheduleOnlyRows(SCHEDULE_ONLY_SESSION_SOURCE) != owners.size
+            val plan = planScheduleExpiry(owners.mapValues { it.value.claim.clock }, incomplete, readClock())
+            for (key in plan.expired) {
+                closeExactScheduleOnly(owners.getValue(key).claim.row, key, SCHEDULE_TERMINAL_COMPLETED)
+            }
+            plan
+        }
 
     private suspend fun readMountedOwners(): List<MountedOwner> =
         dao.typedScheduleOnlyRows(SCHEDULE_ONLY_SESSION_SOURCE).mapNotNull { row ->
