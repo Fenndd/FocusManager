@@ -20,6 +20,11 @@ private const val STANDALONE_NORMAL_MANUAL = """
               SELECT 1 FROM active_profile_sessions AS other
               WHERE other.profile_id = s.profile_id AND other.session_id != s.session_id
           )
+          AND NOT EXISTS (
+              SELECT 1 FROM profile_schedule_leases AS lease
+              WHERE lease.live_session_id = s.session_id OR lease.claimed_session_uuid = s.session_id
+                 OR (lease.profile_id = s.profile_id AND lease.live_session_id IS NOT NULL)
+          )
     """
 
 // Only owner/configuration changes trigger a fresh reconciliation. Elapsed/expiry writes
@@ -95,6 +100,26 @@ internal interface ProfileDao {
 
     @Query("SELECT * FROM active_profile_sessions WHERE session_id = :sessionId")
     suspend fun session(sessionId: String): ProfileSessionRow?
+
+    // The existing application commands create one UUID per active profile.
+    @Query("""
+        SELECT EXISTS(SELECT 1 FROM active_profile_sessions AS s
+            WHERE s.session_id = :sessionId AND s.profile_id = :profileId
+              AND typeof(s.session_id) = 'text' AND typeof(s.profile_id) = 'text'
+              AND typeof(s.source) = 'text' AND s.source IN ('manual', 'autoStart')
+              AND typeof(s.started_at_epoch_ms) = 'integer'
+              AND NOT EXISTS(SELECT 1 FROM active_profile_sessions AS other
+                 WHERE other.profile_id = s.profile_id AND other.session_id != s.session_id))
+    """)
+    suspend fun isExactEligibleScheduleAnchor(profileId: String, sessionId: String): Boolean
+
+    // Payload/version is intentionally not decoded: an unreadable reserved timer still has an owner.
+    @Query("""
+        SELECT EXISTS(SELECT 1 FROM session_timers
+            WHERE CAST(timer_id AS TEXT) GLOB ('profile-manual/*/' || :sessionId)
+               OR CAST(timer_id AS TEXT) = ('profile-manual/' || :sessionId))
+    """)
+    suspend fun hasRawReservedTimerForSession(sessionId: String): Boolean
 
     @Query(STANDALONE_NORMAL_MANUAL + " ORDER BY s.session_id")
     suspend fun standaloneNormalManualIds(): List<String>

@@ -46,8 +46,15 @@ import com.focusmanager.android.triggers.data.schedule.ProfileScheduleWindowRow
 import com.focusmanager.android.triggers.data.schedule.ScheduleDefinitionDao
 import com.focusmanager.android.triggers.data.schedule.ScheduleDefinitionMigration
 
+import com.focusmanager.android.triggers.data.schedule.activation.ScheduleLeaseRow
+import com.focusmanager.android.triggers.data.schedule.activation.ScheduleLedgerDao
+import com.focusmanager.android.triggers.data.schedule.activation.ScheduleLedgerMigration
+import com.focusmanager.android.triggers.data.schedule.activation.ScheduleTerminalRow
+
 @Database(
     entities = [
+        ScheduleLeaseRow::class,
+        ScheduleTerminalRow::class,
         SessionStateEntity::class,
         SitePatternEntity::class,
         SiteRuleSettingsEntity::class,
@@ -76,7 +83,7 @@ import com.focusmanager.android.triggers.data.schedule.ScheduleDefinitionMigrati
         ProfileScheduleSetRow::class,
         ProfileScheduleWindowRow::class,
     ],
-    version = 10,
+    version = 11,
     exportSchema = true,
 )
 abstract class FocusManagerDatabase : RoomDatabase() {
@@ -87,6 +94,8 @@ abstract class FocusManagerDatabase : RoomDatabase() {
     abstract fun appRuleDao(): AppRuleDao
 
     internal abstract fun profileDao(): ProfileDao
+
+    internal abstract fun scheduleLedgerDao(): ScheduleLedgerDao
 
     internal abstract fun protectionDao(): ProtectionDao
 
@@ -147,7 +156,7 @@ abstract class FocusManagerDatabase : RoomDatabase() {
         val MIGRATIONS: Array<Migration> = arrayOf(
             MIGRATION_1_2, MIGRATION_2_3, ProfileStorageMigration, ProfileBootClaimMigration, ProtectionStorageMigration,
             StatisticsStorageMigration, SessionTimerStorageMigration, LimitLedgerStorageMigration,
-            ScheduleDefinitionMigration,
+            ScheduleDefinitionMigration, ScheduleLedgerMigration,
         )
 
         fun create(context: Context, name: String = DATABASE_NAME): FocusManagerDatabase =

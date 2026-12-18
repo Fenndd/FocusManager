@@ -374,3 +374,7 @@ A validated committed checkpoint can request one private inexact elapsed wake; i
 ### Room v10 schedule definitions without live activation (S101)
 
 The additive v9-to-v10 definition schema preserves 25 entities and adds two empty, linked tables. Guarded Normal-profile writes require the expected revision and an inactive profile. A revision-bound evaluator reports candidate observations only; no session action or automatic activation can consume them here. Focused KSP schema generation and four pure Kotlin/JUnit cases passed. The added Room migration/repository tests, full Android build and live schedule delivery were not run. See [S101](../docs/spec/decisions.md#s101-store-revision-bound-android-profile-schedule-definitions-in-room-v10).
+
+### Room v11 finite schedule participation (S102)
+
+An exact existing Normal untimed manual or auto-start session can carry a finite schedule reason without a replacement UUID. Same-boot elapsed evidence governs the lease; completion detaches only the schedule reason. A confirmed ordinary early End suppresses the same occurrence. An unreadable claim cannot generate schedule authority or trap the original session. Generated schema v11 adds two tables without changing the prior 27. Targeted KSP, four pure JVM cases and five host SQLite checks passed; the added native Room cases, full build and runtime were not run. Nothing here mounts automatic activation. See [S102](../docs/spec/decisions.md#s102-persist-finite-schedule-participation-on-an-existing-android-session).

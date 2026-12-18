@@ -24,6 +24,16 @@ import com.focusmanager.android.triggers.data.schedule.NormalProfileScheduleRead
 import com.focusmanager.android.triggers.data.schedule.ProfileScheduleSetRow
 import com.focusmanager.android.triggers.data.schedule.ProfileScheduleWindowRow
 import com.focusmanager.android.triggers.data.schedule.ScheduleDefinitionCodec
+import com.focusmanager.android.triggers.core.schedule.ScheduleEvaluator
+import com.focusmanager.android.triggers.data.schedule.activation.FiniteScheduleLeaseClock
+import com.focusmanager.android.triggers.data.schedule.activation.SCHEDULE_LEASE_CODEC_VERSION
+import com.focusmanager.android.triggers.data.schedule.activation.SCHEDULE_TERMINAL_COMPLETED
+import com.focusmanager.android.triggers.data.schedule.activation.SCHEDULE_TERMINAL_SUPPRESSED
+import com.focusmanager.android.triggers.data.schedule.activation.ScheduleLeaseProgress
+import com.focusmanager.android.triggers.data.schedule.activation.ScheduleLeaseResult
+import com.focusmanager.android.triggers.data.schedule.activation.ScheduleLeaseRow
+import com.focusmanager.android.triggers.data.schedule.activation.ScheduleLeaseTick
+import java.time.DateTimeException
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -137,6 +147,7 @@ class ProfileRepository(
 ) {
     private val dao = database.profileDao()
     private val schedules = database.scheduleDefinitionDao()
+    private val scheduleLedger = database.scheduleLedgerDao()
 
     fun observeSnapshot(): Flow<ProfileStorageSnapshot> =
         dao.observeChanges().map { snapshot() }.distinctUntilChanged()
@@ -414,6 +425,103 @@ class ProfileRepository(
     }
 
     /**
+     * Device-local, finite participation only. This must not create/start a session or mount a
+     * trigger. Wall and device zone admit an occurrence; only its own elapsed boot can expire it.
+     */
+    internal suspend fun reconcileNormalScheduleParticipation(
+        profileId: String,
+        expectedSessionId: String,
+        profileRevision: Long,
+        definitionRevision: Long,
+        readTick: () -> ScheduleLeaseTick,
+    ): ScheduleLeaseResult = database.withTransaction {
+        if (ManualProfileTimerBinding.timerId(expectedSessionId) == null ||
+            !dao.isExactEligibleScheduleAnchor(profileId, expectedSessionId) ||
+            dao.hasRawReservedTimerForSession(expectedSessionId)
+        ) return@withTransaction ScheduleLeaseResult.NoEligibleSession
+        if (!schedules.validOwnerStorageTypes(profileId, SUPPORTED_PROFILE_SCHEMA)) {
+            return@withTransaction ScheduleLeaseResult.Unavailable
+        }
+        val profile = dao.profile(profileId) ?: return@withTransaction ScheduleLeaseResult.Unavailable
+        val definition = (readNormalSchedule(profile) as? NormalProfileScheduleRead.Defined)?.definition
+            ?: return@withTransaction ScheduleLeaseResult.Unavailable
+        if (definition.profileRevision != profileRevision || definition.definitionRevision != definitionRevision) {
+            return@withTransaction ScheduleLeaseResult.StaleDefinition
+        }
+        if (scheduleLedger.hasMalformedLeaseStorage(profileId, expectedSessionId)) {
+            return@withTransaction ScheduleLeaseResult.Unavailable
+        }
+        val claims = scheduleLedger.leases(profileId, expectedSessionId)
+        if (claims.isNotEmpty()) {
+            val owned = claims.singleOrNull()?.takeIf {
+                it.profileRevisionAtOpen == profileRevision && it.definitionRevision == definitionRevision
+            } ?: return@withTransaction ScheduleLeaseResult.Unavailable
+            val clock = owned.boundClock(profileId, expectedSessionId)
+                ?: return@withTransaction ScheduleLeaseResult.Unavailable
+            if (scheduleLedger.hasTerminal(profileId, owned.occurrenceStartUtc)) {
+                return@withTransaction ScheduleLeaseResult.Unavailable
+            }
+            return@withTransaction when (val progress = clock.project(readTick().time)) {
+                ScheduleLeaseProgress.Expired -> {
+                    finishScheduleLease(owned, expectedSessionId, SCHEDULE_TERMINAL_COMPLETED)
+                    ScheduleLeaseResult.Detached // Existing ordinary session is untouched.
+                }
+                ScheduleLeaseProgress.Unavailable -> ScheduleLeaseResult.Unavailable
+                is ScheduleLeaseProgress.Holding -> {
+                    if (progress.observedElapsedMillis != owned.lastCheckedElapsedMillis) {
+                        check(scheduleLedger.advance(
+                            profileId, expectedSessionId, owned.occurrenceStartUtc,
+                            owned.lastCheckedElapsedMillis, progress.observedElapsedMillis,
+                        ) == 1) { "Schedule lease changed while advancing" }
+                    }
+                    ScheduleLeaseResult.Holding(clock.startsAt, progress.remainingMillis)
+                }
+            }
+        }
+
+        // Recompute now inside the authority transaction, not from a buffered activation report.
+        val tick = readTick()
+        val instant = tick.time.wallClock?.utc ?: return@withTransaction ScheduleLeaseResult.Unavailable
+        val zone = tick.deviceZone ?: return@withTransaction ScheduleLeaseResult.Unavailable
+        val current = try {
+            ScheduleEvaluator.evaluate(definition.windows, instant, zone).current
+        } catch (_: DateTimeException) {
+            return@withTransaction ScheduleLeaseResult.Unavailable
+        } ?: return@withTransaction ScheduleLeaseResult.Inactive
+        val clock = FiniteScheduleLeaseClock.open(current, tick) ?: return@withTransaction ScheduleLeaseResult.Unavailable
+        val start = clock.startsAt.toString()
+        if (scheduleLedger.hasTerminal(profileId, start)) return@withTransaction ScheduleLeaseResult.Terminal
+
+        scheduleLedger.insertLease(ScheduleLeaseRow(
+            profileId, expectedSessionId, expectedSessionId, SCHEDULE_LEASE_CODEC_VERSION, definitionRevision,
+            profileRevision, start, clock.endsAt.toString(), clock.openedAt.toString(), zone.id,
+            clock.bootId, clock.openingElapsedMillis, clock.lastCheckedElapsedMillis,
+        ))
+        ScheduleLeaseResult.Holding(clock.startsAt, clock.totalMillis)
+    }
+
+    /**
+     * Uninterpretable claims do not trap an ordinary Normal session. The FK detaches only the
+     * live link on deletion; the retained claim cannot authorize another schedule occurrence.
+     */
+    private suspend fun suppressScheduleForNormalEnd(session: ProfileSessionRow): Boolean {
+        if (scheduleLedger.hasMalformedLeaseStorage(session.profileId, session.id)) return false
+        val lease = scheduleLedger.leases(session.profileId, session.id).singleOrNull() ?: return false
+        if (ManualProfileTimerBinding.timerId(session.id) == null ||
+            lease.boundClock(session.profileId, session.id) == null ||
+            scheduleLedger.hasTerminal(session.profileId, lease.occurrenceStartUtc)
+        ) return false
+        finishScheduleLease(lease, session.id, SCHEDULE_TERMINAL_SUPPRESSED)
+        return true
+    }
+
+    private suspend fun finishScheduleLease(lease: ScheduleLeaseRow, sessionId: String, outcome: String) {
+        scheduleLedger.insertTerminal(lease.terminal(outcome))
+        check(scheduleLedger.deleteBoundLease(
+            lease.profileId, sessionId, lease.occurrenceStartUtc, lease.definitionRevision,
+        ) == 1) { "Schedule lease changed before closing" }
+    }
+    /**
      * App commands may only end a verified normal session. Future T103 protection authorization
      * needs its own guarded operation; there is no raw end operation on this repository.
      */
@@ -428,7 +536,10 @@ class ProfileRepository(
         val ownedTimer = if (session.source == ProfileSessionSource.MANUAL.wire) {
             ManualProfileTimerBinding.timerId(id)?.let { readableNormalTimer(it) }
         } else null
-        endWithCheckpoint(session, ownedTimer)
+        val suppressed = suppressScheduleForNormalEnd(session)
+        val outcome = endWithCheckpoint(session, ownedTimer)
+        check(!suppressed || outcome == ProfileCloseResult.ENDED) { "Schedule suppressed without ending its session" }
+        outcome
     }
 
     /**
