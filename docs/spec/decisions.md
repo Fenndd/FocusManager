@@ -1529,3 +1529,23 @@ manifest SHA-256 is `fe7d7b832efc715fa803393844a730984b1c103756212ed7e2d42c73c58
 
 These selected tests are not a full build, Release/lint, native permission or
 device/continuity check. Both tasks remain partial.
+
+### S74. Reconcile delivered tray events after pending window commands
+
+After listeners are registered, either delivered tray event can race a Start
+or End already issued by the window. An immediate automatic read takes a
+newer request generation and can suppress that command's own response or
+fault. The subscription now routes both delivered events through the existing
+pending-write guard before reconciling; disposal still stops obsolete work.
+It does not retry the command, change IPC, add a native event or alter the
+original startup-registration check.
+
+Both written regressions failed against base `9534a7f`. At
+`2276db9aabd3fbe2ee52ca3ea0cc3fd8ff3eee91` (Desktop
+`4330e0586f8688a327aef9828e4f06c5583930e7`) all 70 Node tests passed;
+locked TypeScript 6.0.3 `--noEmit` and IPC-contract drift check exited 0.
+The evidence manifest SHA-256 is
+`77dad039488fe0eaeeab7feb5f54d0cd843beddab270e254b34e0b7c003e067f`.
+No additional Vite bundle, Rust/Tauri package or native tray/pipe run was
+made. The unchanged S64 binary is a historical baseline, not a QA artifact
+for this change. T017 keeps the prior S66 acceptance and owner-run boundary.

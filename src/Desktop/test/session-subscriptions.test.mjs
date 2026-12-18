@@ -9,13 +9,14 @@ const snapshot = (enabled) => ({ session: { isEnabled: enabled } });
 function fixture(readSnapshot, writeSnapshot) {
   let actual = false;
   let visible;
+  let actionFault;
   let reads = 0;
   let delivered = 0;
-  let disposed = false;
   const requested = [];
   const unlistened = [];
   const listeners = new Map();
   const pending = new Map();
+  const registeredHandlers = new Map();
   const actions = guardSessionWrites(createSessionActions({
     read: () => {
       reads++;
@@ -30,27 +31,29 @@ function fixture(readSnapshot, writeSnapshot) {
     setBusy() {},
     setSnapshot(value) { visible = value?.session.isEnabled; },
     setFault() {},
-    setActionFault() {},
+    setActionFault(value) { actionFault = value; },
   }));
 
-  function subscribe(name) {
+  function subscribe(name, notify) {
     requested.push(name);
+    registeredHandlers.set(name, notify);
     const gate = Promise.withResolvers();
     pending.set(name, gate);
     return gate.promise;
   }
 
   const release = startSessionSubscriptions({
-    changed: () => subscribe("changed"),
-    error: () => subscribe("error"),
-  }, actions);
+    focused: async () => () => {}, // tested by window-return.test.mjs
+    changed: (notify) => subscribe("changed", notify),
+    error: (notify) => subscribe("error", notify),
+  }, actions, (value) => { actionFault = value; });
   return {
     requested,
     unlistened,
     setSession: actions.setSession,
     refresh: actions.refresh,
     resolve(name) {
-      listeners.set(name, () => { if (!disposed) void actions.refresh(); });
+      listeners.set(name, registeredHandlers.get(name));
       pending.get(name).resolve(() => {
         listeners.delete(name);
         unlistened.push(name);
@@ -65,9 +68,10 @@ function fixture(readSnapshot, writeSnapshot) {
         handler();
       }
     },
+    faultFromTray(fault) { listeners.get("error")?.(fault); },
+    fault: () => actionFault,
     state: () => ({ actual, visible, reads, delivered }),
     dispose() {
-      disposed = true;
       actions.invalidate();
       release();
     },
@@ -205,4 +209,76 @@ test("reconciliation waits for a pending window action rather than hiding or rep
   assert.deepEqual(view.state(), { actual: true, visible: true, reads: 2, delivered: 0 });
   assert.equal(writes, 1);
   view.dispose();
+});
+
+test("a delivered tray refresh cannot discard a pending successful window command", async () => {
+  const reply = Promise.withResolvers();
+  let writes = 0;
+  let apply;
+  const view = fixture(undefined, (enabled, setActual) => {
+    assert.equal(enabled, true);
+    writes++;
+    apply = setActual;
+    return reply.promise;
+  });
+  view.resolve("changed");
+  view.resolve("error");
+  await setImmediate();
+
+  const command = view.setSession(true);
+  view.changeFromTray(false);
+  await setImmediate();
+  apply();
+  reply.resolve(snapshot(true));
+  await command;
+  await setImmediate();
+
+  assert.deepEqual(view.state(), { actual: true, visible: true, reads: 3, delivered: 1 });
+  assert.equal(writes, 1, "a tray refresh must not replay the window command");
+  view.dispose();
+});
+
+test("a delivered tray error cannot hide a later window command failure", async () => {
+  const reply = Promise.withResolvers();
+  const view = fixture(undefined, () => reply.promise);
+  view.resolve("changed");
+  view.resolve("error");
+  await setImmediate();
+
+  const command = view.setSession(true);
+  view.faultFromTray("unauthorized");
+  await setImmediate();
+  assert.equal(view.fault(), "unauthorized", "the tray error is surfaced while the window command is in flight");
+
+  reply.reject("invalidResponse");
+  await command;
+  await setImmediate();
+  assert.equal(view.fault(), "invalidResponse", "the window command's own failure is not discarded");
+  assert.equal(view.state().visible, false);
+  view.dispose();
+});
+
+test("disposal drops a delivered tray reconciliation waiting on a window command", async () => {
+  const reply = Promise.withResolvers();
+  let apply;
+  const view = fixture(undefined, (enabled, setActual) => {
+    apply = setActual;
+    return reply.promise;
+  });
+  view.resolve("changed");
+  view.resolve("error");
+  await setImmediate();
+
+  const command = view.setSession(true);
+  view.changeFromTray(false);
+  await setImmediate();
+  assert.equal(view.state().reads, 2, "the delivered event has not started an early read");
+  view.dispose();
+  apply();
+  reply.resolve(snapshot(true));
+  await command;
+  await setImmediate();
+
+  assert.deepEqual(view.state(), { actual: true, visible: false, reads: 2, delivered: 1 });
+  assert.deepEqual(view.unlistened, ["changed", "error"]);
 });

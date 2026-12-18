@@ -1,22 +1,18 @@
 import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
-import { useEffect, useState } from "react";
+import { listen, TauriEvent } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { useEffect, useRef, useState } from "react";
+import { createDesktopBootstrapRecovery } from "./bootstrap-mode.ts";
+import type { DesktopBootstrapState } from "./bootstrap-mode.ts";
+import { DesktopShellView } from "./DesktopShellView.tsx";
 import { translations } from "./i18n.ts";
-import type { Language } from "./i18n.ts";
-import { categoryLabel, enforcementLabel, faultCode, sessionLabel } from "./ui-model.ts";
-import type { Category, Fault, Snapshot } from "./ui-model.ts";
+import type { Fault, Snapshot } from "./ui-model.ts";
 import { createSessionActions } from "./session-actions.ts";
 import { guardSessionWrites, startSessionSubscriptions } from "./session-subscriptions.ts";
 
-const categories = [
-  ["applications", "appsLabel"],
-  ["folders", "foldersLabel"],
-  ["sites", "sitesLabel"],
-] as const satisfies readonly (readonly [Category, keyof typeof translations.en])[];
-
 export function App() {
-  const [language, setLanguage] = useState<Language>("en");
-  const [syntheticMode, setSyntheticMode] = useState(false);
+  const [{ language, mode }, setBootstrap] = useState<DesktopBootstrapState>({ language: "en", mode: "pending" });
+  const bootstrap = useRef<ReturnType<typeof createDesktopBootstrapRecovery> | null>(null);
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [fault, setFault] = useState<Fault>();
   const [actionFault, setActionFault] = useState<Fault>();
@@ -28,21 +24,17 @@ export function App() {
   const t = translations[language];
 
   useEffect(() => {
-    let disposed = false;
-    void invoke<{ locale: Language; syntheticMode: boolean }>("ui_bootstrap").then((value) => {
-      if (!disposed) {
-        if (value.locale === "en" || value.locale === "ru") setLanguage(value.locale);
-        setSyntheticMode(value.syntheticMode);
-      }
-    }).catch(() => undefined);
+    const recovery = createDesktopBootstrapRecovery(() => invoke<unknown>("ui_bootstrap"), setBootstrap);
+    bootstrap.current = recovery;
+    void recovery.refreshUnconfirmed();
     const releaseSubscriptions = startSessionSubscriptions({
-      changed: () => listen("tray-session-changed", () => { if (!disposed) { setActionFault(undefined); void actions.refresh(); } }),
-      error: () => listen<Fault>("tray-session-error", ({ payload }) => {
-        if (!disposed) { setActionFault(faultCode(payload)); void actions.refresh(); }
-      }),
-    }, actions);
+      focused: (notify) => getCurrentWindow().listen(TauriEvent.WINDOW_FOCUS, () => notify()),
+      changed: (notify) => listen("tray-session-changed", () => notify()),
+      error: (notify) => listen<unknown>("tray-session-error", ({ payload }) => notify(payload)),
+    }, actions, setActionFault);
     return () => {
-      disposed = true;
+      recovery.dispose();
+      if (bootstrap.current === recovery) bootstrap.current = null;
       actions.invalidate();
       releaseSubscriptions();
     };
@@ -53,43 +45,11 @@ export function App() {
     document.documentElement.lang = language;
   }, [language, t.title]);
 
-  const session = snapshot?.session;
-  const agentStatus = busy && !snapshot ? t.checking : fault ? t[fault] : snapshot ? t.connected : t.unknown;
-
-  return (
-    <main>
-      <header>
-        <div className="mark" aria-hidden="true"><span /></div>
-        <p className="eyebrow">{t.eyebrow}</p>
-        <h1>{t.title}</h1>
-        <p>{t.intro}</p>
-        {syntheticMode && <p className="notice">{t.syntheticNotice}</p>}
-      </header>
-      <section className="card" aria-live="polite">
-        <dl>
-          <div><dt>{t.agentLabel}</dt><dd>{agentStatus}</dd></div>
-          <div><dt>{t.sessionLabel}</dt><dd>{t[sessionLabel(session)]}</dd></div>
-        </dl>
-        {actionFault && <p className="notice" role="status">{t[actionFault]}</p>}
-        <div className="buttons">
-          <button type="button" className="primary" disabled={busy || !session}
-            onClick={() => void actions.setSession(!session?.isEnabled)}>
-            {session?.isEnabled ? t.end : t.start}
-          </button>
-          <button type="button" disabled={busy} onClick={() => { setActionFault(undefined); void actions.refresh(); }}>
-            {t.refresh}
-          </button>
-        </div>
-      </section>
-      <section className="card secondary">
-        <h2>{t.enforcementTitle}</h2>
-        <dl>
-          <div><dt>{t.callerLabel}</dt><dd>{t[enforcementLabel(session?.sessionEnforced)]}</dd></div>
-          {categories.map(([category, label]) => (
-            <div key={category}><dt>{t[label]}</dt><dd>{t[categoryLabel(category, session?.[category])]}</dd></div>
-          ))}
-        </dl>
-      </section>
-    </main>
-  );
+  return <DesktopShellView language={language} mode={mode} snapshot={snapshot} fault={fault} actionFault={actionFault}
+    busy={busy} onSetSession={(enabled) => { void actions.setSession(enabled); }}
+    onRefresh={() => {
+      setActionFault(undefined);
+      void bootstrap.current?.refreshUnconfirmed();
+      void actions.refresh();
+    }} />;
 }

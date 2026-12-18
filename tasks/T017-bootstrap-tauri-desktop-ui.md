@@ -119,3 +119,29 @@ language rendering or Windows pipe exchange was verified for this source.
 isolated launch, window/tray/menu, synthetic pipe session controls and live EN/RU
 checks in the [owner manual QA checklist](../docs/reviews/owner-manual-qa.md). Those checks are not verified; neither
 production-agent integration (T016) nor Windows 10 execution was confirmed.
+
+**Delivered tray events (2026-12-18).** A delivered state or error event
+reconciles behind pending window writes so it cannot suppress an outstanding
+Start/End response or replace its fault with an older one. The two
+regressions failed on the old source; all 70 Node tests, TypeScript and the
+contract check passed on the corrected source. See [S74](../docs/spec/decisions.md#s74-reconcile-delivered-tray-events-after-pending-window-commands).
+The previously compiled S64 fixture does not contain this correction.
+This follow-up did not build a replacement native fixture or run the
+isolated manual QA, and does not change the S66 acceptance scope.
+
+**Bootstrap mode read and recovery (2026-12-18).** Until the window
+receives a valid local bootstrap reply, its session claims and controls stay
+unavailable. The bilingual presentation distinguishes missing evidence from
+a confirmed synthetic/native mode. Explicit Refresh can recover a settled
+invalid or failed read without duplicate in-flight reads. See [S78](../docs/spec/decisions.md#s78-withhold-desktop-session-controls-until-mode-is-confirmed)
+for the old-view regression and 77 passing Node checks, TypeScript and IPC
+drift verification. No current native artifact was built or run; the
+owner-run checklist and S66 acceptance remain.
+
+**Window return (2026-12-18).** A focus event now discards the old session snapshot
+and triggers a guarded read; it neither retries a session command nor allows a
+pre-focus snapshot to be presented as current. Three old-source regressions
+failed; the corrected source passed 80 Node tests, TypeScript and contract
+drift checks ([S82](../docs/spec/decisions.md#s82-refresh-the-session-snapshot-when-the-desktop-window-regains-focus)).
+The existing owner checklist retains native tray reopen and the new artifact
+requirement. S64 does not embed this fix. No native run; T017 remains done.

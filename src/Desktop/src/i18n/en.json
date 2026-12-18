@@ -31,5 +31,7 @@
   "end": "End session",
   "open": "Open FocusManager",
   "exit": "Exit UI",
-  "syntheticNotice": "Test agent: no real enforcement is running."
+  "syntheticNotice": "Test agent: no real enforcement is running.",
+  "bootstrapPending": "Checking whether this is a test agent.",
+  "bootstrapUnavailable": "App mode could not be confirmed. Refresh status to retry."
 }
