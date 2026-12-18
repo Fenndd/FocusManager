@@ -106,9 +106,6 @@ internal object AppUsageCollector {
         var cursor = start.elapsedMs
         var state = observation.initialState
         try {
-            if (reentersPreviousDate(anchor, anchor.plusMillis(end.elapsedMs - start.elapsedMs), zone)) {
-                return incomplete()
-            }
             for (event in events) {
                 val at = event.at
                 if (at.epoch != start.epoch || at.elapsedMs < cursor || at.elapsedMs > end.elapsedMs ||
@@ -156,29 +153,19 @@ internal object AppUsageCollector {
         var instant = anchor.plusMillis(start - origin)
         val stop = anchor.plusMillis(chargeUntil - origin)
         while (instant < stop) {
-            val date = instant.atZone(zone).toLocalDate()
-            val next = date.plusDays(1).atStartOfDay(zone).toInstant()
-            val bound = minOf(next, stop)
+            val local = instant.atZone(zone)
+            val date = local.toLocalDate()
+            // The projected midnight is valid only as long as this offset stays in force. Re-evaluate
+            // at every earlier transition: a rollback can return to yesterday after midnight.
+            val nextMidnight = date.plusDays(1).atStartOfDay().toInstant(local.offset)
+            val nextTransition = zone.rules.nextTransition(instant)?.instant ?: stop
+            val bound = minOf(nextMidnight, nextTransition, stop)
             if (bound <= instant) return false
             val key = date to state.app
             totals[key] = totals.getOrDefault(key, 0) + Duration.between(instant, bound).toMillis()
             instant = bound
         }
         return true
-    }
-
-    // The existing cross-platform day rule assumes contiguous civil dates. Refuse this rare
-    // historical rollback before writing amounts to the wrong date. Ordinary DST folds still work.
-    private fun reentersPreviousDate(start: Instant, end: Instant, zone: ZoneId): Boolean {
-        var next = zone.rules.nextTransition(start)
-        while (next != null && next.instant < end) {
-            val transition = next.instant
-            val before = transition.minusNanos(1).atZone(zone).toLocalDate()
-            val after = transition.atZone(zone).toLocalDate()
-            if (after < before) return true
-            next = zone.rules.nextTransition(transition)
-        }
-        return false
     }
 
     private fun incomplete(): AppUsageMeasurement.Unavailable =

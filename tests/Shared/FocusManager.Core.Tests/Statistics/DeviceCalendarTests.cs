@@ -33,6 +33,21 @@ public sealed class DeviceCalendarTests
     }
 
     [Fact]
+    public void StartOfDay_WhenMidnightRepeats_UsesTheFirstMidnight()
+    {
+        Assert.Equal(DateTimeOffset.Parse("2009-11-01T02:30:00Z"),
+            DeviceCalendar.StartOfDay(new DateOnly(2009, 11, 1), Zone("America/St_Johns")));
+    }
+
+    [Fact]
+    public void StartOfDay_WhenMidnightIsSkipped_UsesTheFirstValidInstant()
+    {
+        // São Paulo skipped directly from 23:59:59 on Nov 3 to 01:00 on Nov 4.
+        Assert.Equal(DateTimeOffset.Parse("2018-11-04T03:00:00Z"),
+            DeviceCalendar.StartOfDay(new DateOnly(2018, 11, 4), Zone("America/Sao_Paulo")));
+    }
+
+    [Fact]
     public void StartOfDay_InUtc_IsMidnightUtc()
     {
         Assert.Equal(DateTimeOffset.Parse("2026-12-14T00:00:00Z"), DeviceCalendar.StartOfDay(new DateOnly(2026, 12, 14), TimeZoneInfo.Utc));

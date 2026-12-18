@@ -71,3 +71,13 @@ Partial. AC1 (the frozen v1 statistics suite, 21 cases/39 query expectations) re
 - Open: AC4 lifecycle/recorder wiring and accepted recorder inputs from session/enforcement sources; operational UsageStatsManager evidence/on-device permission and event behavior; Android profile rest-history/live-floor adoption; user-facing clearing and AC6 owned emulator then T156 physical run. No connected-device or end-to-end runtime pass is claimed.
 
 **In-flight app-usage fencing (2026-12-17).** The unmounted store issues an opaque in-memory generation before capture. Stores using the same Room instance serialize app-usage persistence and explicit clear: the clear rotates the generation before one atomic four-table erase, and delayed or retried old work cannot create totals or receipts. Work already committed is subject to that clear; future valid capture uses a new lease. Failed or cancelled clear after entry is not reported as success; no real collection, production caller, secured overwrite or cross-process/reopened-handle guarantee is added. A future caller must bind the original lease to its capture, not obtain a new one for old work. One exact offline selected Debug suite passed all nine synthetic store cases, including cross-store late replay and a foreign generation. See [S63](../docs/spec/decisions.md#s63-fence-local-android-usage-captures-across-clear).
+
+### Repeated civil midnight in Android statistics (S116)
+
+The calendar calculator now splits focus time at a historical rollback crossing midnight and rounds only after summing the matching segments. Two regressions failed before and all eleven focused JVM cases passed after the change. No Room, collector, UI or device verification was performed; T107 stays partial. See [S116](../docs/spec/decisions.md#s116-split-android-focus-time-at-a-rollback-into-the-preceding-date).
+
+### Repeated civil date in measured Android usage (S118)
+
+The existing unmounted usage calculation retains fully proven time across an offset change and assigns it to the civil date actually in effect, including repeated or skipped dates. Two baseline cases reproduced the prior refusal; ten focused JVM cases passed. The attached runtime usage source and device checks remain out of scope. See [S118](../docs/spec/decisions.md#s118-keep-proven-android-usage-across-a-repeated-civil-date).
+
+The earlier conservative refusal recorded above is superseded only for captures with complete trusted evidence. The separate session aggregation change is recorded in S116.

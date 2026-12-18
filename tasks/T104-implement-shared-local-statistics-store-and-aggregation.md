@@ -104,3 +104,7 @@ Accepted by the owner on 2026-12-16 in chat, with the answers recorded in [Q3](.
 ### Consistent local daily export (S114)
 
 The local export now identifies its daily rows and aggregates with the revision from their own SQLite snapshot even if a write or deletion overlaps. All 41 focused SQLite checks passed; no collection, UI or cloud integration is implied. See [S114](../docs/spec/decisions.md#s114-read-daily-statistics-and-their-write-revision-from-one-sqlite-snapshot).
+
+### Repeated civil midnight (S115)
+
+Shared statistics preserves both UTC pieces of a civil day when a historical clock rollback crosses midnight, without double-counting overlapping sessions. Thirty-nine Core and 41 SQLite checks passed. See [S115](../docs/spec/decisions.md#s115-count-both-occurrences-of-a-repeated-civil-midnight-in-local-statistics).

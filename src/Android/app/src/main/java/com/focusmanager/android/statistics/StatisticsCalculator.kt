@@ -136,8 +136,39 @@ internal object StatisticsCalculator {
     private fun distinctAttempts(data: StatisticsData): List<BlockedAttemptRecord> =
         data.attempts.distinctBy { it.eventId }
 
+    /**
+     * Instants on or after a local date are not always one interval. A rollback after midnight can
+     * cause the preceding date to resume until the second midnight.
+     */
+    private data class DateBoundary(
+        val first: Instant,
+        val rollback: Instant = first,
+        val second: Instant = first,
+    ) {
+        fun elapsedAtOrAfter(start: Instant, end: Instant): Duration {
+            fun elapsedAfter(boundary: Instant): Duration =
+                if (boundary < end) Duration.between(maxOf(start, boundary), end) else Duration.ZERO
+
+            val afterFirst = elapsedAfter(first)
+            return if (rollback == second) afterFirst
+            else afterFirst.minus(elapsedAfter(rollback)).plus(elapsedAfter(second))
+        }
+    }
+
+    private fun dateBoundary(date: LocalDate, zone: ZoneId): DateBoundary {
+        val midnight = date.atStartOfDay()
+        val overlap = zone.rules.getTransition(midnight)
+        if (overlap != null && overlap.isOverlap) {
+            return DateBoundary(
+                midnight.toInstant(overlap.offsetBefore), overlap.instant, midnight.toInstant(overlap.offsetAfter),
+            )
+        }
+        // This chooses the first valid time when midnight (or even the entire date) was skipped.
+        return DateBoundary(date.atStartOfDay(zone).toInstant())
+    }
+
     private fun focusedSeconds(sessions: List<SessionRecord>, zone: ZoneId, range: ClosedRange<LocalDate>?): Long {
-        val windows = mutableMapOf<ZoneId, Pair<Instant, Instant>>()
+        val windows = mutableMapOf<ZoneId, Pair<DateBoundary, DateBoundary?>>()
         var coveredUntil = Instant.MIN
         var duration = Duration.ZERO
         for (session in sessions.filter { it.actualDurationSeconds > 0 }.sortedWith(byStartAndId)) {
@@ -148,19 +179,19 @@ internal object StatisticsCalculator {
 
             // Globally assign every shared instant to its first start (then ordinal ID), BEFORE
             // clipping to a civil date. Different record zones must not then count the same instant.
-            val (start, end) = if (range == null) {
-                intervalStart to intervalEnd
+            val elapsed = if (range == null) {
+                Duration.between(intervalStart, intervalEnd)
             } else {
                 val recorded = session.zone?.resolve(session.startedAtUtc) ?: zone
-                val window = windows.getOrPut(recorded) {
-                    val first = range.start.atStartOfDay(recorded).toInstant()
-                    val afterLast = if (range.endInclusive == LocalDate.MAX) Instant.MAX
-                    else range.endInclusive.plusDays(1).atStartOfDay(recorded).toInstant()
-                    first to afterLast
+                val (first, afterLast) = windows.getOrPut(recorded) {
+                    val end = if (range.endInclusive == LocalDate.MAX) null
+                    else dateBoundary(range.endInclusive.plusDays(1), recorded)
+                    dateBoundary(range.start, recorded) to end
                 }
-                maxOf(intervalStart, window.first) to minOf(intervalEnd, window.second)
+                first.elapsedAtOrAfter(intervalStart, intervalEnd)
+                    .minus(afterLast?.elapsedAtOrAfter(intervalStart, intervalEnd) ?: Duration.ZERO)
             }
-            if (end > start) duration = duration.plus(Duration.between(start, end))
+            duration = duration.plus(elapsed)
         }
         return duration.seconds // Round only the sum, not each clipped interval.
     }

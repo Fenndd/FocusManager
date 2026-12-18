@@ -104,15 +104,57 @@ class AppUsageCollectorTest {
     }
 
     @Test
-    fun ordinaryFoldIsMeasuredButHistoricalDateReentryIsUnavailable() {
+    fun ordinaryFoldIsMeasuredOnTheSameDate() {
         val ordinary = usageObservation(until = 120_000, anchor = "2020-11-01T04:59:00Z",
             zone = ZoneId.of("America/Havana"))
         val measured = AppUsageCollector.measure(ordinary) as AppUsageMeasurement.Measured
         assertEquals(120_000L, measured.increments.single().elapsedMs)
-        val dateReentry = usageObservation(until = 120_000, anchor = "2009-11-01T03:00:00Z",
-            zone = ZoneId.of("America/Goose_Bay"))
-        assertEquals(AppUsageMeasurement.Unavailable(UsageUnavailableReason.INCOMPLETE_COVERAGE),
-            AppUsageCollector.measure(dateReentry))
+    }
+
+    @Test
+    fun fullyCoveredCaptureCanRevisitBothCivilDates() {
+        val media = UsageDeviceState.Visible(demoApp, ProvenAppSurface.PICTURE_IN_PICTURE, null, true)
+        val capture = usageObservation(until = 3_660_000, anchor = "2009-11-01T02:29:30Z",
+            zone = ZoneId.of("America/St_Johns"), state = media)
+
+        val result = AppUsageCollector.measure(capture)
+        assertTrue("Expected measured usage but got $result", result is AppUsageMeasurement.Measured)
+        val measured = result as AppUsageMeasurement.Measured
+        assertEquals(mapOf(
+            LocalDate.parse("2009-10-31") to 3_570_000L,
+            LocalDate.parse("2009-11-01") to 90_000L,
+        ), measured.increments.associate { it.date to it.elapsedMs })
+        assertEquals(3_660_000L, measured.increments.sumOf { it.elapsedMs })
+    }
+
+    @Test
+    fun stateChangeExactlyAtTheRollbackStartsOnTheReturnedDate() {
+        val capture = usageObservation(until = 120_000, anchor = "2009-11-01T02:30:00Z",
+            zone = ZoneId.of("America/St_Johns")).copy(events = listOf(
+                change(60_000, UsageDeviceState.Visible(otherApp, ProvenAppSurface.FOREGROUND, 60_000)),
+            ))
+        val result = AppUsageCollector.measure(capture)
+        assertTrue("Expected measured usage but got $result", result is AppUsageMeasurement.Measured)
+        val measured = result as AppUsageMeasurement.Measured
+        assertEquals(mapOf(
+            (LocalDate.parse("2009-11-01") to demoApp) to 60_000L,
+            (LocalDate.parse("2009-10-31") to otherApp) to 60_000L,
+        ), measured.increments.associate { (it.date to it.app) to it.elapsedMs })
+
+        val lostAccess = capture.copy(events = listOf(UsageObservationEvent.AccessLost(UsageMoment(7, 60_000))))
+        assertEquals(AppUsageMeasurement.Unavailable(UsageUnavailableReason.ACCESS_REVOKED),
+            AppUsageCollector.measure(lostAccess))
+    }
+
+    @Test
+    fun aWholeSkippedDateNeverReceivesInventedUsage() {
+        val capture = usageObservation(until = 1_250, anchor = "2011-12-30T09:59:59.750Z",
+            zone = ZoneId.of("Pacific/Apia"))
+        val measured = AppUsageCollector.measure(capture) as AppUsageMeasurement.Measured
+        assertEquals(mapOf(
+            LocalDate.parse("2011-12-29") to 250L,
+            LocalDate.parse("2011-12-31") to 1_000L,
+        ), measured.increments.associate { it.date to it.elapsedMs })
     }
 
     @Test

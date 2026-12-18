@@ -1943,3 +1943,33 @@ Independent review matched `f10996c959fdbaa37ba0b58bb09f38c864679ae2`. Five focu
 Read daily rows and the matching local write stamp in the same deferred SQLite read transaction. Compute the export aggregates from those materialized rows after the transaction ends. This prevents a concurrent write or deletion from labeling the earlier rows with a newer revision; exporting must not advance the live date. No cloud transfer or mounted UI is introduced.
 
 Independent review matched `efecfee926eb3f54df7286df41280ebc4d27dff2`; all 41 focused SQLite checks passed, including the queued-deletion case. This is a local export fix for T104, not a platform collector, network sync or new task closure.
+
+### S115. Count both occurrences of a repeated civil midnight in local statistics
+
+Some historical time-zone changes crossed midnight twice. Group elapsed focus time by the date actually in effect, including disjoint UTC intervals that map to one civil date. Preserve overlap ownership and count an overlapping segment only once in the overall total. This change affects the shared C# local statistics readers; it does not claim Android parity or live platform verification.
+
+Independent review matched `a29d4971a020bb37b41aca10939535b54155e0bf`. The baseline SQLite regression returned 30 seconds instead of 90; 39 focused Core and 41 focused SQLite checks passed after the fix. The day, comparison and week readers were exercised with synthetic records.
+
+### S116. Split Android focus time at a rollback into the preceding date
+
+For the Android statistics calculator, count elapsed focus time only where its recorded zone maps it to the requested date range. A repeated midnight can split that range into two UTC segments. Pool their elapsed durations before rounding to whole seconds and retain the existing single-owner rule for overlapping sessions.
+
+Independent review matched `7e216cb1a8021bb78e257c793059d5ac33b06b3a`. Two of eleven calendar cases failed on the old Kotlin logic (3,630 instead of 90 seconds; 1 instead of 0). All eleven passed on the corrected source. This is Kotlin calendar parity for the cases checked, not Room/device verification or permission to collect data.
+
+### S117. Reconcile existing finite Android schedule expiry on a private wake
+
+Use a separate coalesced, inexact elapsed wake to recheck existing exact same-boot schedule-only leases. A cold delivery may maintain a deadline but must not start a session, grant enforcement, or change ordinary participation. Settle the durable terminal before an empty observation may stop the running foreground service. An unsettled grant withholds the stop; a later authoritative empty observation can retry after settlement, including when a short-lived intermediate state was conflated.
+
+Independent review matched `5720979166c70192409cc3d75f5055da6f3bb47e`. Eleven focused JVM helper checks passed. The exact Android production Kotlin dependency build passed offline (15 executed Gradle tasks, 1 min 5 s; output SHA-256 `a826d72cd10278550b38fcd0e13a1d538c313331bbe1d95df5e68b3a6eef99bb`). Room/device fixtures, native alarm delivery, Doze, force-stop and reboot were not exercised. T093 stays partial; this does not enable background admission.
+
+### S118. Keep proven Android usage across a repeated civil date
+
+For an already proven usage span, split at the earlier of projected midnight or the next actual zone-offset transition. Re-evaluate the date after each cut, preserving measured monotonic time through a repeated or skipped date. Attestation, coverage, permission, idle handling and the existing fenced writer are unchanged.
+
+Independent review matched `9acb4e4ec41e6120a635fb5c9952c8065df0b68e`. Two of ten direct Kotlin cases failed before; all ten passed with the correction (green SHA-256 `5bac1c283c48f727f4bf71fb075bff5cd43f221ca2739e8831a9be55fe67196f`). No real usage source was mounted; no Room, permissions or device execution. T107 remains partial.
+
+### S119. Require a fully qualified typed application path in legacy Windows
+
+The existing WinUI add action rejects a bare executable name, drive-relative input and current-drive-root-relative input rather than resolving against the launch directory. Keep fully qualified selection, existing normalization and duplicate checks; do not rewrite stored rules or change agent matching.
+
+Independent review matched `44237ecf75eb2ff0887fff981f695c00b2e4e863`. Three Windows path controls and seven C# handler cases with test doubles passed (handler log SHA-256 `031b8fbe4607d735bd70e2af8e89a42afbc2f18e12fd30bca6d0d9d2aa7d4174`). Native WinUI, IPC and UNC behavior were not exercised. T018 remains planned.

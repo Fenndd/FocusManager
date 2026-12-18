@@ -70,6 +70,43 @@ class StatisticsCalendarTest {
     }
 
     @Test
+    fun midnightRollbackToYesterdayAttributesBothVisitsToEachDateWithoutDoubleCounting() {
+        val zone = ZoneId.of("America/St_Johns")
+        val date = LocalDate.parse("2009-11-01")
+        val start = Instant.parse("2009-11-01T02:29:30Z")
+        // Two entrances into Nov 1: 02:30Z (00:00 DST) and 03:30Z (00:00 standard).
+        // In between, the rollback at 02:31Z goes to yesterday at 23:01.
+        val record = session("first", "study", start.toString(), 3660, RecordingZone.at(zone, start))
+        val overlapStart = start.plusSeconds(60)
+        val overlap = session("second", "work", overlapStart.toString(), 60, RecordingZone.at(utc, overlapStart))
+        val data = StatisticsData(sessions = listOf(overlap, record))
+
+        assertEquals(90L, StatisticsCalculator.day(data, date, utc).focusedSeconds)
+        assertEquals(3570L, StatisticsCalculator.day(data, date.minusDays(1), utc).focusedSeconds)
+        val dayComparison = StatisticsCalculator.dayComparison(data, date, utc)
+        assertEquals(90L, dayComparison.current.focusedSeconds)
+        assertEquals(3570L, dayComparison.previous.focusedSeconds)
+        assertEquals(3660L, StatisticsCalculator.weekComparison(data, date, utc).current.focusedSeconds)
+        assertEquals(3660L, StatisticsCalculator.progress(data, date, utc).totalFocusedSeconds)
+    }
+
+    @Test
+    fun twoFractionalVisitsAcrossARepeatedMidnightSumBeforeRounding() {
+        val zone = ZoneId.of("America/St_Johns")
+        val date = LocalDate.parse("2009-11-01")
+        fun recorded(id: String, start: String) = session(id, "study", start, 1, RecordingZone.at(zone, Instant.parse(start)))
+        val data = StatisticsData(sessions = listOf(
+            recorded("first", "2009-11-01T02:29:59.250Z"),
+            recorded("second", "2009-11-01T03:29:59.250Z"),
+        ))
+
+        assertEquals(0L, StatisticsCalculator.day(data, date, utc).focusedSeconds)
+        assertEquals(1L, StatisticsCalculator.day(data, date.minusDays(1), utc).focusedSeconds)
+        // Each separate day rounds down, but over the whole selected range all elapsed time is retained.
+        assertEquals(2L, StatisticsCalculator.period(data, date.minusDays(1), date, utc).focusedSeconds)
+    }
+
+    @Test
     fun overlapUsesOrdinalFirstOwnerBeforeClippingAndKeepsOnlyUncoveredTail() {
         val start = "2026-12-15T00:05:00Z"
         val west = session("A-west", "first", start, 1200, RecordingZone("Unknown/West", -300))

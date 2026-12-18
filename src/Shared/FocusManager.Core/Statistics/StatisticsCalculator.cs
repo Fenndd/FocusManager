@@ -211,7 +211,7 @@ public static class StatisticsCalculator
         // A zone change during overlapping sessions must not count one UTC instant in two different days.
         // Assign the overlap to the first start (then ordinal ID), and clip only each uncovered tail.
         var coveredUntil = DateTimeOffset.MinValue;
-        var windows = new Dictionary<TimeZoneInfo, (DateTimeOffset Start, DateTimeOffset End)>();
+        var windows = new Dictionary<TimeZoneInfo, (DeviceCalendar.DayBoundary? Start, DeviceCalendar.DayBoundary? End)>();
         long ticks = 0;
         foreach (var session in sessions.Where(item => item.ActualDurationSeconds > 0)
                      .OrderBy(item => item.StartedAtUtc).ThenBy(item => item.SessionId, StringComparer.Ordinal))
@@ -228,17 +228,16 @@ public static class StatisticsCalculator
             if (!windows.TryGetValue(recorded, out var window))
             {
                 window = (
-                    start == DateOnly.MinValue ? DateTimeOffset.MinValue : DeviceCalendar.StartOfDay(start, recorded),
-                    end == DateOnly.MaxValue ? DateTimeOffset.MaxValue : DeviceCalendar.StartOfDay(end.AddDays(1), recorded));
+                    start == DateOnly.MinValue ? null : DeviceCalendar.GetDayBoundary(start, recorded),
+                    end == DateOnly.MaxValue ? null : DeviceCalendar.GetDayBoundary(end.AddDays(1), recorded));
                 windows.Add(recorded, window);
             }
 
-            var clippedStart = intervalStart > window.Start ? intervalStart : window.Start;
-            var clippedEnd = intervalEnd < window.End ? intervalEnd : window.End;
-            if (clippedEnd > clippedStart)
-            {
-                ticks += (clippedEnd - clippedStart).Ticks;
-            }
+            // Subtract time on or after the following date, using both occurrences if midnight repeats.
+            var startTicks = intervalStart.UtcTicks;
+            var endTicks = intervalEnd.UtcTicks;
+            ticks += (window.Start?.ElapsedAtOrAfter(startTicks, endTicks) ?? endTicks - startTicks)
+                - (window.End?.ElapsedAtOrAfter(startTicks, endTicks) ?? 0);
         }
 
         return ticks / TimeSpan.TicksPerSecond;

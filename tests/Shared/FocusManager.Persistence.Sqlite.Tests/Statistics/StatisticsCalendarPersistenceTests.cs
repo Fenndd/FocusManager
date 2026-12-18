@@ -50,6 +50,32 @@ public sealed class StatisticsCalendarPersistenceTests
         Assert.Equal(2, database.QueryLong("SELECT count(DISTINCT offset_minutes) FROM statistics_usage;"));
     }
 
+    [Fact]
+    public async Task MidnightRollback_CountsBothPartsOfTheRecordedDay()
+    {
+        using var database = new TempDatabase();
+        var recordedZone = StatisticsStoreFixtures.Zone("America/St_Johns");
+        var day = new DateOnly(2009, 11, 1);
+        // Historically 00:01 daylight time went back to 23:01 on the prior date.
+        var start = new DateTimeOffset(2009, 11, 1, 2, 29, 30, TimeSpan.Zero);
+        var end = start.AddSeconds(3660);
+        await using var store = database.CreateStatisticsStore(new DeviceClock(end, recordedZone));
+        await store.RecordSessionAsync(new SessionRecord("rollback", "study", start, end, 3660, null,
+            SessionOutcome.Completed));
+        var overlap = start.AddSeconds(60);
+        await store.RecordSessionAsync(new SessionRecord("overlap", "work", overlap, overlap.AddMinutes(1), 60, null,
+            SessionOutcome.Interrupted)); // Crosses the rollback but cannot add combined focused time.
+
+        var today = await store.GetDayAsync(day, TimeZoneInfo.Utc);
+        Assert.Equal(90L, today.FocusedSeconds); // First 60 seconds, then 30 seconds after the second midnight.
+        Assert.Equal(1, today.CompletedSessionCount);
+        var comparison = await store.GetDayComparisonAsync(day, TimeZoneInfo.Utc);
+        Assert.Equal(90L, comparison.Current.FocusedSeconds);
+        Assert.Equal(3570L, comparison.Previous.FocusedSeconds);
+        var week = await store.GetWeekComparisonAsync(day, TimeZoneInfo.Utc);
+        Assert.Equal(3660L, week.Current.FocusedSeconds);
+    }
+
     [Theory]
     [InlineData(true, 1)]
     [InlineData(false, 0)]
