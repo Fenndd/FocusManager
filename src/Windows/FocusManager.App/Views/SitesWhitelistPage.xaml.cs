@@ -10,118 +10,179 @@ namespace FocusManager.App.Views;
 public sealed partial class SitesWhitelistPage : Page
 {
     private readonly IAgentClient _agentClient = new AgentClient();
-    private readonly ObservableCollection<SiteListItem> _items = [];
+    private readonly ObservableCollection<AllowedSite> _items = [];
+    private bool _ready;
+    private bool _busy;
+
+    private bool CanEdit => _ready && !_busy;
 
     public SitesWhitelistPage()
     {
         InitializeComponent();
         AllowedSitesList.ItemsSource = _items;
+        UpdateControls();
     }
 
-    private async void Page_Loaded(object sender, RoutedEventArgs e)
+    private async void Page_Loaded(object sender, RoutedEventArgs e) => await ReloadAsync();
+
+    private async void ReloadSites_Click(object sender, RoutedEventArgs e) => await ReloadAsync();
+
+    private async Task ReloadAsync()
     {
+        if (_busy)
+        {
+            return;
+        }
+
+        _ready = false;
+        _busy = true;
+        UpdateControls();
+        StatusText.Text = "Status: loading...";
         try
         {
             var config = await _agentClient.GetWhitelistAsync();
-            _items.Clear();
-
-            foreach (var site in config.AllowedSites)
-            {
-                _items.Add(new SiteListItem
-                {
-                    DisplayName = site.DisplayName,
-                    HostPattern = site.HostPattern
-                });
-            }
-
+            ShowSites(config.AllowedSites);
+            _ready = true;
             StatusText.Text = "Status: ready";
         }
         catch (Exception ex)
         {
             StatusText.Text = $"Status: failed to load ({ex.Message})";
         }
+        finally
+        {
+            _busy = false;
+            UpdateControls();
+        }
     }
 
     private void BackToDashboard_Click(object sender, RoutedEventArgs e)
     {
-        Frame.Navigate(typeof(DashboardPage));
+        if (!_busy)
+        {
+            Frame.Navigate(typeof(DashboardPage));
+        }
     }
 
     private async void Add_Click(object sender, RoutedEventArgs e)
     {
-        var hostPattern = SiteInputNormalizer.NormalizePattern(SiteHostInput.Text);
+        if (!CanEdit)
+        {
+            return;
+        }
 
+        var hostPattern = SiteInputNormalizer.NormalizePattern(SiteHostInput.Text);
         if (string.IsNullOrWhiteSpace(hostPattern))
         {
             StatusText.Text = "Status: enter a valid host pattern (example: wikipedia.org or *.wikipedia.org).";
             return;
         }
 
-        if (SiteInputNormalizer.IsDuplicate(hostPattern, _items.Select(x => x.HostPattern)))
-        {
-            StatusText.Text = "Status: this host pattern is already in the whitelist.";
-            return;
-        }
-
         var displayName = SiteDisplayNameInput.Text.Trim();
-        if (string.IsNullOrWhiteSpace(displayName))
-        {
-            displayName = hostPattern;
-        }
+        var addition = new AllowedSite(string.IsNullOrWhiteSpace(displayName) ? hostPattern : displayName, hostPattern);
 
-        _items.Add(new SiteListItem
+        await ApplySiteEditAsync(sites =>
         {
-            DisplayName = displayName,
-            HostPattern = hostPattern
-        });
+            if (SiteInputNormalizer.IsDuplicate(hostPattern, sites.Select(site => site.HostPattern)))
+            {
+                return "Status: this host pattern is already in the whitelist.";
+            }
 
-        try
+            sites.Add(addition);
+            return null;
+        }, onSaved: () =>
         {
-            await SaveSitesToAgentAsync();
             SiteDisplayNameInput.Text = string.Empty;
             SiteHostInput.Text = string.Empty;
-            StatusText.Text = "Status: saved";
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = $"Status: failed to save ({ex.Message})";
-        }
+        });
     }
 
     private async void Remove_Click(object sender, RoutedEventArgs e)
     {
-        if (AllowedSitesList.SelectedItem is not SiteListItem selected)
+        if (!CanEdit)
+        {
+            return;
+        }
+
+        if (AllowedSitesList.SelectedItem is not AllowedSite selected)
         {
             StatusText.Text = "Status: select an item to remove.";
             return;
         }
 
-        _items.Remove(selected);
+        await ApplySiteEditAsync(sites =>
+        {
+            // An older UI selection must not remove a changed or ambiguous current entry.
+            var index = sites.IndexOf(selected);
+            if (index < 0 || index != sites.LastIndexOf(selected))
+            {
+                return "Status: the selected item changed. Select it again from the refreshed list.";
+            }
 
+            sites.RemoveAt(index);
+            return null;
+        });
+    }
+
+    private async Task ApplySiteEditAsync(Func<List<AllowedSite>, string?> edit, Action? onSaved = null)
+    {
+        if (!CanEdit)
+        {
+            return;
+        }
+
+        _busy = true;
+        UpdateControls();
         try
         {
-            await SaveSitesToAgentAsync();
+            // Apply one requested change to the freshly read list. Never replace the
+            // latest list with the entire local display, which may be empty or stale.
+            var config = await _agentClient.GetWhitelistAsync();
+            var sites = config.AllowedSites.ToList();
+            var rejection = edit(sites);
+            if (rejection is not null)
+            {
+                ShowSites(config.AllowedSites);
+                StatusText.Text = rejection;
+                return;
+            }
+
+            config.AllowedSites = sites;
+            await _agentClient.SaveWhitelistAsync(config);
+            ShowSites(sites);
+            onSaved?.Invoke();
             StatusText.Text = "Status: saved";
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"Status: failed to save ({ex.Message})";
+            // A failed response may follow a committed write. Reload before allowing
+            // another edit instead of rolling forward or retrying uncertain writes.
+            _ready = false;
+            StatusText.Text = $"Status: failed to save ({ex.Message}). Reload to check the current list.";
+        }
+        finally
+        {
+            _busy = false;
+            UpdateControls();
         }
     }
 
-    private async Task SaveSitesToAgentAsync()
+    private void ShowSites(IEnumerable<AllowedSite> sites)
     {
-        var config = await _agentClient.GetWhitelistAsync();
-        config.AllowedSites = _items
-            .Select(x => new AllowedSite(x.DisplayName, x.HostPattern))
-            .ToList();
-
-        await _agentClient.SaveWhitelistAsync(config);
+        _items.Clear();
+        foreach (var site in sites)
+        {
+            _items.Add(site);
+        }
     }
 
-    private sealed class SiteListItem
+    private void UpdateControls()
     {
-        public string DisplayName { get; init; } = string.Empty;
-        public string HostPattern { get; init; } = string.Empty;
+        AddSiteButton.IsEnabled = CanEdit;
+        RemoveSiteButton.IsEnabled = CanEdit;
+        ReloadSitesButton.IsEnabled = !_busy;
+        BackButton.IsEnabled = !_busy;
+        SiteDisplayNameInput.IsEnabled = !_busy;
+        SiteHostInput.IsEnabled = !_busy;
     }
 }

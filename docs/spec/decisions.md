@@ -1831,3 +1831,31 @@ Independent source review matched the seven files in `65f17a39eb4e6a5b81719864aa
 Keep the own-app blocked-notice switch noninteractive while its first storage read is pending. Announce loading separately from a confirmed read error, with equivalent translatable English and Russian strings. Existing saved/default choice, explicit saves, failure and dispatch gates keep their behavior. A temporary loading state must not invent a saved value or open notification delivery.
 
 Independent source review approved the six source/resource/test files from `d854d94c260a9e2f716a583bcfbe19f82972e2a7`; both localized keys are present. The authored synthetic state/read and resource assertions were not run; neither Compose, Android build nor native permission/channel/delivery was tested. T070 stays partial, notably for website/content producers and the third-party notification inbox. The [owner checklist](../reviews/owner-manual-qa.md) retains the live check.
+
+### S97. Guard edits in the legacy Windows website list
+
+Enable editing only after a successful read. Re-read the current whitelist for each single requested change and keep unseen entries and other categories. Skip a stale or ambiguous removal, refresh the displayed rows, and require explicit reload after an unconfirmed save before allowing another edit. Never replay a possibly committed write. The existing IPC still has no cross-client compare-and-swap; this does not establish atomicity across clients.
+
+Independent review approved the two WinUI source files from `85c62363525cccff5c9e0accd6763a52df7eefc6`. A separate stubbed .NET harness reproduced the old overwrite and passed six corrected cases (manifest SHA-256 `ff917600ae8ef3626e98cee5aa7da52db8de664bdf1cdf1be9afbf021e09795`). No actual WinUI build, runtime, IPC or shared post-assembly run was performed. The [owner checklist](../reviews/owner-manual-qa.md) retains the isolated UI checks. T018 stays planned, with no Tauri cutover or WinUI removal.
+
+### S98. Prepare existing Android manual timers within startup recovery
+
+Reconcile eligible persisted Normal manual timers once on the existing boot/app recovery path after the existing startup policy. Use the same process-owned engine and try the foreground owner gate without waiting for it. After best-effort preparation, read the current active set before requesting the existing service. Optional timer errors or cancellation do not discard otherwise valid sessions; caller cancellation still stops recovery.
+
+The 400 ms limit bounds only the optional await, not database initialization, a native provider, the final active-set read or the service start. Cancel the optional work on exit and check cancellation after a late clock read and before delivery; this does not retract a transaction already in progress. Do not create a timer, change startup selection, add a receiver, request an alarm or claim delivery after sleep, process death or reboot.
+
+Independent source review matched the five files from `8bff31adc67d7642acd2c6ef6306f6ebf5cd20dc`. Twelve direct Kotlin/JUnit tests passed (six startup cases and six existing foreground-worker cases; manifest SHA-256 `d5d79d592f985c70c15ad944c59334108849aa3c8eaaa107fb1faa542f4c582b`). No Android build, native Room transaction, boot receiver or foreground service was run. T093 remains partial and T095 stays planned; native checks remain in the [owner checklist](../reviews/owner-manual-qa.md).
+
+### S99. Apply one legacy Windows application-list edit to the current whitelist
+
+Require a confirmed load before writes and read the current whitelist again for each edit. Add or remove one qualifying row and preserve newly observed entries and other categories. Decline a stale or ambiguous removal. Show saved changes only after a positive reply; require explicit reload after an uncertain result and retain a newer input draft across a delayed picker or save. This changes neither the protocol nor its cross-client atomicity.
+
+Independent review approved the two final WinUI files from `e10fa2034f838eb11b097cd5f928d1e9848bd600` relative to `9e0f10153bd75eb30485c8b9946a1d651d1c9c07`, not the intermediate revision. In the stubbed harness eight of 20 checks failed on the intermediate revision (raw SHA-256 `074326735a79ab007fceab073268a692f48e0ac233528211141658b7314bc926`); all 20 passed on the corrected source (raw SHA-256 `dd23614fb66d96eff0ca8ec21f25c6019044c7b2651f472eb15a0c2286bab3be`). No native WinUI compile, picker, IPC or cross-client CAS was verified. The [owner checklist](../reviews/owner-manual-qa.md) retains the isolated UI checks. T018 stays planned, with no Tauri cutover or WinUI removal.
+
+### S100. Request one inexact Android wake for an owned manual timer
+
+After committing and revalidating an eligible Normal manual timer checkpoint, coalesce one private elapsed-time wake for the earliest observed running deadline. A confirmed absence cancels the request. An unreadable or invalidated scan without confirmed authority does not clear a possibly valid previous wake. A committed manual End triggers a fresh scan. Submission is best effort, not acceptance by the operating system as an exact or guaranteed deadline.
+
+The non-exported receiver carries no expiry authority. It uses the same process-owned reconciler to re-read stored scope and protected time before acting; a stale or duplicate delivery cannot bypass those checks. It does not start a service, session, or activity. The receiver's four-second bound is only on optional waiting, not a platform or transaction guarantee. No exact alarm grant, permission, Settings flow, new boot policy or force-stop route is added.
+
+Independent source review matched the nine files from `edbb9a85e4e484b897f2889273e1f814f56d6a18`. Sixteen direct Kotlin/JUnit tests passed (four new alarm cases and 12 regressions; manifest SHA-256 `19245bc0e8cfdb43119c615be97062ffcc0a32d50e902772ab02d019b5bfc33f`). No Android compile, Room/command adapter, AlarmManager, service or broadcast integration was run. Timed creation, composed runtime triggers and dependable delivery across sleep, Doze, process death, restart or force-stop are not established. T093 remains partial and T095 stays planned; native checks belong in the [owner checklist](../reviews/owner-manual-qa.md).

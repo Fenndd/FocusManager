@@ -11,7 +11,11 @@ namespace FocusManager.App.Views;
 public sealed partial class AppsWhitelistPage : Page
 {
     private readonly IAgentClient _agentClient = new AgentClient();
-    private readonly ObservableCollection<AppListItem> _items = [];
+    private readonly ObservableCollection<AllowedApp> _items = [];
+    private bool _hasLoadedApps;
+    private bool _isBusy;
+
+    private bool CanEditApps => _hasLoadedApps && !_isBusy;
 
     public AppsWhitelistPage()
     {
@@ -19,37 +23,58 @@ public sealed partial class AppsWhitelistPage : Page
         AllowedAppsList.ItemsSource = _items;
     }
 
-    private async void Page_Loaded(object sender, RoutedEventArgs e)
+    private async void Page_Loaded(object sender, RoutedEventArgs e) => await ReloadAsync();
+
+    private async void ReloadApps_Click(object sender, RoutedEventArgs e) => await ReloadAsync();
+
+    private async Task ReloadAsync()
     {
+        if (_isBusy)
+        {
+            return;
+        }
+
+        _hasLoadedApps = false;
+        _isBusy = true;
+        UpdateEditControls();
+        StatusText.Text = "Status: loading...";
         try
         {
             var config = await _agentClient.GetWhitelistAsync();
-            _items.Clear();
+            ShowApps(config.AllowedApps);
 
-            foreach (var app in config.AllowedApps)
-            {
-                _items.Add(new AppListItem
-                {
-                    DisplayName = app.DisplayName,
-                    ExecutablePath = app.ExecutablePath
-                });
-            }
-
+            _hasLoadedApps = true;
             StatusText.Text = "Status: ready";
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"Status: failed to load ({ex.Message})";
+            StatusText.Text = $"Status: failed to load ({ex.Message}). Reload to retry.";
+        }
+        finally
+        {
+            _isBusy = false;
+            UpdateEditControls();
         }
     }
 
     private void BackToDashboard_Click(object sender, RoutedEventArgs e)
     {
-        Frame.Navigate(typeof(DashboardPage));
+        if (!_isBusy)
+        {
+            Frame.Navigate(typeof(DashboardPage));
+        }
     }
 
     private async void BrowseExecutable_Click(object sender, RoutedEventArgs e)
     {
+        if (!CanEditApps)
+        {
+            return;
+        }
+
+        var originalDraft = GetDraft();
+        _isBusy = true;
+        UpdateEditControls();
         try
         {
             var window = App.WindowInstance;
@@ -70,7 +95,7 @@ public sealed partial class AppsWhitelistPage : Page
             InitializeWithWindow.Initialize(picker, hwnd);
 
             var file = await picker.PickSingleFileAsync();
-            if (file is null)
+            if (file is null || GetDraft() != originalDraft)
             {
                 return;
             }
@@ -88,11 +113,22 @@ public sealed partial class AppsWhitelistPage : Page
         {
             StatusText.Text = $"Status: failed to open picker ({ex.Message})";
         }
+        finally
+        {
+            _isBusy = false;
+            UpdateEditControls();
+        }
     }
 
     private async void Add_Click(object sender, RoutedEventArgs e)
     {
-        var executablePath = NormalizeExecutablePath(AppPathInput.Text);
+        if (!CanEditApps)
+        {
+            return;
+        }
+
+        var draft = GetDraft();
+        var executablePath = NormalizeExecutablePath(draft.Path);
 
         if (string.IsNullOrWhiteSpace(executablePath))
         {
@@ -112,66 +148,116 @@ public sealed partial class AppsWhitelistPage : Page
             return;
         }
 
-        if (_items.Any(x => string.Equals(x.ExecutablePath, executablePath, StringComparison.OrdinalIgnoreCase)))
-        {
-            StatusText.Text = "Status: this executable path is already in the whitelist.";
-            return;
-        }
+        var displayName = draft.DisplayName.Trim();
+        var addition = new AllowedApp(
+            string.IsNullOrWhiteSpace(displayName) ? Path.GetFileNameWithoutExtension(executablePath) : displayName,
+            executablePath);
 
-        var displayName = AppDisplayNameInput.Text.Trim();
-        if (string.IsNullOrWhiteSpace(displayName))
+        await ApplyAppEditAsync(apps =>
         {
-            displayName = Path.GetFileNameWithoutExtension(executablePath);
-        }
+            if (apps.Any(app => string.Equals(app.ExecutablePath, executablePath, StringComparison.OrdinalIgnoreCase)))
+            {
+                return "Status: this executable path is already in the whitelist.";
+            }
 
-        _items.Add(new AppListItem
+            apps.Add(addition);
+            return null;
+        }, onSaved: () =>
         {
-            DisplayName = displayName,
-            ExecutablePath = executablePath
+            if (GetDraft() == draft)
+            {
+                AppDisplayNameInput.Text = string.Empty;
+                AppPathInput.Text = string.Empty;
+            }
         });
-
-        try
-        {
-            await SaveAppsToAgentAsync();
-            AppDisplayNameInput.Text = string.Empty;
-            AppPathInput.Text = string.Empty;
-            StatusText.Text = "Status: saved";
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = $"Status: failed to save ({ex.Message})";
-        }
     }
 
     private async void Remove_Click(object sender, RoutedEventArgs e)
     {
-        if (AllowedAppsList.SelectedItem is not AppListItem selected)
+        if (!CanEditApps)
+        {
+            return;
+        }
+
+        if (AllowedAppsList.SelectedItem is not AllowedApp selected)
         {
             StatusText.Text = "Status: select an item to remove.";
             return;
         }
 
-        _items.Remove(selected);
+        await ApplyAppEditAsync(apps =>
+        {
+            // Exact value and a unique match: do not remove a changed label or a different row.
+            var index = apps.IndexOf(selected);
+            if (index < 0 || index != apps.LastIndexOf(selected))
+            {
+                return "Status: the selected item changed. Select it again from the refreshed list.";
+            }
 
+            apps.RemoveAt(index);
+            return null;
+        });
+    }
+
+    private async Task ApplyAppEditAsync(Func<List<AllowedApp>, string?> edit, Action? onSaved = null)
+    {
+        if (!CanEditApps)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        UpdateEditControls();
         try
         {
-            await SaveAppsToAgentAsync();
+            // The local view may be stale. Apply only the requested change to the fresh list.
+            var config = await _agentClient.GetWhitelistAsync();
+            var apps = config.AllowedApps.ToList();
+            var rejection = edit(apps);
+            if (rejection is not null)
+            {
+                ShowApps(config.AllowedApps);
+                StatusText.Text = rejection;
+                return;
+            }
+
+            config.AllowedApps = apps;
+            await _agentClient.SaveWhitelistAsync(config);
+            ShowApps(apps);
+            onSaved?.Invoke();
             StatusText.Text = "Status: saved";
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"Status: failed to save ({ex.Message})";
+            // A failed request does not confirm whether the edited snapshot reached storage.
+            _hasLoadedApps = false;
+            StatusText.Text = $"Status: failed to save ({ex.Message}). Reload to check the current list.";
+        }
+        finally
+        {
+            _isBusy = false;
+            UpdateEditControls();
         }
     }
 
-    private async Task SaveAppsToAgentAsync()
+    private void ShowApps(IEnumerable<AllowedApp> apps)
     {
-        var config = await _agentClient.GetWhitelistAsync();
-        config.AllowedApps = _items
-            .Select(x => new AllowedApp(x.DisplayName, x.ExecutablePath))
-            .ToList();
+        _items.Clear();
+        foreach (var app in apps)
+        {
+            _items.Add(app);
+        }
+    }
 
-        await _agentClient.SaveWhitelistAsync(config);
+    private (string DisplayName, string Path) GetDraft() => (AppDisplayNameInput.Text, AppPathInput.Text);
+
+    private void UpdateEditControls()
+    {
+        AddAppButton.IsEnabled = CanEditApps;
+        RemoveAppButton.IsEnabled = CanEditApps;
+        BrowseAppButton.IsEnabled = CanEditApps;
+        BackButton.IsEnabled = !_isBusy;
+        ReloadAppsButton.IsEnabled = !_isBusy;
     }
 
     private static string NormalizeExecutablePath(string path)
@@ -193,11 +279,5 @@ public sealed partial class AppsWhitelistPage : Page
         }
 
         return cleaned;
-    }
-
-    private sealed class AppListItem
-    {
-        public string DisplayName { get; init; } = string.Empty;
-        public string ExecutablePath { get; init; } = string.Empty;
     }
 }
