@@ -10,6 +10,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import com.focusmanager.android.profiles.data.ProfileRow
 import com.focusmanager.android.profiles.data.ProfileSessionRow
+import kotlinx.coroutines.flow.Flow
 
 internal const val SCHEDULE_LEASE_CODEC_VERSION = 1L
 internal const val SCHEDULE_TERMINAL_COMPLETED = "completed"
@@ -73,6 +74,21 @@ private const val CLAIM_SCOPE = """
 
 @Dao
 internal interface ScheduleLedgerDao {
+    /** Stable identity only. Updating an elapsed checkpoint must not queue another tick. */
+    @Query("""
+        SELECT l.profile_id AS profileId, l.live_session_id AS sessionId,
+            l.profile_revision_at_open AS profileRevision, l.definition_revision AS definitionRevision,
+            l.occurrence_start_utc AS occurrenceStartUtc
+        FROM profile_schedule_leases l
+        INNER JOIN active_profile_sessions s ON s.session_id = l.live_session_id AND s.profile_id = l.profile_id
+        WHERE l.claimed_session_uuid = s.session_id AND s.source IN ('manual', 'autoStart')
+            AND typeof(l.profile_id) = 'text' AND typeof(l.live_session_id) = 'text'
+            AND typeof(l.profile_revision_at_open) = 'integer' AND typeof(l.definition_revision) = 'integer'
+            AND typeof(l.occurrence_start_utc) = 'text'
+        ORDER BY l.profile_id, l.live_session_id
+    """)
+    fun observeOrdinaryParticipationIdentities(): Flow<List<OrdinaryParticipationIdentity>>
+
     @Query("SELECT * FROM profile_schedule_leases WHERE " + CLAIM_SCOPE)
     suspend fun leases(profileId: String, sessionId: String): List<ScheduleLeaseRow>
 

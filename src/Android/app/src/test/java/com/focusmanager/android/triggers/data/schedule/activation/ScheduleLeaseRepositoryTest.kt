@@ -119,6 +119,43 @@ class ScheduleLeaseRepositoryTest {
         }
     }
 
+    @Test
+    fun mountedWorkKeepsOneOrdinaryUuidAndNeverConvertsAnEndedOrStaleAnchor() = runTest {
+        FocusManagerDatabase.createInMemory(context).useDatabase { db ->
+            val repo = ProfileRepository(db, FakeInstalledApps())
+            val profile = prepare(repo)
+            val first = (repo.startNormalProfiles(listOf(profile)) as ProfileSessionStart.Applied).started.single()
+            val now = tick(start.plusSeconds(1800), 100L)
+            val planned = repo.openScheduleCandidates(now)
+            assertTrue(planned.standalone.isEmpty())
+            val key = planned.participation.single()
+            assertEquals(first.id, key.sessionId)
+            assertEquals(ScheduleLeaseResult.Inactive, repo.maintainExactOrdinaryScheduleParticipation(key) {
+                error("maintenance cannot open a missing lease")
+            })
+            assertEquals(ScheduleLeaseResult.Inactive, repo.admitExactOrdinaryScheduleParticipation(
+                key.copy(occurrenceStartUtc = start.minusSeconds(1L)),
+            ) { now })
+            assertEquals(ProfileCloseResult.ENDED, repo.endNormalSession(first.id))
+            val replacement = (repo.startNormalProfiles(listOf(profile)) as ProfileSessionStart.Applied).started.single()
+            assertEquals(ScheduleLeaseResult.NoEligibleSession, repo.admitExactOrdinaryScheduleParticipation(key) {
+                error("old finished owner cannot sample")
+            })
+            val current = repo.openScheduleCandidates(now).participation.single()
+            assertEquals(replacement.id, current.sessionId)
+            assertEquals(ScheduleLeaseResult.Holding(start, 1_800_000L), repo.admitExactOrdinaryScheduleParticipation(current) { now })
+            assertEquals(ScheduleLeaseResult.Unavailable, repo.maintainExactOrdinaryScheduleParticipation(current) {
+                ScheduleLeaseTick(now.time.copy(bootId = "different"), deviceZone = null)
+            })
+            assertEquals(ScheduleLeaseResult.Detached, repo.maintainExactOrdinaryScheduleParticipation(current) {
+                tick(start.minusSeconds(60L), 1_800_100L)
+            })
+            assertEquals(listOf(replacement), repo.activeSet().sessions)
+            assertTrue(repo.activeSet().verifiedSchedules.isEmpty())
+            assertTrue(db.scheduleLedgerDao().hasTerminal(profile, start.toString()))
+        }
+    }
+
     private suspend fun prepare(repo: ProfileRepository): String {
         val profile = (repo.create(ProfileSettings("Normal")) as ProfileWrite.Applied).profileId
         assertEquals(ProfileWrite.Applied(profile), repo.replaceNormalSchedule(profile, 1L, windows))

@@ -66,6 +66,7 @@ class FocusSessionService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var monitor: Job? = null
     private var manualTimers: Job? = null
+    private var ordinaryScheduleParticipation: Job? = null
     private var timerLease: TimerWorkerMailbox.Lease? = null
     private var lastStartId = 0
     private var rules: ComposedProfileEnforcement? = null
@@ -106,6 +107,9 @@ class FocusSessionService : Service() {
                 mailbox.unavailable(lease)
             }
         }
+        if (ordinaryScheduleParticipation?.isActive != true) {
+            ordinaryScheduleParticipation = scope.launch { app.schedules.maintainOrdinaryParticipations() }
+        }
         if (monitor?.isActive != true) {
             monitor = scope.launch {
                 app.schedules.observe().map { it.activeSet }.distinctUntilChanged().map<ActiveProfileSet, ActiveProfileSet?> { it }
@@ -132,6 +136,8 @@ class FocusSessionService : Service() {
                         }
                         if (stillEmpty && observedStart == lastStartId && stopSelfResult(observedStart)) {
                             stopTimerWorker()
+                            ordinaryScheduleParticipation?.cancel()
+                            ordinaryScheduleParticipation = null
                             endLifecycle()
                         }
                         return@collectLatest

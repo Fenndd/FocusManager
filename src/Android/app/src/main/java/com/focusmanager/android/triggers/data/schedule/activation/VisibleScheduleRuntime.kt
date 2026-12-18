@@ -9,6 +9,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -29,6 +31,8 @@ internal class VisibleScheduleRuntime(
 ) {
     private val visibleEntries = Mutex()
     private val entry = Mutex()
+    private val participantWatcher = Mutex()
+    private val participantBoot = MutableStateFlow<Int?>(null)
     private val grants = MutableStateFlow<Set<ScheduleOnlySessionKey>>(emptySet())
     private var establishedBoot: Int? = null
 
@@ -44,9 +48,11 @@ internal class VisibleScheduleRuntime(
                 if (establishedBoot != null && establishedBoot != verifiedBoot) {
                     // A verified Android boot should not change during one process lifetime.
                     grants.value = emptySet()
+                    participantBoot.value = null
                     false
                 } else {
                     establishedBoot = verifiedBoot
+                    participantBoot.value = verifiedBoot
                     true
                 }
             }
@@ -62,7 +68,8 @@ internal class VisibleScheduleRuntime(
             }
             if (!stillVisible() || forecast?.isEmpty() == true) return@visible
             val reading = tick(verifiedBoot)
-            for ((definition, start) in repository.openScheduleCandidates(reading)) {
+            val candidates = repository.openScheduleCandidates(reading)
+            for ((definition, start) in candidates.standalone) {
                 if (!stillVisible()) return@visible
                 val opportunity = VisibleScheduleOpportunity(definition.profileId, definition.definitionRevision, start)
                 if (forecast != null && opportunity !in forecast) continue
@@ -74,6 +81,21 @@ internal class VisibleScheduleRuntime(
                         ) { if (stillVisible()) tick(verifiedBoot) else ScheduleLeaseTick(reading.time.copy(bootId = null), null) }
                         if (stillVisible() && result is ScheduleOnlySessionResult.Holding) grants.value += key
                     }
+                }
+            }
+            for (key in candidates.participation) {
+                if (!stillVisible()) return@visible
+                if (forecast != null && key.opportunity() !in forecast) continue
+                try {
+                    // The Room transaction rechecks the exact ordinary UUID and raw timers. A lost
+                    // anchor is not authorization to create a schedule-only session instead.
+                    repository.admitExactOrdinaryScheduleParticipation(key) {
+                        if (stillVisible()) tick(verifiedBoot) else ScheduleLeaseTick(ProtectedTimeReading(), null)
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: RuntimeException) {
+                    // Optional participation cannot change ordinary recovery or enforcement.
                 }
             }
         }
@@ -88,7 +110,8 @@ internal class VisibleScheduleRuntime(
         calendarChanges: Flow<Unit>,
         stillVisible: () -> Boolean,
         requestForeground: () -> Unit,
-    ) {
+    ): Unit = coroutineScope {
+        launch { maintainOrdinaryParticipations() }
         val receipts = VisibleForegroundReceipts()
         var forecast: Set<VisibleScheduleOpportunity>? = null // The first pass is the regular resumed-entry recovery.
         var previouslyOpen = emptySet<VisibleScheduleOpportunity>()
@@ -140,6 +163,50 @@ internal class VisibleScheduleRuntime(
                     visibleScheduleWait(at, tick(verifiedBoot), next.upcoming.minOfOrNull(VisibleScheduleOpportunity::startsAt))
                         ?: awaitCancellation()
                 delay(wait)
+            }
+        }
+    }
+
+    /**
+     * Called only by RESUMED or an already-running own FGS. At most one watcher holds the lease.
+     * Stable Room identities handle pause-after-commit; this path cannot insert or request a service.
+     */
+    suspend fun maintainOrdinaryParticipations(): Unit = withContext(Dispatchers.IO) {
+        participantWatcher.withLock {
+            participantBoot.collectLatest boot@ { boot ->
+                if (boot == null) return@boot
+                try {
+                    repository.observeOrdinaryScheduleParticipants().collectLatest { keys ->
+                        while (keys.isNotEmpty()) {
+                            var wait: Long? = null
+                            for (key in keys) {
+                                val result = try {
+                                    repository.maintainExactOrdinaryScheduleParticipation(key) {
+                                        ScheduleLeaseTick(
+                                            if (participantBoot.value == boot) readProcessClock(boot) else ProtectedTimeReading(),
+                                            deviceZone = null,
+                                        )
+                                    }
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (_: RuntimeException) {
+                                    ScheduleLeaseResult.Unavailable
+                                }
+                                if (result is ScheduleLeaseResult.Holding) {
+                                    wait = minOf(wait ?: result.remainingMillis, result.remainingMillis)
+                                }
+                            }
+                            // Unknown/old-boot leases neither poll nor disappear. A changed durable
+                            // identity or visible/FGS lifetime can cause a new verification.
+                            delay(wait?.coerceAtLeast(1L) ?: awaitCancellation())
+                        }
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: RuntimeException) {
+                    // A fault in optional maintenance must not cancel the caller's ordinary scope.
+                    awaitCancellation()
+                }
             }
         }
     }

@@ -394,3 +394,7 @@ The resumed-only planner carries a boundary crossed during its first pass and re
 ### Pure Android DST continuity correction (S106)
 
 Recurring wall-week coverage distinguishes a genuinely continuous schedule from one whose local break is skipped by a DST transition. One regression failed before the fix and all seven direct JVM cases pass after it. The finite lease size gate and native runtime are unchanged. See [S106](../docs/spec/decisions.md#s106-determine-android-schedule-continuity-from-recurring-local-coverage).
+
+### Mounted participation on an existing ordinary session (S111)
+
+Visible admission can attach a finite scheduled reason to an exact existing eligible ordinary Normal UUID, and resumed or existing-foreground work can maintain that same lease. This does not start enforcement independently or end the ordinary session on expiry. Early End still suppresses only the confirmed occurrence. Ten pure Kotlin/JUnit checks passed; the added Room test and native integration did not run. See [S111](../docs/spec/decisions.md#s111-maintain-a-finite-schedule-reason-on-an-ordinary-android-session).

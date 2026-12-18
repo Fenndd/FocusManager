@@ -35,6 +35,9 @@ import com.focusmanager.android.triggers.data.schedule.activation.ScheduleLeaseP
 import com.focusmanager.android.triggers.data.schedule.activation.ScheduleLeaseResult
 import com.focusmanager.android.triggers.data.schedule.activation.ScheduleLeaseRow
 import com.focusmanager.android.triggers.data.schedule.activation.ScheduleLeaseTick
+import com.focusmanager.android.triggers.data.schedule.activation.OrdinaryParticipationIdentity
+import com.focusmanager.android.triggers.data.schedule.activation.OrdinaryScheduleParticipationKey
+import com.focusmanager.android.triggers.data.schedule.activation.ScheduleParticipationIntent
 import com.focusmanager.android.triggers.data.schedule.activation.SCHEDULE_ONLY_SESSION_SOURCE
 import com.focusmanager.android.triggers.data.schedule.activation.ScheduleOnlyAdmission
 import com.focusmanager.android.triggers.data.schedule.activation.ScheduleOnlySession
@@ -458,12 +461,12 @@ class ProfileRepository(
         expectedSessionId: String,
         profileRevision: Long,
         definitionRevision: Long,
+        intent: ScheduleParticipationIntent = ScheduleParticipationIntent.ReconcileOrOpenCurrent,
         readTick: () -> ScheduleLeaseTick,
     ): ScheduleLeaseResult = database.withTransaction {
-        if (ManualProfileTimerBinding.timerId(expectedSessionId) == null ||
-            !dao.isExactEligibleScheduleAnchor(profileId, expectedSessionId) ||
-            dao.hasRawReservedTimerForSession(expectedSessionId)
-        ) return@withTransaction ScheduleLeaseResult.NoEligibleSession
+        if (!isEligibleOrdinaryScheduleAnchor(profileId, expectedSessionId)) {
+            return@withTransaction ScheduleLeaseResult.NoEligibleSession
+        }
         if (!schedules.validOwnerStorageTypes(profileId, SUPPORTED_PROFILE_SCHEMA)) {
             return@withTransaction ScheduleLeaseResult.Unavailable
         }
@@ -483,6 +486,7 @@ class ProfileRepository(
             } ?: return@withTransaction ScheduleLeaseResult.Unavailable
             val clock = owned.boundClock(profileId, expectedSessionId)
                 ?: return@withTransaction ScheduleLeaseResult.Unavailable
+            if (!intent.accepts(owned.occurrenceStartUtc)) return@withTransaction ScheduleLeaseResult.Inactive
             if (scheduleLedger.hasTerminal(profileId, owned.occurrenceStartUtc)) {
                 return@withTransaction ScheduleLeaseResult.Unavailable
             }
@@ -504,6 +508,7 @@ class ProfileRepository(
             }
         }
 
+        if (!intent.canOpen()) return@withTransaction ScheduleLeaseResult.Inactive
         // Recompute now inside the authority transaction, not from a buffered activation report.
         val tick = readTick()
         val instant = tick.time.wallClock?.utc ?: return@withTransaction ScheduleLeaseResult.Unavailable
@@ -515,6 +520,7 @@ class ProfileRepository(
         } ?: return@withTransaction ScheduleLeaseResult.Inactive
         val clock = FiniteScheduleLeaseClock.open(current, tick) ?: return@withTransaction ScheduleLeaseResult.Unavailable
         val start = clock.startsAt.toString()
+        if (!intent.accepts(start)) return@withTransaction ScheduleLeaseResult.Inactive
         if (scheduleLedger.hasTerminal(profileId, start)) return@withTransaction ScheduleLeaseResult.Terminal
 
         scheduleLedger.insertLease(ScheduleLeaseRow(
@@ -524,6 +530,31 @@ class ProfileRepository(
         ))
         ScheduleLeaseResult.Holding(clock.startsAt, clock.totalMillis)
     }
+
+    private suspend fun isEligibleOrdinaryScheduleAnchor(profileId: String, sessionId: String): Boolean =
+        ManualProfileTimerBinding.timerId(sessionId) != null &&
+            dao.isExactEligibleScheduleAnchor(profileId, sessionId) &&
+            !dao.hasRawReservedTimerForSession(sessionId)
+
+    internal suspend fun admitExactOrdinaryScheduleParticipation(
+        key: OrdinaryScheduleParticipationKey,
+        readTick: () -> ScheduleLeaseTick,
+    ): ScheduleLeaseResult = reconcileNormalScheduleParticipation(
+        key.profileId, key.sessionId, key.profileRevision, key.definitionRevision,
+        ScheduleParticipationIntent.AdmitExact(key.occurrenceStartUtc), readTick,
+    )
+
+    internal suspend fun maintainExactOrdinaryScheduleParticipation(
+        key: OrdinaryScheduleParticipationKey,
+        readTick: () -> ScheduleLeaseTick,
+    ): ScheduleLeaseResult = reconcileNormalScheduleParticipation(
+        key.profileId, key.sessionId, key.profileRevision, key.definitionRevision,
+        ScheduleParticipationIntent.MaintainExact(key.occurrenceStartUtc), readTick,
+    )
+
+    internal fun observeOrdinaryScheduleParticipants(): Flow<List<OrdinaryScheduleParticipationKey>> =
+        scheduleLedger.observeOrdinaryParticipationIdentities()
+            .map { rows -> rows.mapNotNull(OrdinaryParticipationIdentity::keyOrNull) }.distinctUntilChanged()
 
     /**
      * Uninterpretable claims do not trap an ordinary Normal session. The FK detaches only the
@@ -637,22 +668,39 @@ class ProfileRepository(
         readMountedOwners().map(MountedOwner::key)
     }
 
-    internal suspend fun openScheduleCandidates(tick: ScheduleLeaseTick): List<Pair<NormalProfileScheduleDefinition, Instant>> =
+    internal data class VisibleScheduleCandidates(
+        val standalone: List<Pair<NormalProfileScheduleDefinition, Instant>> = emptyList(),
+        val participation: List<OrdinaryScheduleParticipationKey> = emptyList(),
+    )
+
+    internal suspend fun openScheduleCandidates(tick: ScheduleLeaseTick): VisibleScheduleCandidates =
         database.withTransaction {
-            val now = tick.time.wallClock?.utc ?: return@withTransaction emptyList()
-            val zone = tick.deviceZone ?: return@withTransaction emptyList()
-            if (tick.time.bootId == null || tick.time.monotonicMillis == null) return@withTransaction emptyList()
-            val occupied = dao.activeProfileIds().toSet()
-            schedules.definedProfileIds().filterNot(occupied::contains).mapNotNull { id ->
-                val definition = readScheduleOnlyDefinition(id) ?: return@mapNotNull null
+            val now = tick.time.wallClock?.utc ?: return@withTransaction VisibleScheduleCandidates()
+            val zone = tick.deviceZone ?: return@withTransaction VisibleScheduleCandidates()
+            if (tick.time.bootId == null || tick.time.monotonicMillis == null) return@withTransaction VisibleScheduleCandidates()
+            val occupied = dao.sessions().groupBy(ProfileSessionRow::profileId)
+            val standalone = mutableListOf<Pair<NormalProfileScheduleDefinition, Instant>>()
+            val participation = mutableListOf<OrdinaryScheduleParticipationKey>()
+            for (id in schedules.definedProfileIds()) {
+                val definition = readScheduleOnlyDefinition(id) ?: continue
                 val occurrence = try {
                     ScheduleEvaluator.evaluate(definition.windows, now, zone).current
                 } catch (_: DateTimeException) {
                     null
-                } ?: return@mapNotNull null
-                if (FiniteScheduleLeaseClock.open(occurrence, tick) == null) return@mapNotNull null
-                definition to occurrence.startUtc
+                } ?: continue
+                if (FiniteScheduleLeaseClock.open(occurrence, tick) == null) continue
+                val rows = occupied[id]
+                if (rows == null) {
+                    standalone += definition to occurrence.startUtc
+                } else {
+                    val anchor = rows.singleOrNull() ?: continue
+                    if (!isEligibleOrdinaryScheduleAnchor(id, anchor.id)) continue
+                    participation += OrdinaryScheduleParticipationKey(
+                        id, anchor.id, definition.profileRevision, definition.definitionRevision, occurrence.startUtc,
+                    )
+                }
             }
+            VisibleScheduleCandidates(standalone, participation)
         }
 
     internal suspend fun scheduleMountSnapshot(
