@@ -35,8 +35,8 @@ internal suspend fun handleStartupLaunch(app: FocusManagerApplication) {
 }
 
 /** Restore only validated existing sessions, including any just committed by the opt-in policy. */
-internal suspend fun recoverActiveSessions(app: FocusManagerApplication) {
-    if (app.profileRepository.activeSet().sessions.isNotEmpty()) {
-        FocusSessionService.start(app)
-    }
-}
+internal suspend fun recoverActiveSessions(app: FocusManagerApplication) = recoverExistingSessions(
+    prepareManualTimers = { app.manualProfileTimers.beginStartupRecovery() },
+    hasActiveSessions = { app.profileRepository.activeSet().sessions.isNotEmpty() },
+    requestForeground = { FocusSessionService.start(app) },
+)

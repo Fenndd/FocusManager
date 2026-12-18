@@ -362,3 +362,11 @@ One process-owned reconciler now has a service caller after foreground entry. Th
 ### Worker health and exact-bound timer observation (S94)
 
 Health of the already-foreground worker now uses a process-local lease. The internal status read on the existing runtime samples only the requested manual-session identity and generation without making writes or announcing a completed end. Six worker and four status projection tests passed in separate pure JVM slices; the combined delegate, Room adapter and Android service were not run. No UI, timed creation command or platform wake is mounted. See [S94](../docs/spec/decisions.md#s94-separate-android-timer-worker-health-from-the-status-of-an-exact-timer).
+
+### Best-effort timer preparation on existing recovery (S98)
+
+Existing startup recovery now offers one owned manual timer check before re-reading the remaining active set. The optional wait is capped at 400 ms, not the whole recovery call. Six startup and six existing worker tests passed in a direct Kotlin/JUnit run; no native Room, receiver or service behavior was verified. Timed start, general composition and reliable platform wake remain open. See [S98](../docs/spec/decisions.md#s98-prepare-existing-android-manual-timers-within-startup-recovery).
+
+### Best-effort elapsed wake for a bound manual timer (S100)
+
+A validated committed checkpoint can request one private inexact elapsed wake; its delivery only asks the same process-owned reconciler to recheck authority and cannot start a service. Manual End rechecks the alarm after commit. Four new alarm cases and 12 focused regressions passed in a direct Kotlin/JUnit run; no Android compile, Room, AlarmManager, broadcast, service or device behavior was run. No exact permission or mounted timed-start command is introduced, and native wake and recovery remain unverified. See [S100](../docs/spec/decisions.md#s100-request-one-inexact-android-wake-for-an-owned-manual-timer).

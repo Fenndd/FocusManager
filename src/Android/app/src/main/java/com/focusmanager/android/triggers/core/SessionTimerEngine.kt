@@ -3,6 +3,8 @@ package com.focusmanager.android.triggers.core
 import com.focusmanager.android.profiles.composition.ProfileProtectionLevel
 import java.util.UUID
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -69,18 +71,35 @@ class SessionTimerEngine(
     internal suspend fun tickWithWakeHint(): TimerWakeHint {
         val pending = mutableListOf<TimerIdentity>()
         var runningRemaining: Long? = null
+        var alarmCandidate: ManualTimerAlarmCandidate? = null
+        var alarmEvidenceUnavailable = false
         var deferredExpiry = false
         try {
             gate.withLock {
-                val eligible = store.loadAll().filterIsInstance<TimerRecord.Valid>()
+                val rows = store.loadAll()
+                val eligible = rows.filterIsInstance<TimerRecord.Valid>()
+                alarmEvidenceUnavailable = rows.size != eligible.size
                 ownCheckpoints.keys.retainAll(eligible.mapTo(hashSetOf()) { it.state.identity })
                 if (eligible.isEmpty()) return@withLock
                 val now = clock.read()
                 for (record in eligible) {
+                    // A synchronous clock provider can return after startup recovery timed out.
+                    currentCoroutineContext().ensureActive()
                     val state = reconcile(record.state, now)
-                    if (!save(state)) continue
+                    if (!save(state)) {
+                        alarmEvidenceUnavailable = true
+                        continue
+                    }
                     if (state.phase == TimerPhase.RUNNING) {
                         runningRemaining = minOf(runningRemaining ?: Long.MAX_VALUE, state.remainingMillis)
+                        if (state.protection == ProfileProtectionLevel.NORMAL) {
+                            val candidate = state.alarmCandidate()
+                            val previous = alarmCandidate
+                            if (candidate == null) alarmEvidenceUnavailable = true
+                            else if (previous == null || candidate.elapsedDeadlineMillis < previous.elapsedDeadlineMillis) {
+                                alarmCandidate = candidate
+                            }
+                        }
                     }
                     if (state.phase == TimerPhase.EXPIRED && !state.expiryReported && reporting.add(state.identity)) {
                         pending += state.identity
@@ -91,6 +110,7 @@ class SessionTimerEngine(
             for (identity in pending) {
                 // A preceding callback may already have removed this timer.
                 if (!gate.withLock { unreportedExpiry(identity) != null }) continue
+                currentCoroutineContext().ensureActive()
                 try {
                     listener.onExpired(identity)
                 } catch (_: TimerExpiryDeferred) {
@@ -109,7 +129,13 @@ class SessionTimerEngine(
                 withContext(NonCancellable) { gate.withLock { reporting.removeAll(pending.toSet()) } }
             }
         }
-        return TimerWakeHint(runningRemaining, deferredExpiry)
+        return TimerWakeHint(runningRemaining, deferredExpiry, alarmCandidate, alarmEvidenceUnavailable)
+    }
+
+    /** The bound store revalidates the live owner and generation in its own read transaction. */
+    internal suspend fun stillHasAlarmCandidate(candidate: ManualTimerAlarmCandidate): Boolean = gate.withLock {
+        val checkpoint = store.load(candidate.state.identity.timerId) as? TimerRecord.Valid
+        checkpoint?.state == candidate.state
     }
 
     suspend fun extend(timerId: String, millis: Long, confirmed: Boolean): TimerResult = change(timerId) { state ->

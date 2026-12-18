@@ -144,12 +144,18 @@ class ForegroundTimerChecksTest {
         engine.pause("paused", earlyExitCheckPassed = true)
 
         elapsed = 59_000
-        assertEquals(TimerWakeHint(1_000, false), engine.tickWithWakeHint())
+        val first = engine.tickWithWakeHint()
+        assertEquals(TimerWakeHint(1_000, false), first.copy(alarmCandidate = null))
+        assertEquals(60_000L, first.alarmCandidate?.elapsedDeadlineMillis)
         elapsed = 60_000
-        assertEquals(TimerWakeHint(60_000, true), engine.tickWithWakeHint())
+        val second = engine.tickWithWakeHint()
+        assertEquals(TimerWakeHint(60_000, true), second.copy(alarmCandidate = null))
+        assertEquals(120_000L, second.alarmCandidate?.elapsedDeadlineMillis)
         assertTrue(delivered.isEmpty())
         defer = false
-        assertEquals(TimerWakeHint(60_000, false), engine.tickWithWakeHint())
+        val last = engine.tickWithWakeHint()
+        assertEquals(TimerWakeHint(60_000, false), last.copy(alarmCandidate = null))
+        assertEquals(120_000L, last.alarmCandidate?.elapsedDeadlineMillis)
         assertEquals(listOf("soon"), delivered)
     }
 }

@@ -45,7 +45,12 @@ internal class TimerWorkerMailbox {
 }
 
 /** Advisory elapsed time until another check, never evidence that an expiry occurred. */
-internal data class TimerWakeHint(val runningRemainingMillis: Long?, val deferredExpiry: Boolean)
+internal data class TimerWakeHint(
+    val runningRemainingMillis: Long?,
+    val deferredExpiry: Boolean,
+    val alarmCandidate: ManualTimerAlarmCandidate? = null,
+    val alarmEvidenceUnavailable: Boolean = false,
+)
 
 internal const val TIMER_FAULT_RETRY_MILLIS = 5_000L
 private const val TIMER_RECHECK_CAP_MILLIS = 15_000L
