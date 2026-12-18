@@ -4,7 +4,7 @@ Focus blocker for study and work: profiles with allow-lists or block-lists of ap
 schedules and limits, and protection levels against bypassing.
 
 - Main platforms: Android, Windows, Linux; iOS later (`docs/spec/product.md`).
-- Today only the Windows version exists: `src/Windows` (background agent + WinUI 3 UI, to be replaced by a Tauri UI).
+- Windows has a background agent and a WinUI 3 app. The Tauri desktop UI and the Android app also have source and build instructions below; this is not a release or platform-verification claim.
 - Linux development is on [owner hold](docs/spec/decisions.md#j1-linux-development-hold) as of 2026-11-18; current work is conserved until the owner explicitly decides to resume.
 - Plan: [ROADMAP.md](ROADMAP.md). Current work: [STATUS.md](STATUS.md).
 - Architecture: [docs/architecture/README.md](docs/architecture/README.md).
@@ -21,33 +21,31 @@ schedules and limits, and protection levels against bypassing.
 | `.claude/skills/`, `.claude/agents/` | Thin skill adapters and model/effort presets for Claude Code |
 | `src/Shared/` | C# code shared by the Windows and Linux agents (rules, storage) |
 | `src/Windows/` | Windows-only projects (App, Agent, IPC contracts, OS integrations) |
-| `src/Linux/`, `src/Desktop/`, `src/Android/` | Linux agent, Tauri desktop UI, Android app (planned) |
+| [`src/Desktop/`](src/Desktop/README.md) | Tauri 2 desktop UI: React/TypeScript frontend and Rust core |
+| [`src/Android/`](src/Android/README.md) | Android app: Kotlin, Jetpack Compose and Room |
 | `tests/` | Tests, mirrored by platform |
 | `scripts/` | Developer scripts, per platform |
 | `AGENTS.md` | Working rules for AI agents |
 
 ## Build and test
 
-```bash
-dotnet test FocusManager.Shared.slnf    # shared code, any OS
-dotnet test FocusManager.Windows.slnf   # full Windows build, Windows only
-```
+| What you want to check | Where to start |
+|------------------------|----------------|
+| Shared C# rules and storage | From the root: `dotnet test FocusManager.Shared.slnf` on Windows. |
+| Windows agent and WinUI | In an isolated Windows test environment: `dotnet test FocusManager.Windows.slnf` (unfiltered). This does not build the Tauri or Android app. |
+| Tauri desktop UI | Follow the [Desktop build guide](src/Desktop/README.md) from `src/Desktop`. It separates frontend tests/build, Rust checks and the native Windows build. |
+| Android app | Follow the [Android build guide](src/Android/README.md) from `src/Android` for the JDK/SDK requirements, Gradle build and unit tests. |
 
-## Local data
+Passing source or unit checks is not a live tray, blocking or device check. The
+[owner's manual QA checklist](docs/reviews/owner-manual-qa.md) lists deferred checks; an unchecked item is not a pass.
 
-The agent keeps settings and allow-lists in a local SQLite database and needs no database server or configuration.
-On Windows it is `%LOCALAPPDATA%\FocusManager\focusmanager.db` (the same file as before 2026-09-30), so a development
-launch uses the current user's real data. Storage tests use temporary files only.
+## Windows development launcher
 
-## Dev launch (Windows)
-
-Use `Start-FocusManager.cmd` from the repository root to run FocusManager during development.
-
-The launcher builds `FocusManager.Windows.slnf`, starts `FocusManager.Agent` as administrator with its console window visible, waits briefly for the agent to initialize, and then starts the regular UI app. Confirm the UAC prompt for the agent when Windows asks; the UI should open shortly after the prompt is accepted.
-
-Do not start the agent with plain `dotnet run` when application blocking is needed. The process-start monitor uses Windows WMI and may require elevated permissions.
-
-If the UI shows `Access to the path is denied` for the agent status or whitelist pages, restart FocusManager with `Start-FocusManager.cmd`. A previously running elevated agent may still be using an old named pipe security descriptor.
+[`Start-FocusManager.cmd`](Start-FocusManager.cmd) is the **legacy WinUI launcher**, not a Tauri launcher or a Windows service installer.
+Use it only with synthetic data in the isolated Windows test VM or on a dedicated test machine, **not on the everyday host**.
+It builds the Windows solution, requests elevation to stop existing `FocusManager.Agent` processes and start the agent, then opens WinUI.
+The agent uses `%LOCALAPPDATA%\FocusManager\focusmanager.db` for local settings and allow-lists; it does not switch to a temporary database.
+This launcher does not demonstrate standard-user operation or recovery for the [no-service design](docs/spec/decisions.md#s50-validate-the-no-service-direction).
 
 ## AI-assisted development
 
