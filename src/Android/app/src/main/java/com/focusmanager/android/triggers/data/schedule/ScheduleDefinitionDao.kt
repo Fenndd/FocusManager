@@ -9,6 +9,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Upsert
 import com.focusmanager.android.profiles.data.ProfileRow
+import kotlinx.coroutines.flow.Flow
 
 @Entity(
     tableName = "profile_schedule_sets",
@@ -41,8 +42,25 @@ internal data class ProfileScheduleWindowRow(
     fun window() = SavedScheduleWindow(id, revision, enabled, weekdayMask, startMinute, endMinute, allDay)
 }
 
+internal data class AuthoredScheduleEpoch(
+    val profileId: String,
+    val profileRevision: Long,
+    val definitionRevision: Long,
+    val protectionLevel: String,
+)
+
 @Dao
 internal interface ScheduleDefinitionDao {
+    @Query("""
+        SELECT p.profile_id AS profileId, p.revision AS profileRevision,
+            s.definition_revision AS definitionRevision, p.protection_level AS protectionLevel
+        FROM profile_schedule_sets AS s JOIN profiles AS p ON p.profile_id = s.profile_id
+        WHERE typeof(p.profile_id) = 'text' AND typeof(p.revision) = 'integer'
+          AND typeof(s.definition_revision) = 'integer' AND typeof(p.protection_level) = 'text'
+        ORDER BY p.profile_id
+    """)
+    fun observeAuthoredEpochs(): Flow<List<AuthoredScheduleEpoch>>
+
     @Query("SELECT profile_id FROM profile_schedule_sets WHERE typeof(profile_id) = 'text' ORDER BY profile_id")
     suspend fun definedProfileIds(): List<String>
 

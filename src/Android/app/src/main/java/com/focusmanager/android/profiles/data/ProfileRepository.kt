@@ -42,6 +42,9 @@ import com.focusmanager.android.triggers.data.schedule.activation.ScheduleOnlySe
 import com.focusmanager.android.triggers.data.schedule.activation.ScheduleOnlySessionResult
 import com.focusmanager.android.triggers.data.schedule.activation.ScheduleOnlyStartRequest
 import com.focusmanager.android.triggers.data.schedule.activation.openExactScheduleOnlyWindow
+import com.focusmanager.android.triggers.data.schedule.activation.supportedScheduleOpenings
+import com.focusmanager.android.triggers.data.schedule.activation.VisibleCalendarPlan
+import com.focusmanager.android.triggers.data.schedule.activation.VisibleScheduleOpportunity
 import com.focusmanager.android.triggers.data.schedule.activation.OwnedScheduleCard
 import com.focusmanager.android.triggers.data.schedule.activation.ScheduleMountSnapshot
 import java.time.Instant
@@ -615,6 +618,20 @@ class ProfileRepository(
     }
 
     internal fun observeScheduleMountChanges(): Flow<Long> = dao.observeChanges()
+
+    internal fun observeAuthoredScheduleChanges() = schedules.observeAuthoredEpochs().distinctUntilChanged().map { Unit }
+
+    internal suspend fun authoredSchedulePlan(tick: ScheduleLeaseTick): VisibleCalendarPlan = database.withTransaction {
+        val open = linkedSetOf<VisibleScheduleOpportunity>()
+        val upcoming = linkedSetOf<VisibleScheduleOpportunity>()
+        for (id in schedules.definedProfileIds()) {
+            val definition = readScheduleOnlyDefinition(id) ?: continue
+            val windows = supportedScheduleOpenings(definition.windows, tick)
+            windows.open?.let { open += VisibleScheduleOpportunity(id, definition.definitionRevision, it) }
+            windows.next?.let { upcoming += VisibleScheduleOpportunity(id, definition.definitionRevision, it) }
+        }
+        VisibleCalendarPlan(open, upcoming)
+    }
 
     internal suspend fun ownedScheduleKeys(): List<ScheduleOnlySessionKey> = database.withTransaction {
         readMountedOwners().map(MountedOwner::key)

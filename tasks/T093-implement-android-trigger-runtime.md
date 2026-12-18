@@ -386,3 +386,11 @@ Private repository commands can atomically store one exact eligible schedule-onl
 ### Resumed-entry finite Normal schedule mount (S104)
 
 A resumed Android activity can revalidate an existing finite schedule or admit an eligible stored schedule for the current boot, after ordinary recovery has requested its service. A verified schedule gets the same service route; an unverified claim does not enforce and can be ended when its stored authority is readable. No new admission while the activity remains continuously visible, background calendar wake, or new schedule/clock settings are mounted. Targeted Kotlin debug compilation with KSP and five independent clock-only JVM cases passed. Room/runtime fixtures, full Android build and native delivery were not run. T093 remains partial. See [S104](../docs/spec/decisions.md#s104-mount-verified-finite-normal-schedules-on-resumed-android-entry).
+
+### Calendar boundaries during the resumed visit (S105)
+
+The resumed-only planner carries a boundary crossed during its first pass and rechecks finite schedule authority. Available wall/zone events wake only the in-process observer. Seven pure boundary cases passed; Android compile, Room, lifecycle, broadcast and native delivery were not run. Background calendar wake is not implemented. See [S105](../docs/spec/decisions.md#s105-recheck-finite-android-calendar-boundaries-while-resumed).
+
+### Pure Android DST continuity correction (S106)
+
+Recurring wall-week coverage distinguishes a genuinely continuous schedule from one whose local break is skipped by a DST transition. One regression failed before the fix and all seven direct JVM cases pass after it. The finite lease size gate and native runtime are unchanged. See [S106](../docs/spec/decisions.md#s106-determine-android-schedule-continuity-from-recurring-local-coverage).

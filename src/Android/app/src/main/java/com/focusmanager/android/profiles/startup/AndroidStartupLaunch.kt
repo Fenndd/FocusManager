@@ -53,10 +53,9 @@ internal suspend fun recoverActiveSessions(
     // Receiver and background paths stop above. Optional schedule work never delays the existing
     // ordinary request, and the known boot avoids a provider call under the schedule gate.
     if (visibleEntry == null || establishedBoot == null || !visibleEntry()) return
-    app.schedules.refreshFromVisibleEntry(establishedBoot, visibleEntry)
-    if (!visibleEntry()) return
-    // Do not infer this request was covered by an earlier ordinary start: its service could
-    // already be stopping. The same service path rechecks the combined authority and start ID.
-    val activeSchedule = app.schedules.currentActiveSet().verifiedSchedules.isNotEmpty()
-    if (activeSchedule && visibleEntry()) FocusSessionService.start(app)
+    app.schedules.followVisibleCalendar(establishedBoot, visibleCalendarChanges(app), visibleEntry) {
+        // Do not infer this request was covered by an earlier ordinary start: its service could
+        // already be stopping. The same service path rechecks the combined authority and start ID.
+        FocusSessionService.start(app)
+    }
 }
