@@ -148,6 +148,61 @@ public sealed class SqliteStatisticsStoreTests
     }
 
     [Fact]
+    public async Task Export_OverlappingDeletion_PairsUsageWithItsOwnWriteRevision()
+    {
+        using var database = new TempDatabase();
+        using var release = new ManualResetEventSlim();
+        var clock = new PausedFirstWriteClock(release);
+        await using var store = database.CreateStatisticsStore(clock);
+
+        var write = Task.Run(() => store.AddUsageAsync(new UsageRecord(Day, UsageCategory.App, "Editor", 60)));
+        try
+        {
+            await clock.Entered.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            // Queue both operations while the first write still holds the store gate.
+            var export = store.ExportDayAsync(Day, TimeZoneInfo.Utc);
+            var delete = store.DeleteAllStatisticsAsync();
+            release.Set();
+            await Task.WhenAll(write, export, delete);
+
+            var document = await export;
+            if (document.Sync.Revision == 1)
+            {
+                Assert.Equal(60L, Assert.Single(document.Usage).DurationSeconds);
+            }
+            else
+            {
+                Assert.Equal(2L, document.Sync.Revision);
+                Assert.Empty(document.Usage);
+            }
+
+            var afterDelete = await store.ExportDayAsync(Day, TimeZoneInfo.Utc);
+            Assert.Equal(2L, afterDelete.Sync.Revision);
+            Assert.Empty(afterDelete.Usage);
+        }
+        finally
+        {
+            release.Set();
+            await write;
+        }
+    }
+
+    private sealed class PausedFirstWriteClock(ManualResetEventSlim release) : TimeProvider
+    {
+        internal TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override DateTimeOffset GetUtcNow()
+        {
+            if (Entered.TrySetResult() && !release.Wait(TimeSpan.FromSeconds(15)))
+            {
+                throw new TimeoutException("Timed out waiting to release the synthetic statistics write.");
+            }
+
+            return StatisticsStoreFixtures.FixedNow;
+        }
+    }
+
+    [Fact]
     public async Task Export_MatchesStatisticsDailyWindowsExample_ExceptSyncRevision()
     {
         using var database = new TempDatabase();

@@ -100,3 +100,7 @@ Implemented in run `fm1214-dev` (L3 worker, claude-haiku-5-5). Status `review`. 
 **Limitations.** The Kotlin run of the vectors belongs to T107 (not verified). Reads load the full local data set (no paging). Only explicit deletion of all statistics is implemented; per-day or per-profile deletion is not. Revision and `updatedAtUtc` in the local export come from the store's write counter until T037 defines sync revisions. Windows and shared checks were run on Windows; Linux is out of scope under the J1 hold.
 
 Accepted by the owner on 2026-12-16 in chat, with the answers recorded in [Q3](../docs/spec/decisions.md#q3-statistics). [T152](T152-apply-owner-answers-to-statistics.md) owns the changes these answers require (record time zone, current-day streak grace, rest days in the profile).
+
+### Consistent local daily export (S114)
+
+The local export now identifies its daily rows and aggregates with the revision from their own SQLite snapshot even if a write or deletion overlaps. All 41 focused SQLite checks passed; no collection, UI or cloud integration is implied. See [S114](../docs/spec/decisions.md#s114-read-daily-statistics-and-their-write-revision-from-one-sqlite-snapshot).

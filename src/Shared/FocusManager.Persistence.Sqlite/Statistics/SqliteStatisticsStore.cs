@@ -200,10 +200,12 @@ public sealed class SqliteStatisticsStore :
     public async Task<StatisticsDailyDocument> ExportDayAsync(DateOnly day, TimeZoneInfo zone, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(zone);
-        var data = await LoadDataAsync(cancellationToken);
+        // A concurrent write (including explicit deletion) must not stamp older rows with its newer revision.
+        var (data, revision) = await RunAsync(write: false, cancellationToken, async (connection, transaction) =>
+            (await ReadDataAsync(connection, transaction, null, cancellationToken),
+             await ReadRevisionAsync(connection, transaction, cancellationToken)));
         var stats = StatisticsCalculator.Day(data, day, zone);
         var dateText = day.ToString(DateFormat, CultureInfo.InvariantCulture);
-        var revision = await ReadRevisionAsync(cancellationToken);
 
         return new StatisticsDailyDocument(
             SchemaVersion: 1,
@@ -307,88 +309,90 @@ public sealed class SqliteStatisticsStore :
     // ---- Data loading ----------------------------------------------------------------------------------------------
 
     private Task<StatisticsData> LoadDataAsync(CancellationToken cancellationToken, DateOnly? observedDay = null) =>
-        RunAsync(write: observedDay.HasValue, cancellationToken, async (connection, transaction) =>
-        {
-            var floor = observedDay is { } today
-                ? await SqliteRestHistory.ObserveAsync(connection, transaction, today, cancellationToken)
-                : null;
+        RunAsync(write: observedDay.HasValue, cancellationToken,
+            (connection, transaction) => ReadDataAsync(connection, transaction, observedDay, cancellationToken));
 
-            var sessions = new List<SessionRecord>();
-            await using (var command = CreateCommand(connection, transaction, """
-                SELECT session_id, profile_id, started_at_utc_ticks, ended_at_utc_ticks,
-                       actual_duration_seconds, planned_duration_seconds, outcome, zone_id, offset_minutes
-                FROM statistics_sessions
-                ORDER BY started_at_utc_ticks, session_id;
-                """))
-            await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
-            {
-                while (await reader.ReadAsync(cancellationToken))
-                {
-                    sessions.Add(new SessionRecord(
-                        reader.GetString(0),
-                        reader.GetString(1),
-                        new DateTimeOffset(reader.GetInt64(2), TimeSpan.Zero),
-                        new DateTimeOffset(reader.GetInt64(3), TimeSpan.Zero),
-                        reader.GetInt32(4),
-                        reader.IsDBNull(5) ? null : reader.GetInt32(5),
-                        OutcomeFromText(reader.GetString(6)),
-                        new RecordingZone(reader.GetString(7), reader.GetInt32(8))));
-                }
-            }
-
-            var usage = new List<UsageRecord>();
-            await using (var command = CreateCommand(connection, transaction,
-                "SELECT usage_date, category, target, duration_seconds, zone_id, offset_minutes FROM statistics_usage;"))
-            await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
-            {
-                while (await reader.ReadAsync(cancellationToken))
-                {
-                    usage.Add(new UsageRecord(
-                        DateOnly.ParseExact(reader.GetString(0), DateFormat, CultureInfo.InvariantCulture),
-                        UsageCategoryFromText(reader.GetString(1)),
-                        reader.GetString(2),
-                        reader.GetInt32(3),
-                        new RecordingZone(reader.GetString(4), reader.GetInt32(5))));
-                }
-            }
-
-            var attempts = new List<BlockedAttemptRecord>();
-            await using (var command = CreateCommand(connection, transaction,
-                "SELECT event_id, category, target, attempted_at_utc_ticks, zone_id, offset_minutes FROM statistics_blocked_attempts;"))
-            await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
-            {
-                while (await reader.ReadAsync(cancellationToken))
-                {
-                    attempts.Add(new BlockedAttemptRecord(
-                        reader.GetString(0),
-                        AttemptCategoryFromText(reader.GetString(1)),
-                        reader.GetString(2),
-                        new DateTimeOffset(reader.GetInt64(3), TimeSpan.Zero),
-                        new RecordingZone(reader.GetString(4), reader.GetInt32(5))));
-                }
-            }
-
-            var history = await SqliteRestHistory.ReadAsync(connection, transaction, cancellationToken);
-            return new StatisticsData(sessions, usage, attempts, history, floor);
-        });
-
-    private async Task<(long Revision, DateTimeOffset UpdatedAtUtc)> ReadRevisionAsync(CancellationToken cancellationToken)
+    private static async Task<StatisticsData> ReadDataAsync(
+        SqliteConnection connection, SqliteTransaction transaction, DateOnly? observedDay, CancellationToken cancellationToken)
     {
-        return await RunAsync(write: false, cancellationToken, async (connection, transaction) =>
-        {
-            await using var command = CreateCommand(connection, transaction,
-                "SELECT write_revision, last_write_utc_ticks FROM statistics_state WHERE state_id = 1;");
-            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-            // The row is created by the first write. Before that there is no revision and no write time.
-            if (!await reader.ReadAsync(cancellationToken))
-            {
-                return (1, _options.Clock.GetUtcNow());
-            }
+        var floor = observedDay is { } today
+            ? await SqliteRestHistory.ObserveAsync(connection, transaction, today, cancellationToken)
+            : null;
 
-            var revision = Math.Max(1, reader.GetInt64(0));
-            var updated = new DateTimeOffset(reader.GetInt64(1), TimeSpan.Zero);
-            return (revision, updated);
-        });
+        var sessions = new List<SessionRecord>();
+        await using (var command = CreateCommand(connection, transaction, """
+            SELECT session_id, profile_id, started_at_utc_ticks, ended_at_utc_ticks,
+                   actual_duration_seconds, planned_duration_seconds, outcome, zone_id, offset_minutes
+            FROM statistics_sessions
+            ORDER BY started_at_utc_ticks, session_id;
+            """))
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
+        {
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                sessions.Add(new SessionRecord(
+                    reader.GetString(0),
+                    reader.GetString(1),
+                    new DateTimeOffset(reader.GetInt64(2), TimeSpan.Zero),
+                    new DateTimeOffset(reader.GetInt64(3), TimeSpan.Zero),
+                    reader.GetInt32(4),
+                    reader.IsDBNull(5) ? null : reader.GetInt32(5),
+                    OutcomeFromText(reader.GetString(6)),
+                    new RecordingZone(reader.GetString(7), reader.GetInt32(8))));
+            }
+        }
+
+        var usage = new List<UsageRecord>();
+        await using (var command = CreateCommand(connection, transaction,
+            "SELECT usage_date, category, target, duration_seconds, zone_id, offset_minutes FROM statistics_usage;"))
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
+        {
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                usage.Add(new UsageRecord(
+                    DateOnly.ParseExact(reader.GetString(0), DateFormat, CultureInfo.InvariantCulture),
+                    UsageCategoryFromText(reader.GetString(1)),
+                    reader.GetString(2),
+                    reader.GetInt32(3),
+                    new RecordingZone(reader.GetString(4), reader.GetInt32(5))));
+            }
+        }
+
+        var attempts = new List<BlockedAttemptRecord>();
+        await using (var command = CreateCommand(connection, transaction,
+            "SELECT event_id, category, target, attempted_at_utc_ticks, zone_id, offset_minutes FROM statistics_blocked_attempts;"))
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
+        {
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                attempts.Add(new BlockedAttemptRecord(
+                    reader.GetString(0),
+                    AttemptCategoryFromText(reader.GetString(1)),
+                    reader.GetString(2),
+                    new DateTimeOffset(reader.GetInt64(3), TimeSpan.Zero),
+                    new RecordingZone(reader.GetString(4), reader.GetInt32(5))));
+            }
+        }
+
+        var history = await SqliteRestHistory.ReadAsync(connection, transaction, cancellationToken);
+        return new StatisticsData(sessions, usage, attempts, history, floor);
+    }
+
+    private async Task<(long Revision, DateTimeOffset UpdatedAtUtc)> ReadRevisionAsync(
+        SqliteConnection connection, SqliteTransaction transaction, CancellationToken cancellationToken)
+    {
+        await using var command = CreateCommand(connection, transaction,
+            "SELECT write_revision, last_write_utc_ticks FROM statistics_state WHERE state_id = 1;");
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        // The row is created by the first write. Before that there is no revision and no write time.
+        if (!await reader.ReadAsync(cancellationToken))
+        {
+            return (1, _options.Clock.GetUtcNow());
+        }
+
+        var revision = Math.Max(1, reader.GetInt64(0));
+        var updated = new DateTimeOffset(reader.GetInt64(1), TimeSpan.Zero);
+        return (revision, updated);
     }
 
     // ---- Shared helpers -------------------------------------------------------------------------------------------

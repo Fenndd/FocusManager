@@ -1937,3 +1937,9 @@ Independent review matched `094e8701dfaa22e0556a6b501f8c7af318508c25`. Eleven C#
 A delayed session read can finish after the drawn blocking screen has lost focus or paused. Check the original visibility epoch again immediately before consuming its one-shot denial ticket. A stale callback must not consume the ticket before a still-visible callback. The existing deadline and the later own-notice preference and visibility checks still apply; no new notification source, permission or inbox is introduced.
 
 Independent review matched `f10996c959fdbaa37ba0b58bb09f38c864679ae2`. Five focused JVM cases passed; two of those failed against the earlier acknowledgement logic. No Android build, native activity, posted notification or full runtime suite ran. T070 remains partial.
+
+### S114. Read daily statistics and their write revision from one SQLite snapshot
+
+Read daily rows and the matching local write stamp in the same deferred SQLite read transaction. Compute the export aggregates from those materialized rows after the transaction ends. This prevents a concurrent write or deletion from labeling the earlier rows with a newer revision; exporting must not advance the live date. No cloud transfer or mounted UI is introduced.
+
+Independent review matched `efecfee926eb3f54df7286df41280ebc4d27dff2`; all 41 focused SQLite checks passed, including the queued-deletion case. This is a local export fix for T104, not a platform collector, network sync or new task closure.
