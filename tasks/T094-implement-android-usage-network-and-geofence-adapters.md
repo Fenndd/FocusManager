@@ -50,4 +50,9 @@ Use [OC](../docs/spec/decisions.md#oc-triggers) and [OB](../docs/spec/decisions.
 
 ## Result
 
-Not started. Created by T033 as a planned child; no implementation or checks have been completed.
+The platform work remains planned. During [T159](T159-consolidate-and-publish-history.md),
+the existing preparatory `InjectedWifiObservationAdapter` and its six JVM tests were recovered
+from a staged worktree. The tests passed in the offline Debug unit suite. The mapper consumes
+supplied facts only and preserves the distinction between an unreadable network and confirmed
+departure. It has no production caller, reads no device data and adds no permissions.
+All five acceptance criteria remain open.
