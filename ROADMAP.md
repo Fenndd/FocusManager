@@ -87,6 +87,7 @@ Exit criteria:
 | [T063](tasks/T063-resolve-uncommitted-rereview-findings.md) | Resolve the uncommitted rereview findings | — | done |
 | [T055](tasks/T055-verify-windows-sqlite-startup-and-restarts.md) | Verify Windows SQLite startup and restarts | — | done |
 | [T154](tasks/T154-limit-ci-to-necessary-checks.md) | Limit GitHub Actions CI to checks that need CI | T006 | done |
+| [T159](tasks/T159-consolidate-and-publish-history.md) | Consolidate unpublished work and publish it through a pull request | — | review |
 | [T007](tasks/T007-migrate-to-dotnet-10.md) | Migrate to .NET 10 LTS | T002 | done |
 | [T001](tasks/T001-make-core-path-rules-os-independent.md) | Make Core path rules independent of the host OS | — | done |
 | [T012](tasks/T012-align-core-rules-with-spec.md) | Align Core rules with the new specification | T001 | done |

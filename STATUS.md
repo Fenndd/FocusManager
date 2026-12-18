@@ -4,7 +4,9 @@ Updated: 2026-12-18.
 
 ## Current Focus
 
-**Integrated task count:** 158 total; 86 done and 6 cancelled. The 66 remaining tasks comprise 11 partial, 47 planned, 8 blocked. [S81](docs/spec/decisions.md#s81-accept-reviewed-implementations-and-defer-complex-verification) and [S91](docs/spec/decisions.md#s91-provisionally-accept-t115-own-app-onboarding-and-battery-guidance) record provisionally accepted implementations with unrun owner QA; a partial result alone does not count as closure.
+**Integrated task count:** 159 total. 86 done, 6 cancelled, 11 partial, 47 planned, 8 blocked and 1 in review. [S81](docs/spec/decisions.md#s81-accept-reviewed-implementations-and-defer-complex-verification) and [S91](docs/spec/decisions.md#s91-provisionally-accept-t115-own-app-onboarding-and-battery-guidance) record provisionally accepted implementations with unrun owner QA. A partial result alone does not count as closure.
+
+[T159](tasks/T159-consolidate-and-publish-history.md) records the consolidated history and checks for [PR #7](https://github.com/Fenndd/FocusManager/pull/7). The publication awaits owner acceptance.
 
 [S123](docs/spec/decisions.md#s123-keep-a-witnessed-long-finite-android-schedule-only-window): a standalone Normal Android schedule can preserve a longer finite window when real neighbouring gaps prove both bounds. Twenty direct JVM checks passed; the V2 Room fixture and platform checks remain pending.
 
