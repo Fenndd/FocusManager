@@ -2,7 +2,6 @@ package com.focusmanager.android.ui.blocking
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.os.Build
 import android.provider.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -21,10 +20,11 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.focusmanager.android.FocusManagerApplication
 import com.focusmanager.android.R
+import com.focusmanager.android.permissions.AndroidPermissionSnapshot
+import com.focusmanager.android.permissions.AppDetectionGrants
 import com.focusmanager.android.permissions.BatteryGuidancePanel
 import com.focusmanager.android.service.AppDetectionService
 import com.focusmanager.android.service.FocusSessionService
-import com.focusmanager.android.service.hasUsageAccess
 import com.focusmanager.android.service.message
 
 /** Show only the composed app category, never an old baseline app list. */
@@ -49,13 +49,12 @@ internal fun AppDetectionPanel() {
     var optedIn by remember { mutableStateOf(AppDetectionService.consented(app)) }
     var disclose by remember { mutableStateOf(false) }
     var unavailable by remember { mutableStateOf(false) }
-    var usage by remember { mutableStateOf(false) }
-    var overlay by remember { mutableStateOf(false) }
+    val snapshot = remember(app) { AndroidPermissionSnapshot.forApplication(app) }
+    var grants by remember(snapshot) { mutableStateOf<AppDetectionGrants?>(null) }
     val connected by AppDetectionService.isConnected.collectAsStateWithLifecycle()
-    LifecycleResumeEffect(Unit) {
-        usage = app.hasUsageAccess()
-        overlay = Settings.canDrawOverlays(app)
-        onPauseOrDispose { }
+    LifecycleResumeEffect(snapshot) {
+        grants = snapshot.captureDetectionGrants()
+        onPauseOrDispose { grants = null }
     }
 
     fun open(action: String, packageOnly: Boolean = false) {
@@ -71,13 +70,15 @@ internal fun AppDetectionPanel() {
         }
     }
 
-    if (!usage) {
+    grants?.usageProblem?.let { problem ->
+        Text(stringResource(problem))
         Text(stringResource(R.string.usage_explanation))
         OutlinedButton(onClick = { open(Settings.ACTION_USAGE_ACCESS_SETTINGS) }) {
             Text(stringResource(R.string.usage_action))
         }
     }
-    if (Build.VERSION.SDK_INT >= 29 && !overlay && !connected) {
+    grants?.overlayProblem(connected)?.let { problem ->
+        Text(stringResource(problem))
         Text(stringResource(R.string.overlay_explanation))
         OutlinedButton(onClick = { open(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, true) }) {
             Text(stringResource(R.string.overlay_action))

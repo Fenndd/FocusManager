@@ -3,6 +3,7 @@ package com.focusmanager.android.permissions
 import android.app.AppOpsManager
 import android.app.NotificationManager
 import android.content.pm.PackageManager
+import com.focusmanager.android.R
 import com.focusmanager.android.permissions.Advisory.NO_KNOWN_RESTRICTION
 import com.focusmanager.android.permissions.Advisory.RESTRICTED
 import com.focusmanager.android.permissions.Advisory.UNKNOWN
@@ -150,13 +151,49 @@ class AndroidPermissionSnapshotTest {
         assertEquals(List(4) { Fact.BATTERY }, fake.calls)
     }
 
+    @Test
+    fun detectionOnlyRefreshReadsApplicableGrantsAndDistinguishesUnavailableFromMissing() {
+        val fake = FakeReads(usageMode = AppOpsManager.MODE_DEFAULT, overlay = false)
+        val snapshot = AndroidPermissionSnapshot(29, fake)
+        val unknownUsage = snapshot.captureDetectionGrants()
+        assertEquals(R.string.permission_status_unknown, unknownUsage.usageProblem)
+        assertEquals(R.string.permission_status_overlay_missing, unknownUsage.overlayProblem(false))
+        assertNull(unknownUsage.overlayProblem(true))
+
+        fake.usageMode = AppOpsManager.MODE_IGNORED
+        fake.failures[Fact.OVERLAY] = SecurityException("synthetic unreadable overlay")
+        val missingUsage = snapshot.captureDetectionGrants()
+        assertEquals(R.string.permission_status_usage_missing, missingUsage.usageProblem)
+        assertEquals(R.string.permission_status_unknown, missingUsage.overlayProblem(false))
+        assertNull(missingUsage.overlayProblem(true))
+
+        fake.usageMode = AppOpsManager.MODE_ALLOWED
+        fake.failures.clear()
+        fake.overlay = true
+        val granted = snapshot.captureDetectionGrants()
+        assertNull(granted.usageProblem)
+        assertNull(granted.overlayProblem(false))
+        assertEquals(List(3) { listOf(Fact.USAGE, Fact.OVERLAY) }.flatten(), fake.calls)
+    }
+
+    @Test
+    fun pre29DetectionRefreshNeverReadsOrAdvertisesOverlayEvenWhenUsageCannotBeRead() {
+        val fake = FakeReads(overlay = false).apply {
+            failures[Fact.USAGE] = IllegalStateException("synthetic usage service unavailable")
+        }
+        val grants = AndroidPermissionSnapshot(26, fake).captureDetectionGrants()
+        assertEquals(R.string.permission_status_unknown, grants.usageProblem)
+        assertNull(grants.overlayProblem(false))
+        assertEquals(listOf(Fact.USAGE), fake.calls)
+    }
+
     private fun diagnosis(facts: PermissionObservations) = AndroidCapabilityDiagnostics.evaluate(ACTIVE, ACTIVE, facts)
 
     private enum class Fact { USAGE, OVERLAY, POST, LEGACY_APP_NOTICES, CHANNEL, BATTERY }
 
     private class FakeReads(
         var usageMode: Int? = AppOpsManager.MODE_ALLOWED,
-        private val overlay: Boolean? = true,
+        var overlay: Boolean? = true,
         var postGrant: Int? = PackageManager.PERMISSION_GRANTED,
         private val legacyNotices: Boolean? = true,
         var channelImportance: Int? = NotificationManager.IMPORTANCE_LOW,

@@ -27,15 +27,11 @@ internal class AndroidPermissionSnapshot(private val api: Int, private val reads
     fun capture(): PermissionObservations {
         require(api >= Build.VERSION_CODES.O) { "Android API 26 or higher is required" }
 
+        val detection = captureDetectionGrants()
         return PermissionObservations(
             api = api,
-            usageAccess = when (readFact { reads.usageAccessMode() }) {
-                AppOpsManager.MODE_ALLOWED -> true
-                AppOpsManager.MODE_IGNORED -> false
-                // Default, foreground-only, errors and unrecognized modes do not establish the grant.
-                else -> null
-            },
-            overlayAllowed = if (api >= Build.VERSION_CODES.Q) readFact { reads.overlayAllowed() } else null,
+            usageAccess = detection.usageAccess,
+            overlayAllowed = detection.overlayAllowed,
             notificationPermission = if (api < Build.VERSION_CODES.TIRAMISU) null else {
                 when (readFact { reads.postNotificationsGrant() }) {
                     PackageManager.PERMISSION_GRANTED -> true
@@ -58,6 +54,18 @@ internal class AndroidPermissionSnapshot(private val api: Int, private val reads
             // Optional Accessibility has no evidence in this read boundary. Both fields stay unknown.
         )
     }
+
+    /** Own app only; observing these grants is not a request or proof that app detection works. */
+    fun captureDetectionGrants(): AppDetectionGrants = AppDetectionGrants(
+        api = api,
+        usageAccess = when (readFact { reads.usageAccessMode() }) {
+            AppOpsManager.MODE_ALLOWED -> true
+            AppOpsManager.MODE_IGNORED -> false
+            // Default, foreground-only, errors and unrecognized modes do not establish the grant.
+            else -> null
+        },
+        overlayAllowed = if (api >= Build.VERSION_CODES.Q) readFact { reads.overlayAllowed() } else null,
+    )
 
     /** Read this advisory alone without touching other permission or Settings sources. */
     fun captureBatteryExemption(): Boolean? = readFact { reads.batteryOptimizationExempt() }

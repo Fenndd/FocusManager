@@ -24,7 +24,7 @@ Implement the Android first-launch permission onboarding flow, live missing-perm
 
 ## Scope
 
-Current slice: AC1 synthetic mapping and an unmounted own-app permission snapshot adapter, plus detached bilingual AC3 status presentation. The adapter can read only this app and supplies no Accessibility or website evidence. Reuses T111's verified pure detection policy, not its open API 26/29/36 permission/launcher/enforcement/reboot checks. Consumes no T114 live functionality, address-bar text or website enforcement; website capability stays unavailable. This diagnostics increment does not mount its full reader or UI. A follow-up mounts only the battery advisory in `AppDetectionPanel`: read the own-app exemption on resume, present conditional OEM guidance and open the general battery-optimization Settings list on explicit action. No prompts, manifest permissions, other app wiring or live/device verification are added.
+Current slice: AC1 synthetic mapping and an unmounted own-app permission snapshot adapter, plus detached bilingual AC3 status presentation. The adapter can read only this app and supplies no Accessibility or website evidence. Reuses T111's verified pure detection policy, not its open API 26/29/36 permission/launcher/enforcement/reboot checks. Consumes no T114 live functionality, address-bar text or website enforcement; website capability stays unavailable. This diagnostics increment does not mount its full reader or UI. Ordered follow-ups in `AppDetectionPanel` mount the separate battery advisory and use a narrow own-app Usage Access/overlay observation. The battery advisory reads the own-app exemption on resume, presents conditional OEM guidance and opens the general battery-optimization Settings list on explicit action. The app-detection checks do not infer missing permissions before an observation, and only a confirmed denial is reported as missing. Existing Settings actions and gating remain; no new prompts, manifest permissions, other app wiring or live/device verification are added.
 
 [S66](../docs/spec/decisions.md#s66-transfer-t017-and-t114-native-checks-to-the-owner) lets T115 continue without T114's owner-run browser checks. Until the T114 runtime and consent flow exist, T115 must not report working website protection from own-app permission status or change the scope of its T111 dependency.
 
@@ -184,3 +184,13 @@ tests, including new battery guidance and snapshot checks. The code compiled,
 but device rendering, actual Settings navigation/exemption behavior and native
 AC4 validation on API 26/29/36 stay open. AC2 and live AC3 onboarding stay open;
 OEM intent resolution and instruction accuracy on physical hardware remain T156.
+
+**Own-app detection grant diagnostics (2026-12-18).** The mounted panel's
+resume observation distinguishes unreadable Usage Access and overlay status
+from a confirmed denial. No denial is displayed before the first observation.
+The narrow path does not query battery or notification state, and skips overlay
+below API 29; a connected Accessibility service keeps the overlay warning
+out of the UI. The nine focused permission tests in [S73](../docs/spec/decisions.md#s73-check-android-detection-grants-and-retained-budget-replay)
+include synthetic unknown, denial, recovery and API gate cases. No native
+permission change, Settings behavior, Compose interaction or complete onboarding
+was verified.

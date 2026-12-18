@@ -1504,3 +1504,28 @@ Evidence manifest SHA-256:
 `b2560a57adc9ea9d13a05f8234d2e6b2be1e3b30e5595fffc65c06c41a9c93f4`.
 This is source preparation for T018/T136. No picker, filesystem lookup, live
 IPC, persistence, route, native UI or WinUI cutover was exercised or implied.
+
+### S73. Check Android detection grants and retained budget replay
+
+T115's existing app-detection panel now reads only the needed own-app Usage
+Access and applicable overlay observations on resume. It distinguishes missing
+from unverifiable status and does not report denial before any observation.
+The existing Settings actions, consent and detection policy are unchanged.
+
+T093 reads the current day's complete, readable member union first. An
+uncertain retained overlap hitting unreadable history from another date does
+not erase already-proven exhaustion. A lower total with a pending overlap,
+or an unreadable current member, still means Unavailable. No estimated or
+duplicated interval is charged, and unknown Room rows are not rewritten.
+This applies the S71 invariant to the Android engine without changing schema.
+
+One exclusive offline Gradle Debug unit-test run on base `9534a7f`
+used the exact staged tree `27648a9691b767fdbbab50e597999e5c710e7ad5`
+(Android `409b947c648245978544839dd4e196a77b087495`). All 24 selected
+cases passed in three fresh XML reports: nine permission snapshots, eight
+Room ledger cases and seven pure budget safety cases. No failures, errors or
+skips; process exit 0 in 104.04 seconds. The evidence
+manifest SHA-256 is `fe7d7b832efc715fa803393844a730984b1c103756212ed7e2d42c73c5820316`.
+
+These selected tests are not a full build, Release/lint, native permission or
+device/continuity check. Both tasks remain partial.
