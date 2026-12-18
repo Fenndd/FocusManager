@@ -165,8 +165,8 @@ function isValidFormat(value, format) {
   return true;
 }
 
-// Match the ProfileDocument.name schema limit and Android storage without recoding the name.
-function profileNameCodePoints(value) {
+// Count Unicode code points without normalizing or rewriting the stored spelling.
+function codePointLength(value) {
   let length = 0;
   for (const _ of value) length++;
   return length;
@@ -203,7 +203,9 @@ function validateValue(value, subschema, path = "$") {
   }
 
   if (typeof value === "string") {
-    const length = subschema === defs.ProfileDocument.properties.name ? profileNameCodePoints(value) : value.length;
+    const countsCodePoints = subschema === defs.ProfileDocument.properties.name
+      || subschema === defs.WebsiteRule.properties.hostPattern;
+    const length = countsCodePoints ? codePointLength(value) : value.length;
     if ("minLength" in subschema && length < subschema.minLength) {
       errors.push(`${path}: string length ${length} < minLength ${subschema.minLength}`);
     }
@@ -786,6 +788,17 @@ function checkProfileNameLengths() {
 }
 
 checkProfileNameLengths();
+
+// Check the actual website-rule field; unlike raw URLs, stored patterns include their wildcard and root dot.
+const idnHost = Array(9).fill("\u{10428}".repeat(14)).join(".");
+const suffix = ["\u{10428}".repeat(14), ...Array(3).fill("a".repeat(60)), "b".repeat(54)].join(".");
+for (const [pattern, valid] of [
+  [idnHost, true], ["*." + suffix + ".", true], ["*." + suffix + "a.", false], ["", false],
+]) {
+  if ((validateValue({ hostPattern: pattern }, defs.WebsiteRule).length === 0) !== valid) {
+    fail("Incorrect website host pattern length.");
+  }
+}
 
 const restWeekdays = defs.ProfileDocument.properties.restWeekdays;
 for (const [value, valid] of [

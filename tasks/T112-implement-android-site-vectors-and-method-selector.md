@@ -71,3 +71,7 @@ Checks:
 The Android bootstrap has one local website rule set and no seeded profile. Multi-profile integration and browser enforcement remain separate. No physical device or live filtering claim. ADR-0012 revision and owner acceptance remain open before T114 done.
 
 Accepted by the owner on 2026-12-16 in chat, with the answers recorded in [Q5](../docs/spec/decisions.md#q5-holds-verification-and-repository). The ADR-0012 gate moved to [T114](T114-implement-android-browser-accessibility-site-filtering.md), where website enforcement starts; T112 has no enforcement.
+
+### Literal syntax and stored pattern length (S95)
+
+The editor and browser evidence share the strict structural IPv6 parser. The 255-code-point stored-pattern cap applies to admission; existing valid rules remain matchable and an exact inactive legacy row can be removed within the existing edit guard. The implementer reported five direct pure checks; no raw test result was retained. The authored Room test and native build/editor were not run. See [S95](../docs/spec/decisions.md#s95-use-one-android-literal-parser-and-bound-new-site-rule-patterns).

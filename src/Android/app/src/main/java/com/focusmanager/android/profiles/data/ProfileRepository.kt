@@ -265,8 +265,10 @@ class ProfileRepository(
     }
 
     suspend fun removeSite(id: String, input: String): ProfileWrite = mutate(id) { row ->
+        // The editor supplies the exact stored key, even for rules predating current input validation.
+        if (dao.removeSite(id, input) != 0) return@mutate changed(row)
         val pattern = SiteInputNormalizer.normalize(input) ?: return@mutate ProfileWrite.Invalid
-        if (dao.removeSite(id, pattern) == 0) return@mutate ProfileWrite.NotFound
+        if (pattern == input || dao.removeSite(id, pattern) == 0) return@mutate ProfileWrite.NotFound
         changed(row)
     }
 

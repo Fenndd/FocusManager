@@ -7,12 +7,16 @@ package com.focusmanager.android.sites
  * `test-vectors/site-normalization.json`.
  */
 object SiteInputNormalizer {
+    private const val MAX_PATTERN_CODE_POINTS = 255 // WebsiteRule.hostPattern in the profile schema.
 
     /**
      * Normalizes a user-supplied pattern. Returns `null` when the input is empty, contains
-     * internal whitespace, or is not a valid host pattern.
+     * internal whitespace, is not a valid host pattern, or exceeds the canonical profile limit.
      */
-    fun normalize(input: String?): String? {
+    fun normalize(input: String?): String? =
+        normalizePattern(input)?.takeIf { it.codePointCount(0, it.length) <= MAX_PATTERN_CODE_POINTS }
+
+    private fun normalizePattern(input: String?): String? {
         if (input.isNullOrBlank()) {
             return null
         }

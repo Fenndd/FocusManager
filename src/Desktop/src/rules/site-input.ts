@@ -93,7 +93,11 @@ export function normalizeSiteDraft(input: string): string | null {
   const host = normalizeHost(wildcard ? pattern.slice(2) : pattern);
   if (host === null) return null;
   const result = wildcard ? `*.${host}` : host;
-  return result.length <= maxPatternLength ? result : null;
+  if (result.length > maxPatternLength) {
+    let count = 0;
+    for (const _ of result) if (++count > maxPatternLength) return null;
+  }
+  return result;
 }
 
 export type SiteDraftResult =

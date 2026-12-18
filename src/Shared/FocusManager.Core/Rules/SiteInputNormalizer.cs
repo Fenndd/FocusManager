@@ -14,6 +14,20 @@ public static class SiteInputNormalizer
     /// </summary>
     public static string? NormalizePattern(string? input)
     {
+        const int maxHostPatternCodePoints = 255; // ProfileDocument.WebsiteRule.hostPattern
+        var pattern = NormalizeInput(input);
+        // Apply the bound to the stored spelling, not the pasted URL or just the DNS suffix.
+        if (pattern is { Length: > maxHostPatternCodePoints }
+            && pattern.EnumerateRunes().Skip(maxHostPatternCodePoints).Any())
+        {
+            return null;
+        }
+
+        return pattern;
+    }
+
+    private static string? NormalizeInput(string? input)
+    {
         if (string.IsNullOrWhiteSpace(input))
         {
             return null;

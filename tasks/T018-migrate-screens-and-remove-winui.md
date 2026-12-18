@@ -75,3 +75,7 @@ The WinUI editor now gates edits on a loaded list, writes a single delta after r
 ### Legacy application editor write safety (S99)
 
 The existing WinUI application editor applies one confirmed edit to the freshly read stored list, refuses a stale removal, and preserves newer input around delayed picker/save responses. The corrected final source passed 20 stubbed harness cases; eight cases failed on the prior intermediate candidate, which was not adopted. Native behavior and cross-client atomicity were not verified and T018 stays planned. See [S99](../docs/spec/decisions.md#s99-apply-one-legacy-windows-application-list-edit-to-the-current-whitelist).
+
+### Detached Desktop website pattern length (S108)
+
+The detached Desktop normalizer and contract validator count code points in the stored host pattern; existing DNS grammar and field-specific policy are unchanged. Thirty-two Node tests and the scoped CLI checks passed, with the old mismatch reproduced. No mounted window or native migration check ran. See [S108](../docs/spec/decisions.md#s108-count-stored-website-pattern-length-in-desktop-and-the-contract-validator).

@@ -79,6 +79,24 @@ test("enforce DNS label and serialized profile pattern bounds", () => {
   assert.equal(normalizeSiteDraft(`${"ü".repeat(58)}.test`), null);
 });
 
+test("count code points of the stored website pattern, not UTF-16 units or URL length", () => {
+  // Same real IDN as the Shared normalizer: 14 Deseret letters per DNS label.
+  const label = "\u{10428}".repeat(14);
+  const host = Array(9).fill(label).join(".");
+  assert.equal(Array.from(host).length, 134);
+  assert.equal(host.length, 260);
+  const suffix = [label, ...Array(3).fill("a".repeat(60)), "b".repeat(54)].join(".");
+  const atLimit = "*." + suffix + ".";
+  assert.equal(Array.from(atLimit).length, 255);
+  assert.equal(normalizeSiteDraft(atLimit), atLimit);
+  assert.equal(normalizeSiteDraft("*." + suffix + "a."), null);
+
+  assert.equal(normalizeSiteDraft(host), host);
+  assert.deepEqual(validateSiteDraft("https://" + host + "/a/b?example=1", [host]), {
+    kind: "duplicate", pattern: host,
+  });
+});
+
 test("recognize normalized legacy duplicates without editing the input draft", () => {
   const existing = Object.freeze([" HTTPS://Example.COM:443/first ", "*.FOO.test", "*"]);
   assert.deepEqual(validateSiteDraft("https://example.com#fragment", existing), { kind: "duplicate", pattern: "example.com" });

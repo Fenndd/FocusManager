@@ -121,6 +121,34 @@ class ProfileRepositoryTest {
     }
 
     @Test
+    fun rejectsNewInvalidSiteRulesButAllowsRemovingTheExactLegacyRowOnlyWhileInactive() = runTest {
+        FocusManagerDatabase.createInMemory(context).useDatabase { db ->
+            val store = ProfileRepository(db, apps)
+            val id = store.make("Legacy websites")
+            val tooLong = "*." + listOf("a".repeat(63), "b".repeat(63), "c".repeat(63), "d".repeat(62))
+                .joinToString(".")
+            val invalidRules = listOf(tooLong, "[:::]")
+            for (pattern in invalidRules) {
+                assertEquals(ProfileWrite.Invalid, store.addSite(id, pattern))
+                assertEquals(ProfileWrite.Invalid, store.removeSite(id, pattern))
+                assertTrue(db.profileDao().addSite(ProfileSiteRow(id, pattern)) > 0)
+            }
+
+            val session = store.start(id).single()
+            for (pattern in invalidRules) {
+                assertEquals(ProfileWrite.RejectedActive, store.removeSite(id, pattern))
+            }
+            assertEquals(invalidRules.toSet(), store.snapshot().profiles.single().websites.toSet())
+            assertEquals(ProfileCloseResult.ENDED, store.endNormalSession(session.id))
+
+            for (pattern in invalidRules) {
+                assertEquals(ProfileWrite.Applied(id), store.removeSite(id, pattern))
+            }
+            assertTrue(store.snapshot().profiles.single().websites.isEmpty())
+        }
+    }
+
+    @Test
     fun everyMutationRejectedWhenActiveAtEveryProtectionLevelButUnrelatedProfilesRemainWritable() = runTest {
         FocusManagerDatabase.createInMemory(context).useDatabase { db ->
             val store = ProfileRepository(db, apps)

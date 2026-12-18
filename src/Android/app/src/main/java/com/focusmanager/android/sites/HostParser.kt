@@ -89,10 +89,24 @@ internal object HostParser {
     }
 
     private fun isValidIpv6Literal(host: String): Boolean {
-        val inner = host.removePrefix("[").removeSuffix("]")
-        return inner.isNotEmpty() &&
-            inner.contains(':') &&
-            inner.all { it.isDigit() || it in 'a'..'f' || it in 'A'..'F' || it == ':' || it == '.' }
+        val literal = host.substring(1, host.lastIndex)
+        if (literal.length !in 2..45) return false // longest form: six hex groups plus dotted IPv4
+        // A final embedded IPv4 address occupies two of the eight 16-bit groups.
+        val ipv6 = if ('.' in literal) {
+            val octets = literal.substringAfterLast(':').split('.')
+            if (octets.size != 4 || !octets.all { it.toUByteOrNull()?.toString() == it }) return false
+            literal.substringBeforeLast(':') + ":0:0"
+        } else {
+            literal
+        }
+        val halves = ipv6.split("::")
+        if (halves.size > 2) return false
+        val groups = halves.filter { it.isNotEmpty() }.flatMap { it.split(':') }
+        if (halves.size == 2 && groups.size >= 8) return false
+        if (halves.size == 1 && groups.size != 8) return false
+        return groups.all { group ->
+            group.length in 1..4 && group.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }
+        }
     }
 
     private fun isValidScheme(scheme: String): Boolean =

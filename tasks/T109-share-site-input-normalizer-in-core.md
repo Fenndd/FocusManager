@@ -51,3 +51,7 @@ Checks:
 - `git diff --check`: **verified** (`exit 0`).
 
 Accepted by the supervisor on 2026-12-14 under the owner delegation in T120. The recorded results and checks support this task within its stated scope. No separate owner choice is required for this deliverable. This does not approve proposed ADRs, downstream features or deferred checks.
+
+### Stored pattern length (S93)
+
+The existing Core entry points reject normalized patterns above 255 Unicode code points, including a wildcard and root dot in that count. Eight new cases and the existing 25 vectors passed together; three of the new cases failed before the production fix. No full solution or native WinUI verification was performed for this follow-up. See [S93](../docs/spec/decisions.md#s93-enforce-the-stored-website-pattern-length-in-shared).
