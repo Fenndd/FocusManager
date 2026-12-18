@@ -253,6 +253,55 @@ class RoomLimitLedgerStoreTest {
     }
 
     @Test
+    fun pendingReplayDoesNotMaskExactCurrentDayExhaustionAfterReopening() = runTest {
+        val older = UsageSpan(yesterday, "boot", 0, 500)
+        val current = UsageSpan(today, "boot", 500, 1_500)
+        val limit = TimeBudgetLimit("budget", "p", app.kind, listOf(app), 1_000)
+        // The same old capture is offered again with a zone that labels it as today.
+        val replay = UsageInterval(app, reading(0), reading(500), ZoneOffset.ofHours(5))
+        withFile { open ->
+            open().useDatabase { db ->
+                RoomLimitLedgerStore(db).transaction { tx ->
+                    tx.updateUsage(app, emptyList(), listOf(older, current))
+                    tx.updateUsage(other, emptyList(), listOf(current))
+                }
+                db.openHelper.writableDatabase.execSQL(
+                    "UPDATE limit_usage_spans SET state_version=2 WHERE target_id=? AND device_day=?",
+                    arrayOf(app.id, yesterday.toEpochDay()),
+                )
+                db.openHelper.writableDatabase.execSQL(
+                    "UPDATE limit_usage_spans SET state_version=2 WHERE target_id=?",
+                    arrayOf(other.id),
+                )
+            }
+            open().useDatabase { db ->
+                val store = RoomLimitLedgerStore(db)
+                val attributed = UsageCoverage.attribute(replay).single()
+                assertEquals(older.copy(date = today), attributed)
+                store.transaction { tx ->
+                    assertEquals(UsageRead(LedgerRowStatus.VALID, listOf(current)), tx.readTargetUsage(app, today))
+                    assertEquals(LedgerRowStatus.UNSUPPORTED_VERSION, tx.readTouches(app, attributed).status)
+                    assertEquals(LedgerRowStatus.UNSUPPORTED_VERSION, tx.readTargetUsage(other, today).status)
+                }
+
+                val larger = limit.copy(id = "budget-larger", allowanceMillis = 1_001)
+                val group = limit.copy(id = "budget-group", kind = LimitTargetKind.GROUP, members = listOf(app, other))
+                val engine = budget(store, UsageQueue().also { it.add(replay) })
+                repeat(2) { // The second tick retries the retained observation with no new delivery.
+                    val (exact, below, unknownCurrent) = engine.tick(listOf(limit, larger, group))
+                    assertEquals(TimeBudgetState.EXHAUSTED, exact.state)
+                    assertEquals(1_000L, exact.consumedMillis)
+                    assertEquals(TimeBudgetState.UNAVAILABLE, below.state)
+                    assertEquals(TimeBudgetState.UNAVAILABLE, unknownCurrent.state)
+                }
+                assertEquals("2", scalar(db,
+                    "SELECT state_version FROM limit_usage_spans WHERE target_id='${app.id}' AND device_day=${yesterday.toEpochDay()}"))
+                assertEquals("2", scalar(db, "SELECT COUNT(*) FROM limit_usage_spans WHERE target_id='${app.id}'"))
+            }
+        }
+    }
+
+    @Test
     fun fullWidthValuesAndTouchingExtremesDoNotWrapOrLeakAcrossKeys() = runTest {
         FocusManagerDatabase.createInMemory(context).useDatabase { db ->
             val store = RoomLimitLedgerStore(db)

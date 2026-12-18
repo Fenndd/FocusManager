@@ -123,7 +123,7 @@ public sealed class TimeBudgetEngine
             return Status(TimeBudgetState.Unsupported);
         }
 
-        if (!hasDay || pending.Any(item => item.Span.DeviceDate == today && members.Contains(item.Target)))
+        if (!hasDay)
         {
             return Status(TimeBudgetState.Unavailable);
         }
@@ -144,6 +144,13 @@ public sealed class TimeBudgetEngine
         if (consumed >= limit.Allowance.Ticks)
         {
             return Status(TimeBudgetState.Exhausted, consumed);
+        }
+
+        // A replay can touch unreadable geometry on a different date. Its pending time cannot
+        // lower an already-proven total from readable rows, but must never grant a fresh allowance.
+        if (pending.Any(item => item.Span.DeviceDate == today && members.Contains(item.Target)))
+        {
+            return Status(TimeBudgetState.Unavailable);
         }
 
         // v7 spans were owned by mutable rules and contain no individual-target attribution. A nonzero

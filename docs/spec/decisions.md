@@ -1463,3 +1463,23 @@ The 13-file evidence manifest SHA-256 is
 `eeec07aa8abf4e9afd40f70d24f43d212c9f6e85ff2f261250ba6b1517d62c6a`.
 No full suite, Release, lint, device UI, notification delivery or native
 statistics performance claim follows. Both tasks remain partial.
+
+### S71. Keep a proven time-budget exhaustion during an uncertain replay
+
+A pending overlap that cannot yet be attributed across device dates does not
+undo a time budget already exhausted by the readable current-day union for
+all current members. If that union is below the allowance while a relevant
+span is pending, the engine still returns Unavailable, not fresh time. An
+unreadable current member also remains Unavailable; no possibly duplicated
+span or old aggregate becomes evidence. Resolving the older overlap later
+charges only the newly attributable duration. This changes neither the
+storage schema nor the target-only activation contract.
+
+At `f6a2a05622846a6040d1e6b4486fbb38b391290b`, a synthetic SQLite fixture
+exposed the earlier incorrect Unavailable at the threshold. On the old source
+one of two regression tests failed and the safety control passed; on the
+corrected source all seven selected tests passed. The ten-file TRX/log
+manifest SHA-256 is
+`c0c279ca7f3f9d647e04a13d5ddad843d76234b389d2442d4bd57314ea26cb75`.
+This scoped check is not the full Shared or Windows solution test; T149
+remains partial pending its unfiltered isolated Windows check.

@@ -51,6 +51,77 @@ public sealed class SqliteTriggerLimitLedgerStoreTests
     }
 
     [Fact]
+    public async Task PendingReplayOnAnotherDate_CannotUndoExhaustionProvenByCurrentHistory()
+    {
+        using var database = new TempDatabase();
+        var clock = Clock();
+        var target = LimitTarget.App("app-a");
+        var allowance = TimeSpan.FromSeconds(60);
+        var recorded = new TargetUsageSpan(Monday, "known-boot", 0, allowance.Ticks);
+        var older = new TargetUsageSpan(Monday.AddDays(-1), "boot-1", At(clock, 0).Monotonic.Ticks, At(clock, 30).Monotonic.Ticks);
+
+        await using (var seed = new SqliteTriggerLimitLedgerStore(Options(database)))
+        {
+            await seed.ExecuteAsync(step =>
+            {
+                step.UpdateTargetUsage(target, [], [recorded, older]);
+                return true;
+            });
+        }
+
+        // A replay of this boot now carries another wall date. Its overlap cannot be assigned
+        // while the older row is unreadable. Neither the old row nor the pending time is proof today.
+        database.Execute("UPDATE trigger_target_usage SET state_version = 2 WHERE boot_id = 'boot-1';");
+        await using var reopened = new SqliteTriggerLimitLedgerStore(Options(database));
+        var port = new QueueUsagePort();
+        port.Add(new UsageInterval("app-a", At(clock, 0), At(clock, 40)));
+        var engine = new TimeBudgetEngine(clock, new ZoneHolder(TimeZoneInfo.Utc), port, reopened, [LimitTargetKind.App]);
+        var atThreshold = new TimeBudgetLimit("exact", "p1", LimitTargetKind.App, ["app-a"], allowance);
+        var above = atThreshold with { LimitId = "uncertain", Allowance = allowance + TimeSpan.FromTicks(1) };
+
+        var statuses = await engine.TickAsync([atThreshold, above]);
+        Assert.Equal(TimeBudgetState.Exhausted, statuses[0].State);
+        Assert.Equal(allowance, statuses[0].Consumed);
+        Assert.Equal([target], new TimeBudgetActivationSource(engine, "exact", "p1").Evaluate().BlockedTargets);
+        Assert.Equal(TimeBudgetState.Unavailable, statuses[1].State);
+        Assert.Null(new TimeBudgetActivationSource(engine, "uncertain", "p1").Evaluate().BlockedTargets);
+        Assert.Equal(2, database.QueryLong("SELECT state_version FROM trigger_target_usage WHERE boot_id = 'boot-1';"));
+        Assert.Equal(2, database.QueryLong("SELECT COUNT(*) FROM trigger_target_usage;"));
+
+        // Once readable again, only the ten previously uncounted seconds are charged to today.
+        database.Execute("UPDATE trigger_target_usage SET state_version = 1 WHERE boot_id = 'boot-1';");
+        foreach (var status in await engine.TickAsync([atThreshold, above]))
+        {
+            Assert.Equal(TimeBudgetState.Exhausted, status.State);
+            Assert.Equal(allowance + TimeSpan.FromSeconds(10), status.Consumed);
+        }
+        Assert.Equal([older], (await reopened.ExecuteAsync(step => step.ReadTargetUsage(target, Monday.AddDays(-1)))).Spans);
+    }
+
+    [Fact]
+    public async Task CurrentGroupMemberUnreadable_DoesNotBlockTheGroupOnPartialGeometry()
+    {
+        using var database = new TempDatabase();
+        await using var store = new SqliteTriggerLimitLedgerStore(Options(database));
+        var allowance = TimeSpan.FromSeconds(60);
+        var span = new TargetUsageSpan(Monday, "boot-1", 0, allowance.Ticks);
+        await store.ExecuteAsync(step =>
+        {
+            step.UpdateTargetUsage(LimitTarget.App("a"), [], [span]);
+            step.UpdateTargetUsage(LimitTarget.App("b"), [], [span]);
+            return true;
+        });
+        database.Execute("UPDATE trigger_target_usage SET state_version = 2 WHERE target_id = 'b';");
+        var engine = new TimeBudgetEngine(Clock(), new ZoneHolder(TimeZoneInfo.Utc), new QueueUsagePort(), store,
+            [LimitTargetKind.App, LimitTargetKind.Group]);
+        var rule = new TimeBudgetLimit("group", "p1", LimitTargetKind.Group, ["a", "b"], allowance);
+
+        Assert.Equal(TimeBudgetState.Unavailable, (await engine.TickAsync([rule])).Single().State);
+        Assert.Null(new TimeBudgetActivationSource(engine, "group", "p1").Evaluate().BlockedTargets);
+        Assert.Equal(2, database.QueryLong("SELECT state_version FROM trigger_target_usage WHERE target_id = 'b';"));
+    }
+
+    [Fact]
     public async Task LaunchCountersAndReceipts_SurviveRestart()
     {
         using var database = new TempDatabase();

@@ -323,3 +323,13 @@ runtime entry point was changed.
 No Android capture, schedule persistence, alarm, service, permission, blocking,
 or device clock was tested or enabled. The native/runtime acceptance checks and
 the API 26/29/36 emulator matrix remain open. No emulator or physical device was used.
+
+**Retained time-budget replay correction (2026-12-18).** On a reopened
+synthetic Room fixture, an unreadable overlap from another date can no longer
+mask exhaustion already proven by the readable current-day union. One
+millisecond short and an unreadable current member remain Unavailable.
+Repeated retained intervals do not rewrite the unknown row or increase
+already-counted time. Eight Room ledger cases and seven Kotlin budget-safety
+cases passed in [S73](../docs/spec/decisions.md#s73-check-android-detection-grants-and-retained-budget-replay).
+No limit-ledger schema change, actual measurement, native enforcement,
+default-WAL behavior or device/reboot verification is implied.

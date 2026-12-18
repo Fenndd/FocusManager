@@ -51,3 +51,12 @@ Implemented the shared launch, time-budget, activation and SQLite changes, plus 
 Checks on Windows: full `dotnet test FocusManager.Shared.slnf` passed on the ambiguity follow-up (1,218 Core + 308 SQLite, no failures or skips); `dotnet test FocusManager.Windows.slnf` with a positive synthetic-only trigger/combination filter passed on the preceding implementation (184 Core + 25 SQLite; no host test selected). Package restore used only the local cache. Node parsed 28 time-budget, 10 launch and 24 combination vectors; `node contracts/generate.mjs --check` and `git diff --check` passed without IPC changes.
 
 Open verification: the listed unfiltered Windows solution test command was not run because it includes live host, registry and process fixtures; use the existing isolated Windows VM in a separately authorized test window. No adapter, browser, registry, UI or live enforcement verification. After independent review, the integration agent accepted the verified subset in `792860b` only. [S16](../docs/spec/decisions.md#s16-t149-independent-daily-usage) records the storage and legacy evidence boundaries. Reconciled the shared vector README during integration. The full Windows check remains open.
+
+**Pending replay correction (2026-12-18).** A current-day union that already
+reaches the allowance still proves target exhaustion if another replayed span
+is pending because of an unreadable overlap from another date. One tick below
+the allowance remains unavailable, as does a current group with unreadable
+member data. The reopened synthetic SQLite fixture checks that repair charges
+only newly attributable time. The old-source regression and seven passing
+corrected focused tests are recorded in [S71](../docs/spec/decisions.md#s71-keep-a-proven-time-budget-exhaustion-during-an-uncertain-replay).
+No schema, adapter or Windows verification gate changed.

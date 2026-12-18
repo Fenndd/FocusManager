@@ -75,9 +75,7 @@ class TimeBudgetEngine(
             TimeBudgetStatus(limit.id, limit.profileId, state, today, consumed, limit.allowanceMillis, limit.members)
 
         if (limit.kind !in supported || limit.members.any { it.kind !in supported }) return result(TimeBudgetState.UNSUPPORTED)
-        if (today == null || retained.any { it.span.date == today && it.target in limit.members }) {
-            return result(TimeBudgetState.UNAVAILABLE)
-        }
+        if (today == null) return result(TimeBudgetState.UNAVAILABLE)
 
         val spans = mutableListOf<UsageSpan>()
         for (member in limit.members) {
@@ -87,6 +85,12 @@ class TimeBudgetEngine(
         }
         val consumed = UsageCoverage.total(spans)
         if (consumed >= limit.allowanceMillis) return result(TimeBudgetState.EXHAUSTED, consumed)
+
+        // A retained observation may touch unreadable history from another date. It cannot
+        // reduce already verified coverage, but below the threshold it still prevents a trusted allowance.
+        if (retained.any { it.span.date == today && it.target in limit.members }) {
+            return result(TimeBudgetState.UNAVAILABLE)
+        }
 
         // A legacy pool did not identify individual targets. Neither attribute it nor treat it as zero.
         val legacy = tx.readLegacyCounter(limit.id, today, LegacyCounter.USAGE)
