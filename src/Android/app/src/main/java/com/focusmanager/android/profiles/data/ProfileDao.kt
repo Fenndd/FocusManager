@@ -22,6 +22,27 @@ private const val STANDALONE_NORMAL_MANUAL = """
           )
     """
 
+// Only owner/configuration changes trigger a fresh reconciliation. Elapsed/expiry writes
+// invalidate the query but do not change this projection, so they cannot requeue themselves.
+private const val BOUND_TIMER_WAKE_KEYS = """
+        SELECT t.timer_id AS timerId, t.generation, t.duration_ms AS durationMillis,
+               CASE WHEN t.phase = 'PAUSED' THEN 1 ELSE 0 END AS paused
+        FROM session_timers AS t
+        INNER JOIN (
+    """ + STANDALONE_NORMAL_MANUAL + """
+        ) AS live ON t.timer_id = :v1Prefix || live.session_id
+        WHERE typeof(t.timer_id) = 'text' AND typeof(t.generation) = 'text'
+          AND typeof(t.duration_ms) = 'integer' AND t.state_version = 1
+        ORDER BY t.timer_id
+    """
+
+internal data class BoundTimerWakeKey(
+    val timerId: String,
+    val generation: String,
+    val durationMillis: Long,
+    val paused: Boolean,
+)
+
 @Dao
 internal interface ProfileDao {
     @Query("SELECT * FROM profiles ORDER BY sort_order, profile_id")
@@ -77,6 +98,9 @@ internal interface ProfileDao {
 
     @Query(STANDALONE_NORMAL_MANUAL + " ORDER BY s.session_id")
     suspend fun standaloneNormalManualIds(): List<String>
+
+    @Query(BOUND_TIMER_WAKE_KEYS)
+    fun observeBoundTimerWakeKeys(v1Prefix: String): Flow<List<BoundTimerWakeKey>>
 
     @Query("SELECT EXISTS (" + STANDALONE_NORMAL_MANUAL + " AND s.session_id = :sessionId)")
     suspend fun isStandaloneNormalManual(sessionId: String): Boolean

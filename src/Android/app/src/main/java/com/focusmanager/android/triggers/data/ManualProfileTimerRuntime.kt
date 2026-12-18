@@ -8,19 +8,24 @@ import com.focusmanager.android.triggers.core.ProtectedClock
 import com.focusmanager.android.triggers.core.SessionTimerEngine
 import com.focusmanager.android.triggers.core.TimerExpiryDeferred
 import com.focusmanager.android.triggers.core.TimerExpiryListener
+import com.focusmanager.android.triggers.core.observeForegroundTimerChecks
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * One owner's reconciliation step for already persisted, standalone Normal manual timers.
- * The application must keep one instance when startup and service adoption are decided. This
- * port does not start sessions, observe alarms, choose startup policy, or prove delivery.
+ * One process-owned reconciler for already persisted, standalone Normal manual timers.
+ * Only the existing foreground service runs it, after entering the foreground. It does
+ * not start sessions/services, observe alarms, change startup selection, or assure delivery.
  */
 internal class ManualProfileTimerRuntime(
-    database: FocusManagerDatabase,
+    private val database: FocusManagerDatabase,
     repository: ProfileRepository,
     clock: ProtectedClock,
 ) {
+    private val foregroundOwner = Mutex()
     private val engine = SessionTimerEngine(
         clock,
         RoomSessionTimerStore.forBoundManualSessions(database),
@@ -34,7 +39,22 @@ internal class ManualProfileTimerRuntime(
         },
     )
 
-    suspend fun reconcileStoredSessions() = withContext(Dispatchers.IO) { engine.tick() }
+    /** Exact persisted timer status, deliberately independent of current process-worker health. */
+    suspend fun status(sessionId: String, expectedGeneration: UUID): BoundManualTimerStatus =
+        withContext(Dispatchers.IO) { readBoundManualTimerStatus(database, engine, sessionId, expectedGeneration) }
+
+    suspend fun reconcileStoredSessions() = withContext(Dispatchers.IO) { engine.tickWithWakeHint() }
+
+    suspend fun runWhileForeground(
+        onHealthy: () -> Unit,
+        onUnavailable: () -> Unit,
+        onFailure: (RuntimeException) -> Unit,
+    ) = foregroundOwner.withLock {
+        observeForegroundTimerChecks(
+            database.profileDao().observeBoundTimerWakeKeys(ManualProfileTimerBinding.V1_PREFIX),
+            ::reconcileStoredSessions, onHealthy, onUnavailable, onFailure,
+        )
+    }
 
     companion object {
         fun forApplication(app: FocusManagerApplication) =

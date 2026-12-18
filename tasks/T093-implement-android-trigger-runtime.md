@@ -4,7 +4,7 @@ title: Implement the Android trigger runtime and shared-vector tests
 milestone: M6
 status: partial
 depends_on: ["T088", "T089", "T090", "T009", "T030", "T031", "T149", "T150"]
-area: ["src/Android/app/src/main/java/com/focusmanager/android/triggers/data/**", "src/Android/app/src/test/java/com/focusmanager/android/triggers/data/**", "src/Android/app/src/main/java/com/focusmanager/android/data/FocusManagerDatabase.kt", "src/Android/app/src/test/java/com/focusmanager/android/profiles/data/ProfileStorageMigrationTest.kt", "src/Android/app/schemas/com.focusmanager.android.data.FocusManagerDatabase/9.json", "src/Android/app/src/main/java/com/focusmanager/android/profiles/data/ProfileDao.kt", "src/Android/app/src/main/java/com/focusmanager/android/profiles/data/ProfileRepository.kt", "src/Android/app/src/test/java/com/focusmanager/android/profiles/data/TimedManualProfileTest.kt", "src/Android/app/src/main/java/com/focusmanager/android/triggers/core/SessionTimerEngine.kt", "src/Android/app/src/main/java/com/focusmanager/android/triggers/core/SessionTimerModels.kt", "src/Android/app/src/test/java/com/focusmanager/android/triggers/TimerOwnershipRaceTest.kt", "tasks/T093-*"]
+area: ["src/Android/app/src/main/java/com/focusmanager/android/triggers/data/**", "src/Android/app/src/test/java/com/focusmanager/android/triggers/data/**", "src/Android/app/src/main/java/com/focusmanager/android/data/FocusManagerDatabase.kt", "src/Android/app/src/test/java/com/focusmanager/android/profiles/data/ProfileStorageMigrationTest.kt", "src/Android/app/schemas/com.focusmanager.android.data.FocusManagerDatabase/9.json", "src/Android/app/src/main/java/com/focusmanager/android/profiles/data/ProfileDao.kt", "src/Android/app/src/main/java/com/focusmanager/android/profiles/data/ProfileRepository.kt", "src/Android/app/src/test/java/com/focusmanager/android/profiles/data/TimedManualProfileTest.kt", "src/Android/app/src/main/java/com/focusmanager/android/triggers/core/SessionTimerEngine.kt", "src/Android/app/src/main/java/com/focusmanager/android/triggers/core/SessionTimerModels.kt", "src/Android/app/src/test/java/com/focusmanager/android/triggers/TimerOwnershipRaceTest.kt", "src/Android/app/src/main/java/com/focusmanager/android/FocusManagerApplication.kt", "src/Android/app/src/main/java/com/focusmanager/android/service/FocusSessionService.kt", "src/Android/app/src/main/java/com/focusmanager/android/triggers/core/ForegroundTimerChecks.kt", "src/Android/app/src/test/java/com/focusmanager/android/triggers/ForegroundTimerChecksTest.kt", "tasks/T093-*"]
 ---
 
 # T093 — Implement the Android trigger runtime and shared-vector tests
@@ -62,6 +62,8 @@ slice does not consume any deferred Android capture or native T089/T149 checks.
 S86 adds a bounded repository/DAO binding for an explicit timed Normal manual session and its checkpoint without mounting a command or changing schema. T140 profile storage is reused, not replaced.
 
 S89 adds an unmounted reconciliation port restricted to bound timers for sole Normal manual owners. It handles expected detachment/expiry refusal in the timer engine; no general composed-reason, UI, alarm or service adoption is authorized by this slice.
+
+S92 mounts the narrowed S89 reconciler only inside the already-running focus foreground service. It adds no product timed-session start and no platform wake/boot routing; general trigger composition is still separate.
 
 In scope:
 1. Gradle configuration that lets JUnit unit tests read the shared `test-vectors/trigger-*.json` files without copying them; Kotlin loaders for the T088–T090 suites.
@@ -352,3 +354,11 @@ A timed Normal manual session and its generation-keyed checkpoint now have an at
 ### Bound-only timer reconciliation (S89)
 
 The unmounted port reconciles persisted timers for a current sole Normal manual owner and defers when any other raw cause exists. Ownership is checked again on persist/expiry, a detached timer cannot produce stale success, and refused expiry remains unacknowledged. Four direct pure Kotlin/JUnit tests passed. The added Room/Robolectric case and Android build/runtime were not run; the pure test path did not compile the Room DAO. Timed commands, actual expiry delivery, alarms, device recovery and general composed reasons still remain. T093 stays partial; see [S89](../docs/spec/decisions.md#s89-restrict-android-timer-reconciliation-to-its-sole-manual-owner).
+
+### Existing foreground service integration (S92)
+
+One process-owned reconciler now has a service caller after foreground entry. The job checks only bound, eligible Normal manual timers and does not start the service or create sessions. Bounded coroutine delays are opportunities to read elapsed time again, not platform alarms. Four direct pure tests and a separate host SQLite wake projection fixture passed; no Android build, generated Room Flow or foreground service/device was run. There is no proof of sleep, Doze, process death or reboot delivery. Timed start and general runtime composition remain open; see [S92](../docs/spec/decisions.md#s92-run-android-manual-timer-reconciliation-only-in-the-existing-foreground-service).
+
+### Worker health and exact-bound timer observation (S94)
+
+Health of the already-foreground worker now uses a process-local lease. The internal status read on the existing runtime samples only the requested manual-session identity and generation without making writes or announcing a completed end. Six worker and four status projection tests passed in separate pure JVM slices; the combined delegate, Room adapter and Android service were not run. No UI, timed creation command or platform wake is mounted. See [S94](../docs/spec/decisions.md#s94-separate-android-timer-worker-health-from-the-status-of-an-exact-timer).

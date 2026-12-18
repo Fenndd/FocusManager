@@ -38,6 +38,13 @@ class SessionTimerEngine(
         }
     }
 
+    /** Sample an already inspected checkpoint with this engine's own continuity evidence.
+     * The caller must bracket this read with authoritative, equal owner/checkpoint observations.
+     */
+    internal suspend fun sampleCheckpointStatus(state: TimerState): TimerStatus = gate.withLock {
+        reconcile(state, clock.read()).status()
+    }
+
     /** Computes status without changing the store or performing delivery. */
     suspend fun status(timerId: String): TimerStatus {
         require(timerId.isNotEmpty())
@@ -55,7 +62,14 @@ class SessionTimerEngine(
      * never call it with the gate held. A failure or crash before acknowledgement allows retry.
      */
     suspend fun tick() {
+        tickWithWakeHint()
+    }
+
+    /** Timing hint for a live process: neither this value nor its delivery authorizes expiry. */
+    internal suspend fun tickWithWakeHint(): TimerWakeHint {
         val pending = mutableListOf<TimerIdentity>()
+        var runningRemaining: Long? = null
+        var deferredExpiry = false
         try {
             gate.withLock {
                 val eligible = store.loadAll().filterIsInstance<TimerRecord.Valid>()
@@ -65,6 +79,9 @@ class SessionTimerEngine(
                 for (record in eligible) {
                     val state = reconcile(record.state, now)
                     if (!save(state)) continue
+                    if (state.phase == TimerPhase.RUNNING) {
+                        runningRemaining = minOf(runningRemaining ?: Long.MAX_VALUE, state.remainingMillis)
+                    }
                     if (state.phase == TimerPhase.EXPIRED && !state.expiryReported && reporting.add(state.identity)) {
                         pending += state.identity
                     }
@@ -79,6 +96,7 @@ class SessionTimerEngine(
                 } catch (_: TimerExpiryDeferred) {
                     // An explicit refusal isn't delivery. Leave it unacknowledged without
                     // starving other expired timers in the same scan.
+                    deferredExpiry = true
                     continue
                 }
                 gate.withLock {
@@ -91,6 +109,7 @@ class SessionTimerEngine(
                 withContext(NonCancellable) { gate.withLock { reporting.removeAll(pending.toSet()) } }
             }
         }
+        return TimerWakeHint(runningRemaining, deferredExpiry)
     }
 
     suspend fun extend(timerId: String, millis: Long, confirmed: Boolean): TimerResult = change(timerId) { state ->

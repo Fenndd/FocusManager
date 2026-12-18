@@ -11,7 +11,7 @@ import java.util.UUID
  */
 internal object ManualProfileTimerBinding {
     private const val NAMESPACE = "profile-manual/"
-    private const val V1_PREFIX = NAMESPACE + "v1/"
+    const val V1_PREFIX = NAMESPACE + "v1/"
 
     fun reserves(timerId: String): Boolean = timerId.startsWith(NAMESPACE)
 

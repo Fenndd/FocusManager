@@ -10,11 +10,15 @@ import com.focusmanager.android.apps.SystemComponentResolver
 import com.focusmanager.android.notifications.OwnBlockedNoticeRuntime
 import com.focusmanager.android.profiles.composition.ProfileCompositionEvaluator
 import com.focusmanager.android.profiles.data.ProfileRepository
+import com.focusmanager.android.triggers.core.TimerWorkerMailbox
+import com.focusmanager.android.triggers.data.ManualProfileTimerRuntime
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 class FocusManagerApplication : Application() {
     internal val ownBlockedNotices by lazy { OwnBlockedNoticeRuntime.forApplication(this) }
+    internal val timerWorker = TimerWorkerMailbox() // independent of lazy Room initialization
+    internal val manualProfileTimers by lazy { ManualProfileTimerRuntime.forApplication(this) }
 
     val database: FocusManagerDatabase by lazy {
         FocusManagerDatabase.create(this)

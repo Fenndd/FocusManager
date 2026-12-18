@@ -2,9 +2,12 @@ package com.focusmanager.android.triggers.data
 
 import androidx.room.withTransaction
 import com.focusmanager.android.data.FocusManagerDatabase
+import com.focusmanager.android.profiles.composition.ProfileMode
 import com.focusmanager.android.profiles.composition.ProfileProtectionLevel
+import com.focusmanager.android.profiles.data.ProfileSessionSource
 
 import com.focusmanager.android.triggers.core.ProtectedTimeReading
+import com.focusmanager.android.triggers.core.SessionTimerEngine
 import com.focusmanager.android.triggers.core.SessionTimerStore
 import com.focusmanager.android.triggers.core.TimerCheckpointDetached
 import com.focusmanager.android.triggers.core.TimerIdentity
@@ -104,6 +107,29 @@ internal class RoomSessionTimerStore private constructor(
             RoomSessionTimerStore(db, onlyBoundManual = true)
     }
 }
+
+/** Each invocation of observe below sees one consistent owner/checkpoint pair. */
+internal suspend fun readBoundManualTimerStatus(
+    db: FocusManagerDatabase,
+    engine: SessionTimerEngine,
+    sessionId: String,
+    expectedGeneration: UUID,
+): BoundManualTimerStatus = sampleBoundManualTimerStatus(sessionId, expectedGeneration, { identity ->
+    db.withTransaction {
+        val profiles = db.profileDao()
+        val session = profiles.session(sessionId) ?: return@withTransaction BoundTimerObservation.NoSession
+        val profile = profiles.profile(session.profileId) ?: return@withTransaction BoundTimerObservation.Unavailable
+        if (profile.schemaVersion != 1 || ProfileMode.entries.none { it.name.lowercase() == profile.mode } ||
+            ProfileProtectionLevel.entries.none { it.name.lowercase() == profile.protectionLevel } ||
+            ProfileSessionSource.entries.none { it.wire == session.source }
+        ) return@withTransaction BoundTimerObservation.Unavailable
+        if (!profiles.isStandaloneNormalManual(sessionId)) return@withTransaction BoundTimerObservation.IneligibleOwner
+        val stored = db.sessionTimerDao().load(identity.timerId) ?: return@withTransaction BoundTimerObservation.Untimed
+        val state = (stored.decode() as? TimerRecord.Valid)?.state
+            ?.takeIf(ManualProfileTimerBinding::isNormalCheckpoint) ?: return@withTransaction BoundTimerObservation.Unavailable
+        BoundTimerObservation.Owned(session.profileId, session.startedAtEpochMs, profile.revision, state)
+    }
+}, engine::sampleCheckpointStatus)
 
 private const val STATE_VERSION = 1L
 

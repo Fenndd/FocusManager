@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.SystemClock
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -29,6 +30,7 @@ import com.focusmanager.android.enforcement.Detection
 import com.focusmanager.android.enforcement.SessionLifecycleListener
 import com.focusmanager.android.enforcement.shouldReadUsage
 import com.focusmanager.android.profiles.data.ActiveProfileSet
+import com.focusmanager.android.triggers.core.TimerWorkerMailbox
 import com.focusmanager.android.ui.blocking.BlockingActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -62,6 +64,8 @@ internal val Detection.message: Int
 class FocusSessionService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var monitor: Job? = null
+    private var manualTimers: Job? = null
+    private var timerLease: TimerWorkerMailbox.Lease? = null
     private var lastStartId = 0
     private var rules: ComposedProfileEnforcement? = null
     private val essentialResolver by lazy { SystemComponentResolver(AndroidSystemPackageQueries(this)) }
@@ -79,6 +83,28 @@ class FocusSessionService : Service() {
         lastStartId = startId
         ensureNotificationChannel()
         ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(), foregroundServiceType())
+        // A repeated successful foreground entry also replaces the old token. Cancelling its
+        // child alone is insufficient: delayed cleanup must never revoke the new worker.
+        val mailbox = app.timerWorker
+        val lease = mailbox.enter()
+        timerLease = lease
+        manualTimers?.cancel()
+        manualTimers = scope.launch {
+            try {
+                app.manualProfileTimers.runWhileForeground(
+                    onHealthy = { mailbox.healthy(lease) },
+                    onUnavailable = { mailbox.unavailable(lease) },
+                    onFailure = ::reportTimerFailure,
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: RuntimeException) {
+                reportTimerFailure(failure)
+            } finally {
+                // Unexpected completion is not healthy. Stop/replacement invalidates this token.
+                mailbox.unavailable(lease)
+            }
+        }
         if (monitor?.isActive != true) {
             monitor = scope.launch {
                 app.profileRepository.observeActiveSet().map<ActiveProfileSet, ActiveProfileSet?> { it }
@@ -104,6 +130,7 @@ class FocusSessionService : Service() {
                             false
                         }
                         if (stillEmpty && observedStart == lastStartId && stopSelfResult(observedStart)) {
+                            stopTimerWorker()
                             endLifecycle()
                         }
                         return@collectLatest
@@ -130,6 +157,11 @@ class FocusSessionService : Service() {
             }
         }
         return START_STICKY
+    }
+
+    private fun reportTimerFailure(failure: RuntimeException) {
+        // Do not log saved profile/session identities or arbitrary persistence error details.
+        Log.w("FocusSessionService", "Manual timer reconciliation unavailable (${failure.javaClass.simpleName})")
     }
 
     private suspend fun enforce(activation: ActiveProfileSet) {
@@ -318,7 +350,15 @@ class FocusSessionService : Service() {
         }
     }
 
+    private fun stopTimerWorker() {
+        timerLease?.let(app.timerWorker::stop)
+        timerLease = null
+        manualTimers?.cancel()
+        manualTimers = null
+    }
+
     override fun onDestroy() {
+        stopTimerWorker()
         scope.cancel()
         clearEnforcement()
         endLifecycle()
