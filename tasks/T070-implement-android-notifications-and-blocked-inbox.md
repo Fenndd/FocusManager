@@ -200,3 +200,11 @@ The fake runtime/port, retained deny-ticket and preference fixtures do not
 prove Android lock-screen or channel behavior, visual toggle interaction,
 or actual notification delivery. Website/content dispatch, third-party
 listener/inbox, native AC3 and AC4 remain open.
+
+### First preference read (S96)
+
+A cold own-app notice preference read now shows a localized noninteractive loading state instead of claiming storage failed. A genuine failure retains its existing unavailable message. The preference, permission and dispatch gates are unchanged. Independent source/resource review passed; the authored test cases, Android build and native behavior were not run. See [S96](../docs/spec/decisions.md#s96-distinguish-an-android-notice-preference-loading-state-from-a-read-failure).
+
+### Explicit notice preference read recovery (S107)
+
+A confirmed read error can now be followed by a user-requested read without replaying notices or writes. A successful read honors the saved result and the prior no-choice default. Twenty-four scoped stubbed Kotlin/JUnit cases passed. No actual Compose/Android nor delivery was run. See [S107](../docs/spec/decisions.md#s107-recover-the-android-notice-preference-only-by-explicit-read-retry).

@@ -30,6 +30,7 @@ import com.focusmanager.android.R
 internal class BlockedNoticeSaveIntent(val enabled: Boolean)
 
 internal sealed interface BlockedNoticeControlSnapshot {
+    data object Loading : BlockedNoticeControlSnapshot
     data class Observed(val choice: BlockedNoticeSetting) : BlockedNoticeControlSnapshot
     data class Saving(val intent: BlockedNoticeSaveIntent, val previous: BlockedNoticeSetting?) :
         BlockedNoticeControlSnapshot
@@ -37,12 +38,14 @@ internal sealed interface BlockedNoticeControlSnapshot {
 }
 
 /**
- * Caller-owned detached E8 control, with one outstanding explicit request at a time.
- * Call on the main thread. The caller supplies the initial observation and returns a matched
- * save result; this holder performs no I/O and never retries a write. No runtime owner is wired.
+ * E8 control with one outstanding explicit request at a time. While the process owner reads the
+ * first choice there is no observed value and no write is allowed. All transitions are on main.
  */
-internal class BlockedNoticeSettingControlState(initialChoice: BlockedNoticeSetting) {
-    var snapshot: BlockedNoticeControlSnapshot by mutableStateOf<BlockedNoticeControlSnapshot>(BlockedNoticeControlSnapshot.Observed(initialChoice))
+internal class BlockedNoticeSettingControlState private constructor(initial: BlockedNoticeControlSnapshot) {
+    constructor() : this(BlockedNoticeControlSnapshot.Loading)
+    constructor(choice: BlockedNoticeSetting) : this(BlockedNoticeControlSnapshot.Observed(choice))
+
+    var snapshot: BlockedNoticeControlSnapshot by mutableStateOf(initial)
         private set
 
     @MainThread
@@ -57,7 +60,7 @@ internal class BlockedNoticeSettingControlState(initialChoice: BlockedNoticeSett
                 if (enabled != current.requestedEnabled) return null
                 null
             }
-            is BlockedNoticeControlSnapshot.Saving -> return null
+            BlockedNoticeControlSnapshot.Loading, is BlockedNoticeControlSnapshot.Saving -> return null
         }
         // Close the intent gate before a callback, even if another tap uses an old composition.
         return BlockedNoticeSaveIntent(enabled).also {
@@ -83,9 +86,11 @@ internal data class BlockedNoticeControlPresentation(
     val checked: Boolean? = null,
     val editable: Boolean = false,
     val retryEnabled: Boolean? = null,
+    val retryRead: Boolean = false,
 )
 
 internal fun BlockedNoticeControlSnapshot.toPresentation(): BlockedNoticeControlPresentation = when (this) {
+    BlockedNoticeControlSnapshot.Loading -> BlockedNoticeControlPresentation(R.string.blocked_notice_control_loading)
     is BlockedNoticeControlSnapshot.Observed -> when (choice) {
         BlockedNoticeSetting.NO_SAVED_CHOICE ->
             BlockedNoticeControlPresentation(R.string.blocked_notice_control_default_on, true, true)
@@ -94,7 +99,7 @@ internal fun BlockedNoticeControlSnapshot.toPresentation(): BlockedNoticeControl
         BlockedNoticeSetting.DISABLED ->
             BlockedNoticeControlPresentation(R.string.blocked_notice_control_disabled, false, true)
         BlockedNoticeSetting.UNAVAILABLE ->
-            BlockedNoticeControlPresentation(R.string.blocked_notice_control_unavailable)
+            BlockedNoticeControlPresentation(R.string.blocked_notice_control_unavailable, retryRead = true)
     }
     is BlockedNoticeControlSnapshot.Saving ->
         BlockedNoticeControlPresentation(R.string.blocked_notice_control_saving, previous?.enabled)
@@ -105,13 +110,14 @@ internal fun BlockedNoticeControlSnapshot.toPresentation(): BlockedNoticeControl
 @Composable
 internal fun OwnBlockedNoticeSettings(runtime: OwnBlockedNoticeRuntime) {
     LaunchedEffect(runtime) { runtime.loadOnce() }
-    BlockedNoticeSettingControl(runtime.control, runtime::save)
+    BlockedNoticeSettingControl(runtime.control, runtime::save, runtime::retryRead)
 }
 
 @Composable
 internal fun BlockedNoticeSettingControl(
     state: BlockedNoticeSettingControlState,
     onSave: (BlockedNoticeSaveIntent) -> Unit,
+    onRetryRead: (BlockedNoticeSettingControlState) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val presentation = state.snapshot.toPresentation()
@@ -135,6 +141,11 @@ internal fun BlockedNoticeSettingControl(
             ) {
                 BlockedNoticeControlLabels(presentation.status, Modifier.weight(1f))
                 Switch(checked = checked, onCheckedChange = null, enabled = presentation.editable)
+            }
+        }
+        if (presentation.retryRead) {
+            Button(onClick = { onRetryRead(state) }) {
+                Text(stringResource(R.string.blocked_notice_control_retry_read))
             }
         }
         presentation.retryEnabled?.let { enabled ->

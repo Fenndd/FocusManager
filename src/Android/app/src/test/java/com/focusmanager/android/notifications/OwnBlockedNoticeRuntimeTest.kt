@@ -1,5 +1,6 @@
 package com.focusmanager.android.notifications
 
+import com.focusmanager.android.R
 import com.focusmanager.android.enforcement.DenialDelivery
 import com.focusmanager.android.enforcement.DenialReason
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -17,6 +18,96 @@ import org.junit.rules.TemporaryFolder
 @OptIn(ExperimentalCoroutinesApi::class)
 class OwnBlockedNoticeRuntimeTest {
     @get:Rule val folder = TemporaryFolder()
+
+    @Test
+    fun firstReadIsLoadingNotAFailureAndNeverOffersAWriteUntilObserved() = runTest {
+        val h = Harness(this)
+        val before = h.runtime.control
+        assertEquals(BlockedNoticeControlPresentation(R.string.blocked_notice_control_loading), before.snapshot.toPresentation())
+        assertNull(before.requestSave(false))
+        assertNull(before.requestSave(true))
+        h.runtime.loadOnce()
+        assertEquals(BlockedNoticeControlSnapshot.Observed(BlockedNoticeSetting.NO_SAVED_CHOICE), h.runtime.control.snapshot)
+
+        val failed = Harness(this, read = { throw IllegalStateException("synthetic read failure") })
+        failed.runtime.loadOnce()
+        assertEquals(BlockedNoticeControlPresentation(R.string.blocked_notice_control_unavailable, retryRead = true), failed.runtime.control.snapshot.toPresentation())
+        assertNull(failed.runtime.control.requestSave(true))
+        assertEquals(0, failed.routeReads)
+    }
+
+    @Test
+    fun explicitReadRetryPreservesSavedOptOutAndIgnoresStaleRequests() = runTest {
+        val store = BlockedNoticePreferenceStore(privateDirectory = { folder.root.toPath() })
+        assertEquals(BlockedNoticeSaveResult.SAVED, store.save(false))
+        var readable = false
+        var reads = 0
+        val h = Harness(this, read = {
+            reads++
+            if (readable) store.read() else BlockedNoticeSetting.UNAVAILABLE
+        })
+        h.runtime.loadOnce()
+        val failed = h.runtime.control
+        readable = true
+        h.current()
+        assertEquals(1, reads)
+        assertEquals(0, h.routeReads)
+
+        h.runtime.retryRead(failed)
+        assertEquals(BlockedNoticeControlSnapshot.Loading, h.runtime.control.snapshot)
+        h.runtime.retryRead(failed)
+        assertNull(h.runtime.control.requestSave(true))
+        h.current()
+        assertEquals(0, h.routeReads)
+
+        runCurrent()
+        h.runtime.retryRead(failed)
+        assertEquals(2, reads)
+        assertEquals(BlockedNoticeControlSnapshot.Observed(BlockedNoticeSetting.DISABLED), h.runtime.control.snapshot)
+        h.current()
+        assertEquals(0, h.routeReads)
+        assertEquals(emptyList<BlockedNoticeText>(), h.offers)
+        assertEquals(BlockedNoticeSetting.DISABLED, store.read())
+    }
+
+    @Test
+    fun anotherReadFailureRequiresANewExplicitRetryAndDoesNotReplayPendingEvidence() = runTest {
+        var reads = 0
+        val h = Harness(this, read = {
+            if (++reads < 3) BlockedNoticeSetting.UNAVAILABLE else BlockedNoticeSetting.NO_SAVED_CHOICE
+        })
+        h.runtime.loadOnce()
+        val firstFailure = h.runtime.control
+        h.runtime.retryRead(firstFailure)
+        runCurrent()
+        assertEquals(BlockedNoticeControlSnapshot.Observed(BlockedNoticeSetting.UNAVAILABLE), h.runtime.control.snapshot)
+        h.runtime.retryRead(firstFailure)
+        assertEquals(2, reads)
+
+        h.runtime.retryRead(h.runtime.control)
+        h.current()
+        assertEquals(0, h.routeReads)
+        runCurrent()
+        assertEquals(emptyList<BlockedNoticeText>(), h.offers)
+        h.current()
+        assertEquals(listOf(BlockedNoticeText.APP_ON_BLOCKLIST), h.offers)
+    }
+
+    @Test
+    fun preferenceChangingDuringConfirmationCannotReadmitAnEarlierDisplay() = runTest {
+        val h = Harness(this, save = { BlockedNoticeSaveResult.SAVED })
+        h.runtime.onApplicationDisplayed("org.fixture.one", DenialReason.BLOCKLIST) {
+            val state = h.runtime.control
+            h.runtime.save(checkNotNull(state.requestSave(false)))
+            runCurrent()
+            h.runtime.save(checkNotNull(state.requestSave(true)))
+            runCurrent()
+            true
+        }
+        assertEquals(0, h.routeReads)
+        h.current()
+        assertEquals(listOf(BlockedNoticeText.APP_ON_BLOCKLIST), h.offers)
+    }
 
     @Test
     fun staleAcknowledgementAfterChoiceReadDoesNotAdmitOrProbe() = runTest {
@@ -120,6 +211,10 @@ class OwnBlockedNoticeRuntimeTest {
         val failedSave = Harness(this)
         failedSave.runtime.loadOnce()
         failedSave.runtime.save(checkNotNull(failedSave.runtime.control.requestSave(false)))
+        runCurrent()
+        assertEquals(BlockedNoticeControlSnapshot.SaveUnconfirmed(false), failedSave.runtime.control.snapshot)
+        val unconfirmed = failedSave.runtime.control
+        failedSave.runtime.retryRead(unconfirmed)
         runCurrent()
         assertEquals(BlockedNoticeControlSnapshot.SaveUnconfirmed(false), failedSave.runtime.control.snapshot)
         failedSave.current()

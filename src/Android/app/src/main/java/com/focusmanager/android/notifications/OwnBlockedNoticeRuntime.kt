@@ -17,6 +17,7 @@ import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
@@ -34,7 +35,7 @@ internal class OwnBlockedNoticeRuntime(
     private val scope: CoroutineScope,
     private val io: CoroutineDispatcher,
 ) {
-    var control by mutableStateOf(BlockedNoticeSettingControlState(BlockedNoticeSetting.UNAVAILABLE))
+    var control by mutableStateOf(BlockedNoticeSettingControlState())
         private set
     private val firstRead = Mutex()
     private var loaded = false
@@ -47,6 +48,24 @@ internal class OwnBlockedNoticeRuntime(
             val choice = preferenceIo(BlockedNoticeSetting.UNAVAILABLE, readChoice)
             control = BlockedNoticeSettingControlState(choice)
             loaded = true
+        }
+    }
+
+    /** Re-read only an observed read failure. A stale UI and an unconfirmed save cannot retry this path. */
+    @MainThread
+    fun retryRead(observed: BlockedNoticeSettingControlState) {
+        if (!loaded || control !== observed) return
+        val choice = (observed.snapshot as? BlockedNoticeControlSnapshot.Observed)?.choice ?: return
+        if (choice != BlockedNoticeSetting.UNAVAILABLE) return
+        val pending = BlockedNoticeSettingControlState()
+        control = pending
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            var result = BlockedNoticeSetting.UNAVAILABLE
+            try {
+                result = preferenceIo(BlockedNoticeSetting.UNAVAILABLE, readChoice)
+            } finally {
+                if (control === pending) control = BlockedNoticeSettingControlState(result)
+            }
         }
     }
 
@@ -74,9 +93,9 @@ internal class OwnBlockedNoticeRuntime(
         stillConfirmed: suspend () -> Boolean,
     ) {
         loadOnce()
-        if (!stillConfirmed()) return
-        val choice = (control.snapshot as? BlockedNoticeControlSnapshot.Observed)?.choice ?: return
-        if (choice.enabled != true) return
+        val observed = control.snapshot as? BlockedNoticeControlSnapshot.Observed ?: return
+        val choice = observed.choice
+        if (choice.enabled != true || !stillConfirmed() || control.snapshot !== observed) return
         val target = applicationIds.identify(packageName) ?: return
         val confirmedReason = when (reason) {
             DenialReason.BLOCKLIST -> OwnBlockedReason.APP_ON_BLOCKLIST

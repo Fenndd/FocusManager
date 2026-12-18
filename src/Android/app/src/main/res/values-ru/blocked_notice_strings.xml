@@ -13,9 +13,11 @@
     <string name="blocked_notice_control_default_on">Включены по умолчанию</string>
     <string name="blocked_notice_control_enabled">Включены (сохранённый выбор)</string>
     <string name="blocked_notice_control_disabled">Выключены (сохранённый выбор)</string>
+    <string name="blocked_notice_control_loading">Читаем настройку…</string>
     <string name="blocked_notice_control_unavailable">Не удалось прочитать настройку.</string>
     <string name="blocked_notice_control_saving">Сохраняем настройку…</string>
     <string name="blocked_notice_control_save_unconfirmed">Не удалось подтвердить изменение.</string>
+    <string name="blocked_notice_control_retry_read">Повторить чтение настройки</string>
     <string name="blocked_notice_control_retry_on">Повторить включение уведомлений</string>
     <string name="blocked_notice_control_retry_off">Повторить выключение уведомлений</string>
     <string name="blocked_notice_channel_name">Уведомления о блокировках</string>

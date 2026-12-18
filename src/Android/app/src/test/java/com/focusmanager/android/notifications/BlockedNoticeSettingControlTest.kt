@@ -32,7 +32,7 @@ class BlockedNoticeSettingControlTest {
     @Test
     fun unavailableObservationIsNeitherOffNorDefaultAndOffersNoWrite() {
         val state = BlockedNoticeSettingControlState(UNAVAILABLE)
-        assertEquals(BlockedNoticeControlPresentation(R.string.blocked_notice_control_unavailable), state.presentation())
+        assertEquals(BlockedNoticeControlPresentation(R.string.blocked_notice_control_unavailable, retryRead = true), state.presentation())
         assertNull(state.requestSave(true))
         assertNull(state.requestSave(false))
     }

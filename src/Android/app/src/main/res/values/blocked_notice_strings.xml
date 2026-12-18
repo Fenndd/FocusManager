@@ -13,9 +13,11 @@
     <string name="blocked_notice_control_default_on">On by default</string>
     <string name="blocked_notice_control_enabled">On (saved choice)</string>
     <string name="blocked_notice_control_disabled">Off (saved choice)</string>
+    <string name="blocked_notice_control_loading">Reading the setting…</string>
     <string name="blocked_notice_control_unavailable">The setting could not be read.</string>
     <string name="blocked_notice_control_saving">Saving the setting…</string>
     <string name="blocked_notice_control_save_unconfirmed">The change could not be confirmed.</string>
+    <string name="blocked_notice_control_retry_read">Retry reading the setting</string>
     <string name="blocked_notice_control_retry_on">Retry turning notices on</string>
     <string name="blocked_notice_control_retry_off">Retry turning notices off</string>
     <string name="blocked_notice_channel_name">Blocking notices</string>

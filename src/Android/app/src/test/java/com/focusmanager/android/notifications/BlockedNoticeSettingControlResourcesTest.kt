@@ -21,12 +21,14 @@ class BlockedNoticeSettingControlResourcesTest {
     fun statusesAndExplicitRetryLabelsArePresentAndDistinctInBothLanguages() {
         val ids = listOf(
             R.string.blocked_notice_control_title,
+            R.string.blocked_notice_control_loading,
             R.string.blocked_notice_control_default_on,
             R.string.blocked_notice_control_enabled,
             R.string.blocked_notice_control_disabled,
             R.string.blocked_notice_control_unavailable,
             R.string.blocked_notice_control_saving,
             R.string.blocked_notice_control_save_unconfirmed,
+            R.string.blocked_notice_control_retry_read,
             R.string.blocked_notice_control_retry_on,
             R.string.blocked_notice_control_retry_off,
         )
