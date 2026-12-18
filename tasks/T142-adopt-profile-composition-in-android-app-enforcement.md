@@ -23,7 +23,7 @@ Make Android application blocking and recovery use the effective restrictions of
 
 Created by [T032](T032-plan-profile-runtime-and-editors.md). Shared manifest, Gradle and string edits run sequentially with T110–T115.
 
-T111 is partial: consume its tested source interfaces, consent and non-privileged delivery design, not the unverified real API 26/29/36 app-launch, BAL, Accessibility, foreground, cleanup or reboot results. Synthetic app-start checks do not substitute for the device matrix.
+T111 is accepted under S81: consume its tested source interfaces, consent and non-privileged delivery design, not the unverified real API 26/29/36 app-launch, BAL, Accessibility, foreground, cleanup or reboot results. Synthetic app-start checks do not substitute for the device matrix.
 
 At handoff T140 was partial: only its verified v4 storage and session-set repository were inputs, never a presumed prior live adoption. T142 owns the atomic live cutover after the injectable T141 feature is available. Preserve and do not read/import legacy session and app/site rows in the new enforcement path; Default Exceptions overrides continue to use their existing storage. The existing receiver and action remain; recovery only resumes service for existing active profiles, not T144 auto-start. New visible starts and endings are normal-only until T103; unsupported or protected settings cannot insert or delete a session. A known already-active profile is a read-only Q4 no-op regardless of protection level. Restoring the runtime never applies unsupported or protected sessions before T103 and never deletes their saved rows; supported normal profiles remain independent.
 

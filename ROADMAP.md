@@ -31,6 +31,8 @@ and coverage map before coding. Completing a planning/research gate never comple
 milestone: all resulting implementation children and the observable exit criteria must be accepted.
 Do not invent platform mechanisms to make the distant backlog appear ready.
 
+Under [S81](docs/spec/decisions.md#s81-accept-reviewed-implementations-and-defer-complex-verification), T047, T089, T111, T149 and T153 are accepted as implemented for dependency scheduling. Complex verification is deferred to the [owner QA checklist](docs/reviews/owner-manual-qa.md); the tasks are not certified on untested platforms.
+
 The T017 residual manual check and the T114 browser QA waiver are recorded in [S66](docs/spec/decisions.md#s66-transfer-t017-and-t114-native-checks-to-the-owner). T114 implementation gaps and unrelated prerequisites still apply.
 
 See [requirement coverage](docs/engineering/REQUIREMENT_COVERAGE.md) for every functional area's
@@ -117,7 +119,7 @@ Exit criteria:
 | [T003](tasks/T003-extract-study-mode-orchestration-to-shared.md) | Extract session orchestration from the Windows agent into Shared | T001 | done |
 | [T017](tasks/T017-bootstrap-tauri-desktop-ui.md) | Bootstrap the Tauri 2 and React desktop UI | T005, T047 | done |
 | [T016](tasks/T016-run-agent-as-windows-service.md) | Run the Windows agent as a service without its own UI | T027, T003, T017, T047–T052 | planned |
-| [T047](tasks/T047-add-contract-versioning-and-agent-info.md) | Add protocol versioning, GetAgentInfo and error codes to the UI-agent contract | T005, T027 | partial |
+| [T047](tasks/T047-add-contract-versioning-and-agent-info.md) | Add protocol versioning, GetAgentInfo and error codes to the UI-agent contract | T005, T027 | done |
 | [T048](tasks/T048-make-windows-enforcement-session-aware.md) | Make Windows enforcement session-aware with a policy ledger | T003, T013, T027, T157 | planned |
 | [T049](tasks/T049-add-windows-session-helper.md) | Add the Windows session helper for Explorer interaction | T048, T027 | planned |
 | [T050](tasks/T050-move-windows-storage-to-service-owned-partitions.md) | Move Windows storage to service-owned per-user partitions | T002, T048, T027 | planned |
@@ -149,7 +151,7 @@ Exit criteria:
 | [T009](tasks/T009-bootstrap-android-projects.md) | Bootstrap the Kotlin and Compose Android application | T008 | done |
 | [T031](tasks/T031-plan-android-enforcement.md) | Plan Android application and website enforcement | T008, T009, T044 | done |
 | [T110](tasks/T110-implement-android-installed-app-picker-and-exceptions.md) | Implement Android installed-app picker and essential exceptions | T008, T009 | done |
-| [T111](tasks/T111-implement-android-baseline-app-enforcement-and-recovery.md) | Implement Android baseline app enforcement and session recovery | T008, T009, T110 | partial |
+| [T111](tasks/T111-implement-android-baseline-app-enforcement-and-recovery.md) | Implement Android baseline app enforcement and session recovery | T008, T009, T110 | done |
 | [T112](tasks/T112-implement-android-site-vectors-and-method-selector.md) | Implement Android site matching vectors and website editor | T009, T044 | done |
 | [T113](tasks/T113-implement-android-local-dns-vpn-site-filtering.md) | Implement Android local DNS VpnService website filtering | T009, T044, T111, T112 | cancelled |
 | [T114](tasks/T114-implement-android-browser-accessibility-site-filtering.md) | Implement Android browser Accessibility site filtering and SITE-006 | T009, T044, T111, T112 | partial |
@@ -198,7 +200,7 @@ Exit criteria:
 | [T129](tasks/T129-implement-shared-profile-composition-and-edit-guard.md) | Implement shared multi-profile composition and active profile edit guard | T021, T028, T029, T128 | done |
 | [T130](tasks/T130-implement-shared-session-set-and-startup-selection.md) | Implement the shared active session set, default-exception overrides and startup selection | T029, T129 | done |
 | [T131](tasks/T131-implement-windows-app-discovery-and-exception-resolver.md) | Implement Windows installed-app discovery and essential exception resolution | — | done |
-| [T153](tasks/T153-apply-owner-answers-to-session-set-and-explorer.md) | Apply the owner's last-used and File Explorer answers | T130, T131 | partial |
+| [T153](tasks/T153-apply-owner-answers-to-session-set-and-explorer.md) | Apply the owner's last-used and File Explorer answers | T130, T131 | done |
 | [T132](tasks/T132-adopt-multi-profile-runtime-in-windows-agent.md) | Adopt multi-profile sessions in the shared controller and Windows agent | T003, T013, T048, T129, T130, T153 | planned |
 | [T133](tasks/T133-enforce-windows-default-exceptions-without-broad-exemptions.md) | Enforce Windows Default Exceptions without broad directory exemptions | T131, T132, T153 | planned |
 | [T134](tasks/T134-define-profile-and-session-ipc-contract.md) | Define the profile, session and default-exception IPC contract | T021, T047 | done |
@@ -228,10 +230,10 @@ Exit criteria:
 | --- | --- | --- | --- |
 | [T033](tasks/T033-plan-triggers-and-timers.md) | Plan launch methods and resilient session timers | T021 | done |
 | [T088](tasks/T088-implement-shared-protected-clock-and-session-timers.md) | Implement the shared protected clock and timed session timers | T003, T021, T022, T029 | done |
-| [T089](tasks/T089-implement-shared-schedule-network-and-trigger-combination.md) | Implement shared schedules, network matching and trigger combination | T088, T021, T028 | partial |
+| [T089](tasks/T089-implement-shared-schedule-network-and-trigger-combination.md) | Implement shared schedules, network matching and trigger combination | T088, T021, T028 | done |
 | [T150](tasks/T150-apply-owner-answers-to-schedules-and-combination.md) | Apply the owner's schedule and combination answers | T089, T149 | done |
 | [T090](tasks/T090-implement-shared-time-budget-and-launch-limit-engines.md) | Implement shared daily time-budget and launch-limit engines | T088, T089, T029 | done |
-| [T149](tasks/T149-apply-owner-answers-to-limit-engines.md) | Apply the owner's limit answers to the shared limit engines | T089, T090 | partial |
+| [T149](tasks/T149-apply-owner-answers-to-limit-engines.md) | Apply the owner's limit answers to the shared limit engines | T089, T090 | done |
 | [T091](tasks/T091-implement-windows-trigger-runtime-and-adapters.md) | Implement the Windows trigger runtime and platform adapters | T088–T090, T003, T048, T050, T052, T149, T150 | planned |
 | [T092](tasks/T092-implement-desktop-trigger-editors-and-status.md) | Implement desktop trigger editors, IPC and status display | T091, T017, T032, T047 | planned |
 | [T093](tasks/T093-implement-android-trigger-runtime.md) | Implement the Android trigger runtime and shared-vector tests | T088–T090, T009, T030, T031, T149, T150 | partial |

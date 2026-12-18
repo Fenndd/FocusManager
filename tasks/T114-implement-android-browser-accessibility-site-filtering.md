@@ -23,6 +23,9 @@ Implement browser address-bar `AccessibilityService` website filtering (`AND-005
 
 ## Scope
 
+Dependency scheduling (S81): all declared providers are now accepted as implemented. The remaining platform checks are owner QA, not prerequisites for source work. This does not certify native behavior, grant access to data or change the allowed paths, privacy requirements, or outstanding implementation below.
+
+
 Current slice: AC1 only, pure browser classification and address-bar evaluation against synthetic inputs. It does not consume T111's open API 26/29/36 launcher, permission, blocking or reboot checks. No service, UI, manifest, permission, real browsing data or runtime wiring changes. Re-expand the area under serialized ownership before runtime integration.
 
 In scope:

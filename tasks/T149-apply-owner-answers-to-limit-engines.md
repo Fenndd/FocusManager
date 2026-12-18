@@ -2,7 +2,7 @@
 id: T149
 title: Apply the owner's limit answers to the shared limit engines
 milestone: M6
-status: partial
+status: done
 depends_on: ["T089", "T090"]
 area: ["src/Shared/FocusManager.Core/Triggers/Limits/**", "src/Shared/FocusManager.Core/Triggers/Abstractions/ActivationModels.cs", "src/Shared/FocusManager.Core/Triggers/Combination/TriggerCombiner.cs", "src/Shared/FocusManager.Persistence.Sqlite/Triggers/Limits/**", "src/Shared/FocusManager.Persistence.Sqlite/SqliteProfileStoreMigrations.cs", "tests/Shared/FocusManager.Core.Tests/Triggers/Limits/**", "tests/Shared/FocusManager.Core.Tests/Triggers/Combination/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/Triggers/Limits/**", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/SqliteProfileStoreTests.cs", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/Protection/SqliteProtectionStateMigrationTests.cs", "tests/Shared/FocusManager.Persistence.Sqlite.Tests/Statistics/SqliteStatisticsStoreTests.cs", "test-vectors/trigger-budgets.json", "test-vectors/trigger-launches.json", "test-vectors/trigger-combination.json", "docs/spec/triggers.md", "tasks/T149-*", "test-vectors/README.md"]
 ---
@@ -19,7 +19,7 @@ The shared time-budget and launch-limit engines follow the owner's answers of 20
 
 ## Scope
 
-T089 is partial. T149 consumes only its shared activation/combiner contract; it does not depend on the minimum-build IANA check, schedule zone/all-day fields or window ends, or Wi-Fi availability and wired handling.
+T089 is accepted under S81; its minimum-build check remains deferred. T149 consumes only its shared activation/combiner contract; it does not depend on the minimum-build IANA check, schedule zone/all-day fields or window ends, or Wi-Fi availability and wired handling.
 
 Created on 2026-12-16 from the owner's answers (a gap from this session, allowed by P5). In scope: daily usage counters per target and device date that exist independently of limits and survive adding, changing and removing limits; limits read those counters (group limits keep the union of member usage); every deliberate open counts as a launch and every denied attempt is counted (no coalescing window); exhaustion is reported as a block of the target or of every group member, never as a profile session start; reason codes for an exhausted time limit and a reached launch limit in the activation contract (a T089 contract change); a forward-only SQLite migration that preserves existing counters. Update triggers.md so the T090 section states the new behavior. Out of scope: platform adapters (T091, T093, T094).
 
@@ -50,7 +50,7 @@ Implemented the shared launch, time-budget, activation and SQLite changes, plus 
 
 Checks on Windows: full `dotnet test FocusManager.Shared.slnf` passed on the ambiguity follow-up (1,218 Core + 308 SQLite, no failures or skips); `dotnet test FocusManager.Windows.slnf` with a positive synthetic-only trigger/combination filter passed on the preceding implementation (184 Core + 25 SQLite; no host test selected). Package restore used only the local cache. Node parsed 28 time-budget, 10 launch and 24 combination vectors; `node contracts/generate.mjs --check` and `git diff --check` passed without IPC changes.
 
-Open verification: the listed unfiltered Windows solution test command was not run because it includes live host, registry and process fixtures; use the existing isolated Windows VM in a separately authorized test window. No adapter, browser, registry, UI or live enforcement verification. After independent review, the integration agent accepted the verified subset in `792860b` only. [S16](../docs/spec/decisions.md#s16-t149-independent-daily-usage) records the storage and legacy evidence boundaries. Reconciled the shared vector README during integration. The full Windows check remains open.
+Open verification: the listed unfiltered Windows solution test command was not run because it includes live host, registry and process fixtures; the owner will verify it in the existing isolated Windows VM after implementation. No adapter, browser, registry, UI or live enforcement verification. After independent review, the integration agent accepted the verified subset in `792860b` only. [S16](../docs/spec/decisions.md#s16-t149-independent-daily-usage) records the storage and legacy evidence boundaries. Reconciled the shared vector README during integration. The full Windows check remains open.
 
 **Pending replay correction (2026-12-18).** A current-day union that already
 reaches the allowance still proves target exhaustion if another replayed span
@@ -60,3 +60,5 @@ member data. The reopened synthetic SQLite fixture checks that repair charges
 only newly attributable time. The old-source regression and seven passing
 corrected focused tests are recorded in [S71](../docs/spec/decisions.md#s71-keep-a-proven-time-budget-exhaustion-during-an-uncertain-replay).
 No schema, adapter or Windows verification gate changed.
+
+**Provisional implementation acceptance (2026-12-18).** Shared target limits, replay protection, durable counters, migrations and decisions are accepted. Independent review covered the shared implementation and the later uncertain-replay correction (S71). Missing or ambiguous input remains unavailable; native capture and enforcement are not claimed. Under [S81](../docs/spec/decisions.md#s81-accept-reviewed-implementations-and-defer-complex-verification), the owner delegated acceptance after independent review and took the outstanding complex check(s) for final QA. Marked `done` for implementation scheduling, not platform sign-off. See the [owner QA checklist](../docs/reviews/owner-manual-qa.md); no new platform run or pass is claimed.

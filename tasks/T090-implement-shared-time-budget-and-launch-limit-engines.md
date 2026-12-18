@@ -22,7 +22,7 @@ Provide two independent shared C# engines — a daily time budget (`TRG-003`) an
 
 ## Scope
 
-Prerequisite check (`T089` is `partial`): `T090` consumes only `T089`'s `Triggers/Abstractions` activation-source contract and does not consume any of `T089`'s open items (item 1: minimum Windows build IANA check; item 2: per-schedule `timeZone`; item 3: `ScheduleTrigger` all-day option; item 4: skipped/repeated schedule window ends; items 5–6: Wi-Fi unavailable/wired rules), because `T090` keys daily budgets/launches by device calendar date at device midnight (`IDeviceCalendar`, C9).
+Original prerequisite check (T089 was partial before its subsequent S81 acceptance): `T090` consumes only `T089`'s `Triggers/Abstractions` activation-source contract and does not consume any of `T089`'s open items (item 1: minimum Windows build IANA check; item 2: per-schedule `timeZone`; item 3: `ScheduleTrigger` all-day option; item 4: skipped/repeated schedule window ends; items 5–6: Wi-Fi unavailable/wired rules), because `T090` keys daily budgets/launches by device calendar date at device midnight (`IDeviceCalendar`, C9).
 
 In scope:
 1. Key daily consumption by device calendar date. At device midnight use that date’s ledger. On rollback restore prior consumption for the restored date. Keep elapsed usage independent of clock edits.

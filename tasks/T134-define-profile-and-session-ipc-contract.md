@@ -23,7 +23,7 @@ Add versioned UI-agent messages for profile management, manual sessions, Default
 
 Created by [T032](T032-plan-profile-runtime-and-editors.md).
 
-T047 partial supplies the verified IPC schema and generated types. T134 does not consume its open unfiltered Windows integration check. T021 is done. The scoped generator change is required to resolve the canonical T021 definitions offline without copying or relaxing their validation rules.
+The accepted T047 output supplies the verified IPC schema and generated types. T134 does not consume its open unfiltered Windows integration check. T021 is done. The scoped generator change is required to resolve the canonical T021 definitions offline without copying or relaxing their validation rules.
 
 In scope:
 1. Additive commands: list, get, create, update and delete profiles carrying the T021 `ProfileDocument`; start a manual session for one or more profile IDs; end a session by ID; list active sessions; list Default Exceptions and Protected System Components with classification, reason, identity and enabled state; enable or remove an ordinary default; list installed applications; get and set `StartupProfileSelection`.

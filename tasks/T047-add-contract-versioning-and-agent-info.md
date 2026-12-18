@@ -2,7 +2,7 @@
 id: T047
 title: Add protocol versioning, GetAgentInfo and error codes to the UI-agent contract
 milestone: M2
-status: partial
+status: done
 depends_on: ["T005", "T027"]
 area: ["contracts/ui-agent-ipc.schema.json", "contracts/README.md", "contracts/generate.mjs", "contracts/generated/ts/ipc.ts", "src/Windows/FocusManager.Contracts/**", "tests/Windows/FocusManager.Agent.Tests/IpcContract*.cs", "tasks/T047-*"]
 ---
@@ -79,10 +79,12 @@ passed 8 valid / 8 rejected examples and 18 composition cases. `git diff --check
 **Open required check, not an acceptance criterion failure**: the unfiltered
 `dotnet test FocusManager.Windows.slnf` remains unverified. Only contract tests
 were selected; unrelated suites and `Category=Integration` (including real
-Windows registry writes) were not run on the owner's machine. Run the full
-command in a disposable Windows environment to close it. Downstream consumers
+Windows registry writes) were not run on the owner's machine. The owner will run the full
+command in an isolated Windows environment during final QA. Downstream consumers
 can use the verified schema and generated types without the host integration
 check. Runtime behavior and transport enforcement remain T051, delivery T014.
 No TypeScript workspace type-check or independent review is claimed by this worker.
 
-**Integration, 2026-12-17.** The delegated intake agent provisionally accepted the verified wire output only ([S5](../docs/spec/decisions.md#s5-t047-wire-contract)). The task remains `partial` pending the full Windows check. T017 and T134 must explicitly exclude that unconsumed check in their scopes.
+**Integration, 2026-12-17.** The delegated intake agent provisionally accepted the verified wire output only ([S5](../docs/spec/decisions.md#s5-t047-wire-contract)). That earlier disposition covered the wire output only; the full Windows check is still unverified.
+
+**Provisional implementation acceptance (2026-12-18).** The versioned wire contract and generated artifacts are accepted for consumers, not the live transport, installed agent or registry. Independent source review on the integrated baseline checked compatibility and discovery, errors, bounded framing, state encoding and the existing contract fixtures (49 targeted tests previously passed). Under [S81](../docs/spec/decisions.md#s81-accept-reviewed-implementations-and-defer-complex-verification), the owner delegated acceptance after independent review and took the outstanding complex check(s) for final QA. Marked `done` for implementation scheduling, not platform sign-off. See the [owner QA checklist](../docs/reviews/owner-manual-qa.md); no new platform run or pass is claimed.

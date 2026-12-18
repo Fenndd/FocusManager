@@ -23,7 +23,7 @@ Store user-created Android profiles in Room with their mode and per-profile appl
 
 Created by [T032](T032-plan-profile-runtime-and-editors.md). Edits of `FocusManagerDatabase.kt` run sequentially with T110–T115.
 
-T111 is partial: T140 consumes only the verified Room session-state/recovery entry-point shape (the existing `SessionRecoveryReceiver`, previously reading `SessionStateRepository`); it does not consume the open real API 26/29/36 app-launch, BAL, Accessibility, foreground, cleanup, or reboot/recovery checks. T140 verifies storage and simulated process restart, not OS delivery or live enforcement (T111/T142).
+T111 is accepted under S81: T140 consumes only the verified Room session-state/recovery entry-point shape (the existing `SessionRecoveryReceiver`, previously reading `SessionStateRepository`); it does not consume the open real API 26/29/36 app-launch, BAL, Accessibility, foreground, cleanup, or reboot/recovery checks. T140 verifies storage and simulated process restart, not OS delivery or live enforcement (T111/T142).
 
 T140 provides the non-destructive Room migration and authoritative `active_profile_sessions` storage. T141 supplies the editor and T142 switches the application, service and recovery entry to that repository. Do not copy legacy rows into profiles or maintain dual writable session state.
 

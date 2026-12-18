@@ -22,6 +22,9 @@ Implement in Kotlin the Android equivalents of the shared trigger logic — prot
 
 ## Scope
 
+Dependency scheduling (S81): all declared providers are now accepted as implemented. The remaining platform checks are owner QA, not prerequisites for source work. This does not certify native behavior, grant access to data or change the allowed paths, privacy requirements, or outstanding implementation below.
+
+
 First slice authorized after the integrated T150 vectors: the framework-free protected-clock port,
 elapsed timer engine and in-place JUnit loader for `trigger-timers.json`. The existing T009 Gradle
 test-vector property is reused. T089/T149 preserve evidence gaps outside this slice; this work

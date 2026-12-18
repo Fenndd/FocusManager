@@ -1685,3 +1685,61 @@ Room test. It used staged `21422b739ee16cdc203b7af70202b480bfbef4bb` (base
 0 in 87.07 seconds; evidence manifest
 `0a347f25d6e1a6abb38c0cc883caf8a3e6779c48c8d37f13b6fc2ee95837f86d`. No native device action, full solution, mounted
 profile form, sync or migration was verified. Prior T021 acceptance stays unchanged.
+
+### S81. Accept reviewed implementations and defer complex verification
+
+On 2026-12-18 at 02:55 Bratislava the owner explicitly authorized provisional
+acceptance of implemented tasks following independent review and any necessary
+correction. For most tasks this is sufficient to continue development. Defer
+complex live, device, VM and end-to-end testing to the owner until implementation
+is complete. Use inexpensive focused checks when useful; do not make a new
+platform run a prerequisite for accepting otherwise complete implementation.
+
+Under the project's task format, an implemented task may now be `done` with
+listed, unverified owner checks. For each acceptance, record implementation
+evidence, the independent disposition, and the residual in the
+[owner QA checklist](../reviews/owner-manual-qa.md). This is not a test PASS,
+milestone sign-off, release authorization or waiver of missing code, product
+decisions, consent, isolation or the Linux hold.
+
+The first batch was classified against `a28d519` by separate Astra 6.2 xhigh
+reviewers; its accepted task Results retain the evidence and exclusions:
+
+| Task | Implemented output that dependents may use | Unverified final owner QA |
+| --- | --- | --- |
+| T047 | Versioned IPC schema, generator and compatibility helpers | Unfiltered Windows suite; not live IPC |
+| T089 | Shared schedule/network/combination behavior | IANA resolution on Windows 10 22H2 build 19045 |
+| T111 | Android baseline app detection, blocking-screen handoff and recovery | Full API 26/29/36 baseline, degraded permission paths and reboot matrix |
+| T149 | Target limits and synthetic shared/SQLite accounting | Unfiltered Windows suite; no platform enforcement claim |
+| T153 | Stored startup selection and fixed Explorer resolver rules | Unfiltered Windows suite; no Explorer runtime or startup claim |
+
+T093 and T114 can consume their declared prerequisites without waiting for
+these tests. T115 can continue with the already recorded T114 scope exclusion
+in S66. These are continuations of partial implementation, not acceptance of
+their unfinished runtime code. T094 still needs T093, T132 still needs T048,
+and T137 still needs T136. No unrelated task is marked ready by this decision.
+The no-service validation choice (R1/S50), unimplemented research prototypes,
+privacy/disclosure requirements and T156's physical-device hold do not change.
+
+### S82. Refresh the session snapshot when the desktop window regains focus
+
+The native shell hides the window on close; reopening the same window does
+not remount React. T017 now subscribes to window focus with the existing
+Tauri event API. On a delivered return it invalidates the previous snapshot
+before reconciling, so neither the old display nor a reply from before the
+focus boundary can authorize a new action. Reconciliation waits for a pending
+window write. Consecutive focus events coalesce, and a disposed subscription
+does not publish a late result. No new permission, endpoint, timer or write on
+focus was introduced.
+
+Independent review accepted the five-file source from
+`eab7db0f1987191fb2d1a5642d7a0f2114b075d3` (Desktop tree
+`49bea706b7e2a49c1756180932362f5eeff96fec`). Three focus-return
+assertions failed on unchanged baseline sources. On the candidate, all 80
+Node tests, locked TypeScript 6.0.3 and IPC generation drift checks passed;
+the evidence manifest is
+`4eef9dc747cf22b4bf58a4fe255f3f1b569074c57a4d54ba43c309cf5e7c5f81`.
+Window focus delivery inside the installed native client, its control states
+and a real agent were not verified. S64 remains a historical build; the
+owner will verify this behavior on a fresh fixture as part of the existing
+[T017 QA checklist](../reviews/owner-manual-qa.md). T017's prior status is unchanged.
