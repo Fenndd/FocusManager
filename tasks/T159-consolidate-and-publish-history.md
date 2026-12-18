@@ -2,7 +2,7 @@
 id: T159
 title: Consolidate unpublished work and publish it through a pull request
 milestone: M1
-status: review
+status: done
 depends_on: []
 area: [".github/workflows/**", "tasks/T159-consolidate-and-publish-history.md"]
 ---
@@ -45,7 +45,7 @@ None.
 ## Result
 
 This record applies to `main` on delivery of [PR #7](https://github.com/Fenndd/FocusManager/pull/7).
-The result awaits owner acceptance.
+Acceptance: The owner explicitly accepted T159 on 2026-12-18.
 
 1. **Verified content and recovery.** Compared 22 local branches and 171 checkouts, including the
    staged files in 21 secondary checkouts. Recovered the two new [T094](T094-implement-android-usage-network-and-geofence-adapters.md)
@@ -62,7 +62,9 @@ The result awaits owner acceptance.
    built WinUI and passed 1,599 tests. The [Desktop job](https://github.com/Fenndd/FocusManager/actions/runs/50331339554)
    built the locked Tauri application. Both ran on `a01bce3`, the last source change.
    The [PR checks](https://github.com/Fenndd/FocusManager/pull/7/checks) and merge event identify the
-   final revision. Confirm delivery with `git ls-remote --heads origin`, `git branch --list`,
+   final revision. Both [Windows](https://github.com/Fenndd/FocusManager/actions/runs/50332742216) and
+   [Desktop](https://github.com/Fenndd/FocusManager/actions/runs/50332742266) passed on merge commit
+   `f63cd9a`. Verified that only main and its primary checkout remained using `git ls-remote --heads origin`, `git branch --list`,
    `git worktree list` and `git status -sb`. Only the temporary PR ref was used for publication.
 
 Local checks on a clean Windows export passed. MSBuild built the Windows solution and
