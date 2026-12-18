@@ -370,3 +370,7 @@ Existing startup recovery now offers one owned manual timer check before re-read
 ### Best-effort elapsed wake for a bound manual timer (S100)
 
 A validated committed checkpoint can request one private inexact elapsed wake; its delivery only asks the same process-owned reconciler to recheck authority and cannot start a service. Manual End rechecks the alarm after commit. Four new alarm cases and 12 focused regressions passed in a direct Kotlin/JUnit run; no Android compile, Room, AlarmManager, broadcast, service or device behavior was run. No exact permission or mounted timed-start command is introduced, and native wake and recovery remain unverified. See [S100](../docs/spec/decisions.md#s100-request-one-inexact-android-wake-for-an-owned-manual-timer).
+
+### Room v10 schedule definitions without live activation (S101)
+
+The additive v9-to-v10 definition schema preserves 25 entities and adds two empty, linked tables. Guarded Normal-profile writes require the expected revision and an inactive profile. A revision-bound evaluator reports candidate observations only; no session action or automatic activation can consume them here. Focused KSP schema generation and four pure Kotlin/JUnit cases passed. The added Room migration/repository tests, full Android build and live schedule delivery were not run. See [S101](../docs/spec/decisions.md#s101-store-revision-bound-android-profile-schedule-definitions-in-room-v10).

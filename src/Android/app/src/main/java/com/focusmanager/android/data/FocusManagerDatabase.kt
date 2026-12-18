@@ -41,6 +41,10 @@ import com.focusmanager.android.triggers.data.UsageLedgerSpanRow
 import com.focusmanager.android.triggers.data.SessionTimerDao
 import com.focusmanager.android.triggers.data.SessionTimerRow
 import com.focusmanager.android.triggers.data.SessionTimerStorageMigration
+import com.focusmanager.android.triggers.data.schedule.ProfileScheduleSetRow
+import com.focusmanager.android.triggers.data.schedule.ProfileScheduleWindowRow
+import com.focusmanager.android.triggers.data.schedule.ScheduleDefinitionDao
+import com.focusmanager.android.triggers.data.schedule.ScheduleDefinitionMigration
 
 @Database(
     entities = [
@@ -69,8 +73,10 @@ import com.focusmanager.android.triggers.data.SessionTimerStorageMigration
         UsageLedgerSpanRow::class,
         LaunchLedgerCountRow::class,
         LaunchLedgerReceiptRow::class,
+        ProfileScheduleSetRow::class,
+        ProfileScheduleWindowRow::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = true,
 )
 abstract class FocusManagerDatabase : RoomDatabase() {
@@ -89,6 +95,8 @@ abstract class FocusManagerDatabase : RoomDatabase() {
     internal val statisticsCaptureFence = StatisticsCaptureFence()
 
     internal abstract fun sessionTimerDao(): SessionTimerDao
+
+    internal abstract fun scheduleDefinitionDao(): ScheduleDefinitionDao
 
     companion object {
         const val DATABASE_NAME = "focus_manager.db"
@@ -139,6 +147,7 @@ abstract class FocusManagerDatabase : RoomDatabase() {
         val MIGRATIONS: Array<Migration> = arrayOf(
             MIGRATION_1_2, MIGRATION_2_3, ProfileStorageMigration, ProfileBootClaimMigration, ProtectionStorageMigration,
             StatisticsStorageMigration, SessionTimerStorageMigration, LimitLedgerStorageMigration,
+            ScheduleDefinitionMigration,
         )
 
         fun create(context: Context, name: String = DATABASE_NAME): FocusManagerDatabase =

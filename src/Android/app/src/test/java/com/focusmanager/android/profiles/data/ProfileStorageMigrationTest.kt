@@ -10,6 +10,7 @@ import com.focusmanager.android.apps.InstalledAppSource
 import com.focusmanager.android.data.FocusManagerDatabase
 import com.focusmanager.android.statistics.StatisticsData
 import com.focusmanager.android.statistics.StatisticsStore
+import com.focusmanager.android.triggers.data.schedule.NormalProfileScheduleRead
 import kotlinx.coroutines.test.runTest
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -39,7 +40,7 @@ class ProfileStorageMigrationTest {
             }
             FocusManagerDatabase.create(context, name).useDatabase { db ->
                 val data = ProfileRepository(db, FakeInstalledApps()).snapshot()
-                assertEquals(9, db.openHelper.writableDatabase.version)
+                assertEquals(10, db.openHelper.writableDatabase.version)
                 assertNull(db.profileDao().claimedBootCount())
                 assertEquals(emptySnapshot(), data)
                 assertEquals(listOf("org.legacy.app"), db.appRuleDao().getPackages())
@@ -70,7 +71,7 @@ class ProfileStorageMigrationTest {
                 }
                 FocusManagerDatabase.create(context, name).useDatabase { db ->
                     assertEquals(emptySnapshot(), ProfileRepository(db, FakeInstalledApps()).snapshot())
-                    assertEquals(9, db.openHelper.writableDatabase.version)
+                    assertEquals(10, db.openHelper.writableDatabase.version)
                     assertNull(db.profileDao().claimedBootCount())
                     assertEquals(321L, db.sessionStateDao().getSessionState()?.updatedAtEpochMs)
                     assertEquals(if (version == 2) listOf("legacy.example") else emptyList<String>(), db.siteRuleDao().getPatterns())
@@ -82,7 +83,7 @@ class ProfileStorageMigrationTest {
         }
         FocusManagerDatabase.createInMemory(context).useDatabase { db ->
             assertEquals(emptySnapshot(), ProfileRepository(db, FakeInstalledApps()).snapshot())
-            assertEquals(9, db.openHelper.writableDatabase.version)
+            assertEquals(10, db.openHelper.writableDatabase.version)
             assertNull(db.profileDao().claimedBootCount())
         }
     }
@@ -105,7 +106,7 @@ class ProfileStorageMigrationTest {
             FocusManagerDatabase.create(context, name).useDatabase { db ->
                 val repo = ProfileRepository(db, FakeInstalledApps())
                 val data = repo.snapshot()
-                assertEquals(9, db.openHelper.writableDatabase.version)
+                assertEquals(10, db.openHelper.writableDatabase.version)
                 assertNull(db.profileDao().claimedBootCount())
                 assertEquals(listOf("org.example.app"), data.profiles.single().applications)
                 assertEquals(listOf("example.org"), data.profiles.single().websites)
@@ -143,7 +144,7 @@ class ProfileStorageMigrationTest {
             }
             FocusManagerDatabase.create(context, name).useDatabase { db ->
                 val repo = ProfileRepository(db, FakeInstalledApps())
-                assertEquals(9, db.openHelper.writableDatabase.version)
+                assertEquals(10, db.openHelper.writableDatabase.version)
                 assertEquals(41, db.profileDao().claimedBootCount())
                 assertEquals(listOf("org.legacy.app"), db.appRuleDao().getPackages())
                 assertEquals(listOf("legacy.example"), db.siteRuleDao().getPatterns())
@@ -189,7 +190,7 @@ class ProfileStorageMigrationTest {
             FocusManagerDatabase.create(context, name).useDatabase { db ->
                 val sqlite = db.openHelper.writableDatabase
                 val query = { sql: String -> sqlite.query(sql) }
-                assertEquals(9, sqlite.version)
+                assertEquals(10, sqlite.version)
                 assertEquals(17, beforeDefinitions.count { it[0] == "table" })
                 assertEquals(beforeDefinitions, legacyDefinitions(query))
                 assertEquals(beforeRows, legacyData(query))
@@ -225,6 +226,32 @@ class ProfileStorageMigrationTest {
         }
     }
 
+    @Test
+    fun v9ToV10PreservesAllTwentyFiveEntitiesAndAddsNoScheduleDefinitions() = runTest {
+        val timer = "'timer', 1, '00000000-0000-0001-0000-000000000002', 'NORMAL', 'RUNNING', " +
+            "120000, 30000, 200, 'fixture-boot', NULL, NULL, 0, 0"
+        val rows = v7Rows + mapOf(
+            "profiles" to "'p', 1, 'Prior profile', 'allowlist', 0, 'normal', 1, 2, 1",
+            "session_timers" to timer,
+            "limit_usage_spans" to "'app', 'org.synthetic.app', 'boot', 12, 24, 20801, 1",
+            "limit_launch_counts" to "'org.synthetic.app', 20801, 1, 2, 1",
+            "limit_launch_receipts" to "X'11112222', 'org.synthetic.app', 20801, 1, 'ALLOWED'",
+        )
+        checkLedgerMigration(9, "schedule-v9.db", rows) { db ->
+            val sqlite = db.openHelper.writableDatabase
+            for (table in listOf("profile_schedule_sets", "profile_schedule_windows")) {
+                sqlite.query("SELECT COUNT(*) FROM $table").use {
+                    assertTrue(it.moveToFirst())
+                    assertEquals(0, it.getInt(0))
+                }
+            }
+            val repo = ProfileRepository(db, FakeInstalledApps())
+            assertEquals(NormalProfileScheduleRead.NotConfigured, repo.readNormalSchedule("p"))
+            assertEquals(listOf("active"), repo.snapshot().sessions.map(ActiveProfileSession::id))
+            assertEquals(41, db.profileDao().claimedBootCount())
+        }
+    }
+
     private suspend fun checkLedgerMigration(
         from: Int,
         name: String,
@@ -233,7 +260,8 @@ class ProfileStorageMigrationTest {
     ) {
         context.deleteDatabase(name)
         fun data(query: (String) -> Cursor) = rows.keys.associateWith { table ->
-            query("SELECT * FROM $table").use(::readRows).also { assertEquals(1, it.size) }
+            val columns = if (table == "limit_launch_receipts") "hex(event_id), app_id, device_day, state_version, outcome" else "*"
+            query("SELECT $columns FROM $table").use(::readRows).also { assertEquals(1, it.size) }
         }
         fun definitions(query: (String) -> Cursor) =
             query("SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY name")
@@ -252,8 +280,8 @@ class ProfileStorageMigrationTest {
             FocusManagerDatabase.create(context, name).useDatabase { db ->
                 val sqlite = db.openHelper.writableDatabase
                 val query = { sql: String -> sqlite.query(sql) }
-                assertEquals(9, sqlite.version)
-                assertEquals(if (from == 7) 21 else 22, beforeDefinitions.count { it[0] == "table" })
+                assertEquals(10, sqlite.version)
+                assertEquals(rows.size, beforeDefinitions.count { it[0] == "table" })
                 assertEquals(beforeDefinitions, definitions(query))
                 assertEquals(beforeRows, data(query))
                 verify(db)

@@ -1,5 +1,6 @@
 package com.focusmanager.android.profiles.data
 
+import android.database.sqlite.SQLiteException
 import androidx.room.withTransaction
 import com.focusmanager.android.apps.InstalledAppSource
 import com.focusmanager.android.data.FocusManagerDatabase
@@ -15,9 +16,14 @@ import com.focusmanager.android.triggers.core.TimerIdentity
 import com.focusmanager.android.triggers.core.TimerPhase
 import com.focusmanager.android.triggers.core.TimerRecord
 import com.focusmanager.android.triggers.core.TimerState
+import com.focusmanager.android.triggers.core.schedule.ScheduleWindow
 import com.focusmanager.android.triggers.data.ManualProfileTimerBinding
 import com.focusmanager.android.triggers.data.decode
 import com.focusmanager.android.triggers.data.encode
+import com.focusmanager.android.triggers.data.schedule.NormalProfileScheduleRead
+import com.focusmanager.android.triggers.data.schedule.ProfileScheduleSetRow
+import com.focusmanager.android.triggers.data.schedule.ProfileScheduleWindowRow
+import com.focusmanager.android.triggers.data.schedule.ScheduleDefinitionCodec
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -130,6 +136,7 @@ class ProfileRepository(
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val dao = database.profileDao()
+    private val schedules = database.scheduleDefinitionDao()
 
     fun observeSnapshot(): Flow<ProfileStorageSnapshot> =
         dao.observeChanges().map { snapshot() }.distinctUntilChanged()
@@ -256,6 +263,55 @@ class ProfileRepository(
         val name = packageInput(input) ?: return@mutate ProfileWrite.Invalid
         if (dao.removeApp(id, name) == 0) return@mutate ProfileWrite.NotFound
         changed(row)
+    }
+
+    internal suspend fun readNormalSchedule(id: String): NormalProfileScheduleRead = try {
+        database.withTransaction {
+            if (!schedules.validOwnerStorageTypes(id, SUPPORTED_PROFILE_SCHEMA)) {
+                return@withTransaction NormalProfileScheduleRead.Unavailable
+            }
+            val profile = dao.profile(id) ?: return@withTransaction NormalProfileScheduleRead.Unavailable
+            readNormalSchedule(profile)
+        }
+    } catch (_: SQLiteException) {
+        NormalProfileScheduleRead.Unavailable
+    }
+
+    private suspend fun readNormalSchedule(profile: ProfileRow): NormalProfileScheduleRead {
+        if (!profile.hasSupportedSettings() || profile.protection() != ProfileProtectionLevel.NORMAL ||
+            schedules.hasInvalidDefinitionStorageTypes(profile.id)
+        ) return NormalProfileScheduleRead.Unavailable
+
+        val header = schedules.header(profile.id)
+        val windows = schedules.windows(profile.id)
+        return ScheduleDefinitionCodec.decode(
+            profile.id, profile.revision, header?.header(), windows.map(ProfileScheduleWindowRow::window),
+        )
+    }
+
+    /** Replace a Normal profile's whole schedule only under its existing inactive-edit guard. */
+    internal suspend fun replaceNormalSchedule(
+        id: String,
+        expectedProfileRevision: Long,
+        windows: List<ScheduleWindow>,
+    ): ProfileWrite = mutate(id) { profile ->
+        if (profile.revision != expectedProfileRevision || profile.revision == Long.MAX_VALUE ||
+            !schedules.validOwnerStorageTypes(id, SUPPORTED_PROFILE_SCHEMA) ||
+            readNormalSchedule(profile) == NormalProfileScheduleRead.Unavailable
+        ) return@mutate ProfileWrite.Invalid
+
+        val revision = profile.revision + 1
+        val encoded = ScheduleDefinitionCodec.encode(revision, windows) ?: return@mutate ProfileWrite.Invalid
+        schedules.writeHeader(ProfileScheduleSetRow(id, ScheduleDefinitionCodec.VERSION, revision, encoded.size.toLong()))
+        schedules.clearWindows(id)
+        if (encoded.isNotEmpty()) {
+            schedules.insertWindows(encoded.map { row ->
+                ProfileScheduleWindowRow(
+                    id, row.id, row.revision, row.enabled, row.weekdayMask, row.startMinute, row.endMinute, row.allDay,
+                )
+            })
+        }
+        changed(profile)
     }
 
     suspend fun addSite(id: String, input: String): ProfileWrite = mutate(id) { row ->
