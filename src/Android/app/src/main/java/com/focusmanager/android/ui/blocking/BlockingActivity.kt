@@ -31,6 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.focusmanager.android.FocusManagerApplication
 import com.focusmanager.android.R
 import com.focusmanager.android.enforcement.DenialReason
+import com.focusmanager.android.notifications.DenialDisplayVisibility
 import com.focusmanager.android.service.FocusSessionService
 import com.focusmanager.android.ui.theme.FocusManagerTheme
 
@@ -38,6 +39,7 @@ import com.focusmanager.android.ui.theme.FocusManagerTheme
 class BlockingActivity : ComponentActivity() {
     private var token by mutableStateOf<String?>(null)
     private var drawnToken: String? = null
+    private val noticeVisibility = DenialDisplayVisibility()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -113,6 +115,7 @@ class BlockingActivity : ComponentActivity() {
         super.onNewIntent(intent)
         val next = intent.getStringExtra(FocusSessionService.EXTRA_DENIAL_TOKEN) ?: return
         if (FocusSessionService.denial.value?.token != next || token == next) return
+        noticeVisibility.invalidate()
         setIntent(intent)
         token = next
         drawnToken = null
@@ -123,7 +126,13 @@ class BlockingActivity : ComponentActivity() {
         window.decorView.post { acknowledgeIfVisible() }
     }
 
+    override fun onPause() {
+        noticeVisibility.invalidate()
+        super.onPause()
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
+        if (!hasFocus) noticeVisibility.invalidate()
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) acknowledgeIfVisible()
     }
@@ -135,11 +144,11 @@ class BlockingActivity : ComponentActivity() {
 
     private fun acknowledgeIfVisible() {
         val current = token ?: return
-        if (!isFinishing && drawnToken == current && hasWindowFocus() &&
-            lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-        ) {
-            FocusSessionService.acknowledgeDisplay?.invoke(current)
+        val stillVisible = noticeVisibility.capture {
+            !isFinishing && !isDestroyed && token == current && drawnToken == current &&
+                hasWindowFocus() && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
         }
+        if (stillVisible()) FocusSessionService.acknowledgeDisplay?.invoke(current, stillVisible)
     }
 
     private fun home() {

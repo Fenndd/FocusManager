@@ -25,11 +25,30 @@ internal interface OwnBlockedNoticePlatform {
     fun submitNotice(text: BlockedNoticeText): OwnNoticePortReceipt
 }
 
-/** Android implementation of the own-notice sink. No producer calls it yet. */
+/** Android implementation of the own-notice sink. An active producer must supply confirmed evidence. */
 internal class AndroidOwnBlockedNoticePort(
     private val api: Int,
     private val platform: OwnBlockedNoticePlatform,
 ) : OwnBlockedNoticePort {
+    /** Side-effect-free readiness check; offer independently rechecks before writing. */
+    @Synchronized
+    fun observeRoute(): OwnNoticeRouteObservation = try {
+        when {
+            api < Build.VERSION_CODES.O -> OwnNoticeRouteObservation.UNSUPPORTED
+            appGate() != null -> OwnNoticeRouteObservation.UNAVAILABLE
+            else -> when (platform.channelState()) {
+                OwnBlockedNoticeChannelState.ABSENT,
+                OwnBlockedNoticeChannelState.ENABLED -> OwnNoticeRouteObservation.READY
+                OwnBlockedNoticeChannelState.DISABLED,
+                OwnBlockedNoticeChannelState.UNKNOWN -> OwnNoticeRouteObservation.UNAVAILABLE
+            }
+        }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: RuntimeException) {
+        OwnNoticeRouteObservation.UNAVAILABLE
+    }
+
     @Synchronized
     override fun offer(text: BlockedNoticeText): OwnNoticePortReceipt {
         try {

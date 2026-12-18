@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.focusmanager.android.FocusManagerApplication
 import com.focusmanager.android.R
+import com.focusmanager.android.notifications.OwnBlockedNoticeSettings
 import com.focusmanager.android.permissions.AndroidPermissionSnapshot
 import com.focusmanager.android.permissions.AppDetectionGrants
 import com.focusmanager.android.permissions.BatteryGuidancePanel
@@ -100,6 +101,7 @@ internal fun AppDetectionPanel() {
     }
     if (unavailable) Text(stringResource(R.string.settings_unavailable))
     BatteryGuidancePanel(app)
+    OwnBlockedNoticeSettings(app.ownBlockedNotices)
     if (disclose) {
         AlertDialog(
             onDismissRequest = { disclose = false },

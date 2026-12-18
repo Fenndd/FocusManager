@@ -58,6 +58,24 @@ class AndroidOwnBlockedNoticePortTest {
     }
 
     @Test
+    fun routeObservationDoesNotCreateSubmitOrReadPastAnUnavailableGrant() {
+        for ((channel, expected) in listOf(
+            ABSENT to OwnNoticeRouteObservation.READY, ENABLED to OwnNoticeRouteObservation.READY,
+            DISABLED to OwnNoticeRouteObservation.UNAVAILABLE, UNKNOWN to OwnNoticeRouteObservation.UNAVAILABLE,
+        )) {
+            val fake = FakePlatform(channel = channel)
+            assertEquals(expected, AndroidOwnBlockedNoticePort(36, fake).observeRoute())
+            assertEquals(listOf("permission", "app", "channel"), fake.calls)
+        }
+        val denied = FakePlatform(permission = false, channel = ABSENT)
+        assertEquals(OwnNoticeRouteObservation.UNAVAILABLE, AndroidOwnBlockedNoticePort(33, denied).observeRoute())
+        assertEquals(listOf("permission"), denied.calls)
+        val failedRead = FakePlatform(failChannelRead = IllegalStateException("synthetic read failure"))
+        assertEquals(OwnNoticeRouteObservation.UNAVAILABLE, AndroidOwnBlockedNoticePort(26, failedRead).observeRoute())
+        assertEquals(listOf("app", "channel"), failedRead.calls)
+    }
+
+    @Test
     fun absentChannelIsCreatedOnceAndConfirmedBeforeOneSubmission() {
         val fake = FakePlatform(channel = ABSENT)
         assertEquals(ACCEPTED_FOR_SUBMISSION, AndroidOwnBlockedNoticePort(33, fake).offer(text))

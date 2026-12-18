@@ -46,7 +46,7 @@ internal sealed interface BlockedNoticePresentation {
     data class Candidate(val text: BlockedNoticeText) : BlockedNoticePresentation
 }
 
-/** NTF-001 copy for NTF-002 admissions. This has no caller in the Android runtime. */
+/** NTF-001 category/reason copy for NTF-002 admissions. */
 internal class BlockedNoticePresenter(
     private val gate: BlockedNoticeDeduplicator = BlockedNoticeDeduplicator(),
 ) {

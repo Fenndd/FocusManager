@@ -2,7 +2,7 @@ package com.focusmanager.android.notifications
 
 import java.util.concurrent.CancellationException
 
-/** Supplied by a synthetic caller. This is not permission, channel creation or an OS probe. */
+/** Own-app route readiness, not a notification grant or delivery receipt. */
 internal enum class OwnNoticeRouteObservation { READY, UNSUPPORTED, UNAVAILABLE }
 
 /** Port submission outcome only. None of these values reports OS delivery. */
@@ -29,7 +29,7 @@ internal sealed interface OwnNoticeHandoffResult {
     data class PortOutcome(val receipt: OwnNoticePortReceipt) : OwnNoticeHandoffResult
 }
 
-/** Isolated handoff. No producer is wired to it in the Android runtime. */
+/** Category-only handoff. The producer owns confirmation and current-session checks. */
 internal class OwnBlockedNoticeHandoff(
     private val presenter: BlockedNoticePresenter = BlockedNoticePresenter(),
     private val port: OwnBlockedNoticePort,

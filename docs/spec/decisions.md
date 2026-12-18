@@ -1549,3 +1549,47 @@ The evidence manifest SHA-256 is
 No additional Vite bundle, Rust/Tauri package or native tray/pipe run was
 made. The unchanged S64 binary is a historical baseline, not a QA artifact
 for this change. T017 keeps the prior S66 acceptance and owner-run boundary.
+
+### S75. Require an observed wall clock before opening a schedule occurrence
+
+A new occurrence needs a valid wall-clock source from the protected clock.
+If its wall field is stale or default and the source is absent, scheduling
+returns the existing Unavailable/Unspecified report and opens nothing.
+An already-running occurrence continues on its protected monotonic countdown;
+when it expires without a wall source, the engine cannot restart it. Restoring
+the source still honors the completed-occurrence guard. This neither adds an
+IPC reason nor changes recorded vectors or platform clock evidence.
+
+The three targeted regressions failed on the old source. The corrected
+source `d7560b65d586c1c5ce326f90bd77686c3df01c7e` passed all 45 chosen
+Shared Core schedule unit/vector tests, with no failures or skips.
+Fixture manifest SHA-256:
+`dc30cff2d5d764f61c1a570f945b2c4574b77cf3313266f31cc9cd607e64bb22`.
+This does not verify time-zone resolution on Windows 10 build 19045, a
+native clock or other platform behavior. T089 remains partial.
+
+### S76. Connect own-app notices to a still-visible blocking screen
+
+T070 now consumes only the existing first display acknowledgement for an
+app denial. After preference and active-generation reads, the runtime checks
+the exact current denial token, generation and drawn, focused, resumed window.
+Pause, focus loss or token replacement revokes that captured visibility even
+if the old window comes back. The two-second gate uses a process-private
+opaque app key and monotonic elapsed time. The notification stays local,
+category/reason only and has no target action. No notification reader,
+third-party payload, foreground-service fallback or new permission is added.
+
+The existing EN/RU E8 toggle and producer share one app-private preference
+owner. A known absent choice is enabled by default; disabled or uncertain
+choices withhold notices, including pending and unconfirmed saves. A channel
+submission remains distinct from actual display.
+
+The corrected exact staged tree `e11cb13fe54238e553f42104e5513c0c2dfb25f1`
+(Android `262237ee4ffa5b1ef8710a378e469e4776ce0388`) passed all 40 selected
+offline Debug tests in six fresh XML reports, no failures, errors or skips.
+One guarded Gradle process exited 0 in 91.09 seconds.
+Evidence manifest SHA-256: `0e9e73f6ba11250df154b9ac7583eadffae98f7559f62191de43e20befc0e179`.
+The fixture uses a fake port and app-private scratch preferences; native
+grant/channel behavior, actual notification delivery, visibility transitions
+on devices, website/content producers and third-party inbox are unverified.
+T070 remains partial.

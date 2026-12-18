@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -99,6 +100,12 @@ internal fun BlockedNoticeControlSnapshot.toPresentation(): BlockedNoticeControl
         BlockedNoticeControlPresentation(R.string.blocked_notice_control_saving, previous?.enabled)
     is BlockedNoticeControlSnapshot.SaveUnconfirmed ->
         BlockedNoticeControlPresentation(R.string.blocked_notice_control_save_unconfirmed, retryEnabled = requestedEnabled)
+}
+
+@Composable
+internal fun OwnBlockedNoticeSettings(runtime: OwnBlockedNoticeRuntime) {
+    LaunchedEffect(runtime) { runtime.loadOnce() }
+    BlockedNoticeSettingControl(runtime.control, runtime::save)
 }
 
 @Composable

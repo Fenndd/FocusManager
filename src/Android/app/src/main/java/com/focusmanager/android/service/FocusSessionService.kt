@@ -244,7 +244,7 @@ class FocusSessionService : Service() {
         }
     }
 
-    private fun acknowledge(token: String) {
+    private fun acknowledge(token: String, stillVisible: () -> Boolean) {
         val path = source ?: return
         if (!path.permitsLaunch() || detector(true) != path || !mayPresent()) return
         val observed = revision
@@ -257,6 +257,13 @@ class FocusSessionService : Service() {
             val ticket = delivery.acknowledge(token) ?: return@launch
             show(path)
             attemptRecorder?.onBlocked(ticket.packageName, ticket.reason, System.currentTimeMillis())
+            app.ownBlockedNotices.onApplicationDisplayed(ticket.packageName, ticket.reason) {
+                // Both the preference observation and active-set refresh can suspend.
+                val stillActive = generationStillActive(expected)
+                observed == revision && stillActive && activeDenial.value?.token == token &&
+                    delivery.confirmed && delivery.request?.token == token && detector(true) == path &&
+                    mayPresent() && stillVisible()
+            }
         }
     }
 
@@ -374,7 +381,7 @@ class FocusSessionService : Service() {
         internal val detection = activeDetection.asStateFlow()
         internal const val EXTRA_DENIAL_TOKEN = "com.focusmanager.android.extra.DENIAL_TOKEN"
         private val activeDenial = MutableStateFlow<DenialTicket?>(null)
-        internal var acknowledgeDisplay: ((String) -> Unit)? = null
+        internal var acknowledgeDisplay: ((String, () -> Boolean) -> Unit)? = null
             private set
         internal var dismissDisplay: ((String) -> Unit)? = null
             private set

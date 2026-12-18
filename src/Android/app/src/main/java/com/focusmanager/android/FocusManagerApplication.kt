@@ -7,12 +7,15 @@ import com.focusmanager.android.apps.AppRuleRepository
 import com.focusmanager.android.apps.InstalledAppSource
 import com.focusmanager.android.apps.PackageManagerInstalledAppSource
 import com.focusmanager.android.apps.SystemComponentResolver
+import com.focusmanager.android.notifications.OwnBlockedNoticeRuntime
 import com.focusmanager.android.profiles.composition.ProfileCompositionEvaluator
 import com.focusmanager.android.profiles.data.ProfileRepository
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 class FocusManagerApplication : Application() {
+    internal val ownBlockedNotices by lazy { OwnBlockedNoticeRuntime.forApplication(this) }
+
     val database: FocusManagerDatabase by lazy {
         FocusManagerDatabase.create(this)
     }

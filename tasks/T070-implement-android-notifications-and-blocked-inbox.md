@@ -4,7 +4,7 @@ title: Implement Android blocking notifications and Blocked notifications tab
 milestone: M8
 status: partial
 depends_on: ["T030", "T031", "T021"]
-area: ["tasks/T070-implement-android-notifications-and-blocked-inbox.md", "src/Android/app/src/main/java/com/focusmanager/android/notifications/**", "src/Android/app/src/test/java/com/focusmanager/android/notifications/**", "src/Android/app/src/main/res/values/blocked_notice_strings.xml", "src/Android/app/src/main/res/values-ru/blocked_notice_strings.xml"]
+area: ["tasks/T070-implement-android-notifications-and-blocked-inbox.md", "src/Android/app/src/main/java/com/focusmanager/android/FocusManagerApplication.kt", "src/Android/app/src/main/java/com/focusmanager/android/service/FocusSessionService.kt", "src/Android/app/src/main/java/com/focusmanager/android/ui/blocking/AppDetectionPanel.kt", "src/Android/app/src/main/java/com/focusmanager/android/ui/blocking/BlockingActivity.kt", "src/Android/app/src/main/java/com/focusmanager/android/notifications/**", "src/Android/app/src/test/java/com/focusmanager/android/notifications/**", "src/Android/app/src/main/res/values/blocked_notice_strings.xml", "src/Android/app/src/main/res/values-ru/blocked_notice_strings.xml"]
 ---
 
 # T070 — Implement Android blocking notifications and Blocked notifications tab
@@ -24,7 +24,16 @@ Implement Android selective hiding and local offline Room storage of blocked-app
 
 ## Scope
 
-Current slices: the synthetic NTF-002 duplicate-suppression gate, the NTF-001 category-and-reason presentation for its admissions, an isolated E8 single-choice persistence adapter, a detached Compose preference control, and a fakeable own-notice submission boundary with an unmounted Android implementation (parts of AC3). Content and control copy have English/Russian resources; the control uses only caller-supplied observations, intents and receipts. The persistence adapter has no runtime caller and writes only the explicit notice choice under an existing app-private no-backup directory supplied by its owner; tests use synthetic directories. The Android adapter is limited to the app's own blocking-notice channel and existing grant; it has no producer, notification reader or delivery confirmation. No listener, access to third-party events or payload, other settings, Room, statistics coalescing, permissions, manifest, runtime UI integration, platform clocks or native checks. Does not consume any open T111/T115/T142 runtime verification. An enabled notice setting is not Notification Access consent. Re-expand the area under serialized ownership before runtime integration.
+Current slices cover the NTF-002 duplicate-suppression gate, the NTF-001
+category/reason presentation, a shared app-private E8 choice and bilingual toggle,
+and a fakeable own-notice submission boundary. The Android producer is restricted
+to an acknowledged and still-visible blocking screen for an application with a
+current active profile set. Only this narrow own-app route and the existing
+grant are used. Website and content producer paths are not wired. No third-party
+listener, access to another app's notifications, third-party Room/inbox,
+statistics coalescing, new permission or native verification is included.
+The app-private setting is not Notification Access consent. This source and
+fixture slice does not consume any open T111/T115/T142 native evidence.
 
 In scope:
 1. `CNT-003` (suppressed third-party app notifications): implement `NotificationListenerService`-based selective hiding/dismissal and local offline Room storage per `T030` evidence, enforcing owner-approved retention, user clearing, and sensitive-content display rules from `docs/spec/content.md`, with zero cloud upload.
@@ -174,3 +183,20 @@ display. No producer connects the adapter, and there is no listener or inbox.
 Nineteen focused notification Debug cases passed in the joint [S70](../docs/spec/decisions.md#s70-check-the-own-notice-adapter-and-retained-statistics-projection)
 run, including simulated Android content and resources. No real notification
 was sent, and AC1, AC2, native AC3 and AC4 remain open.
+
+**Mounted own-app notices and E8 preference (2026-12-18; AC3 remains
+partial).** The application owns the local choice and repeat gate. Only a
+confirmed blocking-activity display can offer an application notice, and
+its exact token, active generation and live visibility must still match.
+Losing focus, pausing or replacing the token invalidates that visibility
+epoch. Same-target suppression uses an opaque process-local key and monotonic
+time; the submitted text stays category/reason only. The mounted E8 choice
+updates only the existing private preference; disabled, pending, indeterminate
+or unreadable choices suppress submission. No foreground-service fallback,
+third-party notification access, network or new permission was added.
+
+The six selected JVM test classes passed 40/40 in [S76](../docs/spec/decisions.md#s76-connect-own-app-notices-to-a-still-visible-blocking-screen).
+The fake runtime/port, retained deny-ticket and preference fixtures do not
+prove Android lock-screen or channel behavior, visual toggle interaction,
+or actual notification delivery. Website/content dispatch, third-party
+listener/inbox, native AC3 and AC4 remain open.
