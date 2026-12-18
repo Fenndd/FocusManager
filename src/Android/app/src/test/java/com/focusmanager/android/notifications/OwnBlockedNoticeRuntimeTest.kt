@@ -131,7 +131,7 @@ class OwnBlockedNoticeRuntimeTest {
         val display = DenialDelivery({ 0L }) { "unchanged-token" }
         display.observe("org.fixture.one")
         val ticket = checkNotNull(display.launch(DenialReason.BLOCKLIST))
-        assertEquals(ticket, display.acknowledge(ticket.token))
+        assertEquals(ticket, display.acknowledge(ticket.token) { true })
         var focusedAndResumed = true
         val live = { focusedAndResumed && display.confirmed && display.request?.token == ticket.token }
         val originalWindow = visibility.capture(live)
@@ -146,7 +146,7 @@ class OwnBlockedNoticeRuntimeTest {
         assertEquals(ticket.token, display.request?.token)
         assertEquals(0, h.routeReads)
         assertEquals(emptyList<BlockedNoticeText>(), h.offers)
-        assertNull(display.acknowledge(ticket.token)) // It is not retried on focus regain.
+        assertNull(display.acknowledge(ticket.token) { true }) // It is not retried on focus regain.
     }
 
     @Test
@@ -155,7 +155,7 @@ class OwnBlockedNoticeRuntimeTest {
         var serial = 0
         val display = DenialDelivery({ h.now }) { "fixture-${++serial}" }
         suspend fun confirm(token: String) {
-            val ticket = display.acknowledge(token) ?: return
+            val ticket = display.acknowledge(token) { true } ?: return
             h.runtime.onApplicationDisplayed(ticket.packageName, ticket.reason) {
                 display.confirmed && display.request?.token == token
             }

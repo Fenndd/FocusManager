@@ -6,6 +6,8 @@ Updated: 2026-12-18.
 
 **Integrated task count:** 158 total; 86 done and 6 cancelled. The 66 remaining tasks comprise 11 partial, 47 planned, 8 blocked. [S81](docs/spec/decisions.md#s81-accept-reviewed-implementations-and-defer-complex-verification) and [S91](docs/spec/decisions.md#s91-provisionally-accept-t115-own-app-onboarding-and-battery-guidance) record provisionally accepted implementations with unrun owner QA; a partial result alone does not count as closure.
 
+[S113](docs/spec/decisions.md#s113-recheck-android-blocking-screen-visibility-before-consuming-a-denial): a blocking screen that lost visibility during an asynchronous session lookup no longer consumes the current denial ticket. Five scoped JVM cases passed; T070 remains partial.
+
 [S112](docs/spec/decisions.md#s112-allow-an-explicit-legacy-windows-end-after-a-whitelist-read-failure): the legacy Windows Dashboard permits an explicit End but no new Start when a confirmed active mode outlives a failed list read. Eleven stubbed checks passed; native WinUI/IPC is deferred.
 
 The owner resumed prepared implementation on 2026-12-17 and delegated technical decisions, testing and provisional acceptance to subagents. [Section S](docs/spec/decisions.md#s-delegated-implementation-decisions---2026-12-17) records those decisions separately from owner answers [Q](docs/spec/decisions.md#q-owner-answers-to-the-acceptance-queue--2026-12-16) and [R](docs/spec/decisions.md#r-owner-decisions-on-adr-0009-through-adr-0016--2026-12-16). Task files and the [roadmap](ROADMAP.md) track integrated results; work in isolated branches does not imply acceptance.

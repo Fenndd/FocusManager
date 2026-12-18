@@ -208,3 +208,11 @@ A cold own-app notice preference read now shows a localized noninteractive loadi
 ### Explicit notice preference read recovery (S107)
 
 A confirmed read error can now be followed by a user-requested read without replaying notices or writes. A successful read honors the saved result and the prior no-choice default. Twenty-four scoped stubbed Kotlin/JUnit cases passed. No actual Compose/Android nor delivery was run. See [S107](../docs/spec/decisions.md#s107-recover-the-android-notice-preference-only-by-explicit-read-retry).
+
+### Visibility after a suspended active-session lookup (S113)
+
+Revalidate the blocking-screen draw before consuming the one-shot ticket, so a callback invalidated during the lookup cannot record a denial or prevent a later visible callback from doing so. Five focused JVM cases passed; native handling and notification delivery remain unverified. See [S113](../docs/spec/decisions.md#s113-recheck-android-blocking-screen-visibility-before-consuming-a-denial).
+
+### Current own-app blocking notice (S121)
+
+FocusManager submits each distinct admitted event but replaces its current own category/reason card. Previously posted cards are not purged, the running-session notice is unaffected, and no own archive or third-party inbox is created. One targeted case failed on the old slot identity, and all ten stubbed JVM cases passed on the correction. Actual Android display remains unverified. See [S121](../docs/spec/decisions.md#s121-keep-one-current-own-app-blocking-notice-on-android).

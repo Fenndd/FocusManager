@@ -1931,3 +1931,9 @@ Independent source review matched the seven files from `a3c2252ead418743ce60a9e0
 Treat the legacy Dashboard's mode report and whitelist read as separate observations. If the agent reported an active mode but the list cannot be read, show unknown counts and allow one explicit End. Never start under unknown configuration. If the mode read itself fails, do not enable either command. A reported mode is not proof of enforcement or cleanup.
 
 Independent review matched `094e8701dfaa22e0556a6b501f8c7af318508c25`. Eleven C# checks against the actual handler with test doubles passed (6 new, 5 existing; output SHA-256 `fd02b7988b1c6288e886c82b3520716ba81aea0133b1ed6c314b3388eaedc683`). The old handler failed the targeted control. No native WinUI or agent IPC ran; T018 remains planned.
+
+### S113. Recheck Android blocking-screen visibility before consuming a denial
+
+A delayed session read can finish after the drawn blocking screen has lost focus or paused. Check the original visibility epoch again immediately before consuming its one-shot denial ticket. A stale callback must not consume the ticket before a still-visible callback. The existing deadline and the later own-notice preference and visibility checks still apply; no new notification source, permission or inbox is introduced.
+
+Independent review matched `f10996c959fdbaa37ba0b58bb09f38c864679ae2`. Five focused JVM cases passed; two of those failed against the earlier acknowledgement logic. No Android build, native activity, posted notification or full runtime suite ran. T070 remains partial.

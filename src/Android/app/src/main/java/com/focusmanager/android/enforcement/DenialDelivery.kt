@@ -37,9 +37,10 @@ internal class DenialDelivery(
         return DenialTicket(token(), checkNotNull(foreground), reason).also { request = it }
     }
 
-    fun acknowledge(token: String): DenialTicket? {
+    /** Recheck this draw's visibility after any async session lookup, before consuming the ticket. */
+    fun acknowledge(token: String, stillVisible: () -> Boolean): DenialTicket? {
         val current = request ?: return null
-        if (current.token != token || confirmed || now() >= deadline) return null
+        if (current.token != token || confirmed || now() >= deadline || !stillVisible()) return null
         confirmed = true
         return current
     }

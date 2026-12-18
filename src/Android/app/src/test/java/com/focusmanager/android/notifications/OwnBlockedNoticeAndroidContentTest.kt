@@ -2,10 +2,13 @@ package com.focusmanager.android.notifications
 
 import android.app.Application
 import android.app.Notification
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.res.Configuration
 import androidx.test.core.app.ApplicationProvider
+import com.focusmanager.android.FocusManagerApplication
+import com.focusmanager.android.R
 import com.focusmanager.android.service.FocusSessionService
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -59,6 +62,42 @@ class OwnBlockedNoticeAndroidContentTest {
                 assertNull(notice.fullScreenIntent)
             }
         }
+    }
+
+    @Test
+    @Config(sdk = [26], application = FocusManagerApplication::class)
+    fun consecutiveOwnSubmissionsReplaceOnlyTheirSlotAndKeepTheSessionNotice() {
+        val app = ApplicationProvider.getApplicationContext<FocusManagerApplication>()
+        val manager = checkNotNull(app.getSystemService(NotificationManager::class.java))
+        manager.createNotificationChannel(
+            NotificationChannel(FocusSessionService.CHANNEL_ID, "Synthetic session", NotificationManager.IMPORTANCE_LOW),
+        )
+        manager.notify(
+            FocusSessionService.NOTIFICATION_ID,
+            Notification.Builder(app, FocusSessionService.CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_focus)
+                .setContentTitle("Synthetic session")
+                .build(),
+        )
+
+        val port = AndroidOwnBlockedNoticePort.forApplication(app)
+        val first = BlockedNoticeText.APP_ON_BLOCKLIST
+        val latest = BlockedNoticeText.APP_OUTSIDE_ALLOWLIST
+        assertEquals(OwnNoticePortReceipt.ACCEPTED_FOR_SUBMISSION, port.offer(first))
+        val firstSlot = manager.activeNotifications.single { it.notification.channelId == OwnBlockedNoticeAndroidContent.CHANNEL_ID }
+        assertEquals(app.getString(first.explanation), firstSlot.notification.extras.getCharSequence(Notification.EXTRA_TEXT))
+        assertEquals(OwnNoticePortReceipt.ACCEPTED_FOR_SUBMISSION, port.offer(latest))
+
+        val active = manager.activeNotifications.toList()
+        assertEquals(2, active.size)
+        val session = active.single { it.notification.channelId == FocusSessionService.CHANNEL_ID }
+        assertNull(session.tag)
+        assertEquals(FocusSessionService.NOTIFICATION_ID, session.id)
+        val own = active.single { it.notification.channelId == OwnBlockedNoticeAndroidContent.CHANNEL_ID }
+        assertNotNull(own.tag)
+        assertEquals(firstSlot.tag, own.tag)
+        assertEquals(firstSlot.id, own.id)
+        assertEquals(app.getString(latest.explanation), own.notification.extras.getCharSequence(Notification.EXTRA_TEXT))
     }
 
     private fun localizedContext(language: String): Context {

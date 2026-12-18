@@ -11,7 +11,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.focusmanager.android.FocusManagerApplication
 import com.focusmanager.android.R
-import java.util.UUID
 import java.util.concurrent.CancellationException
 
 internal enum class OwnBlockedNoticeChannelState { ABSENT, ENABLED, DISABLED, UNKNOWN }
@@ -143,9 +142,14 @@ private class SystemOwnBlockedNoticePlatform(
         ) {
             return OwnNoticePortReceipt.REJECTED
         }
-        // Per-submission random tag, not a target ID. It cannot replace the untagged service notice.
-        ownManager.notify("focus_blocking_notice:" + UUID.randomUUID(), 1, notice)
+        // Keep only the latest category/reason. This reserved pair cannot replace the untagged service notice.
+        ownManager.notify(LATEST_BLOCKED_NOTICE_TAG, BLOCKED_NOTICE_ID, notice)
         return OwnNoticePortReceipt.ACCEPTED_FOR_SUBMISSION
+    }
+
+    private companion object {
+        const val LATEST_BLOCKED_NOTICE_TAG = "focus_blocking_notice:latest"
+        const val BLOCKED_NOTICE_ID = 1
     }
 }
 

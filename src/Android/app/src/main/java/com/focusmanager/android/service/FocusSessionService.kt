@@ -295,7 +295,7 @@ class FocusSessionService : Service() {
             if (observed != revision || !active ||
                 activeDenial.value?.token != token || detector(true) != path || !mayPresent()
             ) return@launch
-            val ticket = delivery.acknowledge(token) ?: return@launch
+            val ticket = delivery.acknowledge(token, stillVisible) ?: return@launch
             show(path)
             val ordinaryReason = if (expected.verifiedSchedules.isEmpty()) ticket.reason
                 else rules?.ordinaryDenialForRecordedPackage(ticket.packageName)
