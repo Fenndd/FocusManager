@@ -114,6 +114,20 @@ private class PlatformOwnPermissionReads(application: FocusManagerApplication) :
         app?.let { it.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(it.packageName) }
 }
 
+/** Combine only app-purpose consent with the already observed app-service connection. */
+internal fun PermissionObservations.withOwnAppAccessibility(
+    connected: Boolean,
+    readAppDetectionConsent: () -> Boolean,
+): PermissionObservations = copy(
+    appAccessibilityConsent = readFact(readAppDetectionConsent),
+    appAccessibilityConnected = connected,
+)
+
+/** A connection transition invalidates prior consent evidence until it is sampled again. */
+internal fun PermissionObservations.forCurrentAppAccessibilityConnection(connected: Boolean): PermissionObservations =
+    if (appAccessibilityConnected == connected) this
+    else copy(appAccessibilityConsent = null, appAccessibilityConnected = null)
+
 private inline fun <T> readFact(read: () -> T?): T? = try {
     read()
 } catch (cancelled: CancellationException) {

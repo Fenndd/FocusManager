@@ -36,6 +36,17 @@
     <string name="permission_status_granted">Разрешение предоставлено.</string>
     <string name="permission_status_unknown">Статус не удалось проверить.</string>
 
+    <string name="permission_guide_home_hint">Если хотите блокировать приложения, здесь можно узнать, что для этого нужно. Проверить разрешения можно в любое время.</string>
+    <string name="permission_guide_show">Как настроить блокировку приложений</string>
+    <string name="permission_guide_hide">Скрыть инструкции по блокировке приложений</string>
+    <string name="permission_guide_current_heading">Текущее состояние</string>
+    <string name="permission_guide_baseline">Доступ к истории использования позволяет FocusManager определять, какое приложение находится на переднем плане во время сеанса блокировки. Сам по себе этот доступ не запускает сеанс.</string>
+    <string name="permission_guide_overlay">В этой версии Android для стандартного способа также нужен показ поверх других приложений, чтобы открыть экран блокировки из фона, если необязательные специальные возможности для приложений не используются.</string>
+    <string name="permission_guide_settings_action_help">Проверьте это разрешение в настройках Android. FocusManager не меняет разрешения за вас.</string>
+    <string name="permission_guide_accessibility">Специальные возможности для приложений необязательны. На главном экране есть отдельная настройка с объяснением перед выбором. Эта инструкция не выдаёт разрешений. Распознавание приложений не включает фильтрацию сайтов: она пока недоступна.</string>
+    <string name="permission_guide_restricted_settings">Android может ограничивать специальные возможности для приложений, установленных не из Google Play. Если доступен стандартный способ, для блокировки приложений специальные возможности не нужны.</string>
+    <string name="permission_status_active_rules_unknown">Не удалось определить ограничения приложений в активных сеансах.</string>
+    <string name="permission_status_active_scope">Требования для блокировки приложений показаны для активных сеансов.</string>
     <string name="permission_status_screen_title">Разрешения и состояние защиты</string>
     <string name="permission_status_screen_scope">Здесь показаны доступные сведения о разрешениях. Они не подтверждают, что блокировка приложений действует.</string>
 </resources>

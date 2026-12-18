@@ -3,6 +3,7 @@ package com.focusmanager.android.permissions
 import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
+import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import com.focusmanager.android.R
 import com.focusmanager.android.permissions.FeatureUse.ACTIVE
@@ -85,7 +86,7 @@ class PermissionStatusResourcesTest {
     }
 
     @Test
-    fun detachedScreenHeaderIsLocalizedAndDoesNotConfirmBlocking() {
+    fun screenHeaderAndActiveScopeAreLocalizedWithoutConfirmingBlocking() {
         val en = locale("en")
         val ru = locale("ru")
         assertEquals("Permissions & Protection Status", en.getString(R.string.permission_status_screen_title))
@@ -95,7 +96,48 @@ class PermissionStatusResourcesTest {
         assertTrue(english.contains("does not confirm that app blocking is active"))
         assertTrue(russian.contains("не подтверждают, что блокировка приложений действует"))
         assertNotEquals(english, russian)
+        for (id in listOf(R.string.permission_status_active_scope, R.string.permission_status_active_rules_unknown)) {
+            assertTrue(en.getString(id).contains("active sessions"))
+            assertTrue(ru.getString(id).contains("активн"))
+            assertNotEquals(en.getString(id), ru.getString(id))
+        }
     }
+
+    @Test
+    fun guidanceIsLocalizedAndKeepsTheTwoAccessibilityPurposesSeparate() {
+        val en = locale("en")
+        val ru = locale("ru")
+        val ids = listOf(
+            R.string.permission_guide_home_hint, R.string.permission_guide_show, R.string.permission_guide_hide,
+            R.string.permission_guide_current_heading, R.string.permission_guide_baseline,
+            R.string.permission_guide_overlay, R.string.permission_guide_accessibility, R.string.permission_guide_restricted_settings,
+            R.string.permission_guide_settings_action_help,
+        )
+        for (id in ids) {
+            assertTrue(en.getString(id).isNotBlank())
+            assertTrue(ru.getString(id).any { it in 'А'..'я' })
+            assertNotEquals(en.getString(id), ru.getString(id))
+        }
+        assertTrue(en.getString(R.string.permission_guide_accessibility).contains("does not enable website filtering"))
+        assertTrue(ru.getString(R.string.permission_guide_accessibility).contains("не включает фильтрацию сайтов"))
+    }
+
+
+    @Test
+    fun guideBuildsOnlyTheExistingOwnAppSettingsIntentsWithoutLaunching() {
+        val app = ApplicationProvider.getApplicationContext<Context>()
+        val usage = StandardAppGrant.USAGE_ACCESS.settingsIntent(app)
+        val overlay = StandardAppGrant.DISPLAY_OVER_APPS.settingsIntent(app)
+        assertEquals(Settings.ACTION_USAGE_ACCESS_SETTINGS, usage.action)
+        assertEquals(null, usage.data)
+        assertEquals(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, overlay.action)
+        assertEquals("package:${app.packageName}", overlay.dataString)
+        assertEquals(null, usage.extras)
+        assertEquals(null, overlay.extras)
+        assertEquals(null, usage.component)
+        assertEquals(null, overlay.component)
+    }
+
 
     private fun locale(language: String): Context {
         val app = ApplicationProvider.getApplicationContext<Context>()

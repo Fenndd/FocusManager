@@ -187,6 +187,44 @@ class AndroidPermissionSnapshotTest {
         assertEquals(listOf(Fact.USAGE), fake.calls)
     }
 
+    @Test
+    fun mountedAppAccessibilityRequiresReadableConsentAndMatchingConnection() {
+        val own = PermissionObservations(36, usageAccess = true, overlayAllowed = true)
+        val connected = own.withOwnAppAccessibility(true) { true }
+        val disconnected = own.withOwnAppAccessibility(false) { true }
+        val notConsented = own.withOwnAppAccessibility(true) { false }
+        val unreadable = own.withOwnAppAccessibility(true) { throw ClassCastException("synthetic malformed app consent") }
+
+        assertSame(connected, connected.forCurrentAppAccessibilityConnection(true))
+        val staleAfterLoss = connected.forCurrentAppAccessibilityConnection(false)
+        assertNull(staleAfterLoss.appAccessibilityConsent)
+        assertNull(staleAfterLoss.appAccessibilityConnected)
+        assertEquals(own.usageAccess, staleAfterLoss.usageAccess)
+        assertEquals(own.overlayAllowed, staleAfterLoss.overlayAllowed)
+        for ((observed, expected) in listOf(
+            connected to AccessibilityStatus.CONNECTED,
+            disconnected to AccessibilityStatus.DISCONNECTED,
+            notConsented to AccessibilityStatus.NO_CONSENT,
+            unreadable to AccessibilityStatus.UNKNOWN,
+            staleAfterLoss to AccessibilityStatus.UNKNOWN,
+        )) {
+            assertEquals(expected, diagnosis(observed).appAccessibility)
+            assertEquals(WebsiteStatus.UNAVAILABLE, diagnosis(observed).website)
+        }
+    }
+
+    @Test
+    fun cancelledConsentReadDoesNotBecomeAReportedPermissionState() {
+        val cancelled = CancellationException("synthetic stale resume observation")
+        try {
+            PermissionObservations(36).withOwnAppAccessibility(true) { throw cancelled }
+            fail("Cancellation must escape the consent read")
+        } catch (caught: CancellationException) {
+            assertSame(cancelled, caught)
+        }
+    }
+
+
     private fun diagnosis(facts: PermissionObservations) = AndroidCapabilityDiagnostics.evaluate(ACTIVE, ACTIVE, facts)
 
     private enum class Fact { USAGE, OVERLAY, POST, LEGACY_APP_NOTICES, CHANNEL, BATTERY }

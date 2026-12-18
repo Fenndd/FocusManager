@@ -29,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.focusmanager.android.permissions.PermissionStatusRoute
 import com.focusmanager.android.profiles.data.ActiveProfileSet
 import com.focusmanager.android.service.ProfileSessionCommandAdapter
 import com.focusmanager.android.profiles.startup.handleStartupLaunch
@@ -46,7 +47,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 
-private enum class Destination { HOME, PROFILES, DEFAULT_EXCEPTIONS }
+private enum class Destination { HOME, PROFILES, DEFAULT_EXCEPTIONS, PERMISSION_STATUS }
 
 private data class RuntimeSummary(val set: ActiveProfileSet? = null, val unavailable: Boolean = false)
 
@@ -87,6 +88,12 @@ class MainActivity : ComponentActivity() {
                             exceptions.refresh()
                             destination = Destination.DEFAULT_EXCEPTIONS
                         },
+                        onPermissionStatus = { destination = Destination.PERMISSION_STATUS },
+                    )
+                    Destination.PERMISSION_STATUS -> PermissionStatusRoute(
+                        app = app,
+                        activeSet = runtime.set.takeUnless { runtime.unavailable },
+                        onBack = { destination = Destination.HOME },
                     )
                     Destination.PROFILES -> Column(Modifier.fillMaxSize().statusBarsPadding()) {
                         if (runtime.unavailable || runtime.set?.let { it.sessions.isNotEmpty() || it.hasUnsupportedSessions } == true) {
@@ -134,6 +141,7 @@ private fun Home(
     runtime: RuntimeSummary,
     onProfiles: () -> Unit,
     onExceptions: () -> Unit,
+    onPermissionStatus: () -> Unit,
 ) {
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) }) { padding ->
         Column(
@@ -149,6 +157,10 @@ private fun Home(
             }
             OutlinedButton(onClick = onExceptions, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.apps_open_exceptions))
+            }
+            Text(stringResource(R.string.permission_guide_home_hint))
+            OutlinedButton(onClick = onPermissionStatus, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.permission_status_screen_title))
             }
             RuntimeBanner(runtime)
             AppDetectionPanel()

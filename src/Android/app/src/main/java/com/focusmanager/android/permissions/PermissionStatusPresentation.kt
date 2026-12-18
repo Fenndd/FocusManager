@@ -2,11 +2,47 @@ package com.focusmanager.android.permissions
 
 import com.focusmanager.android.R
 import com.focusmanager.android.enforcement.Detection
+import com.focusmanager.android.profiles.data.ActiveProfileSet
 
 internal data class PermissionStatusRow(val titleRes: Int, val detailRes: Int)
 
 /** Localized text for one supplied diagnostic snapshot. No permission reads, actions or runtime verdict. */
 internal object PermissionStatusPresentation {
+    /** Active rule intent and permission observations are distinct; neither confirms that blocking works. */
+    fun currentRows(activeSet: ActiveProfileSet?, observations: PermissionObservations): List<PermissionStatusRow> {
+        val knownRules = activeSet?.takeUnless { it.hasUnsupportedSessions }?.let { set ->
+            val profileIds = set.sessions.map { it.profileId }.toSet()
+            val ruleIds = set.rules.map { it.profileId }.toSet()
+            set.rules.takeIf { ruleIds == profileIds && it.size == ruleIds.size && profileIds.none(String::isBlank) }
+        }
+        val appUse = if (knownRules?.any { it.applications.isNotEmpty() } == true) FeatureUse.ACTIVE
+            else FeatureUse.NOT_REQUESTED
+        val websiteUse = if (knownRules?.any { it.websites.isNotEmpty() } == true) FeatureUse.ACTIVE
+            else FeatureUse.NOT_REQUESTED
+        return buildList {
+            for (row in rows(AndroidCapabilityDiagnostics.evaluate(appUse, websiteUse, observations))) {
+                add(if (knownRules == null && row.titleRes == R.string.permission_status_app) {
+                    row.copy(detailRes = R.string.permission_status_active_rules_unknown)
+                } else row)
+                if (row.titleRes == R.string.permission_status_app && websiteUse == FeatureUse.NOT_REQUESTED) {
+                    // Website filtering is unimplemented even if the current request is absent or unreadable.
+                    add(PermissionStatusRow(R.string.permission_status_website, R.string.permission_status_website_unavailable))
+                }
+            }
+        }
+    }
+
+    /** An explicit preview for app blocking, separate from actual active-session intent. */
+    fun appPreparationRows(
+        observations: PermissionObservations,
+        appAccessibilityConnected: Boolean = false,
+    ): List<PermissionStatusRow> =
+        rows(AndroidCapabilityDiagnostics.evaluate(FeatureUse.CONFIGURED, FeatureUse.NOT_REQUESTED, observations))
+            .filter {
+                it.titleRes == R.string.permission_status_usage ||
+                    (it.titleRes == R.string.permission_status_overlay && !appAccessibilityConnected)
+            }
+
     fun rows(diagnostics: CapabilityDiagnostics): List<PermissionStatusRow> = buildList {
         add(PermissionStatusRow(R.string.permission_status_app, when (diagnostics.candidateDetector) {
             Detection.EMPTY -> R.string.permission_status_app_not_requested

@@ -15,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.focusmanager.android.FocusManagerApplication
@@ -24,6 +23,8 @@ import com.focusmanager.android.notifications.OwnBlockedNoticeSettings
 import com.focusmanager.android.permissions.AndroidPermissionSnapshot
 import com.focusmanager.android.permissions.AppDetectionGrants
 import com.focusmanager.android.permissions.BatteryGuidancePanel
+import com.focusmanager.android.permissions.StandardAppGrant
+import com.focusmanager.android.permissions.openStandardAppGrantSettings
 import com.focusmanager.android.service.AppDetectionService
 import com.focusmanager.android.service.FocusSessionService
 import com.focusmanager.android.service.message
@@ -58,9 +59,8 @@ internal fun AppDetectionPanel() {
         onPauseOrDispose { grants = null }
     }
 
-    fun open(action: String, packageOnly: Boolean = false) {
-        val intent = Intent(action)
-        if (packageOnly) intent.data = ("package:" + app.packageName).toUri()
+    fun openAccessibilitySettings() {
+        val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
         unavailable = try {
             context.startActivity(intent)
             false
@@ -74,21 +74,25 @@ internal fun AppDetectionPanel() {
     grants?.usageProblem?.let { problem ->
         Text(stringResource(problem))
         Text(stringResource(R.string.usage_explanation))
-        OutlinedButton(onClick = { open(Settings.ACTION_USAGE_ACCESS_SETTINGS) }) {
+        OutlinedButton(onClick = {
+            unavailable = !openStandardAppGrantSettings(context, StandardAppGrant.USAGE_ACCESS)
+        }) {
             Text(stringResource(R.string.usage_action))
         }
     }
     grants?.overlayProblem(connected)?.let { problem ->
         Text(stringResource(problem))
         Text(stringResource(R.string.overlay_explanation))
-        OutlinedButton(onClick = { open(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, true) }) {
+        OutlinedButton(onClick = {
+            unavailable = !openStandardAppGrantSettings(context, StandardAppGrant.DISPLAY_OVER_APPS)
+        }) {
             Text(stringResource(R.string.overlay_action))
         }
     }
     if (optedIn) {
         if (!connected) {
             Text(stringResource(R.string.detection_disconnected))
-            OutlinedButton(onClick = { open(Settings.ACTION_ACCESSIBILITY_SETTINGS) }) {
+            OutlinedButton(onClick = ::openAccessibilitySettings) {
                 Text(stringResource(R.string.detection_settings))
             }
         }
@@ -112,7 +116,7 @@ internal fun AppDetectionPanel() {
                     AppDetectionService.setConsent(app, true)
                     optedIn = true
                     disclose = false
-                    open(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                    openAccessibilitySettings()
                 }) { Text(stringResource(R.string.detection_authorize)) }
             },
             dismissButton = {

@@ -36,6 +36,17 @@
     <string name="permission_status_granted">Granted.</string>
     <string name="permission_status_unknown">Status could not be verified.</string>
 
+    <string name="permission_guide_home_hint">If you want to use app blocking, this guide explains what it needs. You can check permissions here at any time.</string>
+    <string name="permission_guide_show">How to prepare app blocking</string>
+    <string name="permission_guide_hide">Hide app-blocking guide</string>
+    <string name="permission_guide_current_heading">Current status</string>
+    <string name="permission_guide_baseline">Usage Access lets FocusManager detect foreground apps during a blocking session. It does not activate a session.</string>
+    <string name="permission_guide_overlay">On this Android version, the standard method also needs Display over other apps to show the blocking screen from the background when the optional app Accessibility method is not in use.</string>
+    <string name="permission_guide_settings_action_help">Review this step in Android Settings. FocusManager does not change permissions for you.</string>
+    <string name="permission_guide_accessibility">App Accessibility is optional. Its control on Home explains what it does before you choose. This guide grants nothing. App detection does not enable website filtering, which is currently unavailable.</string>
+    <string name="permission_guide_restricted_settings">Android may restrict Accessibility on apps installed outside Google Play. App blocking does not require the optional Accessibility method if the standard method is available.</string>
+    <string name="permission_status_active_rules_unknown">The app restrictions requested by active sessions could not be determined.</string>
+    <string name="permission_status_active_scope">App-blocking requirements shown here apply to active sessions.</string>
     <string name="permission_status_screen_title">Permissions &amp; Protection Status</string>
     <string name="permission_status_screen_scope">This screen shows available permission information. It does not confirm that app blocking is active.</string>
 </resources>
