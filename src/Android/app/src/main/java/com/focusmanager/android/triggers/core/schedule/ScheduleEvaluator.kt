@@ -31,21 +31,37 @@ data class ScheduleSnapshot(
     val current: ScheduleOccurrence?,
     val nextStartUtc: Instant?,
     val nextTransitionUtc: Instant?,
+    internal val hasWitnessedCurrentBounds: Boolean = false,
 )
 
 /** Weekly device-zone evaluation only. It does not select a zone from stored profile metadata. */
 object ScheduleEvaluator {
     private const val DAYS_BEFORE = 14L
     private const val DAYS_AFTER = 21L
+    private const val SCHEDULE_ONLY_DAYS_BEFORE = 21L
+    private const val PROOF_EDGE_PADDING_DAYS = 3L
     private const val NANOS_PER_DAY = 86_400_000_000_000L
     private const val NANOS_PER_WEEK = 7 * NANOS_PER_DAY
 
-    fun evaluate(windows: List<ScheduleWindow>, instantUtc: Instant, zone: ZoneId): ScheduleSnapshot {
+    fun evaluate(windows: List<ScheduleWindow>, instantUtc: Instant, zone: ZoneId): ScheduleSnapshot =
+        evaluate(windows, instantUtc, zone, proveBounds = false)
+
+    /** Standalone extended leases need complete witnessed endpoints, not just an apparent finite chain. */
+    internal fun evaluateForScheduleOnly(windows: List<ScheduleWindow>, instantUtc: Instant, zone: ZoneId): ScheduleSnapshot =
+        evaluate(windows, instantUtc, zone, proveBounds = true)
+
+    private fun evaluate(
+        windows: List<ScheduleWindow>,
+        instantUtc: Instant,
+        zone: ZoneId,
+        proveBounds: Boolean,
+    ): ScheduleSnapshot {
         val usable = windows.filter(ScheduleWindow::usable)
         if (usable.isEmpty()) return ScheduleSnapshot(null, null, null)
         val today = instantUtc.atZone(zone).toLocalDate()
+        val daysBefore = if (proveBounds) SCHEDULE_ONLY_DAYS_BEFORE else DAYS_BEFORE
         val intervals = buildList {
-            for (offset in -DAYS_BEFORE until DAYS_AFTER) {
+            for (offset in -daysBefore until DAYS_AFTER) {
                 val date = today.plusDays(offset)
                 for (window in usable) {
                     if (date.dayOfWeek !in window.days) continue
@@ -68,15 +84,18 @@ object ScheduleEvaluator {
             }
         }
 
-        val open = chains.find { it.start <= instantUtc && instantUtc < it.end }
-        if (open == null) {
+        val openIndex = chains.indexOfFirst { it.start <= instantUtc && instantUtc < it.end }
+        if (openIndex < 0) {
             val start = chains.firstOrNull { it.start > instantUtc }?.start
             return ScheduleSnapshot(null, start, start)
         }
 
+        val open = chains[openIndex]
         // A DST gap can remove one weekly break and join two weeks without making the
         // schedule continuous. Decide continuity from its repeating wall-time coverage.
         val continuous = coversWeek(usable)
+        // The extra proof horizon must not alter the legacy continuous sentinel's identity.
+        if (proveBounds && continuous) return evaluate(windows, instantUtc, zone, proveBounds = false)
         val current = ScheduleOccurrence(
             if (continuous) "continuous" else open.start.truncatedTo(ChronoUnit.SECONDS).toString(),
             open.start,
@@ -84,7 +103,15 @@ object ScheduleEvaluator {
             open.ids.toList(),
         )
         val next = current.endUtc?.let { end -> chains.firstOrNull { it.start >= end }?.start }
-        return ScheduleSnapshot(current, next, current.endUtc)
+        val witnessed = proveBounds && !continuous && witnessedScheduleBounds(
+            open.start, open.end,
+            chains.getOrNull(openIndex - 1)?.end, chains.getOrNull(openIndex + 1)?.start,
+            // An omitted window can run overnight, and legal Java offsets can differ by up to
+            // 36h. Three dates of padding keep omitted intervals from connecting to this chain.
+            earliestInstant(zone, today.minusDays(daysBefore - PROOF_EDGE_PADDING_DAYS).atStartOfDay()),
+            earliestInstant(zone, today.plusDays(DAYS_AFTER - PROOF_EDGE_PADDING_DAYS).atStartOfDay()),
+        )
+        return ScheduleSnapshot(current, next, current.endUtc, witnessed)
     }
 
     private fun coversWeek(windows: List<ScheduleWindow>): Boolean {
@@ -121,3 +148,15 @@ object ScheduleEvaluator {
 
     private data class Interval(val start: Instant, var end: Instant, val ids: MutableSet<String>)
 }
+
+/** The neighbours prove real gaps; the padded horizon excludes unobserved bridges at either edge. */
+internal fun witnessedScheduleBounds(
+    start: Instant,
+    end: Instant,
+    previousEnd: Instant?,
+    nextStart: Instant?,
+    safeFrom: Instant,
+    safeUntil: Instant,
+): Boolean =
+    safeFrom < start && start < end && end < safeUntil &&
+        previousEnd != null && previousEnd < start && nextStart != null && end < nextStart

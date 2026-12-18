@@ -52,12 +52,13 @@ internal fun openExactScheduleOnlyWindow(
 ): ScheduleOnlyAdmission {
     val now = tick.time.wallClock?.utc ?: return ScheduleOnlyAdmission.Unavailable
     val zone = tick.deviceZone ?: return ScheduleOnlyAdmission.Unavailable
-    val occurrence = try {
-        ScheduleEvaluator.evaluate(windows, now, zone).current
+    val evaluated = try {
+        ScheduleEvaluator.evaluateForScheduleOnly(windows, now, zone)
     } catch (_: DateTimeException) {
         return ScheduleOnlyAdmission.Unavailable
-    } ?: return ScheduleOnlyAdmission.Inactive
+    }
+    val occurrence = evaluated.current ?: return ScheduleOnlyAdmission.Inactive
     if (occurrence.startUtc != expectedStart) return ScheduleOnlyAdmission.Inactive
-    return FiniteScheduleLeaseClock.open(occurrence, tick)?.let { ScheduleOnlyAdmission.Opened(it) }
+    return FiniteScheduleLeaseClock.openForScheduleOnly(evaluated, tick)?.let { ScheduleOnlyAdmission.Opened(it) }
         ?: ScheduleOnlyAdmission.Unavailable
 }

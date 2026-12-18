@@ -4,6 +4,9 @@ import com.focusmanager.android.triggers.core.ProtectedTimeReading
 import com.focusmanager.android.triggers.core.WallClockReading
 import com.focusmanager.android.triggers.core.schedule.ScheduleEvaluator
 import com.focusmanager.android.triggers.core.schedule.ScheduleWindow
+import com.focusmanager.android.triggers.core.schedule.ScheduleOccurrence
+import com.focusmanager.android.triggers.core.schedule.ScheduleSnapshot
+import com.focusmanager.android.triggers.core.schedule.witnessedScheduleBounds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -75,6 +78,41 @@ class ScheduleLeaseClockTest {
             start, zone,
         ).current)
         assertNull(FiniteScheduleLeaseClock.open(continuous, ScheduleLeaseTick(read(1, start), zone)))
+    }
+
+    @Test
+    fun extendedStoredFormatNeverReinterpretsLegacyOrOutsideTheBound() {
+        fun stored(days: Long, elapsed: Long, format: ScheduleLeaseFormat) = FiniteScheduleLeaseClock.fromStored(
+            start.toString(), start.plusSeconds(days * 86_400L).toString(), start.toString(), zone.id,
+            "boot-1", elapsed, elapsed, format,
+        )
+        val legacy = ScheduleLeaseFormat.V1
+        val extended = ScheduleLeaseFormat.EXTENDED_SCHEDULE_ONLY_V2
+        assertNull(stored(8, 0, legacy))
+        assertNull(stored(7, 0, extended))
+        assertEquals(8 * 86_400_000L, stored(8, 0, extended)?.totalMillis)
+        assertEquals(15 * 86_400_000L, stored(15, 0, extended)?.totalMillis)
+        assertNull(stored(16, 0, extended))
+        assertNull(stored(8, Long.MAX_VALUE - 500, extended))
+    }
+
+    @Test
+    fun extendedAdmissionCannotTrustAClippedOrUnwitnessedFiniteSnapshot() {
+        val longEnd = start.plusSeconds(9 * 86_400L)
+        val occurrence = ScheduleOccurrence(start.toString(), start, longEnd, listOf("fixture"))
+        val sample = ScheduleLeaseTick(read(1L, start), zone)
+        assertNull(FiniteScheduleLeaseClock.open(occurrence, sample))
+        assertNull(FiniteScheduleLeaseClock.openForScheduleOnly(ScheduleSnapshot(occurrence, null, longEnd), sample))
+
+        val previous = start.minusSeconds(1)
+        val next = longEnd.plusSeconds(1)
+        assertEquals(true, witnessedScheduleBounds(start, longEnd, previous, next, previous, next))
+        assertEquals(false, witnessedScheduleBounds(start, longEnd, previous, next, start, next))
+        assertEquals(false, witnessedScheduleBounds(start, longEnd, previous, next, previous, longEnd))
+        assertEquals(false, witnessedScheduleBounds(start, longEnd, null, next, previous, next))
+        assertEquals(false, witnessedScheduleBounds(start, longEnd, previous, null, previous, next))
+        assertEquals(false, witnessedScheduleBounds(start, longEnd, previous, longEnd, previous, next))
+        assertEquals(false, witnessedScheduleBounds(start, longEnd, start, next, previous, next))
     }
 
     private fun read(elapsed: Long?, wall: Instant, boot: String? = "boot-1") =

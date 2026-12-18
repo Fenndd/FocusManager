@@ -604,7 +604,7 @@ class ProfileRepository(
             ScheduleOnlyAdmission.Unavailable -> return@withTransaction ScheduleOnlySessionResult.Unavailable
         }
         val lease = ScheduleLeaseRow(
-            key.profileId, key.sessionId, key.sessionId, SCHEDULE_LEASE_CODEC_VERSION,
+            key.profileId, key.sessionId, key.sessionId, clock.format.codecVersion,
             definition.definitionRevision, definition.profileRevision, clock.startsAt.toString(),
             clock.endsAt.toString(), clock.openedAt.toString(), clock.deviceZone.id,
             clock.bootId, clock.openingElapsedMillis, clock.lastCheckedElapsedMillis,
@@ -686,16 +686,20 @@ class ProfileRepository(
             val participation = mutableListOf<OrdinaryScheduleParticipationKey>()
             for (id in schedules.definedProfileIds()) {
                 val definition = readScheduleOnlyDefinition(id) ?: continue
-                val occurrence = try {
-                    ScheduleEvaluator.evaluate(definition.windows, now, zone).current
+                val rows = occupied[id]
+                val evaluated = try {
+                    if (rows == null) ScheduleEvaluator.evaluateForScheduleOnly(definition.windows, now, zone)
+                    else ScheduleEvaluator.evaluate(definition.windows, now, zone)
                 } catch (_: DateTimeException) {
                     null
                 } ?: continue
-                if (FiniteScheduleLeaseClock.open(occurrence, tick) == null) continue
-                val rows = occupied[id]
+                val occurrence = evaluated.current ?: continue
                 if (rows == null) {
-                    standalone += definition to occurrence.startUtc
+                    if (FiniteScheduleLeaseClock.openForScheduleOnly(evaluated, tick) != null) {
+                        standalone += definition to occurrence.startUtc
+                    }
                 } else {
+                    if (FiniteScheduleLeaseClock.open(occurrence, tick) == null) continue
                     val anchor = rows.singleOrNull() ?: continue
                     if (!isEligibleOrdinaryScheduleAnchor(id, anchor.id)) continue
                     participation += OrdinaryScheduleParticipationKey(
@@ -815,7 +819,7 @@ class ProfileRepository(
             lease.occurrenceStartUtc != key.occurrenceStartUtc.toString() ||
             scheduleLedger.hasTerminal(key.profileId, lease.occurrenceStartUtc)
         ) return null
-        val clock = lease.boundClock(key.profileId, key.sessionId) ?: return null
+        val clock = lease.boundScheduleOnlyClock(key.profileId, key.sessionId) ?: return null
         return ExactScheduleOnlyClaim(lease, clock)
     }
 

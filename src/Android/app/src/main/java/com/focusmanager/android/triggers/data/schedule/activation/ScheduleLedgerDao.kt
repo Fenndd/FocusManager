@@ -39,17 +39,34 @@ internal data class ScheduleLeaseRow(
     @ColumnInfo(name = "opening_elapsed_ms") val openingElapsedMillis: Long,
     @ColumnInfo(name = "last_checked_elapsed_ms") val lastCheckedElapsedMillis: Long,
 ) {
-    fun boundClock(expectedProfileId: String, expectedSessionId: String): FiniteScheduleLeaseClock? {
+    fun boundClock(expectedProfileId: String, expectedSessionId: String): FiniteScheduleLeaseClock? =
+        boundClock(expectedProfileId, expectedSessionId, allowExtended = false)
+
+    /** Only after checking the exact standalone Normal schedule session anchor and revisions. */
+    fun boundScheduleOnlyClock(expectedProfileId: String, expectedSessionId: String): FiniteScheduleLeaseClock? =
+        boundClock(expectedProfileId, expectedSessionId, allowExtended = true)
+
+    private fun boundClock(
+        expectedProfileId: String,
+        expectedSessionId: String,
+        allowExtended: Boolean,
+    ): FiniteScheduleLeaseClock? {
         if (profileId != expectedProfileId || claimedSessionUuid != expectedSessionId ||
-            liveSessionId != expectedSessionId || codecVersion != SCHEDULE_LEASE_CODEC_VERSION ||
-            definitionRevision < 1L || profileRevisionAtOpen < definitionRevision
+            liveSessionId != expectedSessionId || definitionRevision < 1L || profileRevisionAtOpen < definitionRevision
         ) return null
+        val format = when {
+            codecVersion == SCHEDULE_LEASE_CODEC_VERSION -> ScheduleLeaseFormat.V1
+            allowExtended && codecVersion == ScheduleLeaseFormat.EXTENDED_SCHEDULE_ONLY_V2.codecVersion ->
+                ScheduleLeaseFormat.EXTENDED_SCHEDULE_ONLY_V2
+            else -> return null
+        }
         return FiniteScheduleLeaseClock.fromStored(
             occurrenceStartUtc, occurrenceEndUtc, openedAtUtc, zoneId, bootId, openingElapsedMillis,
-            lastCheckedElapsedMillis,
+            lastCheckedElapsedMillis, format,
         )
     }
 
+    // The terminal record's format and suppression key did not change.
     fun terminal(outcome: String) = ScheduleTerminalRow(
         profileId, occurrenceStartUtc, SCHEDULE_LEASE_CODEC_VERSION, definitionRevision, outcome,
     )

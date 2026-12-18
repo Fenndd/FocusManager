@@ -410,3 +410,7 @@ The existing T141 card distinguishes a matching best-effort background expiry re
 ### Internal Normal timer extension (S122)
 
 The runtime has a generation-bound Extend command for an already active standalone Normal manual timer. It samples elapsed time before the deadline and then requires the exact durable owner and old checkpoint before saving. Only successful writes request the existing best-effort alarm refresh. Seven direct Kotlin checks passed; no production caller, Android compilation, Room fixture or device run. See [S122](../docs/spec/decisions.md#s122-bind-internal-android-normal-timer-extension-to-the-current-generation).
+
+### Long finite schedule-only window with proven bounds (S123)
+
+When a skipped civil-time gap joins two weeks, witnessed gaps on both sides allow a bounded standalone Normal schedule to keep its exact start and end under the separate V2 lease codec. This does not widen ordinary participation or manual timer limits. Twenty direct JVM cases passed; the authored Room V2 End fixture and Android compilation/device handling were not run. See [S123](../docs/spec/decisions.md#s123-keep-a-witnessed-long-finite-android-schedule-only-window).

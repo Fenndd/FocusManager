@@ -15,9 +15,12 @@ import com.focusmanager.android.profiles.data.useDatabase
 import com.focusmanager.android.triggers.core.ProtectedTimeReading
 import com.focusmanager.android.triggers.core.WallClockReading
 import com.focusmanager.android.triggers.core.schedule.ScheduleWindow
+import java.time.DayOfWeek
 import java.time.DayOfWeek.MONDAY
+import java.time.DayOfWeek.SUNDAY
 import java.time.Instant
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.UUID
 import kotlinx.coroutines.test.runTest
@@ -73,6 +76,41 @@ class ScheduleOnlyRepositoryTest {
             assertTrue(repo.startNormalScheduleOnly(request.copy(key = nextKey)) {
                 tick(nextStart.plusSeconds(20), 11L, "new-boot")
             } is ScheduleOnlySessionResult.Holding)
+        }
+    }
+
+    @Test
+    fun extendedOnlyFormatRetainsUnknownBootOwnerForExactEndAndNeverReopensIt() = runTest {
+        FocusManagerDatabase.createInMemory(context).useDatabase { db ->
+            val repo = ProfileRepository(db, FakeInstalledApps())
+            val id = (repo.create(ProfileSettings("DST merged window")) as ProfileWrite.Applied).profileId
+            val days = DayOfWeek.values().toSet()
+            val m = LocalTime.MIDNIGHT
+            val windows = listOf(
+                ScheduleWindow("workweek", days - SUNDAY, m, m, allDay = true),
+                ScheduleWindow("before-gap", setOf(SUNDAY), m, LocalTime.of(2, 0)),
+                ScheduleWindow("after-gap", setOf(SUNDAY), LocalTime.of(3, 0), m),
+            )
+            assertEquals(ProfileWrite.Applied(id), repo.replaceNormalSchedule(id, 1L, windows))
+            val start = Instant.parse("2027-03-21T02:00:00Z")
+            val key = ScheduleOnlySessionKey(id, UUID.randomUUID().toString(), start)
+            val request = ScheduleOnlyStartRequest(key, 2, 2)
+            val opening = tick(start.plusSeconds(600), 1_000L).copy(deviceZone = ZoneId.of("Europe/Bratislava"))
+            assertTrue(repo.startNormalScheduleOnly(request) { opening } is ScheduleOnlySessionResult.Holding)
+            val row = db.scheduleLedgerDao().leases(id, key.sessionId).single()
+            assertEquals(ScheduleLeaseFormat.EXTENDED_SCHEDULE_ONLY_V2.codecVersion, row.codecVersion)
+            assertNull(row.boundClock(id, key.sessionId)) // Ordinary session decoder stays V1 only.
+            assertNull(row.copy(codecVersion = SCHEDULE_LEASE_CODEC_VERSION).boundScheduleOnlyClock(id, key.sessionId))
+            assertEquals(ScheduleOnlySessionResult.Unavailable, repo.reconcileNormalScheduleOnly(key) {
+                opening.copy(time = ProtectedTimeReading(9_000_000_000L, "different-boot"))
+            })
+            assertEquals(listOf(key), repo.ownedScheduleKeys())
+            assertEquals(ScheduleOnlySessionResult.Closed, repo.endNormalScheduleOnly(key))
+            assertTrue(db.scheduleLedgerDao().hasTerminal(id, start.toString()))
+            val repeat = request.copy(key = key.copy(sessionId = UUID.randomUUID().toString()))
+            assertEquals(ScheduleOnlySessionResult.Terminal, repo.startNormalScheduleOnly(repeat) {
+                error("Original occurrence is suppressed")
+            })
         }
     }
 

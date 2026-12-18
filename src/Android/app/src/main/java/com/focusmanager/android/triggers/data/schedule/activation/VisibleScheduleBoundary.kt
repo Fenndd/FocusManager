@@ -8,7 +8,6 @@ import java.time.Instant
 
 private const val MIN_VISIBLE_REPLAN_MILLIS = 100L
 private const val MAX_VISIBLE_REPLAN_MILLIS = 15 * 60 * 1_000L
-private val MAX_VISIBLE_FINITE_WINDOW = Duration.ofDays(8) // Matching the existing finite S102 lease contract.
 private val WALL_SAMPLE_TOLERANCE = Duration.ofSeconds(2)
 
 internal data class VisibleScheduleOpportunity(
@@ -53,21 +52,27 @@ internal data class ScheduleCalendarOpenings(val open: Instant?, val next: Insta
 /** Calendar forecast only; never a session claim, wake, or grant. */
 internal fun supportedScheduleOpenings(windows: List<ScheduleWindow>, tick: ScheduleLeaseTick): ScheduleCalendarOpenings {
     val empty = ScheduleCalendarOpenings(null, null)
-    val now = tick.time.wallClock?.utc ?: return empty
+    val wall = tick.time.wallClock ?: return empty
+    val now = wall.utc
     val zone = tick.deviceZone ?: return empty
     if (tick.time.bootId == null || tick.time.monotonicMillis?.let { it < 0 } != false) return empty
     return try {
-        val actual = ScheduleEvaluator.evaluate(windows, now, zone)
-        val open = actual.current?.takeIf { FiniteScheduleLeaseClock.open(it, tick) != null }?.startUtc
+        val actual = ScheduleEvaluator.evaluateForScheduleOnly(windows, now, zone)
+        val open = FiniteScheduleLeaseClock.openForScheduleOnly(actual, tick)?.startsAt
         var next = actual.nextStartUtc?.takeIf { it > now }
         repeat(4) {
             val candidate = next ?: return ScheduleCalendarOpenings(open, null)
-            val future = ScheduleEvaluator.evaluate(windows, candidate, zone).current?.takeIf { it.startUtc == candidate }
+            val future = ScheduleEvaluator.evaluateForScheduleOnly(windows, candidate, zone)
+            val occurrence = future.current?.takeIf { it.startUtc == candidate }
                 ?: return ScheduleCalendarOpenings(open, null)
-            val end = future.endUtc?.takeIf { it > candidate } ?: return ScheduleCalendarOpenings(open, null)
-            if (Duration.between(candidate, end) < MAX_VISIBLE_FINITE_WINDOW) return ScheduleCalendarOpenings(open, candidate)
+            val end = occurrence.endUtc?.takeIf { it > candidate } ?: return ScheduleCalendarOpenings(open, null)
+            // This is a forecast only. Admission will re-read actual wall and monotonic evidence.
+            val sampledAtOpening = tick.copy(time = tick.time.copy(wallClock = wall.copy(utc = candidate)))
+            if (FiniteScheduleLeaseClock.openForScheduleOnly(future, sampledAtOpening) != null) {
+                return ScheduleCalendarOpenings(open, candidate)
+            }
             // Unsupported but finite: examine only a bounded number of following chains.
-            next = ScheduleEvaluator.evaluate(windows, end, zone).nextStartUtc?.takeIf { it >= end }
+            next = ScheduleEvaluator.evaluateForScheduleOnly(windows, end, zone).nextStartUtc?.takeIf { it >= end }
         }
         ScheduleCalendarOpenings(open, null)
     } catch (_: DateTimeException) {
