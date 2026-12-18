@@ -123,6 +123,16 @@ Do not make product decisions on the owner's behalf.
 | C# tests | `tests/Shared/`, `tests/Windows/`, `tests/Linux/` |
 | Developer scripts | `scripts/<platform>/` |
 
+### Pull Requests and History
+
+Keep each PR focused on one task or a closely related group. Before publication,
+fold small corrections into the changes they fix and split independent changes.
+Give each commit a descriptive subject and a body explaining its purpose.
+Use Rebase and merge for a series of logical commits, or Squash and merge for
+a single small change. GitHub merge commits are disabled and merged branches
+are deleted automatically. Preserve published main history unless the owner
+explicitly authorizes a rewrite.
+
 ### Task Execution
 
 1. Use the lifecycle and format in `docs/engineering/TASK_FORMAT.md`. For a request given in chat,

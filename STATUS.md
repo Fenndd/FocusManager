@@ -4,7 +4,9 @@ Updated: 2026-12-18.
 
 ## Current Focus
 
-**Integrated task count:** 159 total. 87 done, 6 cancelled, 11 partial, 47 planned, and 8 blocked. [S81](docs/spec/decisions.md#s81-accept-reviewed-implementations-and-defer-complex-verification) and [S91](docs/spec/decisions.md#s91-provisionally-accept-t115-own-app-onboarding-and-battery-guidance) record provisionally accepted implementations with unrun owner QA. A partial result alone does not count as closure.
+**Integrated task count:** 160 total. 87 done, 6 cancelled, 11 partial, 47 planned, 8 blocked and 1 in review. [S81](docs/spec/decisions.md#s81-accept-reviewed-implementations-and-defer-complex-verification) and [S91](docs/spec/decisions.md#s91-provisionally-accept-t115-own-app-onboarding-and-battery-guidance) record provisionally accepted implementations with unrun owner QA. A partial result alone does not count as closure.
+
+[T160](tasks/T160-linear-main.md) restored linear history for PR #7 and configured GitHub merges. It awaits owner acceptance.
 
 [T159](tasks/T159-consolidate-and-publish-history.md) records the consolidated history and checks for [PR #7](https://github.com/Fenndd/FocusManager/pull/7). The owner accepted the merged result on 2026-12-18.
 
