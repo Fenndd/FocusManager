@@ -10,11 +10,19 @@ These artifacts record the completed review before T062 recording changes. They 
 | [windows-tests.excerpt.txt](windows-tests.excerpt.txt) | PowerShell `dotnet test FocusManager.Windows.slnf`: 411 passed, zero failures/skips |
 | [gitbash-tests.excerpt.txt](gitbash-tests.excerpt.txt) | The same Windows solution tests under Git Bash on Windows: 411 passed |
 | [windows-msbuild.excerpt.txt](windows-msbuild.excerpt.txt) | Visual Studio MSBuild 18.3 full Windows build output, including `FocusManager.App`/WinUI; reviewer recorded exit success |
-| [evaluator-probes.log](evaluator-probes.log) | Executed HEAD/current evaluator comparison: two differences and the ordinary UNC control |
+| `evaluator-probes.log` (local ignored file, cleaned up) | Executed HEAD/current evaluator comparison: two differences and the ordinary UNC control (3-line executed output preserved inline below) |
 | [Program.cs.review](Program.cs.review), [BaselineRuleEvaluator.cs.review](BaselineRuleEvaluator.cs.review), [probes.csproj.review](probes.csproj.review) | Inert diagnostic sources from the executed probe; not repository production/test inputs |
 | [final-integrity.json](final-integrity.json) | End-of-review static/preservation summary: 61 tasks, no metadata issues, 249 source files unchanged, index unchanged |
 
 The review also checked unchanged Git status and an acyclic dependency graph. The compact integrity JSON is a result summary, not the full verifier or an independently reproducible 249-file hash manifest. Baseline evaluator source is the HEAD `RuleEvaluator.cs`, renamed only to `BaselineRuleEvaluator` so both implementations can run in one process.
+
+## Recorded evaluator probe output
+
+```json
+{"Candidate":"\\\\\\srv\\share\\x","Allowed":"\\\\srv\\share","oldAllowed":false,"currentAllowed":true}
+{"Candidate":"\\\\srv\\share\\x","Allowed":"\\\\\\srv\\share","oldAllowed":false,"currentAllowed":true}
+{"Candidate":"\\\\srv\\share\\x","Allowed":"\\\\srv\\share","oldAllowed":true,"currentAllowed":true}
+```
 
 ## Reproducing the evaluator probe later
 

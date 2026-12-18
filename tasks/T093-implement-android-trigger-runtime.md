@@ -414,3 +414,9 @@ The runtime has a generation-bound Extend command for an already active standalo
 ### Long finite schedule-only window with proven bounds (S123)
 
 When a skipped civil-time gap joins two weeks, witnessed gaps on both sides allow a bounded standalone Normal schedule to keep its exact start and end under the separate V2 lease codec. This does not widen ordinary participation or manual timer limits. Twenty direct JVM cases passed; the authored Room V2 End fixture and Android compilation/device handling were not run. See [S123](../docs/spec/decisions.md#s123-keep-a-witnessed-long-finite-android-schedule-only-window).
+
+### Next planned slice
+
+- Before starting, check whether an exact internal T093 timed-start command already exists or was assigned.
+- Use the existing `ProfileRepository.startNormalTimedProfile` atomic Normal-only storage path, return the committed session identity and timer generation, and request the existing best-effort recheck only after confirmed commit.
+- Do not equate persistence with a running foreground service or introduce a background start; no production UI route is authorized by that slice. T095 still depends on T093/T094/T032, and no device or native acceptance is implied by source slices.
