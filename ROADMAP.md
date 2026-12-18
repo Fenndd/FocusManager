@@ -155,7 +155,7 @@ Exit criteria:
 | [T112](tasks/T112-implement-android-site-vectors-and-method-selector.md) | Implement Android site matching vectors and website editor | T009, T044 | done |
 | [T113](tasks/T113-implement-android-local-dns-vpn-site-filtering.md) | Implement Android local DNS VpnService website filtering | T009, T044, T111, T112 | cancelled |
 | [T114](tasks/T114-implement-android-browser-accessibility-site-filtering.md) | Implement Android browser Accessibility site filtering and SITE-006 | T009, T044, T111, T112 | partial |
-| [T115](tasks/T115-implement-android-permission-onboarding-and-battery-guide.md) | Implement Android permission onboarding and battery guidance | T008, T009, T111, T114 | partial |
+| [T115](tasks/T115-implement-android-permission-onboarding-and-battery-guide.md) | Implement Android permission onboarding and battery guidance | T008, T009, T111, T114 | done |
 | [T030](tasks/T030-research-android-advanced-capabilities.md) | Research Android content triggers and protection | T008 | done |
 
 ## M4 — Linux service and enforcement foundation

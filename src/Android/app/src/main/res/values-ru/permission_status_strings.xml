@@ -22,6 +22,11 @@
     <string name="permission_status_drawer_no_known_restriction">Известных ограничений для показа уведомления в шторке нет. Доставка уведомления не проверена.</string>
     <string name="permission_status_drawer_restricted">Уведомление о сеансе может быть скрыто в шторке. Это не показывает, работает ли блокировка приложений.</string>
     <string name="permission_status_drawer_unknown">Неизвестно, может ли Android показать уведомление о сеансе в шторке.</string>
+    <string name="permission_notification_review_app">Проверить уведомления FocusManager</string>
+    <string name="permission_notification_app_guidance">Чтобы уведомление о сеансе отображалось в шторке, проверьте разрешение на уведомления FocusManager. На этой странице Android управляет уведомлениями всего приложения.</string>
+    <string name="permission_notification_review_session_channel">Проверить категорию уведомлений о сеансе</string>
+    <string name="permission_notification_session_channel_guidance">Категория уведомлений о сеансе отключена. Её можно проверить отдельно. Это не меняет блокировку приложений.</string>
+    <string name="permission_notification_settings_unavailable">Не удалось открыть эти настройки уведомлений.</string>
     <string name="permission_status_notification_permission">Разрешение на показ уведомлений</string>
     <string name="permission_status_notification_permission_missing">Разрешение не предоставлено. Уведомление о сеансе может быть скрыто в шторке.</string>
     <string name="permission_status_notification_app_setting">Уведомления FocusManager</string>
@@ -45,6 +50,13 @@
     <string name="permission_guide_settings_action_help">Проверьте это разрешение в настройках Android. FocusManager не меняет разрешения за вас.</string>
     <string name="permission_guide_accessibility">Специальные возможности для приложений необязательны. На главном экране есть отдельная настройка с объяснением перед выбором. Эта инструкция не выдаёт разрешений. Распознавание приложений не включает фильтрацию сайтов: она пока недоступна.</string>
     <string name="permission_guide_restricted_settings">Android может ограничивать специальные возможности для приложений, установленных не из Google Play. Если доступен стандартный способ, для блокировки приложений специальные возможности не нужны.</string>
+    <string name="permission_advanced_protection_title">Расширенная защита Android</string>
+    <string name="permission_advanced_protection_description">Здесь можно проверить, включена ли расширенная защита Android. Android может записать факт проверки. Она не меняет настройки и не подтверждает работу специальных возможностей или фильтрации сайтов.</string>
+    <string name="permission_advanced_protection_check">Проверить расширенную защиту</string>
+    <string name="permission_advanced_protection_checking">Проверяем расширенную защиту</string>
+    <string name="permission_advanced_protection_enabled">По данным Android, расширенная защита включена.</string>
+    <string name="permission_advanced_protection_disabled">По данным Android, расширенная защита выключена.</string>
+    <string name="permission_advanced_protection_unknown">Не удалось проверить расширенную защиту. Её состояние неизвестно.</string>
     <string name="permission_status_active_rules_unknown">Не удалось определить ограничения приложений в активных сеансах.</string>
     <string name="permission_status_active_scope">Требования для блокировки приложений показаны для активных сеансов.</string>
     <string name="permission_status_screen_title">Разрешения и состояние защиты</string>

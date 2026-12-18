@@ -221,6 +221,25 @@ class PermissionStatusPresentationTest {
     }
 
 
+    @Test
+    fun sessionNoticeGuidanceOnlyOffersAnApplicableOwnSettingsTarget() {
+        assertEquals(null, sessionNotificationSettingsStep(null))
+        val unknown = PermissionObservations(36)
+        assertEquals(null, sessionNotificationSettingsStep(unknown.copy(api = 32, notificationPermission = false)))
+        assertEquals(SessionNotificationSettings.APP, sessionNotificationSettingsStep(unknown))
+        val notGranted = unknown.copy(notificationPermission = false, sessionNotificationChannelEnabled = false)
+        assertEquals(SessionNotificationSettings.APP, sessionNotificationSettingsStep(notGranted))
+
+        val granted = unknown.copy(notificationPermission = true)
+        assertEquals(null, sessionNotificationSettingsStep(granted))
+        assertEquals(null, sessionNotificationSettingsStep(granted.copy(sessionNotificationChannelEnabled = true)))
+        assertEquals(
+            SessionNotificationSettings.SESSION_CHANNEL,
+            sessionNotificationSettingsStep(granted.copy(sessionNotificationChannelEnabled = false)),
+        )
+    }
+
+
     private fun mounted(activeSet: ActiveProfileSet?, facts: PermissionObservations): Map<Int, Int> {
         val rows = PermissionStatusPresentation.currentRows(activeSet, facts)
         val indexed = rows.associate { it.titleRes to it.detailRes }

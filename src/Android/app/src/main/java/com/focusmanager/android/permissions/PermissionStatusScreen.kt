@@ -26,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -34,6 +35,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -42,8 +44,16 @@ import com.focusmanager.android.R
 import com.focusmanager.android.profiles.data.ActiveProfileSet
 import com.focusmanager.android.service.AppDetectionService
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+private class AdvancedProtectionVisit {
+    var result by mutableStateOf<AdvancedProtectionStatus?>(null)
+    var checking by mutableStateOf(false)
+    var job: Job? = null
+}
 
 /** Read only while this route is shown and resumed. Returning from another app re-observes own grants. */
 @Composable
@@ -54,12 +64,27 @@ internal fun PermissionStatusRoute(
 ) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val context = LocalContext.current
+    val advancedProtection = remember(app) { AndroidAdvancedProtectionStatus.forApplication(app) }
+    val checkScope = rememberCoroutineScope()
+    var protectionVisit by remember(advancedProtection, lifecycle) { mutableStateOf<AdvancedProtectionVisit?>(null) }
+    if (advancedProtection.isApplicable) {
+        LifecycleResumeEffect(advancedProtection) {
+            val visit = AdvancedProtectionVisit()
+            protectionVisit = visit
+            onPauseOrDispose {
+                protectionVisit = null
+                visit.result = null
+                visit.job?.cancel()
+            }
+        }
+    }
     // This existing app-only signal suppresses the fallback prompt; never a website consent signal.
     val appAccessibilityConnected by AppDetectionService.isConnected.collectAsStateWithLifecycle()
     val snapshot = remember(app) { AndroidPermissionSnapshot.forApplication(app) }
     var observations by remember(snapshot, lifecycle) { mutableStateOf<PermissionObservations?>(null) }
     var openingSettings by remember(snapshot, lifecycle) { mutableStateOf(false) }
     var failedStep by remember(snapshot, lifecycle) { mutableStateOf<StandardAppGrant?>(null) }
+    var failedNotificationStep by remember(snapshot, lifecycle) { mutableStateOf<SessionNotificationSettings?>(null) }
     LaunchedEffect(snapshot, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             try {
@@ -76,6 +101,7 @@ internal fun PermissionStatusRoute(
                 observations = null
                 openingSettings = false
                 failedStep = null
+                failedNotificationStep = null
             }
         }
     }
@@ -83,6 +109,7 @@ internal fun PermissionStatusRoute(
     val current = observations?.forCurrentAppAccessibilityConnection(appAccessibilityConnected)
         ?: PermissionObservations(api = Build.VERSION.SDK_INT)
     val nextStep = nextAppPreparationSettings(observations, appAccessibilityConnected)
+    val nextNotificationStep = sessionNotificationSettingsStep(observations)
     PermissionStatusScreen(
         rows = PermissionStatusPresentation.currentRows(activeSet, current),
         observations = current,
@@ -96,6 +123,35 @@ internal fun PermissionStatusRoute(
             ) {
                 openingSettings = openStandardAppGrantSettings(context, grant)
                 failedStep = grant.takeUnless { openingSettings }
+            }
+        },
+        notificationStep = nextNotificationStep.takeUnless { openingSettings },
+        notificationSettingsUnavailable = nextNotificationStep != null && failedNotificationStep == nextNotificationStep,
+        onReviewNotificationSettings = { step ->
+            // Recheck the latest own-app snapshot. Never open Settings as a result of observing it.
+            if (!openingSettings && lifecycle.currentState == Lifecycle.State.RESUMED &&
+                sessionNotificationSettingsStep(observations) == step
+            ) {
+                openingSettings = openSessionNotificationSettings(context, step)
+                failedNotificationStep = step.takeUnless { openingSettings }
+            }
+        },
+        protectionVisit = protectionVisit,
+        onCheckAdvancedProtection = {
+            val visit = protectionVisit
+            if (visit != null && !visit.checking && lifecycle.currentState == Lifecycle.State.RESUMED) {
+                visit.checking = true
+                visit.result = null
+                visit.job = checkScope.launch {
+                    try {
+                        val result = withContext(Dispatchers.IO) { advancedProtection.read() }
+                        if (protectionVisit === visit && lifecycle.currentState == Lifecycle.State.RESUMED) {
+                            visit.result = result
+                        }
+                    } finally {
+                        visit.checking = false
+                    }
+                }
             }
         },
         onBack = onBack,
@@ -112,6 +168,11 @@ private fun PermissionStatusScreen(
     settingsStep: StandardAppGrant?,
     settingsUnavailable: Boolean,
     onReviewSettings: (StandardAppGrant) -> Unit,
+    notificationStep: SessionNotificationSettings?,
+    notificationSettingsUnavailable: Boolean,
+    onReviewNotificationSettings: (SessionNotificationSettings) -> Unit,
+    protectionVisit: AdvancedProtectionVisit?,
+    onCheckAdvancedProtection: () -> Unit,
     onBack: () -> Unit,
 ) {
     var showGuide by remember { mutableStateOf(false) }
@@ -168,6 +229,9 @@ private fun PermissionStatusScreen(
                     )
                 }
             }
+            if (protectionVisit != null) {
+                item { AdvancedProtectionCheck(protectionVisit, onCheckAdvancedProtection) }
+            }
             items(rows, key = { it.titleRes }) { row ->
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(
@@ -183,6 +247,17 @@ private fun PermissionStatusScreen(
                             text = stringResource(row.detailRes),
                             style = MaterialTheme.typography.bodyMedium,
                         )
+                        if (row.titleRes == R.string.permission_status_drawer) {
+                            if (notificationStep != null) {
+                                Text(stringResource(notificationStep.guidance), style = MaterialTheme.typography.bodyMedium)
+                                OutlinedButton(onClick = { onReviewNotificationSettings(notificationStep) }) {
+                                    Text(stringResource(notificationStep.reviewLabel))
+                                }
+                            }
+                            if (notificationSettingsUnavailable) {
+                                Text(stringResource(R.string.permission_notification_settings_unavailable))
+                            }
+                        }
                     }
                 }
             }
@@ -226,6 +301,36 @@ private fun AppPreparationGuide(
             if (observations.api >= Build.VERSION_CODES.TIRAMISU) {
                 Text(stringResource(R.string.permission_guide_restricted_settings))
             }
+        }
+    }
+}
+
+@Composable
+private fun AdvancedProtectionCheck(visit: AdvancedProtectionVisit, onCheck: () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.permission_advanced_protection_title),
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(stringResource(R.string.permission_advanced_protection_description))
+            OutlinedButton(onClick = onCheck, enabled = !visit.checking) {
+                Text(stringResource(if (visit.checking) {
+                    R.string.permission_advanced_protection_checking
+                } else R.string.permission_advanced_protection_check))
+            }
+            val result = when (visit.result) {
+                AdvancedProtectionStatus.ENABLED -> R.string.permission_advanced_protection_enabled
+                AdvancedProtectionStatus.DISABLED -> R.string.permission_advanced_protection_disabled
+                AdvancedProtectionStatus.UNKNOWN, AdvancedProtectionStatus.NOT_APPLICABLE ->
+                    R.string.permission_advanced_protection_unknown
+                null -> null
+            }
+            result?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium) }
         }
     }
 }

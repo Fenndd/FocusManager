@@ -139,6 +139,65 @@ class PermissionStatusResourcesTest {
     }
 
 
+    @Test
+    fun notificationGuideTargetsOwnAppOrExactSessionChannelWithoutLaunching() {
+        val app = ApplicationProvider.getApplicationContext<Context>()
+        val appIntent = SessionNotificationSettings.APP.settingsIntent(app)
+        val sessionIntent = SessionNotificationSettings.SESSION_CHANNEL.settingsIntent(app)
+        assertEquals(Settings.ACTION_APP_NOTIFICATION_SETTINGS, appIntent.action)
+        assertEquals(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS, sessionIntent.action)
+        assertEquals(app.packageName, appIntent.getStringExtra(Settings.EXTRA_APP_PACKAGE))
+        assertEquals(app.packageName, sessionIntent.getStringExtra(Settings.EXTRA_APP_PACKAGE))
+        assertEquals(null, appIntent.getStringExtra(Settings.EXTRA_CHANNEL_ID))
+        assertEquals("focus_session_status", sessionIntent.getStringExtra(Settings.EXTRA_CHANNEL_ID))
+        assertEquals(setOf(Settings.EXTRA_APP_PACKAGE), appIntent.extras?.keySet())
+        assertEquals(setOf(Settings.EXTRA_APP_PACKAGE, Settings.EXTRA_CHANNEL_ID), sessionIntent.extras?.keySet())
+        assertEquals(null, appIntent.component)
+        assertEquals(null, sessionIntent.component)
+    }
+
+    @Test
+    fun sessionNotificationGuidanceIsLocalizedAndExplainsTheWiderAppSetting() {
+        val en = locale("en")
+        val ru = locale("ru")
+        for (id in SessionNotificationSettings.entries.flatMap { listOf(it.reviewLabel, it.guidance) } +
+            R.string.permission_notification_settings_unavailable
+        ) {
+            assertTrue(en.getString(id).isNotBlank())
+            assertTrue(ru.getString(id).any { it in 'А'..'я' })
+            assertNotEquals(en.getString(id), ru.getString(id))
+        }
+        assertTrue(en.getString(SessionNotificationSettings.APP.guidance).contains("whole app"))
+        assertTrue(ru.getString(SessionNotificationSettings.APP.guidance).contains("всего приложения"))
+    }
+
+
+    @Test
+    fun advancedProtectionCheckIsLocalizedWithoutClaimingAccessibilityAvailability() {
+        val en = locale("en")
+        val ru = locale("ru")
+        for (id in listOf(
+            R.string.permission_advanced_protection_title,
+            R.string.permission_advanced_protection_description,
+            R.string.permission_advanced_protection_check,
+            R.string.permission_advanced_protection_checking,
+            R.string.permission_advanced_protection_enabled,
+            R.string.permission_advanced_protection_disabled,
+            R.string.permission_advanced_protection_unknown,
+        )) {
+            assertTrue(en.getString(id).isNotBlank())
+            assertTrue(ru.getString(id).any { it in 'А'..'я' })
+            assertNotEquals(en.getString(id), ru.getString(id))
+        }
+        val enDescription = en.getString(R.string.permission_advanced_protection_description)
+        val ruDescription = ru.getString(R.string.permission_advanced_protection_description)
+        assertTrue(enDescription.contains("Android may record this check"))
+        assertTrue(ruDescription.contains("Android может записать факт проверки"))
+        assertTrue(enDescription.contains("does not verify Accessibility or website filtering"))
+        assertTrue(ruDescription.contains("не подтверждает работу специальных возможностей или фильтрации сайтов"))
+    }
+
+
     private fun locale(language: String): Context {
         val app = ApplicationProvider.getApplicationContext<Context>()
         val config = Configuration(app.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) }

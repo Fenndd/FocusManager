@@ -22,6 +22,11 @@
     <string name="permission_status_drawer_no_known_restriction">No known restriction on the notification drawer. Delivery has not been verified.</string>
     <string name="permission_status_drawer_restricted">The session notification may be hidden in the notification drawer. This does not establish whether app blocking works.</string>
     <string name="permission_status_drawer_unknown">It is not known whether Android can show the session notification in the notification drawer.</string>
+    <string name="permission_notification_review_app">Review FocusManager notifications</string>
+    <string name="permission_notification_app_guidance">If you want the session notification to appear in the drawer, review FocusManager’s app notification permission. Android controls notifications for the whole app on that page.</string>
+    <string name="permission_notification_review_session_channel">Review session notification category</string>
+    <string name="permission_notification_session_channel_guidance">The session notification category is off. You can review that category separately. This does not change app blocking.</string>
+    <string name="permission_notification_settings_unavailable">Could not open these notification settings.</string>
     <string name="permission_status_notification_permission">Permission to show notifications</string>
     <string name="permission_status_notification_permission_missing">Not granted. The session notification may be hidden in the notification drawer.</string>
     <string name="permission_status_notification_app_setting">FocusManager notifications</string>
@@ -45,6 +50,13 @@
     <string name="permission_guide_settings_action_help">Review this step in Android Settings. FocusManager does not change permissions for you.</string>
     <string name="permission_guide_accessibility">App Accessibility is optional. Its control on Home explains what it does before you choose. This guide grants nothing. App detection does not enable website filtering, which is currently unavailable.</string>
     <string name="permission_guide_restricted_settings">Android may restrict Accessibility on apps installed outside Google Play. App blocking does not require the optional Accessibility method if the standard method is available.</string>
+    <string name="permission_advanced_protection_title">Android Advanced Protection</string>
+    <string name="permission_advanced_protection_description">Check whether Android Advanced Protection is on. Android may record this check. It changes no settings and does not verify Accessibility or website filtering.</string>
+    <string name="permission_advanced_protection_check">Check Advanced Protection</string>
+    <string name="permission_advanced_protection_checking">Checking Advanced Protection</string>
+    <string name="permission_advanced_protection_enabled">Android reports Advanced Protection is on.</string>
+    <string name="permission_advanced_protection_disabled">Android reports Advanced Protection is off.</string>
+    <string name="permission_advanced_protection_unknown">Could not check Advanced Protection. Its status is unknown.</string>
     <string name="permission_status_active_rules_unknown">The app restrictions requested by active sessions could not be determined.</string>
     <string name="permission_status_active_scope">App-blocking requirements shown here apply to active sessions.</string>
     <string name="permission_status_screen_title">Permissions &amp; Protection Status</string>
