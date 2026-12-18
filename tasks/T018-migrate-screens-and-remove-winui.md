@@ -27,7 +27,7 @@ After T017, migrate `src/Windows/FocusManager.App/Views/`: applications, folders
 
 ## Scope
 
-Prepared source only: the detached website-rule editor in [S67](../docs/spec/decisions.md#s67-prepare-the-detached-desktop-website-rule-editor) consumes the accepted T017 React shell conventions and T022 input vectors, not T017's owner-run native check or T016's live agent/service/tray result. Keep the task planned and do not mount this editor, connect it to persistence or remove WinUI under this preparation.
+Prepared source only: the detached website-rule editor in [S67](../docs/spec/decisions.md#s67-prepare-the-detached-desktop-website-rule-editor) consumes the accepted T017 React shell conventions and T022 input vectors, not T017's owner-run native check or T016's live agent/service/tray result. The detached folder control in S72 likewise consumes only caller-supplied folder rows, root inventory and access state. Keep the task planned; do not mount these editors, connect them to persistence or remove WinUI under this preparation.
 
 In scope:
 1. Tauri application/folder/site lists: add through file/folder selection or pattern input, remove, and edit the “include subfolders” flag.
@@ -58,3 +58,12 @@ None
 ## Result
 
 Source preparation only (2026-12-17): six detached Desktop source/test files add an EN/RU draft-only website rule editor, matching canonical pattern length, normalization and duplicate checks. The exact candidate passed 47 Node tests using shared site normalization vectors and locked TypeScript 6.0.3 `--noEmit`; [S67](../docs/spec/decisions.md#s67-prepare-the-detached-desktop-website-rule-editor) records the source and evidence. No Vite bundle, mounted rendering, native command, save path, WinUI removal or Windows solution test was run. T016 and the existing full migration gates still apply; T018 remains planned.
+
+**Existing-folder editor preparation, 2026-12-18.** The detached EN/RU control
+displays the fixed nonrecursive system root only from one confirmed inventory
+entry. Existing ordinary user rows can be removed or have their subfolder
+flag changed when editing is permitted. An explicit recursive user rule for
+the root can be removed without removing the fixed exception. An absent or
+ambiguous root cannot enable edits. No picker, filesystem access, agent IPC,
+persistence, app mount or WinUI cutover was added. See [S72](../docs/spec/decisions.md#s72-distinguish-fixed-and-user-recursive-folder-roots-in-drafts)
+for focused evidence. T018 remains planned.

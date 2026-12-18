@@ -1,18 +1,14 @@
-import type { ActiveLocalSessionDto, ProfileDocumentDto, WebsiteRuleDto } from "../../../../contracts/generated/ts/ipc.ts";
+import type { ProfileDocumentDto, WebsiteRuleDto } from "../../../../contracts/generated/ts/ipc.ts";
 import { validateSiteDraft } from "../rules/site-input.ts";
 import type { WebsiteRuleDraftRemoval } from "../rules/WebsiteRuleEditor.tsx";
 
-export type ProfileSessionObservation =
-  | { kind: "known"; sessions: readonly ActiveLocalSessionDto[] }
-  | { kind: "unavailable" };
-
-export type ProfileWebsiteEditAccess = "editable" | "active" | "unavailable" | "deleted";
+import { profileDraftAccess } from "./profile-draft-access.ts";
+import type { ProfileDraftAccess, ProfileSessionObservation } from "./profile-draft-access.ts";
+export type { ProfileSessionObservation } from "./profile-draft-access.ts";
+export type ProfileWebsiteEditAccess = ProfileDraftAccess;
 
 export function profileWebsiteDraftView(profile: ProfileDocumentDto, observation: ProfileSessionObservation) {
-  const access: ProfileWebsiteEditAccess = profile.sync.deleted ? "deleted"
-    : observation.kind !== "known" ? "unavailable"
-    : observation.sessions.some((session) => session.profileId === profile.profileId) ? "active"
-    : "editable";
+  const access = profileDraftAccess(profile, observation);
   const hostPatterns = profile.sharedRules.websites.map((site) => site.hostPattern);
   return { access, hostPatterns, unrestricted: hostPatterns.length === 0 };
 }

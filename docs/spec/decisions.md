@@ -1483,3 +1483,24 @@ manifest SHA-256 is
 `c0c279ca7f3f9d647e04a13d5ddad843d76234b389d2442d4bd57314ea26cb75`.
 This scoped check is not the full Shared or Windows solution test; T149
 remains partial pending its unfiltered isolated Windows check.
+
+### S72. Distinguish fixed and user-recursive folder roots in drafts
+
+The detached desktop list uses caller-supplied default-exception inventory:
+there must be exactly one enabled, protected system-drive-root entry with a
+canonical drive-root path. Never guess a drive from the environment. The
+fixed root is always nonrecursive and cannot be removed. In either profile
+mode a *user* rule for that root with subfolders enabled is a different rule:
+the caller can remove it or turn off recursion without changing the fixed
+default. Ordinary row proposals preserve duplicate-row identity and metadata.
+Unresolved paths, ambiguous inventory, deleted profiles and active or
+unconfirmed session state cannot enable edits.
+
+The corrected author pin `9616874a401b4dcb13a0933ddac1f164a97cd2e1`
+(Desktop `586e78c9c010ee8e42bdfcca19f06da2694a5778`) passed all 67
+Node tests, including synthetic callbacks in both modes. Locked TypeScript
+6.0.3 `--noEmit` and the generated IPC-contract drift check exited 0.
+Evidence manifest SHA-256:
+`b2560a57adc9ea9d13a05f8234d2e6b2be1e3b30e5595fffc65c06c41a9c93f4`.
+This is source preparation for T018/T136. No picker, filesystem lookup, live
+IPC, persistence, route, native UI or WinUI cutover was exercised or implied.

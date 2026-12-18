@@ -23,7 +23,7 @@ Let a desktop user create, rename, delete and edit profiles, choose the mode, ed
 
 Created by [T032](T032-plan-profile-runtime-and-editors.md). Exact `src/Desktop` paths are created by T017; adjust the area to its layout before this task becomes `ready`.
 
-Prepared source only: the detached website draft section in [S69](../docs/spec/decisions.md#s69-prepare-the-detached-desktop-profile-website-draft-section) consumes the integrated T018 website editor and the existing T017 locale convention, not T018's missing app/folder editors or WinUI cutover, T017's owner-run native check, or a live agent. It consumes T134 generated DTOs, not profile/session handlers. The shared editor change is scoped to the optional draft row-removal callback and does not change the standalone T018 fallback. Do not mount a route or add persistence under this preparation; the full task remains planned.
+Prepared source only: the detached website draft section in [S69](../docs/spec/decisions.md#s69-prepare-the-detached-desktop-profile-website-draft-section) consumes the integrated T018 website editor and the existing T017 locale convention, not T018's missing app/folder editors or WinUI cutover, T017's owner-run native check, or a live agent. It consumes T134 generated DTOs, not profile/session handlers. The shared editor change is scoped to the optional draft row-removal callback and does not change the standalone T018 fallback. The detached folder section in S72 consumes T018's bounded folder-list control and T134 DTOs; it does not depend on profile/session handlers, a picker or the WinUI cutover. Do not mount a route or add persistence under this preparation; the full task remains planned.
 
 In scope:
 1. Profile list with an empty state that offers creating the first profile; no seeded or imported profile (PRF-001, N3).
@@ -57,3 +57,12 @@ None.
 ## Result
 
 Source preparation only (2026-12-17): a detached EN/RU profile website section using T134 DTOs and the T018 editor. Active, deleted or unconfirmed-session profiles have no editing controls. The component returns only a normalized add or a removal matching the exact index, host and display name; duplicate hosts preserve the unselected row and its metadata. Empty website lists show the unrestricted warning. [S69](../docs/spec/decisions.md#s69-prepare-the-detached-desktop-profile-website-draft-section) records 59 Node tests (including the React callback fixtures), exact TypeScript 6.0.3 and the generated-contract check. No route, full profile/editor implementation, real IPC/persistence or native UI was verified. T136 remains planned.
+
+**Detached profile folder section, 2026-12-18.** The section reuses T018's
+folder draft controls and the existing profile read-only guard. Proposals
+identify the selected row by index and its original values, preserving
+metadata and row order when the caller edits duplicate paths. It never writes
+a stored profile. The fixed default is not a user rule; a system-root rule with
+subfolders explicitly enabled remains editable in either mode.
+The 67 Node tests, TypeScript and contract drift check in [S72](../docs/spec/decisions.md#s72-distinguish-fixed-and-user-recursive-folder-roots-in-drafts)
+do not establish a mounted workflow. The full T136 task remains planned.

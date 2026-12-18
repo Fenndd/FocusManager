@@ -1,0 +1,16 @@
+{
+  "folders": "Windows folders",
+  "fixedRoot": "Always allowed by the system root rule",
+  "rootOnly": "This fixed rule does not include subfolders.",
+  "unknownRoot": "System root unavailable. Folder rules are read-only.",
+  "active": "End this profile’s sessions before editing folders.",
+  "unavailable": "Folder rules are read-only until session status is known.",
+  "deleted": "This profile has been deleted.",
+  "empty": "No user folder rules: this profile does not restrict folders.",
+  "include": "Include subfolders",
+  "remove": "Remove",
+  "includes": "Includes subfolders",
+  "folderOnly": "Folder only",
+  "root": "Stored system root entry (read-only).",
+  "unresolved": "Path not confirmed; read-only."
+}
