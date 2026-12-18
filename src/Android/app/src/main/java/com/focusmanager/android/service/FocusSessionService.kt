@@ -42,6 +42,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
@@ -107,7 +108,7 @@ class FocusSessionService : Service() {
         }
         if (monitor?.isActive != true) {
             monitor = scope.launch {
-                app.profileRepository.observeActiveSet().map<ActiveProfileSet, ActiveProfileSet?> { it }
+                app.schedules.observe().map { it.activeSet }.distinctUntilChanged().map<ActiveProfileSet, ActiveProfileSet?> { it }
                     .retryWhen { failure, _ ->
                         if (failure !is RuntimeException || failure is CancellationException) return@retryWhen false
                         emit(null) // Cancel the previous generation before any retry/degraded display.
@@ -118,11 +119,11 @@ class FocusSessionService : Service() {
                         show(Detection.UNAVAILABLE)
                         return@collectLatest
                     }
-                    if (active.sessions.isEmpty()) {
+                    if (!active.hasEnforcementOwners) {
                         val observedStart = lastStartId
                         // A newer manual start may be committed while an empty emission is queued.
                         val stillEmpty = try {
-                            app.profileRepository.activeSet().sessions.isEmpty()
+                            !app.schedules.currentActiveSet().hasEnforcementOwners
                         } catch (e: CancellationException) {
                             throw e
                         } catch (_: RuntimeException) {
@@ -173,12 +174,14 @@ class FocusSessionService : Service() {
         }
         val snapshot = ComposedProfileEnforcement(activation, defaults)
         // The active set can change during package lookups even before Room emits its next value.
-        if (app.profileRepository.activeSet() != activation) kotlinx.coroutines.awaitCancellation()
+        if (app.schedules.currentActiveSet() != activation) kotlinx.coroutines.awaitCancellation()
         rules = snapshot
         generation = activation
         acknowledgeDisplay = ::acknowledge
         dismissDisplay = ::dismiss
-        if (!lifecycleStarted) {
+        if (activation.sessions.isEmpty()) {
+            endLifecycle() // Keep the existing statistics/protection handoff ordinary-only.
+        } else if (!lifecycleStarted) {
             lifecycleStarted = true
             lifecycleListener?.onEnforcementStarted(activation.sessions.minOf { it.startedAtEpochMs })
         }
@@ -288,7 +291,11 @@ class FocusSessionService : Service() {
             ) return@launch
             val ticket = delivery.acknowledge(token) ?: return@launch
             show(path)
-            attemptRecorder?.onBlocked(ticket.packageName, ticket.reason, System.currentTimeMillis())
+            val ordinaryReason = if (expected.verifiedSchedules.isEmpty()) ticket.reason
+                else rules?.ordinaryDenialForRecordedPackage(ticket.packageName)
+            if (ordinaryReason != null) {
+                attemptRecorder?.onBlocked(ticket.packageName, ordinaryReason, System.currentTimeMillis())
+            }
             app.ownBlockedNotices.onApplicationDisplayed(ticket.packageName, ticket.reason) {
                 // Both the preference observation and active-set refresh can suspend.
                 val stillActive = generationStillActive(expected)
@@ -301,7 +308,7 @@ class FocusSessionService : Service() {
 
     private suspend fun generationStillActive(expected: ActiveProfileSet): Boolean {
         val persisted = try {
-            app.profileRepository.activeSet()
+            app.schedules.currentActiveSet()
         } catch (e: CancellationException) {
             throw e
         } catch (_: RuntimeException) {

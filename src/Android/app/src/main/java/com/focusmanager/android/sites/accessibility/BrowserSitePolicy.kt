@@ -79,7 +79,7 @@ internal object BrowserSitePolicy {
     }
 
     private fun restrictedWebsiteRules(activeSet: ActiveProfileSet): List<ProfileRules>? {
-        val activeIds = activeSet.sessions.mapTo(hashSetOf()) { it.profileId }
+        val activeIds = activeSet.enforcementProfileIds()
         val rules = activeSet.rules
         // The T142 snapshot supplies one rule row per active profile, including empty lists.
         // Missing, duplicate or stale rows are not authority to classify a browser or read text.

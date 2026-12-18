@@ -48,4 +48,8 @@
     <string name="profiles_startup_explicit">Выбранные профили</string>
     <string name="profiles_last_used_explanation">Учитываются только профили с действующим сеансом, запущенным вручную. Этот вариант не перезапускает завершённый сеанс.</string>
     <string name="profiles_last_used_empty">Нет активных сеансов, запущенных вручную.</string>
+    <string name="profiles_session_schedule">Сессия по расписанию</string>
+    <string name="profiles_schedule_verified">Время расписания подтверждено. Статус блокировки показан выше.</string>
+    <string name="profiles_schedule_degraded">Время расписания не удалось подтвердить. Эта сессия не блокирует приложения и сайты, но её можно завершить.</string>
+    <string name="profiles_schedule_storage_unavailable">Не удалось проверить некоторые сохранённые записи расписаний. Они не применяют ограничения, данные не удалены.</string>
 </resources>

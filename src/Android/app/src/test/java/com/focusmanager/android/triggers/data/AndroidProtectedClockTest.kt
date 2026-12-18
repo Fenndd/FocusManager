@@ -56,6 +56,16 @@ class AndroidProtectedClockTest {
         assertEquals(ProtectedTimeReading(), failing)
     }
 
+    @Test
+    fun verificationInsideAdmittedProcessReusesBootWithoutCallingAProvider() {
+        val clock = AndroidProtectedClock({ 99L }, { throw AssertionError("unexpected Settings provider read") }, { Instant.EPOCH })
+        assertEquals(
+            ProtectedTimeReading(99L, "android-boot:7", WallClockReading(Instant.EPOCH, trusted = false)),
+            clock.readInVerifiedProcessBoot(7),
+        )
+        assertNull(clock.readInVerifiedProcessBoot(-1).bootId)
+    }
+
     @Test(expected = CancellationException::class)
     fun cancelledClockReadIsNotMissingEvidence() {
         AndroidProtectedClock({ 1L }, { throw CancellationException() }, { Instant.EPOCH }).read()

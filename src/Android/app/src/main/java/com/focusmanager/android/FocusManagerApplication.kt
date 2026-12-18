@@ -12,6 +12,8 @@ import com.focusmanager.android.profiles.composition.ProfileCompositionEvaluator
 import com.focusmanager.android.profiles.data.ProfileRepository
 import com.focusmanager.android.triggers.core.TimerWorkerMailbox
 import com.focusmanager.android.triggers.data.ManualProfileTimerRuntime
+import com.focusmanager.android.triggers.data.AndroidProtectedClock
+import com.focusmanager.android.triggers.data.schedule.activation.VisibleScheduleRuntime
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -19,6 +21,9 @@ class FocusManagerApplication : Application() {
     internal val ownBlockedNotices by lazy { OwnBlockedNoticeRuntime.forApplication(this) }
     internal val timerWorker = TimerWorkerMailbox() // independent of lazy Room initialization
     internal val manualProfileTimers by lazy { ManualProfileTimerRuntime.forApplication(this) }
+    internal val schedules by lazy {
+        VisibleScheduleRuntime(profileRepository, AndroidProtectedClock(contentResolver)::readInVerifiedProcessBoot)
+    }
 
     val database: FocusManagerDatabase by lazy {
         FocusManagerDatabase.create(this)
@@ -36,8 +41,8 @@ class FocusManagerApplication : Application() {
      * Effective website category only. This does not start a filter, read a URL, or alter browser
      * settings; T143 consumes the same active profile source when its own adoption is implemented.
      */
-    fun observeWebsiteRestrictions() = profileRepository.observeActiveSet()
-        .map { ProfileCompositionEvaluator().restrictsWebsites(it.rules) }.distinctUntilChanged()
+    fun observeWebsiteRestrictions() = schedules.observe()
+        .map { ProfileCompositionEvaluator().restrictsWebsites(it.activeSet.rules) }.distinctUntilChanged()
 
     val appRuleRepository: AppRuleRepository by lazy {
         AppRuleRepository(

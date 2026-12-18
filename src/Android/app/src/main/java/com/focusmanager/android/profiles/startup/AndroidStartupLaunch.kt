@@ -25,18 +25,38 @@ internal class AndroidStartupLaunch(
     }
 }
 
-internal suspend fun handleStartupLaunch(app: FocusManagerApplication) {
+internal suspend fun handleStartupLaunch(app: FocusManagerApplication, visibleEntry: (() -> Boolean)? = null) {
     val clock = AndroidProtectedClock(app.contentResolver)
+    var establishedBoot: Int? = null
     AndroidStartupLaunch(
         bootCount = { withContext(Dispatchers.IO) { clock.readBootCount() } },
-        applyBootStartup = { app.profileRepository.applyBootStartup(it) },
-        recover = { recoverActiveSessions(app) },
+        applyBootStartup = { if (app.profileRepository.applyBootStartupDecision(it)) establishedBoot = it },
+        recover = { recoverActiveSessions(app, visibleEntry, establishedBoot) },
     ).handle()
 }
 
 /** Restore only validated existing sessions, including any just committed by the opt-in policy. */
-internal suspend fun recoverActiveSessions(app: FocusManagerApplication) = recoverExistingSessions(
-    prepareManualTimers = { app.manualProfileTimers.beginStartupRecovery() },
-    hasActiveSessions = { app.profileRepository.activeSet().sessions.isNotEmpty() },
-    requestForeground = { FocusSessionService.start(app) },
-)
+internal suspend fun recoverActiveSessions(
+    app: FocusManagerApplication,
+    visibleEntry: (() -> Boolean)? = null,
+    establishedBoot: Int? = null,
+) {
+    recoverExistingSessions(
+        prepareManualTimers = { app.manualProfileTimers.beginStartupRecovery() },
+        hasActiveSessions = { app.profileRepository.activeSet().sessions.isNotEmpty() },
+        requestForeground = {
+            if (visibleEntry?.invoke() != false) {
+                FocusSessionService.start(app)
+            }
+        },
+    )
+    // Receiver and background paths stop above. Optional schedule work never delays the existing
+    // ordinary request, and the known boot avoids a provider call under the schedule gate.
+    if (visibleEntry == null || establishedBoot == null || !visibleEntry()) return
+    app.schedules.refreshFromVisibleEntry(establishedBoot, visibleEntry)
+    if (!visibleEntry()) return
+    // Do not infer this request was covered by an earlier ordinary start: its service could
+    // already be stopping. The same service path rechecks the combined authority and start ID.
+    val activeSchedule = app.schedules.currentActiveSet().verifiedSchedules.isNotEmpty()
+    if (activeSchedule && visibleEntry()) FocusSessionService.start(app)
+}

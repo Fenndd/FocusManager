@@ -15,6 +15,8 @@ import com.focusmanager.android.profiles.data.ProfileStorageSnapshot
 import com.focusmanager.android.profiles.data.ProfileWrite
 import com.focusmanager.android.profiles.data.StoredProfile
 import com.focusmanager.android.sites.SiteInputNormalizer
+import com.focusmanager.android.triggers.data.schedule.activation.ScheduleOnlySessionKey
+import com.focusmanager.android.triggers.data.schedule.activation.ScheduleOnlySessionResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -207,6 +209,18 @@ class ProfileManagementViewModel(
         publish(ProfileFeedback(ProfileAction.SESSION, message))
     }
 
+    internal fun endSchedule(
+        key: ScheduleOnlySessionKey,
+        end: suspend (ScheduleOnlySessionKey) -> ScheduleOnlySessionResult,
+    ) = command(ProfileAction.SESSION, allowWithoutSnapshot = true) {
+        val message = when (end(key)) {
+            ScheduleOnlySessionResult.Closed -> ProfileMessage.ENDED
+            ScheduleOnlySessionResult.NoEligibleSession -> ProfileMessage.NOT_FOUND
+            else -> ProfileMessage.UNAVAILABLE
+        }
+        publish(ProfileFeedback(ProfileAction.SESSION, message))
+    }
+
     fun saveStartup(preferences: AndroidStartupSelection) = command(ProfileAction.STARTUP) {
         val message = if (repository.setStartup(preferences)) {
             ProfileMessage.STARTUP_SAVED
@@ -238,9 +252,10 @@ class ProfileManagementViewModel(
     private fun command(
         action: ProfileAction,
         id: String? = null,
+        allowWithoutSnapshot: Boolean = false,
         run: suspend () -> Unit,
     ) {
-        if (!state.value.canWrite) return
+        if (state.value.busy || (!allowWithoutSnapshot && !state.value.canWrite)) return
         state.update { it.copy(busy = true, feedback = null) }
         viewModelScope.launch {
             try {

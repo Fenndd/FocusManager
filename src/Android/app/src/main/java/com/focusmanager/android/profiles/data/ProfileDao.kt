@@ -113,6 +113,31 @@ internal interface ProfileDao {
     """)
     suspend fun isExactEligibleScheduleAnchor(profileId: String, sessionId: String): Boolean
 
+    @Query("""
+        SELECT EXISTS(SELECT 1 FROM active_profile_sessions AS s
+            WHERE s.session_id = :sessionId AND s.profile_id = :profileId
+              AND typeof(s.session_id) = 'text' AND typeof(s.profile_id) = 'text'
+              AND typeof(s.source) = 'text' AND s.source = :scheduleSource
+              AND typeof(s.started_at_epoch_ms) = 'integer'
+              AND NOT EXISTS(SELECT 1 FROM active_profile_sessions AS other
+                 WHERE other.profile_id = s.profile_id AND other.session_id != s.session_id))
+    """)
+    suspend fun isExactScheduleOnlySession(profileId: String, sessionId: String, scheduleSource: String): Boolean
+
+    @Query("SELECT EXISTS(SELECT 1 FROM active_profile_sessions WHERE session_id = :sessionId)")
+    suspend fun hasRawSessionId(sessionId: String): Boolean
+
+    @Query("""
+        SELECT * FROM active_profile_sessions WHERE source = :scheduleSource
+          AND typeof(session_id) = 'text' AND typeof(profile_id) = 'text'
+          AND typeof(started_at_epoch_ms) = 'integer'
+        ORDER BY started_at_epoch_ms, session_id
+    """)
+    suspend fun typedScheduleOnlyRows(scheduleSource: String): List<ProfileSessionRow>
+
+    @Query("SELECT COUNT(*) FROM active_profile_sessions WHERE source = :scheduleSource")
+    suspend fun countScheduleOnlyRows(scheduleSource: String): Int
+
     // Payload/version is intentionally not decoded: an unreadable reserved timer still has an owner.
     @Query("""
         SELECT EXISTS(SELECT 1 FROM session_timers

@@ -11,7 +11,7 @@ internal object PermissionStatusPresentation {
     /** Active rule intent and permission observations are distinct; neither confirms that blocking works. */
     fun currentRows(activeSet: ActiveProfileSet?, observations: PermissionObservations): List<PermissionStatusRow> {
         val knownRules = activeSet?.takeUnless { it.hasUnsupportedSessions }?.let { set ->
-            val profileIds = set.sessions.map { it.profileId }.toSet()
+            val profileIds = set.enforcementProfileIds()
             val ruleIds = set.rules.map { it.profileId }.toSet()
             set.rules.takeIf { ruleIds == profileIds && it.size == ruleIds.size && profileIds.none(String::isBlank) }
         }

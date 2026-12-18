@@ -34,9 +34,15 @@ internal class AndroidProtectedClock(
     /** Startup needs only its existing numeric claim; don't sample any unrelated clocks. */
     fun readBootCount(): Int? = evidenceOrNull(bootCount)?.takeIf { it >= 0 }
 
-    override fun read(): ProtectedTimeReading = ProtectedTimeReading(
-        monotonicMillis = evidenceOrNull(elapsed)?.takeIf { it >= 0 },
-        bootId = readBootCount()?.let { "android-boot:$it" },
+    override fun read(): ProtectedTimeReading = sample(evidenceOrNull(elapsed), readBootCount())
+
+    /** The caller already proved this boot in this process; never query a provider under its gate. */
+    fun readInVerifiedProcessBoot(bootCount: Int): ProtectedTimeReading =
+        sample(evidenceOrNull(elapsed), bootCount.takeIf { it >= 0 })
+
+    private fun sample(elapsedMillis: Long?, boot: Int?): ProtectedTimeReading = ProtectedTimeReading(
+        monotonicMillis = elapsedMillis?.takeIf { it >= 0 },
+        bootId = boot?.let { "android-boot:$it" },
         wallClock = evidenceOrNull(wall)?.let { WallClockReading(it, trusted = false) },
     )
 

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -43,6 +44,8 @@ import com.focusmanager.android.profiles.composition.ProfileMode
 import com.focusmanager.android.profiles.composition.ProfileProtectionLevel
 import com.focusmanager.android.profiles.data.ProfileSessionSource
 import com.focusmanager.android.profiles.data.StoredProfile
+import com.focusmanager.android.triggers.data.schedule.activation.OwnedScheduleCard
+import com.focusmanager.android.triggers.data.schedule.activation.ScheduleOnlySessionKey
 import com.focusmanager.android.ui.apps.AppEntry
 import com.focusmanager.android.ui.apps.AppPickerScreen
 import com.focusmanager.android.ui.apps.AppRuleFeedback
@@ -53,12 +56,35 @@ import com.focusmanager.android.ui.sites.SiteRulesUiState
 
 private enum class Page { OVERVIEW, EDITOR, APP_PICKER, WEBSITES, STARTUP }
 
+private fun LazyListScope.scheduleCards(
+    schedules: List<OwnedScheduleCard>,
+    canEnd: Boolean,
+    endSchedule: (ScheduleOnlySessionKey) -> Unit,
+) {
+    items(schedules, key = { "schedule:${it.key.sessionId}" }) { schedule ->
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text(schedule.name)
+                Text(stringResource(R.string.profiles_session_schedule))
+                Text(stringResource(if (schedule.verifiedInProcess) R.string.profiles_schedule_verified
+                    else R.string.profiles_schedule_degraded))
+                TextButton(enabled = canEnd, onClick = { endSchedule(schedule.key) }) {
+                    Text(stringResource(R.string.profiles_end))
+                }
+            }
+        }
+    }
+}
+
 /** T141 feature entry point. Production only mounts this after the T142 single-source cutover. */
 @Composable
-fun ProfileManagementScreen(
+internal fun ProfileManagementScreen(
     viewModel: ProfileManagementViewModel,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    schedules: List<OwnedScheduleCard> = emptyList(),
+    scheduleStorageUnavailable: Boolean = false,
+    endSchedule: (ScheduleOnlySessionKey) -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var page by rememberSaveable { mutableStateOf(Page.OVERVIEW) }
@@ -76,6 +102,8 @@ fun ProfileManagementScreen(
 
     when {
         state.snapshot == null -> ProfilePage(R.string.profiles_title, back, modifier) {
+            scheduleCards(schedules, !state.busy, endSchedule)
+            if (scheduleStorageUnavailable) item { Text(stringResource(R.string.profiles_schedule_storage_unavailable)) }
             item {
                 if (state.loadFailed) {
                     Text(stringResource(R.string.profiles_unavailable))
@@ -89,6 +117,9 @@ fun ProfileManagementScreen(
             state, viewModel, back, modifier,
             onEdit = { selectedId = it; page = Page.EDITOR },
             onStartup = { page = Page.STARTUP },
+            schedules = schedules,
+            scheduleStorageUnavailable = scheduleStorageUnavailable,
+            endSchedule = endSchedule,
         )
         page == Page.STARTUP -> ProfileStartupScreen(state, viewModel, back, modifier)
         profile == null -> ProfilePage(R.string.profiles_editor_title, back, modifier) {
@@ -118,6 +149,9 @@ private fun ProfilesOverview(
     modifier: Modifier,
     onEdit: (String) -> Unit,
     onStartup: () -> Unit,
+    schedules: List<OwnedScheduleCard>,
+    scheduleStorageUnavailable: Boolean,
+    endSchedule: (ScheduleOnlySessionKey) -> Unit,
 ) {
     val snapshot = checkNotNull(state.snapshot)
     var selectedIds by rememberSaveable { mutableStateOf<List<String>>(arrayListOf()) }
@@ -188,8 +222,12 @@ private fun ProfilesOverview(
         item {
             state.feedback?.takeIf { it.action == ProfileAction.SESSION }?.let { ProfileFeedbackText(it) }
             Text(stringResource(R.string.profiles_active_title), style = MaterialTheme.typography.titleLarge)
-            if (snapshot.sessions.isEmpty()) Text(stringResource(R.string.profiles_active_empty))
+            if (snapshot.sessions.isEmpty() && schedules.isEmpty() && !scheduleStorageUnavailable) {
+                Text(stringResource(R.string.profiles_active_empty))
+            }
+            if (scheduleStorageUnavailable) Text(stringResource(R.string.profiles_schedule_storage_unavailable))
         }
+        scheduleCards(schedules, !state.busy, endSchedule)
         val byId = snapshot.profiles.associateBy(StoredProfile::id)
         items(snapshot.sessions, key = { "session:${it.id}" }) { session ->
             val profile = byId[session.profileId]

@@ -48,4 +48,8 @@
     <string name="profiles_startup_explicit">Selected profiles</string>
     <string name="profiles_last_used_explanation">Only profiles with a current manually started session are included. This option does not restart an ended session.</string>
     <string name="profiles_last_used_empty">No manually started sessions are active.</string>
+    <string name="profiles_session_schedule">Scheduled session</string>
+    <string name="profiles_schedule_verified">Schedule time verified. See blocking status above.</string>
+    <string name="profiles_schedule_degraded">Schedule time could not be verified. This session is not enforcing rules, but you can end it.</string>
+    <string name="profiles_schedule_storage_unavailable">Some saved schedule records could not be verified. They are not enforcing rules. No records were removed.</string>
 </resources>

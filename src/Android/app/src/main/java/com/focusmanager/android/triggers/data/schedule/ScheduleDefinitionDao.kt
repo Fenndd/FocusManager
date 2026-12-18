@@ -43,6 +43,9 @@ internal data class ProfileScheduleWindowRow(
 
 @Dao
 internal interface ScheduleDefinitionDao {
+    @Query("SELECT profile_id FROM profile_schedule_sets WHERE typeof(profile_id) = 'text' ORDER BY profile_id")
+    suspend fun definedProfileIds(): List<String>
+
     @Query("SELECT * FROM profile_schedule_sets WHERE profile_id = :profileId")
     suspend fun header(profileId: String): ProfileScheduleSetRow?
 

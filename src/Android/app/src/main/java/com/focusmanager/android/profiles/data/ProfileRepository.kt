@@ -11,6 +11,7 @@ import com.focusmanager.android.profiles.composition.ProfileProtectionLevel
 import com.focusmanager.android.profiles.composition.ProfileRules
 import com.focusmanager.android.sites.SiteInputNormalizer
 import com.focusmanager.android.triggers.core.ProtectedClock
+import com.focusmanager.android.triggers.core.ProtectedTimeReading
 import com.focusmanager.android.triggers.core.SessionTimerEngine
 import com.focusmanager.android.triggers.core.TimerIdentity
 import com.focusmanager.android.triggers.core.TimerPhase
@@ -20,6 +21,7 @@ import com.focusmanager.android.triggers.core.schedule.ScheduleWindow
 import com.focusmanager.android.triggers.data.ManualProfileTimerBinding
 import com.focusmanager.android.triggers.data.decode
 import com.focusmanager.android.triggers.data.encode
+import com.focusmanager.android.triggers.data.schedule.NormalProfileScheduleDefinition
 import com.focusmanager.android.triggers.data.schedule.NormalProfileScheduleRead
 import com.focusmanager.android.triggers.data.schedule.ProfileScheduleSetRow
 import com.focusmanager.android.triggers.data.schedule.ProfileScheduleWindowRow
@@ -33,6 +35,16 @@ import com.focusmanager.android.triggers.data.schedule.activation.ScheduleLeaseP
 import com.focusmanager.android.triggers.data.schedule.activation.ScheduleLeaseResult
 import com.focusmanager.android.triggers.data.schedule.activation.ScheduleLeaseRow
 import com.focusmanager.android.triggers.data.schedule.activation.ScheduleLeaseTick
+import com.focusmanager.android.triggers.data.schedule.activation.SCHEDULE_ONLY_SESSION_SOURCE
+import com.focusmanager.android.triggers.data.schedule.activation.ScheduleOnlyAdmission
+import com.focusmanager.android.triggers.data.schedule.activation.ScheduleOnlySession
+import com.focusmanager.android.triggers.data.schedule.activation.ScheduleOnlySessionKey
+import com.focusmanager.android.triggers.data.schedule.activation.ScheduleOnlySessionResult
+import com.focusmanager.android.triggers.data.schedule.activation.ScheduleOnlyStartRequest
+import com.focusmanager.android.triggers.data.schedule.activation.openExactScheduleOnlyWindow
+import com.focusmanager.android.triggers.data.schedule.activation.OwnedScheduleCard
+import com.focusmanager.android.triggers.data.schedule.activation.ScheduleMountSnapshot
+import java.time.Instant
 import java.time.DateTimeException
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
@@ -84,12 +96,22 @@ data class AndroidStartupSelection(
 )
 
 /** The sole enforcement view. Startup preference and legacy baseline state are deliberately absent. */
+data class ScheduleEnforcementOwner(val profileId: String, val sessionId: String)
+
 data class ActiveProfileSet(
     val sessions: List<ActiveProfileSession>,
     val rules: List<ProfileRules>,
     /** Persisted rows retained for T103 or future readers; not an authorization to enforce. */
     val hasUnsupportedSessions: Boolean = false,
-)
+    val verifiedSchedules: List<ScheduleEnforcementOwner> = emptyList(),
+) {
+    val hasEnforcementOwners: Boolean get() = sessions.isNotEmpty() || verifiedSchedules.isNotEmpty()
+
+    fun enforcementProfileIds(): Set<String> = buildSet {
+        sessions.forEach { add(it.profileId) }
+        verifiedSchedules.forEach { add(it.profileId) }
+    }
+}
 
 enum class ProfileCloseResult { ENDED, NOT_FOUND, PROTECTED, UNAVAILABLE }
 
@@ -515,6 +537,199 @@ class ProfileRepository(
         return true
     }
 
+    /**
+     * Atomic schedule-only authority for a future app-owned caller. This is separate from ordinary
+     * session commands and does not request the foreground service or make a raw row readable.
+     */
+    internal suspend fun startNormalScheduleOnly(
+        request: ScheduleOnlyStartRequest,
+        readTick: () -> ScheduleLeaseTick,
+    ): ScheduleOnlySessionResult = database.withTransaction {
+        val key = request.key
+        if (ManualProfileTimerBinding.timerId(key.sessionId) == null ||
+            key.profileId in dao.activeProfileIds() || dao.hasRawSessionId(key.sessionId) ||
+            dao.hasRawReservedTimerForSession(key.sessionId)
+        ) return@withTransaction ScheduleOnlySessionResult.NoEligibleSession
+        val definition = readScheduleOnlyDefinition(key.profileId) ?: return@withTransaction ScheduleOnlySessionResult.Unavailable
+        if (definition.profileRevision != request.profileRevision || definition.definitionRevision != request.definitionRevision) {
+            return@withTransaction ScheduleOnlySessionResult.StaleDefinition
+        }
+        if (scheduleLedger.hasMalformedLeaseStorage(key.profileId, key.sessionId) ||
+            scheduleLedger.leases(key.profileId, key.sessionId).isNotEmpty()
+        ) return@withTransaction ScheduleOnlySessionResult.Unavailable
+        if (scheduleLedger.hasTerminal(key.profileId, key.occurrenceStartUtc.toString())) {
+            return@withTransaction ScheduleOnlySessionResult.Terminal
+        }
+
+        val clock = when (val admission = openExactScheduleOnlyWindow(definition.windows, key.occurrenceStartUtc, readTick())) {
+            is ScheduleOnlyAdmission.Opened -> admission.clock
+            ScheduleOnlyAdmission.Inactive -> return@withTransaction ScheduleOnlySessionResult.Inactive
+            ScheduleOnlyAdmission.Unavailable -> return@withTransaction ScheduleOnlySessionResult.Unavailable
+        }
+        val lease = ScheduleLeaseRow(
+            key.profileId, key.sessionId, key.sessionId, SCHEDULE_LEASE_CODEC_VERSION,
+            definition.definitionRevision, definition.profileRevision, clock.startsAt.toString(),
+            clock.endsAt.toString(), clock.openedAt.toString(), clock.deviceZone.id,
+            clock.bootId, clock.openingElapsedMillis, clock.lastCheckedElapsedMillis,
+        )
+        val startedAtMillis = try {
+            clock.openedAt.toEpochMilli()
+        } catch (_: ArithmeticException) {
+            return@withTransaction ScheduleOnlySessionResult.Unavailable
+        }
+        check(dao.startSession(
+            ProfileSessionRow(key.sessionId, key.profileId, SCHEDULE_ONLY_SESSION_SOURCE, startedAtMillis),
+        ) != -1L) { "Schedule session identity already exists" }
+        scheduleLedger.insertLease(lease)
+        ScheduleOnlySessionResult.Holding(lease.scheduleOnlySession(key, clock.totalMillis))
+    }
+
+    /**
+     * The only typed schedule-only projection. Exact storage ownership and the same elapsed boot
+     * must be checked freshly. Verified expiry closes just this lease/session; an unverified new
+     * boot is not a recovery decision and leaves the claim unprojected and intact.
+     */
+    internal suspend fun reconcileNormalScheduleOnly(
+        key: ScheduleOnlySessionKey,
+        readTick: () -> ScheduleLeaseTick,
+    ): ScheduleOnlySessionResult = database.withTransaction {
+        if (!isExactScheduleOnlyAnchor(key)) return@withTransaction ScheduleOnlySessionResult.NoEligibleSession
+        val owned = readExactScheduleOnlyClaim(key) ?: return@withTransaction ScheduleOnlySessionResult.Unavailable
+        when (val progress = owned.clock.project(readTick().time)) {
+            ScheduleLeaseProgress.Expired -> {
+                closeExactScheduleOnly(owned.row, key, SCHEDULE_TERMINAL_COMPLETED)
+                ScheduleOnlySessionResult.Closed
+            }
+            ScheduleLeaseProgress.Unavailable -> ScheduleOnlySessionResult.Unavailable
+            is ScheduleLeaseProgress.Holding -> {
+                val lease = owned.row
+                if (progress.observedElapsedMillis != lease.lastCheckedElapsedMillis) {
+                    check(scheduleLedger.advance(
+                        key.profileId, key.sessionId, lease.occurrenceStartUtc,
+                        lease.lastCheckedElapsedMillis, progress.observedElapsedMillis,
+                    ) == 1) { "Schedule-only lease changed while advancing" }
+                }
+                ScheduleOnlySessionResult.Holding(lease.scheduleOnlySession(key, progress.remainingMillis))
+            }
+        }
+    }
+
+    internal fun observeScheduleMountChanges(): Flow<Long> = dao.observeChanges()
+
+    internal suspend fun ownedScheduleKeys(): List<ScheduleOnlySessionKey> = database.withTransaction {
+        readMountedOwners().map(MountedOwner::key)
+    }
+
+    internal suspend fun openScheduleCandidates(tick: ScheduleLeaseTick): List<Pair<NormalProfileScheduleDefinition, Instant>> =
+        database.withTransaction {
+            val now = tick.time.wallClock?.utc ?: return@withTransaction emptyList()
+            val zone = tick.deviceZone ?: return@withTransaction emptyList()
+            if (tick.time.bootId == null || tick.time.monotonicMillis == null) return@withTransaction emptyList()
+            val occupied = dao.activeProfileIds().toSet()
+            schedules.definedProfileIds().filterNot(occupied::contains).mapNotNull { id ->
+                val definition = readScheduleOnlyDefinition(id) ?: return@mapNotNull null
+                val occurrence = try {
+                    ScheduleEvaluator.evaluate(definition.windows, now, zone).current
+                } catch (_: DateTimeException) {
+                    null
+                } ?: return@mapNotNull null
+                if (FiniteScheduleLeaseClock.open(occurrence, tick) == null) return@mapNotNull null
+                definition to occurrence.startUtc
+            }
+        }
+
+    internal suspend fun scheduleMountSnapshot(
+        granted: Set<ScheduleOnlySessionKey>,
+        readClock: (() -> ProtectedTimeReading)?,
+    ): ScheduleMountSnapshot = database.withTransaction {
+        val ordinary = activeSet()
+        val owners = readMountedOwners()
+        val time = readClock?.invoke()
+        val verified = mutableListOf<ScheduleEnforcementOwner>()
+        val expired = linkedSetOf<ScheduleOnlySessionKey>()
+        var remaining: Long? = null
+        val cards = owners.map { owner ->
+            val key = owner.key
+            val progress = time?.takeIf { key in granted }?.let(owner.claim.clock::project)
+            if (progress is ScheduleLeaseProgress.Holding) {
+                verified += ScheduleEnforcementOwner(key.profileId, key.sessionId)
+                remaining = minOf(remaining ?: progress.remainingMillis, progress.remainingMillis)
+            } else if (progress == ScheduleLeaseProgress.Expired) {
+                expired += key
+            }
+            OwnedScheduleCard(key, owner.profileName, progress is ScheduleLeaseProgress.Holding)
+        }
+        val scheduleIds = verified.mapTo(hashSetOf(), ScheduleEnforcementOwner::profileId)
+        val rules = if (scheduleIds.isEmpty()) ordinary.rules else
+            (ordinary.rules + readProfiles(scheduleIds).map(StoredProfile::asRules)).sortedBy(ProfileRules::profileId)
+        ScheduleMountSnapshot(
+            ordinary.copy(
+                rules = rules,
+                hasUnsupportedSessions = dao.sessions().size != ordinary.sessions.size + verified.size,
+                verifiedSchedules = verified,
+            ),
+            cards,
+            hasUnverifiedScheduleStorage = dao.countScheduleOnlyRows(SCHEDULE_ONLY_SESSION_SOURCE) != owners.size,
+            remainingMillis = remaining,
+            expired = expired,
+        )
+    }
+
+    private suspend fun readMountedOwners(): List<MountedOwner> =
+        dao.typedScheduleOnlyRows(SCHEDULE_ONLY_SESSION_SOURCE).mapNotNull { row ->
+            if (scheduleLedger.hasMalformedLeaseStorage(row.profileId, row.id)) return@mapNotNull null
+            val lease = scheduleLedger.leases(row.profileId, row.id).singleOrNull() ?: return@mapNotNull null
+            val start = try { Instant.parse(lease.occurrenceStartUtc) } catch (_: DateTimeException) { return@mapNotNull null }
+            val key = ScheduleOnlySessionKey(row.profileId, row.id, start)
+            if (!isExactScheduleOnlyAnchor(key)) return@mapNotNull null
+            val claim = readExactScheduleOnlyClaim(key) ?: return@mapNotNull null
+            val name = dao.profile(row.profileId)?.name ?: return@mapNotNull null
+            MountedOwner(key, name, claim)
+        }
+
+    private data class MountedOwner(val key: ScheduleOnlySessionKey, val profileName: String, val claim: ExactScheduleOnlyClaim)
+
+    /** Explicit Normal end suppresses the exact proven occurrence, independent of clock continuity. */
+    internal suspend fun endNormalScheduleOnly(key: ScheduleOnlySessionKey): ScheduleOnlySessionResult = database.withTransaction {
+        if (!isExactScheduleOnlyAnchor(key)) return@withTransaction ScheduleOnlySessionResult.NoEligibleSession
+        val owned = readExactScheduleOnlyClaim(key) ?: return@withTransaction ScheduleOnlySessionResult.Unavailable
+        closeExactScheduleOnly(owned.row, key, SCHEDULE_TERMINAL_SUPPRESSED)
+        ScheduleOnlySessionResult.Closed
+    }
+
+    private suspend fun isExactScheduleOnlyAnchor(key: ScheduleOnlySessionKey): Boolean =
+        ManualProfileTimerBinding.timerId(key.sessionId) != null &&
+            dao.isExactScheduleOnlySession(key.profileId, key.sessionId, SCHEDULE_ONLY_SESSION_SOURCE) &&
+            !dao.hasRawReservedTimerForSession(key.sessionId)
+
+    private suspend fun readScheduleOnlyDefinition(profileId: String): NormalProfileScheduleDefinition? {
+        if (!schedules.validOwnerStorageTypes(profileId, SUPPORTED_PROFILE_SCHEMA)) return null
+        val profile = dao.profile(profileId) ?: return null
+        return (readNormalSchedule(profile) as? NormalProfileScheduleRead.Defined)?.definition
+    }
+
+    private suspend fun readExactScheduleOnlyClaim(key: ScheduleOnlySessionKey): ExactScheduleOnlyClaim? {
+        val definition = readScheduleOnlyDefinition(key.profileId) ?: return null
+        if (scheduleLedger.hasMalformedLeaseStorage(key.profileId, key.sessionId)) return null
+        val lease = scheduleLedger.leases(key.profileId, key.sessionId).singleOrNull() ?: return null
+        if (lease.profileRevisionAtOpen != definition.profileRevision || lease.definitionRevision != definition.definitionRevision ||
+            lease.occurrenceStartUtc != key.occurrenceStartUtc.toString() ||
+            scheduleLedger.hasTerminal(key.profileId, lease.occurrenceStartUtc)
+        ) return null
+        val clock = lease.boundClock(key.profileId, key.sessionId) ?: return null
+        return ExactScheduleOnlyClaim(lease, clock)
+    }
+
+    private data class ExactScheduleOnlyClaim(val row: ScheduleLeaseRow, val clock: FiniteScheduleLeaseClock)
+
+    private fun ScheduleLeaseRow.scheduleOnlySession(key: ScheduleOnlySessionKey, millis: Long) =
+        ScheduleOnlySession(key, profileRevisionAtOpen, definitionRevision, millis)
+
+    private suspend fun closeExactScheduleOnly(lease: ScheduleLeaseRow, key: ScheduleOnlySessionKey, outcome: String) {
+        finishScheduleLease(lease, key.sessionId, outcome)
+        check(dao.endSession(key.sessionId) == 1) { "Schedule-only session changed while closing" }
+    }
+
     private suspend fun finishScheduleLease(lease: ScheduleLeaseRow, sessionId: String, outcome: String) {
         scheduleLedger.insertTerminal(lease.terminal(outcome))
         check(scheduleLedger.deleteBoundLease(
@@ -587,15 +802,20 @@ class ProfileRepository(
      * active-set check and new rows commit together. Existing raw causes win, even unreadable ones.
      */
     internal suspend fun applyBootStartup(bootCount: Int) {
-        if (bootCount < 0) return
-        database.withTransaction {
+        applyBootStartupDecision(bootCount)
+    }
+
+    internal suspend fun applyBootStartupDecision(bootCount: Int): Boolean {
+        if (bootCount < 0) return false
+        return database.withTransaction {
             val previous = dao.claimedBootCount()
-            if (previous != null && (previous < 0 || bootCount <= previous)) return@withTransaction
+            if (previous != null && (previous < 0 || bootCount < previous)) return@withTransaction false
+            if (previous == bootCount) return@withTransaction true
             dao.setBootClaim(ProfileBootClaimRow(bootCount = bootCount))
 
-            if (!dao.startupIsEnabledInMode(StartupProfileMode.EXPLICIT.wire)) return@withTransaction
+            if (!dao.startupIsEnabledInMode(StartupProfileMode.EXPLICIT.wire)) return@withTransaction true
             val selected = dao.explicitIds()
-            if (selected.isEmpty()) return@withTransaction
+            if (selected.isEmpty()) return@withTransaction true
             val active = dao.activeProfileIds().toSet()
             val eligible = dao.profiles().filter {
                 it.id !in active && it.hasSupportedSettings() && it.protection() == ProfileProtectionLevel.NORMAL
@@ -605,6 +825,7 @@ class ProfileRepository(
                 val row = ProfileSessionRow(UUID.randomUUID().toString(), id, ProfileSessionSource.AUTO_START.wire, time)
                 check(dao.startSession(row) != -1L) { "Session identity already exists" }
             }
+            true
         }
     }
 

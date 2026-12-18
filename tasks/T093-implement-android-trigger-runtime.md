@@ -378,3 +378,11 @@ The additive v9-to-v10 definition schema preserves 25 entities and adds two empt
 ### Room v11 finite schedule participation (S102)
 
 An exact existing Normal untimed manual or auto-start session can carry a finite schedule reason without a replacement UUID. Same-boot elapsed evidence governs the lease; completion detaches only the schedule reason. A confirmed ordinary early End suppresses the same occurrence. An unreadable claim cannot generate schedule authority or trap the original session. Generated schema v11 adds two tables without changing the prior 27. Targeted KSP, four pure JVM cases and five host SQLite checks passed; the added native Room cases, full build and runtime were not run. Nothing here mounts automatic activation. See [S102](../docs/spec/decisions.md#s102-persist-finite-schedule-participation-on-an-existing-android-session).
+
+### Unmounted schedule-only session authority (S103)
+
+Private repository commands can atomically store one exact eligible schedule-only session and its claim, validate the original occurrence and elapsed boot, and close or suppress that exact occurrence without using the legacy session commands. This is not a production scheduler; no active-set, boot, foreground or UI path exposes these rows yet. Six pure admission/clock cases passed; Room fixtures and native integration did not run. C4 recovery and production activation remain open. See [S103](../docs/spec/decisions.md#s103-prepare-an-unmounted-android-schedule-only-session-authority).
+
+### Resumed-entry finite Normal schedule mount (S104)
+
+A resumed Android activity can revalidate an existing finite schedule or admit an eligible stored schedule for the current boot, after ordinary recovery has requested its service. A verified schedule gets the same service route; an unverified claim does not enforce and can be ended when its stored authority is readable. No new admission while the activity remains continuously visible, background calendar wake, or new schedule/clock settings are mounted. Targeted Kotlin debug compilation with KSP and five independent clock-only JVM cases passed. Room/runtime fixtures, full Android build and native delivery were not run. T093 remains partial. See [S104](../docs/spec/decisions.md#s104-mount-verified-finite-normal-schedules-on-resumed-android-entry).

@@ -28,12 +28,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.focusmanager.android.permissions.PermissionStatusRoute
 import com.focusmanager.android.profiles.data.ActiveProfileSet
 import com.focusmanager.android.service.ProfileSessionCommandAdapter
 import com.focusmanager.android.profiles.startup.handleStartupLaunch
 import com.focusmanager.android.sites.accessibility.BrowserSitePolicy
+import com.focusmanager.android.triggers.data.schedule.activation.OwnedScheduleCard
 import com.focusmanager.android.ui.apps.DefaultExceptionsScreen
 import com.focusmanager.android.ui.apps.DefaultExceptionsViewModel
 import com.focusmanager.android.ui.blocking.AppDetectionPanel
@@ -46,10 +49,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 
 private enum class Destination { HOME, PROFILES, DEFAULT_EXCEPTIONS, PERMISSION_STATUS }
 
-private data class RuntimeSummary(val set: ActiveProfileSet? = null, val unavailable: Boolean = false)
+private data class RuntimeSummary(
+    val set: ActiveProfileSet? = null,
+    val unavailable: Boolean = false,
+    val schedules: List<OwnedScheduleCard> = emptyList(),
+    val scheduleStorageUnavailable: Boolean = false,
+)
 
 class MainActivity : ComponentActivity() {
     private val app get() = application as FocusManagerApplication
@@ -73,7 +82,9 @@ class MainActivity : ComponentActivity() {
             FocusManagerTheme {
                 var destination by rememberSaveable { mutableStateOf(Destination.HOME) }
                 val runtime by remember(app) {
-                    app.profileRepository.observeActiveSet().map { RuntimeSummary(it) }.retryWhen { failure, _ ->
+                    app.schedules.observe().map {
+                        RuntimeSummary(it.activeSet, schedules = it.owned, scheduleStorageUnavailable = it.hasUnverifiedScheduleStorage)
+                    }.retryWhen { failure, _ ->
                         if (failure !is RuntimeException || failure is CancellationException) return@retryWhen false
                         emit(RuntimeSummary(unavailable = true))
                         delay(2_000)
@@ -96,7 +107,7 @@ class MainActivity : ComponentActivity() {
                         onBack = { destination = Destination.HOME },
                     )
                     Destination.PROFILES -> Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                        if (runtime.unavailable || runtime.set?.let { it.sessions.isNotEmpty() || it.hasUnsupportedSessions } == true) {
+                        if (runtime.unavailable || runtime.set?.let { it.hasEnforcementOwners || it.hasUnsupportedSessions } == true) {
                             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                                 RuntimeBanner(runtime)
                             }
@@ -105,6 +116,9 @@ class MainActivity : ComponentActivity() {
                             viewModel = profiles,
                             onBack = { destination = Destination.HOME },
                             modifier = Modifier.weight(1f),
+                            schedules = runtime.schedules,
+                            scheduleStorageUnavailable = runtime.scheduleStorageUnavailable,
+                            endSchedule = { key -> profiles.endSchedule(key, app.schedules::end) },
                         )
                     }
                     Destination.DEFAULT_EXCEPTIONS -> {
@@ -118,18 +132,19 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-    }
-
-    override fun onResume() {
-        super.onResume()
         lifecycleScope.launch {
-            try {
-                // The persistent boot claim makes repeated resumes recovery-only.
-                handleStartupLaunch(app)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: RuntimeException) {
-                // Saved sessions stay visible. AppDetectionSummary reports unavailable protection.
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                val visible = AtomicBoolean(true)
+                val entryJob = coroutineContext[kotlinx.coroutines.Job]
+                try {
+                    handleStartupLaunch(app) { visible.get() && entryJob?.isActive == true }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: RuntimeException) {
+                    // Saved sessions stay visible. AppDetectionSummary reports unavailable protection.
+                } finally {
+                    visible.set(false)
+                }
             }
         }
     }
@@ -177,10 +192,10 @@ private fun RuntimeBanner(runtime: RuntimeSummary) {
     val set = runtime.set
     if (set?.hasUnsupportedSessions == true) {
         Text(stringResource(R.string.profile_adoption_unsupported_sessions))
-        if (set.sessions.isEmpty()) return
+        if (!set.hasEnforcementOwners) return
     }
     AppDetectionSummary(
-        active = set?.sessions?.isNotEmpty() == true,
+        active = set?.hasEnforcementOwners == true,
         hasAppRestrictions = set?.rules?.any { it.applications.isNotEmpty() },
     )
     // Site-rule intent is separate from application detection and does not prove protection.
