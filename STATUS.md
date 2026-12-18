@@ -6,6 +6,8 @@ Updated: 2026-12-18.
 
 **Integrated task count:** 158 total; 86 done and 6 cancelled. The 66 remaining tasks comprise 11 partial, 47 planned, 8 blocked. [S81](docs/spec/decisions.md#s81-accept-reviewed-implementations-and-defer-complex-verification) and [S91](docs/spec/decisions.md#s91-provisionally-accept-t115-own-app-onboarding-and-battery-guidance) record provisionally accepted implementations with unrun owner QA; a partial result alone does not count as closure.
 
+[S122](docs/spec/decisions.md#s122-bind-internal-android-normal-timer-extension-to-the-current-generation): the internal Android Extend command is bound to the exact running Normal manual timer generation, with time evidence and an atomic ownership/checkpoint recheck. Seven direct Kotlin cases passed; caller and platform verification are still pending.
+
 [S121](docs/spec/decisions.md#s121-keep-one-current-own-app-blocking-notice-on-android): new own Android blocking notices update one reserved card, while each distinct admitted event still submits and the repeat gate is unchanged. Ten stubbed JVM checks passed; no actual notice was sent.
 
 [S120](docs/spec/decisions.md#s120-show-uncertainty-of-the-android-background-expiry-request-on-its-existing-card): the existing Android profile card distinguishes a matching best-effort expiry request from an unconfirmed one (EN/RU). Twelve focused JVM checks and offline Android production Kotlin compilation passed. Native rendering and delivery are deferred.

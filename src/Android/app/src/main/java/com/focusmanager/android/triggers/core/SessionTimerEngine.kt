@@ -138,6 +138,51 @@ class SessionTimerEngine(
         checkpoint?.state == candidate.state
     }
 
+    /**
+     * A command for an already active standalone Normal owner. [compareAndSave] must atomically
+     * revalidate the exact owner and full checkpoint captured by [readOwned] before writing.
+     * Unavailable is not an invitation to replay: generation identifies the timer, not the command.
+     */
+    internal suspend fun <T : Any> extendRunningNormal(
+        expected: TimerIdentity,
+        millis: Long,
+        readOwned: suspend () -> T?,
+        checkpointOf: (T) -> TimerState,
+        compareAndSave: suspend (T, TimerState) -> Boolean,
+    ): TimerResult = gate.withLock {
+        val snapshot = readOwned() ?: return@withLock TimerResult.UNAVAILABLE
+        val state = checkpointOf(snapshot)
+        if (state.identity != expected) return@withLock TimerResult.NOT_FOUND
+        if (state.protection != ProfileProtectionLevel.NORMAL) return@withLock TimerResult.UNAVAILABLE
+        if (state.phase == TimerPhase.EXPIRED) return@withLock TimerResult.EXPIRED
+        if (state.phase != TimerPhase.RUNNING) return@withLock TimerResult.NOT_RUNNING
+        if (state.elapsedUnverified) return@withLock TimerResult.UNAVAILABLE
+
+        val now = clock.read()
+        val previous = state.checkpoint.monotonicMillis
+        val next = now.monotonicMillis
+        // This fresh sample is the command's timing decision under the engine gate. The original
+        // checkpoint and owner then have to survive CAS. Never lengthen an ambiguous timer.
+        if (state.checkpoint.bootId == null || state.checkpoint.bootId != now.bootId ||
+            previous == null || next == null || previous < 0 || next < previous
+        ) return@withLock TimerResult.UNAVAILABLE
+        val elapsed = next - previous
+        if (elapsed >= state.remainingMillis) return@withLock TimerResult.EXPIRED
+        if (millis <= 0 || millis > MAXIMUM_MILLIS - state.durationMillis) {
+            return@withLock TimerResult.INVALID_DURATION
+        }
+
+        val updated = state.copy(
+            durationMillis = state.durationMillis + millis,
+            consumedMillis = state.consumedMillis + elapsed,
+            checkpoint = now,
+        )
+        currentCoroutineContext().ensureActive()
+        if (!compareAndSave(snapshot, updated)) return@withLock TimerResult.UNAVAILABLE
+        ownCheckpoints[state.identity] = now
+        TimerResult.EXTENDED
+    }
+
     suspend fun extend(timerId: String, millis: Long, confirmed: Boolean): TimerResult = change(timerId) { state ->
         when {
             millis <= 0 || millis > MAXIMUM_MILLIS - state.durationMillis -> TimerResult.INVALID_DURATION to state

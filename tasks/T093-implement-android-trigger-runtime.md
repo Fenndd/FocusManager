@@ -406,3 +406,7 @@ An inexact elapsed wake rechecks already-owned same-boot schedule-only leases; i
 ### Status for an existing finite schedule expiry (S120)
 
 The existing T141 card distinguishes a matching best-effort background expiry request from an unconfirmed request, without promising timely delivery or introducing the T095 trigger editor. Twelve direct JVM cases passed and the exact Android production Kotlin source compiled offline; native rendering, Room and alarm delivery remain deferred. See [S120](../docs/spec/decisions.md#s120-show-uncertainty-of-the-android-background-expiry-request-on-its-existing-card).
+
+### Internal Normal timer extension (S122)
+
+The runtime has a generation-bound Extend command for an already active standalone Normal manual timer. It samples elapsed time before the deadline and then requires the exact durable owner and old checkpoint before saving. Only successful writes request the existing best-effort alarm refresh. Seven direct Kotlin checks passed; no production caller, Android compilation, Room fixture or device run. See [S122](../docs/spec/decisions.md#s122-bind-internal-android-normal-timer-extension-to-the-current-generation).

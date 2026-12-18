@@ -33,6 +33,32 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class)
 class ManualProfileTimerRuntimeTest {
     @Test
+    fun normalExtensionCasRejectsInPlaceChangesAndAnEndedOwner() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        FocusManagerDatabase.createInMemory(context).useDatabase { db ->
+            val repository = ProfileRepository(db, FakeInstalledApps(emptySet())) { 17L }
+            val profile = (repository.create(ProfileSettings("Eligible")) as ProfileWrite.Applied).profileId
+            val clock = ProtectedClock { ProtectedTimeReading(0, "valid-fixture-boot") }
+            val started = repository.startNormalTimedProfile(profile, 60_000, clock) as TimedManualStart.Applied
+            val store = RoomSessionTimerStore.forBoundManualSessions(db)
+            val snapshot = checkNotNull(store.inspectExtension(started.timer))
+            val extension = snapshot.state.copy(durationMillis = 65_000)
+            assertTrue(store.compareAndSaveExtension(snapshot, extension))
+            assertEquals(extension, (store.load(started.timer.timerId) as TimerRecord.Valid).state)
+            assertFalse(store.compareAndSaveExtension(snapshot, extension))
+
+            val beforeRevision = checkNotNull(store.inspectExtension(started.timer))
+            db.openHelper.writableDatabase.execSQL("UPDATE profiles SET revision = revision + 1 WHERE profile_id = ?",
+                arrayOf(profile))
+            assertFalse(store.compareAndSaveExtension(beforeRevision, extension.copy(durationMillis = 70_000)))
+            val beforeEnd = checkNotNull(store.inspectExtension(started.timer))
+            assertEquals(1, db.profileDao().endSession(started.session.id))
+            assertFalse(store.compareAndSaveExtension(beforeEnd, extension.copy(durationMillis = 70_000)))
+            assertEquals(extension, (db.sessionTimerDao().load(started.timer.timerId)?.decode() as TimerRecord.Valid).state)
+        }
+    }
+
+    @Test
     fun storedScopeAndExpiryBothDeferMixedOrUnsupportedOwnersAndIgnoreIndependentTimers() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         FocusManagerDatabase.createInMemory(context).useDatabase { db ->

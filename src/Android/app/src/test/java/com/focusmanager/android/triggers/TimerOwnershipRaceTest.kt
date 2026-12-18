@@ -84,6 +84,80 @@ class TimerOwnershipRaceTest {
         assertSame(failure, runCatching { SessionTimerEngine(clock(0), store, silent).tick() }.exceptionOrNull())
     }
 
+    @Test
+    fun exactNormalExtensionConsumesVerifiedTimeAndCanReachButNotExceedTheCap() = runBlocking {
+        val maximum = SessionTimerEngine.MAXIMUM_MILLIS
+        val initial = timer("bound").copy(durationMillis = maximum - 5_000)
+        val store = TestStore(initial)
+        val engine = SessionTimerEngine(clock(1_000), store, TimerExpiryListener { fail("Unexpected expiry") })
+        suspend fun extend(by: Long) = engine.extendRunningNormal(
+            initial.identity, by, readOwned = { store.state("bound") }, checkpointOf = { it },
+            compareAndSave = { old, updated ->
+                assertEquals(initial, old)
+                store.save(updated)
+                true
+            },
+        )
+
+        assertEquals(TimerResult.INVALID_DURATION, extend(Long.MAX_VALUE))
+        assertEquals(TimerResult.INVALID_DURATION, extend(0))
+        assertEquals(TimerResult.EXTENDED, extend(5_000))
+        assertEquals(maximum, store.state("bound").durationMillis)
+        assertEquals(1_000L, store.state("bound").consumedMillis)
+        assertEquals(initial.identity, store.state("bound").identity)
+        assertEquals(TimerResult.INVALID_DURATION, extend(1)) // Elapsed time does not free capacity.
+    }
+
+    @Test
+    fun staleExpiredPausedProtectedAndClockUncertainRequestsDoNotWrite() = runBlocking {
+        val initial = timer("bound")
+        val store = TestStore(initial)
+        suspend fun verify(
+            expected: TimerResult,
+            snapshot: TimerState?,
+            now: ProtectedTimeReading = clock(1_000).read(),
+        ) {
+            val engine = SessionTimerEngine(ProtectedClock { now }, store, TimerExpiryListener { fail("Unexpected expiry") })
+            assertEquals(expected, engine.extendRunningNormal(
+                initial.identity, 5_000,
+                readOwned = { snapshot }, checkpointOf = { it },
+                compareAndSave = { _, _ -> error("Refused extension attempted a write") },
+            ))
+        }
+
+        verify(TimerResult.UNAVAILABLE, null)
+        verify(TimerResult.NOT_FOUND, initial.copy(identity = initial.identity.copy(generation = UUID.randomUUID())))
+        verify(TimerResult.NOT_RUNNING, initial.copy(phase = TimerPhase.PAUSED))
+        verify(TimerResult.UNAVAILABLE, initial.copy(protection = ProfileProtectionLevel.PASSWORD))
+        verify(TimerResult.EXPIRED, initial.copy(phase = TimerPhase.EXPIRED, consumedMillis = initial.durationMillis))
+        verify(TimerResult.EXPIRED, initial, clock(60_000).read())
+        verify(TimerResult.UNAVAILABLE, initial.copy(elapsedUnverified = true))
+        verify(TimerResult.UNAVAILABLE, initial, clock(1_000).read().copy(bootId = "new-boot"))
+        verify(TimerResult.UNAVAILABLE, initial, clock(1_000).read().copy(monotonicMillis = null))
+        assertEquals(initial, store.state("bound"))
+    }
+
+    @Test
+    fun extensionLosesToEndOrAChangedCheckpointAndDoesNotReplay() = runBlocking {
+        val initial = timer("bound")
+        for (replacement in listOf(null, initial.copy(consumedMillis = 2_000), timer("bound"))) {
+            val store = TestStore(initial)
+            val engine = SessionTimerEngine(clock(1_000), store, TimerExpiryListener { fail("Unexpected expiry") })
+            var writes = 0
+            assertEquals(TimerResult.UNAVAILABLE, engine.extendRunningNormal(
+                initial.identity, 5_000, readOwned = { initial }, checkpointOf = { it },
+                compareAndSave = { old, _ ->
+                    writes++
+                    if (replacement == null) store.remove("bound")
+                    else store.records["bound"] = TimerRecord.Valid(replacement)
+                    (store.load("bound") as? TimerRecord.Valid)?.state == old
+                },
+            ))
+            assertEquals(1, writes)
+            assertEquals(replacement, (store.load("bound") as? TimerRecord.Valid)?.state)
+        }
+    }
+
     private fun clock(millis: Long) = ProtectedClock { ProtectedTimeReading(millis, "same-fixture-boot") }
 
     private fun timer(key: String) = TimerState(

@@ -73,6 +73,32 @@ internal class RoomSessionTimerStore private constructor(
         }
     }
 
+    internal suspend fun inspectExtension(identity: TimerIdentity): BoundTimerObservation.Owned? =
+        db.withTransaction {
+            inspectBoundTimer(db, identity) as? BoundTimerObservation.Owned
+        }
+
+    internal suspend fun compareAndSaveExtension(
+        before: BoundTimerObservation.Owned,
+        extended: TimerState,
+    ): Boolean = db.withTransaction {
+        check(onlyBoundManual) { "A bound Normal owner is required to extend this timer" }
+        val original = before.state
+        val identity = original.identity
+        if (!ManualProfileTimerBinding.isNormalCheckpoint(extended) || extended.identity != identity ||
+            original.phase != TimerPhase.RUNNING || extended.phase != TimerPhase.RUNNING ||
+            original.elapsedUnverified || extended.elapsedUnverified ||
+            extended.durationMillis <= original.durationMillis ||
+            extended.consumedMillis !in original.consumedMillis until original.durationMillis
+        ) return@withTransaction false
+
+        // Re-read the live session, profile revision and exact checkpoint inside the write transaction.
+        // Another End, owner change, generation or in-place checkpoint change wins over this request.
+        if (inspectBoundTimer(db, identity) != before) return@withTransaction false
+        dao.save(extended.encode())
+        true
+    }
+
     override suspend fun delete(timerId: String): Boolean {
         check(!onlyBoundManual && !ManualProfileTimerBinding.reserves(timerId)) {
             "Profile timer deletion requires its session owner"
@@ -115,21 +141,26 @@ internal suspend fun readBoundManualTimerStatus(
     sessionId: String,
     expectedGeneration: UUID,
 ): BoundManualTimerStatus = sampleBoundManualTimerStatus(sessionId, expectedGeneration, { identity ->
-    db.withTransaction {
-        val profiles = db.profileDao()
-        val session = profiles.session(sessionId) ?: return@withTransaction BoundTimerObservation.NoSession
-        val profile = profiles.profile(session.profileId) ?: return@withTransaction BoundTimerObservation.Unavailable
-        if (profile.schemaVersion != 1 || ProfileMode.entries.none { it.name.lowercase() == profile.mode } ||
-            ProfileProtectionLevel.entries.none { it.name.lowercase() == profile.protectionLevel } ||
-            ProfileSessionSource.entries.none { it.wire == session.source }
-        ) return@withTransaction BoundTimerObservation.Unavailable
-        if (!profiles.isStandaloneNormalManual(sessionId)) return@withTransaction BoundTimerObservation.IneligibleOwner
-        val stored = db.sessionTimerDao().load(identity.timerId) ?: return@withTransaction BoundTimerObservation.Untimed
-        val state = (stored.decode() as? TimerRecord.Valid)?.state
-            ?.takeIf(ManualProfileTimerBinding::isNormalCheckpoint) ?: return@withTransaction BoundTimerObservation.Unavailable
-        BoundTimerObservation.Owned(session.profileId, session.startedAtEpochMs, profile.revision, state)
-    }
+    db.withTransaction { inspectBoundTimer(db, identity) }
 }, engine::sampleCheckpointStatus)
+
+/** Caller owns the read or write transaction. Derive the session UUID from the reserved timer ID. */
+private suspend fun inspectBoundTimer(db: FocusManagerDatabase, identity: TimerIdentity): BoundTimerObservation {
+    val sessionId = ManualProfileTimerBinding.sessionId(identity.timerId)
+        ?: return BoundTimerObservation.NoSession
+    val profiles = db.profileDao()
+    val session = profiles.session(sessionId) ?: return BoundTimerObservation.NoSession
+    val profile = profiles.profile(session.profileId) ?: return BoundTimerObservation.Unavailable
+    if (profile.schemaVersion != 1 || ProfileMode.entries.none { it.name.lowercase() == profile.mode } ||
+        ProfileProtectionLevel.entries.none { it.name.lowercase() == profile.protectionLevel } ||
+        ProfileSessionSource.entries.none { it.wire == session.source }
+    ) return BoundTimerObservation.Unavailable
+    if (!profiles.isStandaloneNormalManual(sessionId)) return BoundTimerObservation.IneligibleOwner
+    val stored = db.sessionTimerDao().load(identity.timerId) ?: return BoundTimerObservation.Untimed
+    val state = (stored.decode() as? TimerRecord.Valid)?.state
+        ?.takeIf(ManualProfileTimerBinding::isNormalCheckpoint) ?: return BoundTimerObservation.Unavailable
+    return BoundTimerObservation.Owned(session.profileId, session.startedAtEpochMs, profile.revision, state)
+}
 
 private const val STATE_VERSION = 1L
 
