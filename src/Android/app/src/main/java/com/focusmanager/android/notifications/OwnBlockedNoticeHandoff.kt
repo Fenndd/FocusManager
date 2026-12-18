@@ -5,7 +5,7 @@ import java.util.concurrent.CancellationException
 /** Supplied by a synthetic caller. This is not permission, channel creation or an OS probe. */
 internal enum class OwnNoticeRouteObservation { READY, UNSUPPORTED, UNAVAILABLE }
 
-/** A fake port's submission outcome only. None of these values reports OS delivery. */
+/** Port submission outcome only. None of these values reports OS delivery. */
 internal enum class OwnNoticePortReceipt {
     ACCEPTED_FOR_SUBMISSION,
     REJECTED,
@@ -29,7 +29,7 @@ internal sealed interface OwnNoticeHandoffResult {
     data class PortOutcome(val receipt: OwnNoticePortReceipt) : OwnNoticeHandoffResult
 }
 
-/** Synthetic isolated handoff. No runtime owner or Android notifications API is wired. */
+/** Isolated handoff. No producer is wired to it in the Android runtime. */
 internal class OwnBlockedNoticeHandoff(
     private val presenter: BlockedNoticePresenter = BlockedNoticePresenter(),
     private val port: OwnBlockedNoticePort,

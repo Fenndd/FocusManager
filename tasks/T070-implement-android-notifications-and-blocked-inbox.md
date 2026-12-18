@@ -24,7 +24,7 @@ Implement Android selective hiding and local offline Room storage of blocked-app
 
 ## Scope
 
-Current slices: the synthetic NTF-002 duplicate-suppression gate, the NTF-001 category-and-reason presentation for its admissions, an isolated E8 single-choice persistence adapter, a detached Compose preference control, and a fake-only own-notice submission boundary (parts of AC3). Content and control copy have English/Russian resources; the control uses only caller-supplied observations, intents and receipts. The persistence adapter has no runtime caller and writes only the explicit notice choice under an existing app-private no-backup directory supplied by its owner; tests use synthetic directories. The submission boundary has no Android channel identifier, real delivery, platform API or other kind of notification. No listener, access to third-party events or payload, other settings, Room, statistics coalescing, permissions, manifest, runtime UI integration, platform clocks or native checks. Does not consume any open T111/T115/T142 runtime verification. An enabled notice setting is not Notification Access consent. Re-expand the area under serialized ownership before runtime integration.
+Current slices: the synthetic NTF-002 duplicate-suppression gate, the NTF-001 category-and-reason presentation for its admissions, an isolated E8 single-choice persistence adapter, a detached Compose preference control, and a fakeable own-notice submission boundary with an unmounted Android implementation (parts of AC3). Content and control copy have English/Russian resources; the control uses only caller-supplied observations, intents and receipts. The persistence adapter has no runtime caller and writes only the explicit notice choice under an existing app-private no-backup directory supplied by its owner; tests use synthetic directories. The Android adapter is limited to the app's own blocking-notice channel and existing grant; it has no producer, notification reader or delivery confirmation. No listener, access to third-party events or payload, other settings, Room, statistics coalescing, permissions, manifest, runtime UI integration, platform clocks or native checks. Does not consume any open T111/T115/T142 runtime verification. An enabled notice setting is not Notification Access consent. Re-expand the area under serialized ownership before runtime integration.
 
 In scope:
 1. `CNT-003` (suppressed third-party app notifications): implement `NotificationListenerService`-based selective hiding/dismissal and local offline Room storage per `T030` evidence, enforcing owner-approved retention, user clearing, and sensitive-content display rules from `docs/spec/content.md`, with zero cloud upload.
@@ -163,3 +163,14 @@ receipt, and none retries, rolls back, retimes or reopens the two-second admissi
   succeeded in 4m53s. Debug and Release each passed 512/512 (eight new), with no failures,
   errors or skips. Lint: zero errors and six existing warnings. Tested Android source tree:
   `d9ef2860e2d6aab13f1a51174551aa9b21c05224`.
+
+**Own blocking-notice Android adapter (2026-12-18; AC3 remains partial).**
+The unmounted port accepts only the existing category/reason resources. It
+consults app notification availability and, on API 33+, the existing grant.
+Only a confirmed absent dedicated channel can be created; a blocked or
+unreadable route does not send. It never prompts for access or falls back to
+the foreground-service channel. A successful submission is not proof of
+display. No producer connects the adapter, and there is no listener or inbox.
+Nineteen focused notification Debug cases passed in the joint [S70](../docs/spec/decisions.md#s70-check-the-own-notice-adapter-and-retained-statistics-projection)
+run, including simulated Android content and resources. No real notification
+was sent, and AC1, AC2, native AC3 and AC4 remain open.

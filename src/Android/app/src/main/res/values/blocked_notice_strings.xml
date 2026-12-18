@@ -18,4 +18,6 @@
     <string name="blocked_notice_control_save_unconfirmed">The change could not be confirmed.</string>
     <string name="blocked_notice_control_retry_on">Retry turning notices on</string>
     <string name="blocked_notice_control_retry_off">Retry turning notices off</string>
+    <string name="blocked_notice_channel_name">Blocking notices</string>
+    <string name="blocked_notice_channel_description">FocusManager notices about what was blocked and why. Separate from the persistent focus session notification.</string>
 </resources>

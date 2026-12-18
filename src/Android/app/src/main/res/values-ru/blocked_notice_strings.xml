@@ -18,4 +18,6 @@
     <string name="blocked_notice_control_save_unconfirmed">Не удалось подтвердить изменение.</string>
     <string name="blocked_notice_control_retry_on">Повторить включение уведомлений</string>
     <string name="blocked_notice_control_retry_off">Повторить выключение уведомлений</string>
+    <string name="blocked_notice_channel_name">Уведомления о блокировках</string>
+    <string name="blocked_notice_channel_description">Уведомления FocusManager о том, что было заблокировано и почему. Не относятся к постоянному уведомлению о сессии.</string>
 </resources>
